@@ -30,7 +30,7 @@ object IncomeNotificationClassifier {
         RegexOption.IGNORE_CASE
     )
     private val ambiguousTransferSignal = Regex(
-        """\b(transferencia|bizum|te\s+ha[n]?\s+enviado|incoming\s+transfer|payment\s+received)\b""",
+        """\b(transferencia|te\s+ha[n]?\s+enviado|incoming\s+transfer|payment\s+received)\b""",
         RegexOption.IGNORE_CASE
     )
     // These phrases describe possible own-account transfers, but do not prove
@@ -64,8 +64,14 @@ object IncomeNotificationClassifier {
         RegexOption.IGNORE_CASE
     )
 
-    fun shouldSkipExpense(title: String?, text: String?): Boolean =
-        cashWithdrawalSignal.containsMatchIn(combine(title, text))
+    fun shouldSkipExpense(title: String?, text: String?): Boolean {
+        val combined = combine(title, text)
+        // Transfer alerts are handled by the manual-review flow, never duplicated
+        // as card expenses by the expense parser.
+        return cashWithdrawalSignal.containsMatchIn(combined) ||
+            ownTransferSignal.containsMatchIn(combined) ||
+            ambiguousTransferSignal.containsMatchIn(combined)
+    }
 
     fun classify(title: String?, text: String?): IncomeNoticeClassification =
         classify(title, text, isFinancialSource = true)
@@ -92,22 +98,32 @@ object IncomeNotificationClassifier {
                 classificationConfidence = if (amount != null) 0.94 else 0.0
             )
         }
-        // A transfer or a phrase that suggests an own-account movement cannot
-        // establish account ownership. Keep it pending manual classification.
-        if (ownTransferSignal.containsMatchIn(combined) ||
-            ambiguousTransferSignal.containsMatchIn(combined)
-        ) {
-            if (failedSignal.containsMatchIn(combined)) return ignored("Operación fallida o cancelada")
+        if (failedSignal.containsMatchIn(combined)) return ignored("Operación fallida o cancelada")
+
+        // Ownership-like wording is never proof of ownership. Even an apparent
+        // own-account transfer or cash deposit stays pending for the user.
+        if (ownTransferSignal.containsMatchIn(combined)) {
             return IncomeNoticeClassification(
                 decision = IncomeNoticeDecision.NEEDS_REVIEW,
                 amountCents = extractAmountCents(combined),
-                reason = "Transferencia o movimiento bancario: confirmar manualmente si es ingreso, gasto o traspaso propio",
+                reason = "Posible traspaso entre cuentas: confirmar manualmente el tipo de movimiento",
                 classificationConfidence = 0.0
             )
         }
 
-        if (failedSignal.containsMatchIn(combined)) return ignored("Operación fallida o cancelada")
+        // Outgoing card payments and sent Bizums are expenses, not income.
+        // Leave them to the expense parser; incoming/undirected transfers are
+        // handled separately below.
         if (outgoingSignal.containsMatchIn(combined)) return ignored("Movimiento de dinero saliente")
+
+        if (ambiguousTransferSignal.containsMatchIn(combined)) {
+            return IncomeNoticeClassification(
+                decision = IncomeNoticeDecision.NEEDS_REVIEW,
+                amountCents = extractAmountCents(combined),
+                reason = "Transferencia recibida o sin dirección clara: confirmar manualmente el movimiento",
+                classificationConfidence = 0.0
+            )
+        }
         if (informationalSignal.containsMatchIn(combined) &&
             !inboundSignal.containsMatchIn(combined)
         ) return ignored("Aviso informativo, no un ingreso")
