@@ -34,8 +34,8 @@ internal object PossibleIncomeNotifier {
         val compactText = listOfNotNull(sourceLabel.ifBlank { "Banco" }, amountText).joinToString(" · ")
         val expandedText = buildString {
             append(sourceLabel.ifBlank { "Tu banco" })
-            if (amountText != null) append("\\nImporte: $amountText")
-            append("\\nConfirma si es ingreso, gasto o transferencia propia. No se ha modificado tu saldo.")
+            if (amountText != null) append("\nImporte: $amountText")
+            append("\nConfirma si es ingreso, gasto o transferencia propia. No se ha modificado tu saldo.")
         }
         val openAppIntent = Intent(appContext, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
