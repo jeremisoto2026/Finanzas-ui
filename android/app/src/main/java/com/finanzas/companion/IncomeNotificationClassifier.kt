@@ -4,6 +4,7 @@ package com.finanzas.companion
  * Conservative direction-first classifier for bank notifications.
  * Ownership is never inferred from notification wording: transfers are kept
  * for manual review instead of being silently discarded.
+ * Possible cuentas propias are not inferred: ownership must be confirmed by the user.
  */
 enum class IncomeNoticeDecision { IGNORE, NEEDS_REVIEW, AUTO_INCOME }
 
