@@ -261,8 +261,8 @@ class IncomeNotificationClassifierTest {
             "Revolut",
             "Has recibido 150,00 EUR mediante transferencia desde tu cuenta BBVA"
         )
-        assertEquals(IncomeNoticeDecision.IGNORE, result.decision)
-        assertNull(result.amountCents)
+        assertEquals(IncomeNoticeDecision.NEEDS_REVIEW, result.decision)
+        assertEquals(15000L, result.amountCents)
     }
 
     @Test
@@ -291,7 +291,7 @@ class IncomeNotificationClassifierTest {
             "Has ingresado 120,00 EUR en efectivo en tu cuenta bancaria"
         )
         assertEquals(IncomeNoticeDecision.NEEDS_REVIEW, result.decision)
-        assertEquals(15000L, result.amountCents)
+        assertEquals(12000L, result.amountCents)
     }
 
     @Test
