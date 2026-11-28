@@ -76,20 +76,6 @@ object IncomeNotificationClassifier {
             return ignored("Retirada de efectivo: no es un gasto")
         }
 
-        // A transfer or a phrase that suggests an own-account movement cannot
-        // establish account ownership. Keep it pending manual classification.
-        if (ownTransferSignal.containsMatchIn(combined) ||
-            ambiguousTransferSignal.containsMatchIn(combined)
-        ) {
-            if (failedSignal.containsMatchIn(combined)) return ignored("Operación fallida o cancelada")
-            return IncomeNoticeClassification(
-                decision = IncomeNoticeDecision.NEEDS_REVIEW,
-                amountCents = extractAmountCents(combined),
-                reason = "Transferencia o movimiento bancario: confirmar manualmente si es ingreso, gasto o traspaso propio",
-                classificationConfidence = 0.0
-            )
-        }
-
         if (explicitRefundSignal.containsMatchIn(combined) &&
             (inboundSignal.containsMatchIn(combined) || loanReturnSignal.containsMatchIn(combined))
         ) {
@@ -105,6 +91,20 @@ object IncomeNotificationClassifier {
                 classificationConfidence = if (amount != null) 0.94 else 0.0
             )
         }
+        // A transfer or a phrase that suggests an own-account movement cannot
+        // establish account ownership. Keep it pending manual classification.
+        if (ownTransferSignal.containsMatchIn(combined) ||
+            ambiguousTransferSignal.containsMatchIn(combined)
+        ) {
+            if (failedSignal.containsMatchIn(combined)) return ignored("Operación fallida o cancelada")
+            return IncomeNoticeClassification(
+                decision = IncomeNoticeDecision.NEEDS_REVIEW,
+                amountCents = extractAmountCents(combined),
+                reason = "Transferencia o movimiento bancario: confirmar manualmente si es ingreso, gasto o traspaso propio",
+                classificationConfidence = 0.0
+            )
+        }
+
         if (failedSignal.containsMatchIn(combined)) return ignored("Operación fallida o cancelada")
         if (outgoingSignal.containsMatchIn(combined)) return ignored("Movimiento de dinero saliente")
         if (informationalSignal.containsMatchIn(combined) &&
