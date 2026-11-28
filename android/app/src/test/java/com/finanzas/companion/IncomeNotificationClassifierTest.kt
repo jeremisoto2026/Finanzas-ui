@@ -26,13 +26,13 @@ class IncomeNotificationClassifierTest {
     }
 
     @Test
-    fun ignoresTransfersBetweenOwnAccounts() {
+    fun keepsTransfersBetweenOwnAccountsForManualReview() {
         val result = IncomeNotificationClassifier.classify(
             "Transferencia recibida",
             "Transferencia de 10,00 EUR entre mis cuentas BBVA y Revolut"
         )
-        assertEquals(IncomeNoticeDecision.IGNORE, result.decision)
-        assertNull(result.amountCents)
+        assertEquals(IncomeNoticeDecision.NEEDS_REVIEW, result.decision)
+        assertEquals(1000L, result.amountCents)
     }
 
     @Test
@@ -256,7 +256,7 @@ class IncomeNotificationClassifierTest {
     }
 
 @Test
-    fun incomingTransferFromOwnBankAccountIsIgnoredAsAnInternalMove() {
+    fun incomingTransferFromOwnBankAccountRequiresManualReview() {
         val result = IncomeNotificationClassifier.classify(
             "Revolut",
             "Has recibido 150,00 EUR mediante transferencia desde tu cuenta BBVA"
@@ -266,13 +266,13 @@ class IncomeNotificationClassifierTest {
     }
 
     @Test
-    fun outgoingTransferToOwnBankAccountIsIgnoredAsAnInternalMove() {
+    fun outgoingTransferToOwnBankAccountRequiresManualReview() {
         val result = IncomeNotificationClassifier.classify(
             "BBVA",
             "Has enviado una transferencia de 200,00 EUR a tu cuenta Revolut"
         )
-        assertEquals(IncomeNoticeDecision.IGNORE, result.decision)
-        assertNull(result.amountCents)
+        assertEquals(IncomeNoticeDecision.NEEDS_REVIEW, result.decision)
+        assertEquals(20000L, result.amountCents)
     }
 
     @Test
@@ -285,13 +285,13 @@ class IncomeNotificationClassifierTest {
     }
 
     @Test
-    fun cashDepositIntoOwnAccountIsNotANewIncome() {
+    fun cashDepositIntoOwnAccountRequiresManualReview() {
         val result = IncomeNotificationClassifier.classify(
             "BBVA",
             "Has ingresado 120,00 EUR en efectivo en tu cuenta bancaria"
         )
-        assertEquals(IncomeNoticeDecision.IGNORE, result.decision)
-        assertNull(result.amountCents)
+        assertEquals(IncomeNoticeDecision.NEEDS_REVIEW, result.decision)
+        assertEquals(15000L, result.amountCents)
     }
 
     @Test
