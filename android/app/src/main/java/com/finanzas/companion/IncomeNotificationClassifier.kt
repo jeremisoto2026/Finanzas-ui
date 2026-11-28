@@ -2,7 +2,9 @@ package com.finanzas.companion
 
 /**
  * Conservative direction-first classifier for bank notifications.
- * Outgoing-payment language always wins over generic terms such as "Bizum".
+ * Ownership is never inferred from notification wording: transfers are kept
+ * for manual review instead of being silently discarded.
+ * Possible cuentas propias are not inferred: ownership must be confirmed by the user.
  */
 enum class IncomeNoticeDecision { IGNORE, NEEDS_REVIEW, AUTO_INCOME }
 
@@ -19,7 +21,6 @@ object IncomeNotificationClassifier {
         """(?<![\p{L}\d])(?:€|EUR)\s*((?:\d{1,3}(?:[ .\u00A0,]\d{3})+|\d+)(?:[,.]\d{1,2})?)|(?<![\p{L}\d])((?:\d{1,3}(?:[ .\u00A0,]\d{3})+|\d+)(?:[,.]\d{1,2})?)\s*(?:€|EUR)(?![\p{L}])""",
         RegexOption.IGNORE_CASE
     )
-    // "Bizum" alone describes a channel, not the direction of money.
     private val inboundSignal = Regex(
         """\b(ingres\w*|abono|abonad\w*|recibid\w*|recibiste|recibimos|te\s+ha[n]?\s+enviado|te\s+ha\s+devuelto|ha\s+devuelto|devuelt\w*|enviado\s+a\s+tu\s+cuenta|a\s+tu\s+favor|transferencia\s+entrante|bizum\s+recibid\w*|n[oó]mina|salario|salary|payroll|cashback|reembolso|devoluci[oó]n|reintegro|recompensa|reward|prestaci[oó]n|pensi[oó]n|inter[eé]s(?:es)?|interest(?:s)?|liquidaci[oó]n|payment\s+received|money\s+received|credit(?:ed)?|deposit(?:ed)?|refund(?:ed)?|返金)\b""",
         RegexOption.IGNORE_CASE
@@ -29,11 +30,11 @@ object IncomeNotificationClassifier {
         RegexOption.IGNORE_CASE
     )
     private val ambiguousTransferSignal = Regex(
-        """\b(transferencia|bizum|te\s+ha[n]?\s+enviado|incoming\s+transfer|payment\s+received)\b""",
+        """\b(transferencia|te\s+ha[n]?\s+enviado|incoming\s+transfer|payment\s+received)\b""",
         RegexOption.IGNORE_CASE
     )
-    // Movements between the user's own accounts (including bank-to-cash).
-    // These must never enter the income or expense queues.
+    // These phrases describe possible own-account transfers, but do not prove
+    // ownership. They must be retained for review, never discarded.
     private val ownTransferSignal = Regex(
         """\b(entre\s+(?:mis\s+)?cuentas|traspaso\s+(?:entre\s+)?cuentas|cuenta\s+propia|misma\s+titularidad|transferencia\s+interna|transferencia\s+(?:recibida\s+)?desde\s+tu\s+cuenta|transferencia\s+(?:enviada\s+)?(?:a|hacia)\s+tu\s+cuenta|desde\s+tu\s+cuenta\s+\w+|(?:a|hacia)\s+tu\s+cuenta\s+\w+|ingresad[oa].{0,100}efectivo.{0,100}cuenta|cash\s+deposit|deposited\s+cash|own\s+account|between\s+(?:my\s+)?accounts|internal\s+transfer)\b""",
         RegexOption.IGNORE_CASE
@@ -65,8 +66,11 @@ object IncomeNotificationClassifier {
 
     fun shouldSkipExpense(title: String?, text: String?): Boolean {
         val combined = combine(title, text)
-        return ownTransferSignal.containsMatchIn(combined) ||
-            cashWithdrawalSignal.containsMatchIn(combined)
+        // Transfer alerts are handled by the manual-review flow, never duplicated
+        // as card expenses by the expense parser.
+        return cashWithdrawalSignal.containsMatchIn(combined) ||
+            ownTransferSignal.containsMatchIn(combined) ||
+            ambiguousTransferSignal.containsMatchIn(combined)
     }
 
     fun classify(title: String?, text: String?): IncomeNoticeClassification =
@@ -75,15 +79,10 @@ object IncomeNotificationClassifier {
     fun classify(title: String?, text: String?, isFinancialSource: Boolean): IncomeNoticeClassification {
         val combined = combine(title, text)
         if (combined.isBlank()) return ignored("Notificación vacía")
-        if (ownTransferSignal.containsMatchIn(combined)) {
-            return ignored("Movimiento entre cuentas propias o ingreso/retirada de efectivo")
-        }
         if (cashWithdrawalSignal.containsMatchIn(combined)) {
             return ignored("Retirada de efectivo: no es un gasto")
         }
 
-        // An explicit refund takes priority over the word "cancelled" in a
-        // notice that confirms the amount was actually returned.
         if (explicitRefundSignal.containsMatchIn(combined) &&
             (inboundSignal.containsMatchIn(combined) || loanReturnSignal.containsMatchIn(combined))
         ) {
@@ -101,9 +100,30 @@ object IncomeNotificationClassifier {
         }
         if (failedSignal.containsMatchIn(combined)) return ignored("Operación fallida o cancelada")
 
-        // Direction is resolved before amount or generic financial-channel words.
-        // This prevents "Pago aceptado ... con Bizum" becoming an income candidate.
+        // Ownership-like wording is never proof of ownership. Even an apparent
+        // own-account transfer or cash deposit stays pending for the user.
+        if (ownTransferSignal.containsMatchIn(combined)) {
+            return IncomeNoticeClassification(
+                decision = IncomeNoticeDecision.NEEDS_REVIEW,
+                amountCents = extractAmountCents(combined),
+                reason = "Posible traspaso entre cuentas: confirmar manualmente el tipo de movimiento",
+                classificationConfidence = 0.0
+            )
+        }
+
+        // Outgoing card payments and sent Bizums are expenses, not income.
+        // Leave them to the expense parser; incoming/undirected transfers are
+        // handled separately below.
         if (outgoingSignal.containsMatchIn(combined)) return ignored("Movimiento de dinero saliente")
+
+        if (ambiguousTransferSignal.containsMatchIn(combined)) {
+            return IncomeNoticeClassification(
+                decision = IncomeNoticeDecision.NEEDS_REVIEW,
+                amountCents = extractAmountCents(combined),
+                reason = "Transferencia recibida o sin dirección clara: confirmar manualmente el movimiento",
+                classificationConfidence = 0.0
+            )
+        }
         if (informationalSignal.containsMatchIn(combined) &&
             !inboundSignal.containsMatchIn(combined)
         ) return ignored("Aviso informativo, no un ingreso")
@@ -111,20 +131,18 @@ object IncomeNotificationClassifier {
         val amount = extractAmountCents(combined)
         val explicitInbound = inboundSignal.containsMatchIn(combined)
         val categorySuggestion = when {
-            Regex("\\b(n[oó]mina|salario|salary|payroll)\\b", RegexOption.IGNORE_CASE).containsMatchIn(combined) ->
+            Regex("""\b(n[oó]mina|salario|salary|payroll)\b""", RegexOption.IGNORE_CASE).containsMatchIn(combined) ->
                 "Nómina" to 0.97
             loanReturnSignal.containsMatchIn(combined) ->
                 "Devolución de préstamo" to 0.94
-            Regex("\\b(cashback|reembolso|devoluci[oó]n|refund)\\b", RegexOption.IGNORE_CASE).containsMatchIn(combined) ->
+            Regex("""\b(cashback|reembolso|devoluci[oó]n|refund)\b""", RegexOption.IGNORE_CASE).containsMatchIn(combined) ->
                 "Devoluciones" to 0.94
-            Regex("\\b(inter[eé]s(?:es)?|interest(?:s)?)\\b", RegexOption.IGNORE_CASE).containsMatchIn(combined) ->
+            Regex("""\b(inter[eé]s(?:es)?|interest(?:s)?)\b""", RegexOption.IGNORE_CASE).containsMatchIn(combined) ->
                 "Ingresos financieros" to 0.94
-            Regex("\\b(pensi[oó]n|prestaci[oó]n|subsidio)\\b", RegexOption.IGNORE_CASE).containsMatchIn(combined) ->
+            Regex("""\b(pensi[oó]n|prestaci[oó]n|subsidio)\b""", RegexOption.IGNORE_CASE).containsMatchIn(combined) ->
                 "Prestaciones" to 0.90
             else -> null
         }
-        // An amount from a bank app is not enough to infer an incoming movement.
-        // Only explicit inbound wording can enter the income-review queue.
         if (!explicitInbound) {
             return ignored("No hay señales suficientes de una entrada monetaria")
         }
@@ -149,10 +167,9 @@ object IncomeNotificationClassifier {
             )
         } else {
             IncomeNoticeClassification(
-                IncomeNoticeDecision.NEEDS_REVIEW,
+                decision = IncomeNoticeDecision.NEEDS_REVIEW,
                 amountCents = amount,
-                reason = if (explicitInbound) "Posible entrada de dinero: confirmar origen"
-                    else "Movimiento monetario de origen no identificado: revisar manualmente",
+                reason = "Posible entrada de dinero: confirmar origen",
                 suggestedCategory = categorySuggestion?.first,
                 classificationConfidence = categorySuggestion?.second ?: 0.0
             )

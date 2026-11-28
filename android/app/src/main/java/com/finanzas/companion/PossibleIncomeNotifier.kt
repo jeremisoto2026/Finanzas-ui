@@ -15,7 +15,7 @@ import androidx.core.content.ContextCompat
 import java.text.NumberFormat
 import java.util.Locale
 
-/** Alerts the user about a candidate; confirmation is always manual. */
+/** Alerts the user about a bank movement candidate; confirmation is always manual. */
 internal object PossibleIncomeNotifier {
     private const val CHANNEL_ID = "finanzas-possible-income"
 
@@ -35,7 +35,7 @@ internal object PossibleIncomeNotifier {
         val expandedText = buildString {
             append(sourceLabel.ifBlank { "Tu banco" })
             if (amountText != null) append("\nImporte: $amountText")
-            append("\nConfirma el origen en Finanzas. No se ha modificado tu saldo.")
+            append("\nConfirma si es ingreso, gasto o transferencia propia. No se ha modificado tu saldo.")
         }
         val openAppIntent = Intent(appContext, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -49,13 +49,13 @@ internal object PossibleIncomeNotifier {
         val publicVersion = NotificationCompat.Builder(appContext, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_finanzas)
             .setContentTitle("Finanzas")
-            .setContentText("Tienes un posible ingreso pendiente de revisar.")
+            .setContentText("Tienes un posible movimiento pendiente de revisar.")
             .setAutoCancel(true).build()
         val notification = NotificationCompat.Builder(appContext, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_finanzas)
             .setColor(Color.rgb(24, 184, 135))
             .setSubText("Finanzas")
-            .setContentTitle("Posible ingreso detectado")
+            .setContentTitle("Posible movimiento detectado")
             .setContentText(compactText)
             .setStyle(NotificationCompat.BigTextStyle().bigText(expandedText))
             .setContentIntent(pendingIntent)
@@ -72,9 +72,9 @@ internal object PossibleIncomeNotifier {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.createNotificationChannel(NotificationChannel(
-            CHANNEL_ID, "Posibles ingresos", NotificationManager.IMPORTANCE_DEFAULT
+            CHANNEL_ID, "Posibles movimientos", NotificationManager.IMPORTANCE_DEFAULT
         ).apply {
-            description = "Avisos cuando Finanzas detecta posibles ingresos que requieren confirmación"
+            description = "Avisos cuando Finanzas detecta movimientos bancarios que requieren confirmación"
             enableVibration(true)
             setShowBadge(true)
             lockscreenVisibility = NotificationCompat.VISIBILITY_PRIVATE
