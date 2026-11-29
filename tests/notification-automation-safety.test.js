@@ -148,7 +148,7 @@ test('el módulo de capturas no figura como apartado principal y centraliza perm
 })
 
 
-test('las capturas nuevas quedan en revisión y no generan gastos ni avisos automáticos', () => {
+test('las capturas nuevas quedan en revisión y no generan gastos registrados automáticamente', () => {
   const edge = read('supabase/functions/notification-capture-sync/index.ts')
   assert.ok(edge.includes('Automatic posting is disabled: every newly captured expense requires manual confirmation.'))
   assert.ok(edge.includes('let transactionId: string | null = null'))
@@ -157,6 +157,21 @@ test('las capturas nuevas quedan en revisión y no generan gastos ni avisos auto
   assert.doesNotMatch(edge, /from\\("transactions"\\)\\s*\\.insert/)
   assert.doesNotMatch(edge, /registeredExpenses/)
 })
+
+test('Android avisa de ingresos y gastos pendientes desde el servicio local', () => {
+  const notifier = read('android/app/src/main/java/com/finanzas/companion/PossibleIncomeNotifier.kt')
+  const service = read('android/app/src/main/java/com/finanzas/companion/NotificationCaptureService.kt')
+  assert.match(notifier, /fun show\(context: Context/)
+  assert.match(notifier, /fun showExpense\(context: Context/)
+  assert.match(notifier, /Posible ingreso detectado/)
+  assert.match(notifier, /Posible gasto detectado/)
+  assert.match(notifier, /finanzas-pending-movements/)
+  assert.match(notifier, /finanzas_route", "income-review"/)
+  assert.match(service, /PossibleIncomeNotifier\.show\(/)
+  assert.match(service, /PossibleIncomeNotifier\.showExpense\(/)
+  assert.match(service, /if \(!result\.wasDuplicate\)/)
+})
+
 test('el aviso llega tanto desde la sincronización en segundo plano como desde la app abierta', () => {
   const worker = read('android/app/src/main/java/com/finanzas/companion/NotificationCaptureSyncWorker.kt')
   const plugin = read('android/app/src/main/java/com/finanzas/companion/LocalCapturesPlugin.kt')
