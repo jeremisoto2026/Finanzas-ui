@@ -104,7 +104,7 @@ class NotificationCaptureService : NotificationListenerService() {
             CaptureEvents.onChanged?.invoke()
             return
         }
-        // A transfer between the user's own accounts is neither income nor expense.
+        // Only cash withdrawals are excluded; transfers between accounts are now captured.
         if (IncomeNotificationClassifier.shouldSkipExpense(title, combinedText)) return
 
         val parsed = NotificationParser.parse(
