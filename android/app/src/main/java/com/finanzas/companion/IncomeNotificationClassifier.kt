@@ -37,6 +37,11 @@ object IncomeNotificationClassifier {
         """\b(has\s+retirado|has\s+sacado|retirad[oa]\s+\w*.{0,40}cajero|retirada\s+de\s+efectivo|cajero\s+autom[aá]tico|cash\s+withdrawal|withdrawal\s+at\s+an\s+atm)\b""",
         RegexOption.IGNORE_CASE
     )
+    // Cash deposits are not new income; this exclusion does not apply to bank transfers.
+    private val cashDepositSignal = Regex(
+        """\\b(ingresad[oa]s?\\s+.{0,30}efectivo|ingresado\\s+.{0,30}cajero|cash\\s+deposit)\\b""",
+        RegexOption.IGNORE_CASE
+    )
     private val explicitRefundSignal = Regex(
         """\b(reembolso|devoluci[oó]n|reintegro|devuelt\w*|refund|returned\s+to\s+your\s+account)\b""",
         RegexOption.IGNORE_CASE
@@ -69,6 +74,9 @@ object IncomeNotificationClassifier {
         if (combined.isBlank()) return ignored("Notificación vacía")
         if (cashWithdrawalSignal.containsMatchIn(combined)) {
             return ignored("Retirada de efectivo: no es un gasto")
+        }
+        if (cashDepositSignal.containsMatchIn(combined)) {
+            return ignored("Ingreso de efectivo: no es un nuevo ingreso")
         }
 
         // An explicit refund takes priority over the word "cancelled" in a
