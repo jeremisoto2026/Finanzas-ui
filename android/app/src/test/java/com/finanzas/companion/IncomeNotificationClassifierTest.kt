@@ -26,13 +26,13 @@ class IncomeNotificationClassifierTest {
     }
 
     @Test
-    fun ignoresTransfersBetweenOwnAccounts() {
+    fun incomingTransferBetweenOwnAccountsRemainsForManualReview() {
         val result = IncomeNotificationClassifier.classify(
             "Transferencia recibida",
             "Transferencia de 10,00 EUR entre mis cuentas BBVA y Revolut"
         )
-        assertEquals(IncomeNoticeDecision.IGNORE, result.decision)
-        assertNull(result.amountCents)
+        assertEquals(IncomeNoticeDecision.NEEDS_REVIEW, result.decision)
+        assertEquals(1000L, result.amountCents)
     }
 
     @Test
@@ -46,9 +46,9 @@ class IncomeNotificationClassifierTest {
     }
 
     @Test
-    fun ownAccountTransfersAreAlsoBlockedFromExpenseParser() {
+    fun ownAccountTransfersAreNotBlockedFromExpenseParser() {
         assertEquals(
-            true,
+            false,
             IncomeNotificationClassifier.shouldSkipExpense(
                 "Transferencia recibida",
                 "Traspaso de 10,00 EUR entre mis cuentas"
@@ -256,23 +256,23 @@ class IncomeNotificationClassifierTest {
     }
 
 @Test
-    fun incomingTransferFromOwnBankAccountIsIgnoredAsAnInternalMove() {
+    fun incomingTransferFromOwnBankAccountRemainsForManualReview() {
         val result = IncomeNotificationClassifier.classify(
             "Revolut",
             "Has recibido 150,00 EUR mediante transferencia desde tu cuenta BBVA"
         )
-        assertEquals(IncomeNoticeDecision.IGNORE, result.decision)
-        assertNull(result.amountCents)
+        assertEquals(IncomeNoticeDecision.NEEDS_REVIEW, result.decision)
+        assertEquals(15000L, result.amountCents)
     }
 
     @Test
-    fun outgoingTransferToOwnBankAccountIsIgnoredAsAnInternalMove() {
-        val result = IncomeNotificationClassifier.classify(
-            "BBVA",
-            "Has enviado una transferencia de 200,00 EUR a tu cuenta Revolut"
-        )
+    fun outgoingTransferToOwnBankAccountIsNotTreatedAsIncomeOrBlockedExpense() {
+        val title = "BBVA"
+        val body = "Has enviado una transferencia de 200,00 EUR a tu cuenta Revolut"
+        val result = IncomeNotificationClassifier.classify(title, body)
         assertEquals(IncomeNoticeDecision.IGNORE, result.decision)
         assertNull(result.amountCents)
+        assertEquals(false, IncomeNotificationClassifier.shouldSkipExpense(title, body))
     }
 
     @Test
