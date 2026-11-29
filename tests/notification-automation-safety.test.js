@@ -241,16 +241,16 @@ test('la clasificación de ingresos capturados usa reglas locales y deja transfe
 })
 
 
-test('Android bank notices separate own transfers, cash movements, refunds and loan repayments', () => {
+test('Android ya no excluye transferencias entre cuentas y conserva el filtro de retiradas de efectivo', () => {
   const classifier = read('android/app/src/main/java/com/finanzas/companion/IncomeNotificationClassifier.kt')
-  assert.ok(classifier.includes(String.raw`transferencia\s+(?:recibida`))
+  const service = read('android/app/src/main/java/com/finanzas/companion/NotificationCaptureService.kt')
+  assert.doesNotMatch(classifier, /ownTransferSignal|cuentas propias|transferencia interna/)
   assert.match(classifier, /cashWithdrawalSignal/)
-  assert.match(classifier, /cashDeposit|ingresad/)
   assert.match(classifier, /explicitRefundSignal/)
   assert.match(classifier, /loanReturnSignal/)
   assert.ok(classifier.indexOf('explicitRefundSignal.containsMatchIn(combined)') < classifier.indexOf('failedSignal.containsMatchIn(combined)'))
   assert.match(classifier, /Retirada de efectivo: no es un gasto/)
-  assert.match(classifier, /cuentas propias/)
+  assert.match(service, /Only cash withdrawals are excluded; transfers between accounts are now captured/)
 })
 
 test('AI lab applies deterministic bank-notification safeguards and displays the actual provider', () => {
