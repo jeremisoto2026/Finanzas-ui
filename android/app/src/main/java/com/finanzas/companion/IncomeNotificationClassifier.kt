@@ -32,12 +32,7 @@ object IncomeNotificationClassifier {
         """\b(transferencia|bizum|te\s+ha[n]?\s+enviado|incoming\s+transfer|payment\s+received)\b""",
         RegexOption.IGNORE_CASE
     )
-    // Movements between the user's own accounts (including bank-to-cash).
-    // These must never enter the income or expense queues.
-    private val ownTransferSignal = Regex(
-        """\b(entre\s+(?:mis\s+)?cuentas|traspaso\s+(?:entre\s+)?cuentas|cuenta\s+propia|misma\s+titularidad|transferencia\s+interna|transferencia\s+(?:recibida\s+)?desde\s+tu\s+cuenta|transferencia\s+(?:enviada\s+)?(?:a|hacia)\s+tu\s+cuenta|desde\s+tu\s+cuenta\s+\w+|(?:a|hacia)\s+tu\s+cuenta\s+\w+|ingresad[oa].{0,100}efectivo.{0,100}cuenta|cash\s+deposit|deposited\s+cash|own\s+account|between\s+(?:my\s+)?accounts|internal\s+transfer)\b""",
-        RegexOption.IGNORE_CASE
-    )
+    // Cash withdrawals are not purchases; bank transfers are no longer excluded.
     private val cashWithdrawalSignal = Regex(
         """\b(has\s+retirado|has\s+sacado|retirad[oa]\s+\w*.{0,40}cajero|retirada\s+de\s+efectivo|cajero\s+autom[aá]tico|cash\s+withdrawal|withdrawal\s+at\s+an\s+atm)\b""",
         RegexOption.IGNORE_CASE
@@ -63,11 +58,8 @@ object IncomeNotificationClassifier {
         RegexOption.IGNORE_CASE
     )
 
-    fun shouldSkipExpense(title: String?, text: String?): Boolean {
-        val combined = combine(title, text)
-        return ownTransferSignal.containsMatchIn(combined) ||
-            cashWithdrawalSignal.containsMatchIn(combined)
-    }
+    fun shouldSkipExpense(title: String?, text: String?): Boolean =
+        cashWithdrawalSignal.containsMatchIn(combine(title, text))
 
     fun classify(title: String?, text: String?): IncomeNoticeClassification =
         classify(title, text, isFinancialSource = true)
@@ -75,9 +67,6 @@ object IncomeNotificationClassifier {
     fun classify(title: String?, text: String?, isFinancialSource: Boolean): IncomeNoticeClassification {
         val combined = combine(title, text)
         if (combined.isBlank()) return ignored("Notificación vacía")
-        if (ownTransferSignal.containsMatchIn(combined)) {
-            return ignored("Movimiento entre cuentas propias o ingreso/retirada de efectivo")
-        }
         if (cashWithdrawalSignal.containsMatchIn(combined)) {
             return ignored("Retirada de efectivo: no es un gasto")
         }
