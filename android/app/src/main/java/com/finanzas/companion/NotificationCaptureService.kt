@@ -116,7 +116,17 @@ class NotificationCaptureService : NotificationListenerService() {
         ) ?: return
 
         val result = captureStore.add(parsed)
-        if (!result.wasDuplicate) CaptureSyncScheduler.enqueue(applicationContext)
+        if (!result.wasDuplicate) {
+            // Notify immediately from the listener process, without waiting for
+            // backend sync. The expense remains pending for the user's review.
+            PossibleIncomeNotifier.showExpense(
+                applicationContext,
+                captureId = result.capture.id,
+                sourceLabel = source.label,
+                amountCents = result.capture.amountCents
+            )
+            CaptureSyncScheduler.enqueue(applicationContext)
+        }
         CaptureEvents.onChanged?.invoke()
     }
 
