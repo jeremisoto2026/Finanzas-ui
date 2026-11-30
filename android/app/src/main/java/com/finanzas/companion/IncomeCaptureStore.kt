@@ -31,7 +31,8 @@ class IncomeCaptureStore(context: Context) {
         classification: IncomeNoticeClassification,
         occurredAtMillis: Long,
         notificationKey: String?,
-        rawNotificationText: String = ""
+        rawNotificationText: String = "",
+        candidateId: String = UUID.randomUUID().toString()
     ): Boolean {
         val items = readAll().toMutableList()
         val duplicate = items.any { item ->
@@ -43,7 +44,7 @@ class IncomeCaptureStore(context: Context) {
         if (duplicate) return false
 
         items.add(0, LocalIncomeCandidate(
-            id = UUID.randomUUID().toString(),
+            id = candidateId,
             source = source,
             amountCents = classification.amountCents,
             currencyCode = "EUR",
