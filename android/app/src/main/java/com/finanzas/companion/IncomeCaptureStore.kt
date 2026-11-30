@@ -14,7 +14,8 @@ data class LocalIncomeCandidate(
     val reason: String,
     val notificationKey: String?,
     val suggestedCategory: String?,
-    val classificationConfidence: Double
+    val classificationConfidence: Double,
+    val rawNotificationText: String = ""
 )
 
 class IncomeCaptureStore(context: Context) {
@@ -29,7 +30,8 @@ class IncomeCaptureStore(context: Context) {
         source: NotificationSource,
         classification: IncomeNoticeClassification,
         occurredAtMillis: Long,
-        notificationKey: String?
+        notificationKey: String?,
+        rawNotificationText: String = ""
     ): Boolean {
         val items = readAll().toMutableList()
         val duplicate = items.any { item ->
@@ -49,7 +51,8 @@ class IncomeCaptureStore(context: Context) {
             reason = classification.reason.take(240),
             notificationKey = notificationKey,
             suggestedCategory = classification.suggestedCategory,
-            classificationConfidence = classification.classificationConfidence.coerceIn(0.0, 1.0)
+            classificationConfidence = classification.classificationConfidence.coerceIn(0.0, 1.0),
+            rawNotificationText = rawNotificationText.take(4_000)
         ))
         persist(items)
         return true
@@ -77,7 +80,8 @@ class IncomeCaptureStore(context: Context) {
                         reason = item.optString("reason", "Posible ingreso pendiente de revisión"),
                         notificationKey = item.optString("notificationKey").takeIf { it.isNotBlank() && it != "null" },
                         suggestedCategory = item.optString("suggestedCategory").takeIf { it.isNotBlank() && it != "null" },
-                        classificationConfidence = item.optDouble("classificationConfidence", 0.0).coerceIn(0.0, 1.0)
+                        classificationConfidence = item.optDouble("classificationConfidence", 0.0).coerceIn(0.0, 1.0),
+                        rawNotificationText = item.optString("rawNotificationText").take(4_000)
                     ))
                 }
             }.sortedByDescending { it.occurredAtMillis }
@@ -105,7 +109,8 @@ class IncomeCaptureStore(context: Context) {
                 .put("reason", item.reason)
                 .put("notificationKey", item.notificationKey ?: JSONObject.NULL)
                 .put("suggestedCategory", item.suggestedCategory ?: JSONObject.NULL)
-                .put("classificationConfidence", item.classificationConfidence))
+                .put("classificationConfidence", item.classificationConfidence)
+                .put("rawNotificationText", item.rawNotificationText.take(4_000)))
         }
         encrypted.putString(KEY, array.toString())
     }
