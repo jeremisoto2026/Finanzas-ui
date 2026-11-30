@@ -18,6 +18,7 @@ class NotificationCaptureService : NotificationListenerService() {
 
     override fun onCreate() {
         super.onCreate()
+        Log.i(TAG, "Servicio de captura creado por Android.")
         captureStore = CaptureStore(applicationContext)
         incomeCaptureStore = IncomeCaptureStore(applicationContext)
     }
@@ -63,8 +64,15 @@ class NotificationCaptureService : NotificationListenerService() {
                 isBank = true
             )
         } else return
-        val notification = sbn.notification ?: return
-        val extras = notification.extras ?: return
+        Log.i(TAG, "Aviso bancario recibido desde ${sbn.packageName}; fuente=${source.sourceApp}.")
+        val notification = sbn.notification ?: run {
+            Log.w(TAG, "El aviso bancario no contiene objeto Notification.")
+            return
+        }
+        val extras = notification.extras ?: run {
+            Log.w(TAG, "El aviso bancario no contiene extras.")
+            return
+        }
 
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
         val textParts = listOf(
@@ -102,20 +110,21 @@ class NotificationCaptureService : NotificationListenerService() {
                 isFinancialSource = source.isBank
             )
         }
+        Log.i(TAG, "Clasificación local del aviso: ${incomeClassification.decision}; motivo=${incomeClassification.reason}.")
         if (incomeClassification.decision != IncomeNoticeDecision.IGNORE) {
+            val candidateId = java.util.UUID.randomUUID().toString()
             val added = incomeCaptureStore.add(
                 source = source,
                 classification = incomeClassification,
                 occurredAtMillis = sbn.postTime,
                 notificationKey = notificationKey,
-                rawNotificationText = (title.orEmpty() + "\n" + combinedText).take(4_000)
+                rawNotificationText = (title.orEmpty() + "\n" + combinedText).take(4_000),
+                candidateId = candidateId
             )
             if (added) {
                 PossibleIncomeNotifier.show(
                     applicationContext,
-                    candidateId = incomeCaptureStore.readAll().firstOrNull {
-                        it.notificationKey == notificationKey
-                    }?.id.orEmpty(),
+                    candidateId = candidateId,
                     sourceLabel = source.label,
                     amountCents = incomeClassification.amountCents
                 )
@@ -140,22 +149,22 @@ class NotificationCaptureService : NotificationListenerService() {
             // Do not let a local parsing miss prevent the bank-notice AI from
             // deciding whether this is income, expense, or genuinely ambiguous.
             if (BankNotificationAiFallback.shouldForward(title, combinedText)) {
+                Log.i(TAG, "Aviso bancario no reconocido localmente; se envía a revisión IA.")
                 val pendingClassification = IncomeNoticeClassification(
                     decision = IncomeNoticeDecision.NEEDS_REVIEW,
                     amountCents = null,
                     reason = "Movimiento bancario pendiente de clasificación por IA"
                 )
+                val candidateId = java.util.UUID.randomUUID().toString()
                 val added = incomeCaptureStore.add(
                     source = source,
                     classification = pendingClassification,
                     occurredAtMillis = sbn.postTime,
                     notificationKey = notificationKey,
-                    rawNotificationText = rawNotificationText
+                    rawNotificationText = rawNotificationText,
+                    candidateId = candidateId
                 )
                 if (added) {
-                    val candidateId = incomeCaptureStore.readAll().firstOrNull {
-                        it.notificationKey == notificationKey
-                    }?.id.orEmpty()
                     BankNotificationAiFallback.show(applicationContext, candidateId, source.label)
                     CaptureSyncScheduler.enqueue(applicationContext)
                 }
