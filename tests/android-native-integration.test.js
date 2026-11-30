@@ -383,8 +383,8 @@ test('Global quick-add lets users select expenses or income from every screen', 
 
 test('Global quick-add Preview APK version is incremented for in-place installation', () => {
   const gradle = read('android/app/build.gradle.kts')
-  assert.match(gradle, /versionCode = 32/)
-  assert.match(gradle, /versionName = "1.0.31"/)
+  assert.match(gradle, /versionCode = 33/)
+  assert.match(gradle, /versionName = "1.0.32"/)
 })
 
 
