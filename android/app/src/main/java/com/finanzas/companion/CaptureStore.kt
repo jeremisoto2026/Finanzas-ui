@@ -17,7 +17,8 @@ data class LocalCapture(
     val categorySuggestion: String?,
     val sources: Set<NotificationSource>,
     val notificationKeys: Set<String>,
-    val isPaired: Boolean
+    val isPaired: Boolean,
+    val rawNotificationText: String = ""
 )
 
 data class CaptureResult(
@@ -103,7 +104,8 @@ class CaptureStore(context: Context) {
                 sources = previous.sources + payment.source,
                 notificationKeys = previous.notificationKeys +
                     listOfNotNull(payment.notificationKey),
-                isPaired = true
+                isPaired = true,
+                rawNotificationText = listOf(previous.rawNotificationText, payment.rawNotificationText).filter { it.isNotBlank() }.distinct().joinToString("\\n").take(4_000)
             )
             items[index] = merged
             persist(items)
@@ -121,7 +123,8 @@ class CaptureStore(context: Context) {
             categorySuggestion = payment.categorySuggestion,
             sources = setOf(payment.source),
             notificationKeys = listOfNotNull(payment.notificationKey).toSet(),
-            isPaired = false
+            isPaired = false,
+            rawNotificationText = payment.rawNotificationText.take(4_000)
         )
         items.add(0, newItem)
         persist(items)
@@ -173,7 +176,8 @@ class CaptureStore(context: Context) {
                                 else item.optString("categorySuggestion").takeIf { it.isNotBlank() },
                             sources = sources,
                             notificationKeys = item.optJSONArray("notificationKeys").toStringSet(),
-                            isPaired = item.optBoolean("isPaired")
+                            isPaired = item.optBoolean("isPaired"),
+                            rawNotificationText = item.optString("rawNotificationText").take(4_000)
                         )
                     )
                 }
@@ -223,6 +227,7 @@ class CaptureStore(context: Context) {
                         .put("sources", sources)
                         .put("notificationKeys", keys)
                         .put("isPaired", item.isPaired)
+                        .put("rawNotificationText", item.rawNotificationText.take(4_000))
                 )
             }
         encrypted.putString(KEY, array.toString())
