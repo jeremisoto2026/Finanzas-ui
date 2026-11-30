@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.119.0"
 import { classifyExpenseMerchant, classifyIncomeNotice } from "./finance-intelligence.js"
-import { classifyUnknownMerchantWithCloudflare } from "./finance-ai.js"
+import { classifyUnknownMerchantWithCloudflare, classifyBankNotificationWithCloudflare } from "./finance-ai.js"
 
 const ALLOWED_ORIGINS = new Set([
   "https://localhost",
@@ -101,6 +101,7 @@ type ValidCapture = {
   categorySuggestion: string | null
   sources: CaptureSource[]
   isPaired: boolean
+  notificationText: string
 }
 
 /**
@@ -259,6 +260,7 @@ type ValidIncomeCandidate = {
   reason: string
   suggestedCategory: string | null
   classificationConfidence: number
+  notificationText: string
 }
 
 function validateIncomeCandidate(value: unknown): ValidIncomeCandidate {
@@ -311,6 +313,7 @@ function validateIncomeCandidate(value: unknown): ValidIncomeCandidate {
     reason,
     suggestedCategory,
     classificationConfidence,
+    notificationText: String(item.notificationText || "").trim().slice(0, 4_000),
   }
 }
 
@@ -391,6 +394,7 @@ function validateCapture(value: unknown): ValidCapture {
     categorySuggestion,
     sources,
     isPaired: sources.length > 1 && item.isPaired === true,
+    notificationText: String(item.notificationText || "").trim().slice(0, 4_000),
   }
 }
 
@@ -509,11 +513,38 @@ Deno.serve(async (req: Request) => {
     let autoPosted = 0
     let pendingReview = 0
     let aiClassificationsUsed = 0
-    const MAX_AI_CLASSIFICATIONS_PER_SYNC = 3
+    const MAX_AI_CLASSIFICATIONS_PER_SYNC = 20
+    const aiIncomeRows: Record<string, unknown>[] = []
 
     for (const capture of captures) {
       const pairKey = await sha256(userId + "|" + capture.id)
-      const merchantKey = normalizeMerchantKey(capture.merchant)
+      const notificationAnalysis = capture.notificationText && aiClassificationsUsed < MAX_AI_CLASSIFICATIONS_PER_SYNC
+        ? await classifyBankNotificationWithCloudflare({
+            notificationText: capture.notificationText,
+            expenseCategories: categories || [],
+            incomeCategories: incomeCategories || [],
+          })
+        : null
+      if (capture.notificationText && aiClassificationsUsed < MAX_AI_CLASSIFICATIONS_PER_SYNC) aiClassificationsUsed += 1
+      if (notificationAnalysis?.direction === "income") {
+        const source = capture.sources[0]
+        if (source) aiIncomeRows.push({
+          user_id: userId,
+          source_app: source.sourceApp,
+          source_label: source.label,
+          fingerprint: await sha256(userId + "|ai-income|" + capture.id),
+          amount: notificationAnalysis.amount ?? capture.amountCents / 100,
+          currency_code: notificationAnalysis.currency || capture.currencyCode,
+          occurred_at: capture.occurredAt,
+          reason: notificationAnalysis.description || "La IA detectó un posible ingreso; confirmar manualmente",
+          suggested_category: notificationAnalysis.category,
+          classification_confidence: notificationAnalysis.confidence,
+          classification_source: "cloudflare-workers-ai-direction",
+          status: "needs_review",
+        })
+        continue
+      }
+      const merchantKey = normalizeMerchantKey(notificationAnalysis?.description || capture.merchant)
       const savedRule = rulesByKey.get(merchantKey)
       const ruleCategoryId = savedRule &&
         Number(savedRule.confidence || 0) >= 0.9 &&
@@ -540,7 +571,10 @@ Deno.serve(async (req: Request) => {
         ? categoryIds.get(normalizeText(aiSuggestion.category)) || null
         : null
       // Automatic posting is disabled: every newly captured expense requires manual confirmation.
-      const categoryId = ruleCategoryId || suggestedCategoryId ||
+      const directionCategoryId = notificationAnalysis?.direction === "expense" && notificationAnalysis.category
+        ? categoryIds.get(normalizeText(notificationAnalysis.category)) || null
+        : null
+      const categoryId = directionCategoryId || ruleCategoryId || suggestedCategoryId ||
         deterministic.category?.id || aiCategoryId || null
 
 
@@ -630,10 +664,14 @@ Deno.serve(async (req: Request) => {
           source_label: source.label,
           package_name: source.packageName,
           fingerprint,
-          notification_title: capture.merchant,
-          // Store a normalized summary, never the original notification body.
-          notification_text: "Pago detectado: " + amountLabel + " EUR · " +
-            source.label + " · Cuenta " + (accountLabel || "sin identificar"),
+          notification_title: notificationAnalysis?.description || capture.merchant,
+          // Raw notification text is sent only to Cloudflare for classification and is never persisted.
+          notification_text: (notificationAnalysis
+            ? "IA: " + notificationAnalysis.direction + " · confianza " + notificationAnalysis.confidence.toFixed(2) + " · "
+            : "IA no disponible; revisar dirección · ") +
+            (notificationAnalysis?.counterparty ? notificationAnalysis.counterparty + " · " : "") +
+            (notificationAnalysis?.description || ("Pago detectado: " + amountLabel + " EUR")) +
+            " · " + source.label + " · Cuenta " + (accountLabel || "sin identificar"),
           occurred_at: capture.occurredAt,
           status: autoPost ? "posted" : "needs_review",
           pair_key: pairKey,
