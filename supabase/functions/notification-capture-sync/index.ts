@@ -785,13 +785,15 @@ Deno.serve(async (req: Request) => {
         status: "needs_review",
       }
       }))].filter(Boolean)
-      const { data: savedIncomeRows, error: incomeSaveError } = await supabase
-        .from("notification_income_candidates")
-        .upsert(incomeRows, {
-          onConflict: "user_id,fingerprint",
-          ignoreDuplicates: true,
-        })
-        .select("id")
+      const { data: savedIncomeRows, error: incomeSaveError } = incomeRows.length > 0
+        ? await supabase
+          .from("notification_income_candidates")
+          .upsert(incomeRows, {
+            onConflict: "user_id,fingerprint",
+            ignoreDuplicates: true,
+          })
+          .select("id")
+        : { data: [], error: null }
       if (incomeSaveError) throw incomeSaveError
       syncedIncomeCandidates = savedIncomeRows?.length || 0
       if (aiExpenseRows.length > 0) {
