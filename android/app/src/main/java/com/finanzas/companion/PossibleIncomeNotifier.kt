@@ -62,15 +62,19 @@ internal object PossibleIncomeNotifier {
         }
 
         val amountText = amountCents?.takeIf { it > 0L }?.let {
-            NumberFormat.getCurrencyInstance(Locale.forLanguageTag("es-ES")).format(it / 100.0)
+            NumberFormat.getNumberInstance(Locale.forLanguageTag("es-ES")).apply {
+                minimumFractionDigits = 2
+                maximumFractionDigits = 2
+                isGroupingUsed = true
+            }.format(it / 100.0) + " €"
         }
         val label = sourceLabel.ifBlank { "Banco" }
         val title = if (isExpense) "Posible gasto detectado" else "Posible ingreso detectado"
         val compactText = listOfNotNull(label, amountText).joinToString(" · ")
         val expandedText = buildString {
             append(label)
-            if (amountText != null) append("\\nImporte: $amountText")
-            append("\\nAbre Finanzas para revisar y confirmar. No se ha modificado tu saldo.")
+            if (amountText != null) append("\nImporte: $amountText")
+            append("\nAbre Finanzas para revisar y confirmar. No se ha modificado tu saldo.")
         }
         val openAppIntent = Intent(appContext, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
