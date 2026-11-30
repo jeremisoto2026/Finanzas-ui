@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.os.Bundle
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import android.util.Log
 
 object CaptureEvents {
     @Volatile
@@ -22,6 +23,16 @@ class NotificationCaptureService : NotificationListenerService() {
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
+        try {
+            handlePostedNotification(sbn)
+        } catch (error: Exception) {
+            // A malformed notification or encrypted-preferences error must never
+            // terminate the listener callback and block later bank notifications.
+            Log.e(TAG, "No se pudo procesar una notificación bancaria de ${sbn.packageName}.", error)
+        }
+    }
+
+    private fun handlePostedNotification(sbn: StatusBarNotification) {
         // Google Wallet is intentionally excluded: only bank applications may feed capture.
         if (sbn.packageName == NotificationSource.GOOGLE_WALLET_PACKAGE) return
         // Resolve the app against the financial-source allowlist before reading any
@@ -34,8 +45,16 @@ class NotificationCaptureService : NotificationListenerService() {
             sbn.packageName.substringAfterLast('.')
         }
         val knownSource = NotificationSource.fromPackage(sbn.packageName, appLabel)
-        val manuallyAuthorized = BankAppAuthorizationStore(applicationContext)
-            .authorizedPackages().contains(sbn.packageName)
+        // Known first-party banks are already explicitly recognized. Do not touch
+        // encrypted custom authorizations for them: a keystore/decryption failure
+        // must not prevent BBVA or Revolut notifications from being captured.
+        val manuallyAuthorized = knownSource == null &&
+            runCatching {
+                BankAppAuthorizationStore(applicationContext)
+                    .authorizedPackages().contains(sbn.packageName)
+            }.onFailure {
+                Log.e(TAG, "No se pudieron leer las autorizaciones bancarias.", it)
+            }.getOrDefault(false)
         val source = knownSource ?: if (manuallyAuthorized) {
             NotificationSource(
                 sourceApp = "android:${sbn.packageName}",
@@ -162,11 +181,13 @@ class NotificationCaptureService : NotificationListenerService() {
 
     override fun onListenerConnected() {
         super.onListenerConnected()
+        Log.i(TAG, "Servicio de escucha de notificaciones conectado.")
         CaptureEvents.onChanged?.invoke()
     }
 
     override fun onListenerDisconnected() {
         super.onListenerDisconnected()
+        Log.w(TAG, "Servicio de escucha desconectado; se solicitará volver a enlazarlo.")
         // HyperOS/Android can disconnect notification listeners when reclaiming
         // background processes. Ask the system to bind this listener again.
         runCatching {
@@ -174,5 +195,9 @@ class NotificationCaptureService : NotificationListenerService() {
                 ComponentName(this, NotificationCaptureService::class.java)
             )
         }
+    }
+
+    private companion object {
+        const val TAG = "FinanzasNotificationCapture"
     }
 }
