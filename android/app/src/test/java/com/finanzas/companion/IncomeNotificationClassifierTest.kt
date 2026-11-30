@@ -315,4 +315,27 @@ class IncomeNotificationClassifierTest {
         assertEquals(2990L, result.amountCents)
         assertEquals("Devoluciones", result.suggestedCategory)
     }
+    @Test
+    fun recognizesIncomingRevolutTransferInSpanishAndEnglish() {
+        val spanish = IncomeNotificationClassifier.classify(
+            "Revolut",
+            "María te ha enviado 4,90 €"
+        )
+        val english = IncomeNotificationClassifier.classify(
+            "Revolut",
+            "Maria sent you €4.90"
+        )
+        val received = IncomeNotificationClassifier.classify(
+            "Revolut",
+            "Transfer received: €4.90"
+        )
+
+        assertEquals(IncomeNoticeDecision.NEEDS_REVIEW, spanish.decision)
+        assertEquals(490L, spanish.amountCents)
+        assertEquals(IncomeNoticeDecision.NEEDS_REVIEW, english.decision)
+        assertEquals(490L, english.amountCents)
+        assertEquals(IncomeNoticeDecision.NEEDS_REVIEW, received.decision)
+        assertEquals(490L, received.amountCents)
+    }
+
 }
