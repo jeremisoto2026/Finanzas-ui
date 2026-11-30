@@ -82,6 +82,7 @@ test('las apps autorizadas registran gastos salientes y mantienen los ingresos e
   assert.ok(classifier.includes(String.raw`card\s+(?:payment|purchase|used)`))
   assert.ok(classifier.indexOf('if (outgoingSignal.containsMatchIn(combined))') < classifier.lastIndexOf('val amount = extractAmountCents(combined)'))
   assert.match(parser, /transactionSignal/)
+  assert.match(parser, /"Movimiento bancario"/)
   assert.match(service, /incomeClassification.decision != IncomeNoticeDecision.IGNORE/)
   assert.match(service, /NotificationParser\.parse\(/)
   assert.match(screen, /detectar gastos e ingresos/)
