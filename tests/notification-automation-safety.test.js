@@ -328,3 +328,19 @@ test('el listener procesa bancos reconocidos sin depender del almacén cifrado y
   assert.match(service, /Log\.i\(TAG, "Servicio de escucha de notificaciones conectado/)
   assert.match(service, /NotificationListenerService\.requestRebind/)
 })
+
+
+test('la notificación bancaria genera un aviso local sin releer el almacén tras guardarla', () => {
+  const service = read('android/app/src/main/java/com/finanzas/companion/NotificationCaptureService.kt')
+  const store = read('android/app/src/main/java/com/finanzas/companion/IncomeCaptureStore.kt')
+  const notifier = read('android/app/src/main/java/com/finanzas/companion/PossibleIncomeNotifier.kt')
+  assert.match(service, /override fun onNotificationPosted[\\s\\S]*handlePostedNotification/)
+  assert.match(service, /Aviso bancario recibido desde/)
+  assert.match(service, /Clasificación local del aviso/)
+  assert.match(service, /val candidateId = java\\.util\\.UUID\\.randomUUID\\(\\)\.toString\\(\\)/)
+  assert.match(service, /PossibleIncomeNotifier\\.show\\([\\s\\S]*candidateId = candidateId/)
+  assert.doesNotMatch(service, /incomeCaptureStore\\.readAll\\(\\)\\.firstOrNull/)
+  assert.match(store, /candidateId: String = UUID\\.randomUUID\\(\\)\.toString\\(\\)/)
+  assert.match(store, /id = candidateId/)
+  assert.match(notifier, /manager\\.notify\\("pending-\\$itemId"/)
+})
