@@ -574,8 +574,10 @@ Deno.serve(async (req: Request) => {
       const directionCategoryId = notificationAnalysis?.direction === "expense" && notificationAnalysis.category
         ? categoryIds.get(normalizeText(notificationAnalysis.category)) || null
         : null
-      const categoryId = directionCategoryId || ruleCategoryId || suggestedCategoryId ||
-        deterministic.category?.id || aiCategoryId || null
+      const categoryId = notificationAnalysis?.direction === "unknown"
+        ? null
+        : directionCategoryId || ruleCategoryId || suggestedCategoryId ||
+          deterministic.category?.id || aiCategoryId || null
 
 
       const account = resolveMappedAccount(
@@ -752,7 +754,11 @@ Deno.serve(async (req: Request) => {
         // income categories. This also maps loan repayments to an available
         // Devoluciones/Reembolsos category instead of persisting a made-up label.
         const localSuggestion = classifyIncomeNotice(candidate.reason, incomeCategories || [])
-        if (notificationAnalysis?.direction === "income" && notificationAnalysis.category) {
+        if (notificationAnalysis?.direction === "unknown") {
+          suggestedCategory = null
+          classificationConfidence = 0
+          classificationSource = "cloudflare-workers-ai-ambiguous"
+        } else if (notificationAnalysis?.direction === "income" && notificationAnalysis.category) {
           suggestedCategory = notificationAnalysis.category
           classificationConfidence = notificationAnalysis.confidence
           classificationSource = "cloudflare-workers-ai-direction"
