@@ -610,23 +610,14 @@ Deno.serve(async (req: Request) => {
         transactionAccountId = existing.account_id
         transactionCategoryId = existing.category_id
 
-        // If Wallet arrives after the bank notice, keep the original expense
-        // but refine its description with Wallet's cleaner merchant heading.
-        // Only update rows carrying this capture's current idempotency key.
-        if (existingByPair?.id && capture.isPaired) {
-          const { error: merchantUpdateError } = await supabase
-            .from("transactions")
-            .update({ description: capture.merchant })
-            .eq("user_id", userId)
-            .eq("id", existingByPair.id)
-          if (merchantUpdateError) throw merchantUpdateError
-        }
+
       }
 
       const resolvedCategoryId = transactionCategoryId || categoryId
-      const autoPost = Boolean(transactionId && transactionAccountId && resolvedCategoryId)
-      if (autoPost) autoPosted += 1
-      else pendingReview += 1
+      // A bank notification must never post or mutate an existing transaction.
+      // All captured movements remain pending until the user confirms them.
+      const autoPost = false
+      pendingReview++
 
       const accountLabel = (accounts || []).find((item) => item.id === transactionAccountId)?.name ||
         account?.name || capture.accountLabel || null
