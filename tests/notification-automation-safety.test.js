@@ -295,3 +295,19 @@ test('la IA analiza el aviso bancario original para decidir ingreso, gasto o amb
   assert.match(ai, /CLOUDFLARE_ACCOUNT_ID/)
   assert.doesNotMatch(ai, /OPENAI_ENABLED = true/)
 })
+
+
+test('los avisos bancarios no entendidos localmente se envían a IA y generan un aviso neutral', () => {
+  const service = read('android/app/src/main/java/com/finanzas/companion/NotificationCaptureService.kt')
+  const fallback = read('android/app/src/main/java/com/finanzas/companion/BankNotificationAiFallback.kt')
+  assert.match(service, /BankNotificationAiFallback\.shouldForward\(title, combinedText\)/)
+  assert.match(service, /Movimiento bancario pendiente de clasificación por IA/)
+  assert.match(service, /rawNotificationText = rawNotificationText/)
+  assert.match(service, /BankNotificationAiFallback\.show\(applicationContext, candidateId, source\.label\)/)
+  assert.match(fallback, /fun shouldForward\(title: String\?, text: String\?\)/)
+  assert.match(fallback, /transactionSignal\.containsMatchIn\(combined\) \|\| moneySignal\.containsMatchIn\(combined\)/)
+  assert.match(fallback, /Movimiento bancario detectado/)
+  assert.match(fallback, /No se ha modificado tu saldo/)
+  assert.match(fallback, /excludedSignal/)
+  assert.match(fallback, /failedSignal/)
+})
