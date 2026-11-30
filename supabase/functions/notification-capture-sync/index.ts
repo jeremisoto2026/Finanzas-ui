@@ -472,7 +472,7 @@ Deno.serve(async (req: Request) => {
       .in("direction", ["expense", "both"])
     if (categoryError) throw categoryError
 
-    const { data: incomeCategories, error: incomeCategoryError } = incomeCandidates.length > 0
+    const { data: incomeCategories, error: incomeCategoryError } = (incomeCandidates.length > 0 || captures.length > 0)
       ? await supabase
         .from("categories")
         .select("id, name")
