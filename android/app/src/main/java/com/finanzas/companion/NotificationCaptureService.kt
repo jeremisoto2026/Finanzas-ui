@@ -1,9 +1,11 @@
 package com.finanzas.companion
 
 import android.app.Notification
+import android.content.ComponentName
 import android.os.Bundle
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import android.util.Log
 
 object CaptureEvents {
     @Volatile
@@ -16,11 +18,24 @@ class NotificationCaptureService : NotificationListenerService() {
 
     override fun onCreate() {
         super.onCreate()
+        Log.i(TAG, "Servicio de captura creado por Android.")
         captureStore = CaptureStore(applicationContext)
         incomeCaptureStore = IncomeCaptureStore(applicationContext)
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
+        try {
+            handlePostedNotification(sbn)
+        } catch (error: Exception) {
+            // A malformed notification or encrypted-preferences error must never
+            // terminate the listener callback and block later bank notifications.
+            Log.e(TAG, "No se pudo procesar una notificación bancaria de ${sbn.packageName}.", error)
+        }
+    }
+
+    private fun handlePostedNotification(sbn: StatusBarNotification) {
+        // Google Wallet is intentionally excluded: only bank applications may feed capture.
+        if (sbn.packageName == NotificationSource.GOOGLE_WALLET_PACKAGE) return
         // Resolve the app against the financial-source allowlist before reading any
         // notification extras (including messaging-style android.messages). Personal
         // and unknown apps are ignored without inspecting their notification content.
@@ -31,8 +46,16 @@ class NotificationCaptureService : NotificationListenerService() {
             sbn.packageName.substringAfterLast('.')
         }
         val knownSource = NotificationSource.fromPackage(sbn.packageName, appLabel)
-        val manuallyAuthorized = BankAppAuthorizationStore(applicationContext)
-            .authorizedPackages().contains(sbn.packageName)
+        // Known first-party banks are already explicitly recognized. Do not touch
+        // encrypted custom authorizations for them: a keystore/decryption failure
+        // must not prevent BBVA or Revolut notifications from being captured.
+        val manuallyAuthorized = knownSource == null &&
+            runCatching {
+                BankAppAuthorizationStore(applicationContext)
+                    .authorizedPackages().contains(sbn.packageName)
+            }.onFailure {
+                Log.e(TAG, "No se pudieron leer las autorizaciones bancarias.", it)
+            }.getOrDefault(false)
         val source = knownSource ?: if (manuallyAuthorized) {
             NotificationSource(
                 sourceApp = "android:${sbn.packageName}",
@@ -41,8 +64,15 @@ class NotificationCaptureService : NotificationListenerService() {
                 isBank = true
             )
         } else return
-        val notification = sbn.notification ?: return
-        val extras = notification.extras ?: return
+        Log.i(TAG, "Aviso bancario recibido desde ${sbn.packageName}; fuente=${source.sourceApp}.")
+        val notification = sbn.notification ?: run {
+            Log.w(TAG, "El aviso bancario no contiene objeto Notification.")
+            return
+        }
+        val extras = notification.extras ?: run {
+            Log.w(TAG, "El aviso bancario no contiene extras.")
+            return
+        }
 
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
         val textParts = listOf(
@@ -80,19 +110,21 @@ class NotificationCaptureService : NotificationListenerService() {
                 isFinancialSource = source.isBank
             )
         }
+        Log.i(TAG, "Clasificación local del aviso: ${incomeClassification.decision}; motivo=${incomeClassification.reason}.")
         if (incomeClassification.decision != IncomeNoticeDecision.IGNORE) {
+            val candidateId = java.util.UUID.randomUUID().toString()
             val added = incomeCaptureStore.add(
                 source = source,
                 classification = incomeClassification,
                 occurredAtMillis = sbn.postTime,
-                notificationKey = notificationKey
+                notificationKey = notificationKey,
+                rawNotificationText = (title.orEmpty() + "\n" + combinedText).take(4_000),
+                candidateId = candidateId
             )
             if (added) {
                 PossibleIncomeNotifier.show(
                     applicationContext,
-                    candidateId = incomeCaptureStore.readAll().firstOrNull {
-                        it.notificationKey == notificationKey
-                    }?.id.orEmpty(),
+                    candidateId = candidateId,
                     sourceLabel = source.label,
                     amountCents = incomeClassification.amountCents
                 )
@@ -101,24 +133,80 @@ class NotificationCaptureService : NotificationListenerService() {
             CaptureEvents.onChanged?.invoke()
             return
         }
-        // A transfer between the user's own accounts is neither income nor expense.
+        // Only cash withdrawals are excluded; transfers between accounts are now captured.
         if (IncomeNotificationClassifier.shouldSkipExpense(title, combinedText)) return
 
+        val rawNotificationText = (title.orEmpty() + "\n" + combinedText).take(4_000)
         val parsed = NotificationParser.parse(
             source = source,
             title = title,
             text = combinedText,
             occurredAtMillis = sbn.postTime,
             notificationKey = notificationKey
-        ) ?: return
+        )?.copy(rawNotificationText = rawNotificationText)
+
+        if (parsed == null) {
+            // Do not let a local parsing miss prevent the bank-notice AI from
+            // deciding whether this is income, expense, or genuinely ambiguous.
+            if (BankNotificationAiFallback.shouldForward(title, combinedText)) {
+                Log.i(TAG, "Aviso bancario no reconocido localmente; se envía a revisión IA.")
+                val pendingClassification = IncomeNoticeClassification(
+                    decision = IncomeNoticeDecision.NEEDS_REVIEW,
+                    amountCents = null,
+                    reason = "Movimiento bancario pendiente de clasificación por IA"
+                )
+                val candidateId = java.util.UUID.randomUUID().toString()
+                val added = incomeCaptureStore.add(
+                    source = source,
+                    classification = pendingClassification,
+                    occurredAtMillis = sbn.postTime,
+                    notificationKey = notificationKey,
+                    rawNotificationText = rawNotificationText,
+                    candidateId = candidateId
+                )
+                if (added) {
+                    BankNotificationAiFallback.show(applicationContext, candidateId, source.label)
+                    CaptureSyncScheduler.enqueue(applicationContext)
+                }
+            }
+            CaptureEvents.onChanged?.invoke()
+            return
+        }
 
         val result = captureStore.add(parsed)
-        if (!result.wasDuplicate) CaptureSyncScheduler.enqueue(applicationContext)
+        if (!result.wasDuplicate) {
+            // Notify immediately from the listener process, without waiting for
+            // backend sync. The expense remains pending for the user's review.
+            PossibleIncomeNotifier.showExpense(
+                applicationContext,
+                captureId = result.capture.id,
+                sourceLabel = source.label,
+                amountCents = result.capture.amountCents
+            )
+            CaptureSyncScheduler.enqueue(applicationContext)
+        }
         CaptureEvents.onChanged?.invoke()
     }
 
     override fun onListenerConnected() {
         super.onListenerConnected()
+        Log.i(TAG, "Servicio de escucha de notificaciones conectado.")
         CaptureEvents.onChanged?.invoke()
+    }
+
+    override fun onListenerDisconnected() {
+        super.onListenerDisconnected()
+        Log.w(TAG, "Servicio de escucha desconectado; se solicitará volver a enlazarlo.")
+        // HyperOS/Android can disconnect notification listeners when reclaiming
+        // background processes. Ask the system to bind this listener again.
+        runCatching {
+            NotificationListenerService.requestRebind(
+                ComponentName(this, NotificationCaptureService::class.java)
+            )
+        }
+    }
+
+    private companion object {
+        const val TAG = "FinanzasNotificationCapture"
     }
 }

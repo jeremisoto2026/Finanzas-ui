@@ -251,7 +251,7 @@ export default function CapturasAutomaticas() {
           .limit(200),
         supabase
           .from('notification_income_candidates')
-          .select('id, source_app, source_label, amount, currency_code, occurred_at, reason, status, account_id, matched_transaction_id')
+          .select('id, source_app, source_label, amount, currency_code, occurred_at, reason, status, account_id, matched_transaction_id, suggested_category, classification_confidence, classification_source')
           .eq('status', 'needs_review')
           .order('occurred_at', { ascending: false })
           .limit(100),
@@ -597,7 +597,7 @@ export default function CapturasAutomaticas() {
 
   const registerPendingIncome = async (item) => {
     const accountId = incomeAccountSelections[item.id] || item.account_id || accountMappings.find((mapping) => mapping.source_app === item.source_app)?.account_id || ''
-    const categoryName = incomeCategorySelections[item.id] || ''
+    const categoryName = incomeCategorySelections[item.id] || (incomeCategories.some((category) => category.name === item.suggested_category) ? item.suggested_category : '')
     if (!Number.isFinite(Number(item.amount)) || Number(item.amount) <= 0) {
       setError('Este aviso no contiene un importe inequívoco. No se puede registrar hasta disponer de una cantidad confirmada.')
       return
@@ -759,9 +759,9 @@ export default function CapturasAutomaticas() {
     <section className="mx-auto max-w-4xl space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-400">Automatización</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-400">Centro de revisión</p>
           <h1 className="mt-2 text-2xl font-bold text-white">Compras pendientes de revisión</h1>
-          <p className="mt-1 text-sm text-slate-400">Solo aparecen las compras que Finanzas no pudo registrar con suficiente seguridad.</p>
+          <p className="mt-1 text-sm text-slate-400">Confirma aquí los cargos que no se pudieron registrar con seguridad. Los permisos de Android y las cuentas vinculadas también se gestionan en esta pantalla; las reglas de comercios se configuran en «Automatizaciones».</p>
         </div>
         <button
           type="button"
@@ -1139,7 +1139,7 @@ export default function CapturasAutomaticas() {
                     </FinanceSelect>
                   </label>
                   <label className="text-xs font-medium text-slate-300">Categoría del ingreso
-                    <FinanceSelect value={incomeCategorySelections[item.id] || ''} onChange={(event) => setIncomeCategorySelections((current) => ({ ...current, [item.id]: event.target.value }))} className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-white">
+                    <FinanceSelect value={incomeCategorySelections[item.id] || (incomeCategories.some((category) => category.name === item.suggested_category) ? item.suggested_category : '')} onChange={(event) => setIncomeCategorySelections((current) => ({ ...current, [item.id]: event.target.value }))} className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-white">
                       <option value="">Selecciona una categoría</option>
                       {incomeCategories.map((category) => <option key={category.name} value={category.name}>{category.name}</option>)}
                     </FinanceSelect>

@@ -13,6 +13,7 @@ data class NotificationSource(
 
     companion object {
         const val GOOGLE_WALLET_KEY = "google_wallet"
+        const val GOOGLE_WALLET_PACKAGE = "com.google.android.apps.walletnfcrel"
 
         val REVOLUT = NotificationSource(
             "revolut", "com.revolut.revolut", "Revolut", true
@@ -20,13 +21,6 @@ data class NotificationSource(
         val BBVA = NotificationSource(
             "bbva", "com.bbva.bbvacontigo", "BBVA", true
         )
-        val GOOGLE_WALLET = NotificationSource(
-            GOOGLE_WALLET_KEY,
-            "com.google.android.apps.walletnfcrel",
-            "Google Wallet",
-            false
-        )
-
         private val excludedPackages = setOf(
             "com.finanzas.mobile",
             "com.android.systemui",
@@ -57,7 +51,6 @@ data class NotificationSource(
             when (normalizedPackage) {
                 REVOLUT.packageName -> return REVOLUT
                 BBVA.packageName -> return BBVA
-                GOOGLE_WALLET.packageName -> return GOOGLE_WALLET
             }
 
             if (
@@ -97,11 +90,12 @@ data class NotificationSource(
             return when (key) {
                 "REVOLUT", "revolut" -> REVOLUT
                 "BBVA", "bbva" -> BBVA
-                "GOOGLE_WALLET", "google_wallet" -> GOOGLE_WALLET
+                "GOOGLE_WALLET", "google_wallet" -> null
                 else -> {
                     val pkg = packageName.orEmpty().ifBlank {
                         key.removePrefix("android:")
                     }
+                    if (pkg == GOOGLE_WALLET_PACKAGE) return null
                     if (key.startsWith("android:") && pkg.isNotBlank()) {
                         fromPackage(pkg, label) ?: NotificationSource(
                             key,
@@ -129,7 +123,8 @@ data class ParsedPayment(
     val occurredAtMillis: Long,
     val accountName: String?,
     val categorySuggestion: String? = null,
-    val notificationKey: String? = null
+    val notificationKey: String? = null,
+    val rawNotificationText: String = ""
 )
 
 object NotificationParser {
@@ -139,7 +134,7 @@ object NotificationParser {
     )
 
     private val transactionSignal = Regex(
-        """\b(pago|pagado|pagada|pagaste|compra|compraste|cargo|cargado|cargada|cobro|debit|debited|debitado|debitada|purchase|paid|payment|charge|charged|card|tarjeta|utilizada|usada|aceptado|aceptada|autorizado|autorizada|approved|settled|transaction|transacci[oó]n|operaci[oó]n|gasto|withdrawal|contactless|transferencia|spent|you\s+paid)\b""",
+        """\b(pago|pagado|pagada|pagaste|compra|compraste|cargo|cargado|cargada|cobro|debit|debited|debitado|debitada|purchase|paid|payment|charge|charged|card|tarjeta|utilizada|usada|aceptado|aceptada|autorizado|autorizada|approved|settled|transaction|transacci[oó]n|operaci[oó]n|gasto|gastad[oa]s?|withdrawal|contactless|transferencia|bizum\\s+enviado|has\\s+enviado\\s+un\\s+bizum|enviaste\\s+un\\s+bizum|spent|you\s+paid)\b""",
         RegexOption.IGNORE_CASE
     )
 
@@ -238,7 +233,11 @@ object NotificationParser {
             !isNegativeMovement
         ) return null
 
-        val merchant = extractMerchant(heading, body, source, amountMatch) ?: return null
+        // A bank can confirm an outgoing movement without exposing a merchant name.
+        // Keep it as a generic pending expense instead of silently dropping the notification.
+        // No own-account transfer detection or automatic posting is performed here.
+        val merchant = extractMerchant(heading, body, source, amountMatch)
+            ?: if (transactionSignal.containsMatchIn(combined)) "Movimiento bancario" else return null
         val merchantKey = normalizeMerchantKey(merchant)
         if (merchant.length < 2 || merchantKey.isBlank()) return null
 
@@ -251,7 +250,8 @@ object NotificationParser {
             occurredAtMillis = occurredAtMillis,
             accountName = source.label.takeIf { source.isBank },
             categorySuggestion = suggestCategory(merchant),
-            notificationKey = notificationKey
+            notificationKey = notificationKey,
+            rawNotificationText = combined.take(4_000)
         )
     }
 
@@ -367,7 +367,7 @@ object NotificationParser {
     private fun suggestCategory(merchant: String): String? {
         val normalized = normalizeMerchantKey(merchant)
         val supermarketTerms = listOf(
-            "SUPERMERCADO", "HIPERMERCADO", "MERCADONA", "LIDL", "ALDI",
+            "SUPERMERCADO", "HIPERMERCADO", "ALIMENTACION", "ALIMENTACIÓN", "MERCADONA", "LIDL", "ALDI",
             "CONSUM", "CARREFOUR", "EROSKI", "ALCAMPO", "DIA", "SPAR",
             "GROCERY", "SUPERMARKET"
         )

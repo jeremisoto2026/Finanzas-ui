@@ -46,18 +46,23 @@ class NotificationParserTest {
     }
 
     @Test
-    fun parsesWalletWithoutReadingCardDetails() {
+    fun parsesExactRevolutHasGastadoPurchaseAndIgnoresAccountBalance() {
+        val title = "Tienda De Alimentacion"
+        val text = "🛒 Has gastado 2,90 €\nSaldo de EUR: 94,06 €"
+        val income = IncomeNotificationClassifier.classify(title, text)
         val result = NotificationParser.parse(
-            source = NotificationSource.GOOGLE_WALLET,
-            title = "SUPERMERCADO ALTET",
-            text = "2,50 € con Aqua debito",
-            occurredAtMillis = 1794958925000L
+            source = NotificationSource.REVOLUT,
+            title = title,
+            text = text,
+            occurredAtMillis = 1795823940000L
         )
 
+        assertEquals(IncomeNoticeDecision.IGNORE, income.decision)
         assertNotNull(result)
-        assertEquals("SUPERMERCADO ALTET", result?.merchant)
-        assertEquals(250L, result?.amountCents)
+        assertEquals("Tienda De Alimentacion", result?.merchant)
+        assertEquals(290L, result?.amountCents)
         assertEquals("Alimentación", result?.categorySuggestion)
+        assertEquals("Revolut", result?.accountName)
     }
 
     @Test
@@ -69,6 +74,24 @@ class NotificationParserTest {
             occurredAtMillis = 1794958920000L
         )
         assertNull(result)
+    }
+
+    @Test
+    fun excludesGoogleWalletFromKnownAndPersistedSources() {
+        assertNull(NotificationSource.fromPackage(
+            NotificationSource.GOOGLE_WALLET_PACKAGE,
+            "Google Wallet"
+        ))
+        assertNull(NotificationSource.fromPersisted(
+            "google_wallet",
+            NotificationSource.GOOGLE_WALLET_PACKAGE,
+            "Google Wallet"
+        ))
+        assertNull(NotificationSource.fromPersisted(
+            "android:com.google.android.apps.walletnfcrel",
+            NotificationSource.GOOGLE_WALLET_PACKAGE,
+            "Google Wallet"
+        ))
     }
 
     @Test
@@ -347,38 +370,11 @@ class NotificationParserTest {
     }
 
     @Test
-    fun walletAndAnyBankSourceShareMerchantKeyForMatchingPayment() {
-        val source = NotificationSource.fromPackage(
-            "es.caixabank.mobile.android",
-            "CaixaBank"
-        )!!
-        val bank = NotificationParser.parse(
-            source = source,
-            title = "Pago aceptado",
-            text = "Pago aceptado de 2,50 EUR en SUPERMER-CADO ALTET con tu tarjeta",
-            occurredAtMillis = 1795033320000L
-        )
-        val wallet = NotificationParser.parse(
-            source = NotificationSource.GOOGLE_WALLET,
-            title = "SUPERMERCADO ALTET",
-            text = "2,50 € con Aqua debito",
-            occurredAtMillis = 1795033321000L
-        )
-
-        assertNotNull(bank)
-        assertNotNull(wallet)
-        assertEquals(bank?.merchantKey, wallet?.merchantKey)
-    }
-
-    @Test
     fun readsLegacySourceNamesFromStoredCaptures() {
         assertEquals(
             NotificationSource.REVOLUT,
             NotificationSource.fromPersisted("REVOLUT", null, null)
         )
-        assertEquals(
-            NotificationSource.GOOGLE_WALLET,
-            NotificationSource.fromPersisted("GOOGLE_WALLET", null, null)
-        )
+        assertNull(NotificationSource.fromPersisted("GOOGLE_WALLET", null, null))
     }
 }

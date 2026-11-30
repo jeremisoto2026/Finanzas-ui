@@ -53,7 +53,8 @@ class NotificationCaptureSyncWorker(
                                     .put("isBank", source.isBank))
                             }
                         })
-                        .put("isPaired", capture.isPaired))
+                        .put("isPaired", capture.isPaired)
+                        .put("notificationText", capture.rawNotificationText))
                 }})
                 .put("incomeCandidates", JSONArray().apply {
                     incomeCandidates.forEach { candidate ->
@@ -65,7 +66,8 @@ class NotificationCaptureSyncWorker(
                             .put("amountCents", candidate.amountCents ?: JSONObject.NULL)
                             .put("currencyCode", candidate.currencyCode)
                             .put("occurredAtMillis", candidate.occurredAtMillis)
-                            .put("reason", candidate.reason))
+                            .put("reason", candidate.reason)
+                            .put("notificationText", candidate.rawNotificationText))
                     }
                 })
 

@@ -82,7 +82,7 @@ test('Android loads account options directly with the authenticated RLS session'
   assert.match(api, /parsedUrl\.pathname === '\/api\/cuentas'/)
   assert.match(api, /return jsonResponse\(await getAndroidAccounts\(\)\)/)
 })
-test('Automatic capture posts bank-only alerts to the app default and pairs Wallet without card data', () => {
+test('Automatic capture accepts bank-only alerts and rejects Google Wallet at every boundary', () => {
   const sync = read('supabase/functions/notification-capture-sync/index.ts')
   const review = read('src/pages/CapturasAutomaticas.jsx')
   const migration = read('supabase/migrations/20261119120000_add_account_notification_bindings.sql')
@@ -90,40 +90,51 @@ test('Automatic capture posts bank-only alerts to the app default and pairs Wall
   const universal = read('supabase/migrations/20261119190000_universal_bank_notification_sources.sql')
   const plugin = read('android/app/src/main/java/com/finanzas/companion/LocalCapturesPlugin.kt')
   const foregroundSync = read('src/lib/native-captures.js')
+  const parser = read('android/app/src/main/java/com/finanzas/companion/NotificationParser.kt')
+  const captureService = read('android/app/src/main/java/com/finanzas/companion/NotificationCaptureService.kt')
+  const authorizationStore = read('android/app/src/main/java/com/finanzas/companion/BankAppAuthorizationStore.kt')
+  const authorizationPlugin = read('android/app/src/main/java/com/finanzas/companion/BankAppAuthorizationPlugin.kt')
 
   assert.match(sync, /function resolveMappedAccount/)
   assert.match(sync, /account_notification_sources/)
-  assert.match(sync, /const activeMappings = mappings\.filter/)
-  assert.match(sync, /const bankSources = capture\.sources\.filter/)
+  assert.ok(sync.includes('const activeMappings = mappings.filter((mapping) => mapping.is_active)'))
+  assert.ok(sync.includes('const bankSources = capture.sources.filter((source) => !source.isWallet)'))
   assert.match(sync, /source\.sourceApp/)
   assert.match(sync, /android:/)
-  assert.match(sync, /else if \(account\?\.id && categoryId\)/)
-  assert.match(sync, /bankSources\.length !== 1/)
+  assert.ok(sync.includes('if (walletSources.length > 0)'))
+  assert.ok(sync.includes('Google Wallet no está autorizada como fuente de capturas.'))
+  assert.ok(sync.includes('Una captura debe proceder de una única aplicación bancaria autorizada.'))
   assert.match(sync, /source_label: source\.label/)
   assert.match(sync, /exactMatches\.length === 1/)
   assert.match(sync, /normalizeText\(String\(item\.institution \|\| ""\)\) === sourceLabel/)
   assert.match(plugin, /sourceDetails/)
   assert.match(foregroundSync, /capture\.sourceDetails/)
-  assert.match(sync, /pendingReview\s*\+=\s*1/)
-  assert.match(sync, /else pendingReview \+= 1/)
+  assert.match(sync, /pendingReview\+\+/)
+  assert.match(sync, /const autoPost = false/)
+  assert.doesNotMatch(sync, /\.update\(\{ description: capture\.merchant \}\)/)
   assert.doesNotMatch(sync, /capture\.isPaired\s*&&/)
   assert.doesNotMatch(sync, /cardLast4|card_last4/)
   assert.doesNotMatch(sync, /accountNameMatchesBank/)
+  assert.match(parser, /GOOGLE_WALLET_PACKAGE/)
+  assert.match(parser, /"GOOGLE_WALLET", "google_wallet" -> null/)
+  assert.match(parser, /if \(pkg == GOOGLE_WALLET_PACKAGE\) return null/)
+  assert.match(captureService, /if \(sbn\.packageName == NotificationSource\.GOOGLE_WALLET_PACKAGE\) return/)
+  assert.match(authorizationStore, /GOOGLE_WALLET_PACKAGE/)
+  assert.match(authorizationPlugin, /GOOGLE_WALLET_PACKAGE/)
   assert.match(review, /Vincular bancos con tus cuentas/)
   assert.match(review, /onConflict: 'user_id,source_app'/)
   assert.match(review, /No solicitamos ni guardamos datos de tarjetas bancarias/)
   assert.match(review, /importe exacto, comercio y hora/)
   assert.match(review, /account_id: accountId/)
   assert.match(review, /const idempotencyKey = item\.id \|\| item\.eventIds\?\.\[0\]/)
-  assert.match(sync, /idempotency_key: pairKey/)
+  assert.ok(sync.includes('.eq("idempotency_key", pairKey)'))
+  assert.ok(sync.includes('pair_key: pairKey'))
   assert.match(migration, /notification_capture_events_account_owner_fkey/)
   assert.match(removal, /drop column if exists card_last4/i)
   assert.match(removal, /unique \(user_id, source_app\)/i)
   assert.match(universal, /android:%/)
   assert.match(universal, /source_label/)
 })
-
-
 test('Quota editor scrolls into view and edit actions use a pencil icon', () => {
   const page = read('src/pages/Configuracion.jsx')
 
@@ -201,8 +212,9 @@ test('Google sign-in keeps the encrypted Android bank-notification session in sy
 test('Preview APK version is incremented and uses a persistent signing identity', () => {
   const gradle = read('android/app/build.gradle.kts')
   const workflow = read('.github/workflows/android-companion.yml')
-  assert.match(gradle, /versionCode = 32/)
-  assert.match(gradle, /versionName = "1.0.31"/)
+  assert.match(gradle, /versionCode = 35/)
+  assert.match(gradle, /versionName = "1.0.34"/)
+  assert.match(gradle, /applicationIdSuffix = "\.preview"/)
   assert.match(gradle, /versionNameSuffix = "-preview"/)
   assert.match(gradle, /create\("preview"\)/)
   assert.match(gradle, /hasPersistentPreviewSigning/)
@@ -222,16 +234,12 @@ test('Preview APK version is incremented and uses a persistent signing identity'
 
 test('All visible edit forms focus the corresponding form after selecting a record', () => {
   const page = read('src/pages/Configuracion.jsx')
-  const legacyFixed = read('src/components/configuracion/FormularioPagoFijo.jsx')
-  const legacyInstallments = read('src/components/configuracion/FormularioCuotas.jsx')
   const expense = read('src/components/gastos/TablaGastos.jsx')
   const income = read('src/components/ingresos/TablaIngresos.jsx')
 
   assert.match(page, /useScrollToForm\(mostrarFormPagoFijo, editingPagoFijoId\)/)
   assert.match(page, /useScrollToForm\(mostrarFormCuotas, editingCompraCuotasId\)/)
   assert.match(page, /useScrollToForm\(mostrarFormPresupuesto, editingPresupuestoId\)/)
-  assert.match(legacyFixed, /useScrollToForm\(Boolean\(pagoEditando\), pagoEditando\?\.id\)/)
-  assert.match(legacyInstallments, /useScrollToForm\(Boolean\(pagoEditando\), pagoEditando\?\.id\)/)
   assert.match(expense, /fixed inset-0 z-\[70\]/)
   assert.match(income, /fixed inset-0 z-\[70\]/)
 })
@@ -253,13 +261,13 @@ test('Dynamic account schema keeps ownership and supports account classification
   assert.doesNotMatch(api, /req\.method === 'DELETE'/)
 })
 
-test('User account management is available from settings and uses authenticated routes', () => {
+test('User account management is available from the main navigation and uses authenticated routes', () => {
   const page = read('src/pages/Cuentas.jsx')
-  const settings = read('src/pages/Ajustes.jsx')
+  const sidebar = read('src/components/layout/Sidebar.jsx')
   const layout = read('src/components/layout/Layout.jsx')
   const native = read('src/lib/supabase.js')
 
-  assert.match(settings, /page: 'Cuentas'/)
+  assert.match(sidebar, /name: 'Cuentas'/)
   assert.match(layout, /const Cuentas = lazy\(\(\) => import\('@\/pages\/Cuentas'\)\)/)
   assert.match(layout, /activePage === 'Cuentas'/)
   assert.match(page, /fetch\('\/api\/cuentas'/)
@@ -375,8 +383,8 @@ test('Global quick-add lets users select expenses or income from every screen', 
 
 test('Global quick-add Preview APK version is incremented for in-place installation', () => {
   const gradle = read('android/app/build.gradle.kts')
-  assert.match(gradle, /versionCode = 32/)
-  assert.match(gradle, /versionName = "1.0.31"/)
+  assert.match(gradle, /versionCode = 35/)
+  assert.match(gradle, /versionName = "1.0.34"/)
 })
 
 

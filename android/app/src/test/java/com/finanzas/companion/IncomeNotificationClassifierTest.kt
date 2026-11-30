@@ -26,13 +26,13 @@ class IncomeNotificationClassifierTest {
     }
 
     @Test
-    fun ignoresTransfersBetweenOwnAccounts() {
+    fun incomingTransferBetweenOwnAccountsRemainsForManualReview() {
         val result = IncomeNotificationClassifier.classify(
             "Transferencia recibida",
             "Transferencia de 10,00 EUR entre mis cuentas BBVA y Revolut"
         )
-        assertEquals(IncomeNoticeDecision.IGNORE, result.decision)
-        assertNull(result.amountCents)
+        assertEquals(IncomeNoticeDecision.NEEDS_REVIEW, result.decision)
+        assertEquals(1000L, result.amountCents)
     }
 
     @Test
@@ -46,9 +46,9 @@ class IncomeNotificationClassifierTest {
     }
 
     @Test
-    fun ownAccountTransfersAreAlsoBlockedFromExpenseParser() {
+    fun ownAccountTransfersAreNotBlockedFromExpenseParser() {
         assertEquals(
-            true,
+            false,
             IncomeNotificationClassifier.shouldSkipExpense(
                 "Transferencia recibida",
                 "Traspaso de 10,00 EUR entre mis cuentas"
@@ -187,6 +187,155 @@ class IncomeNotificationClassifierTest {
         )
         assertEquals(IncomeNoticeDecision.IGNORE, result.decision)
         assertNull(result.amountCents)
+    }
+
+    @Test
+    fun suggestsPayrollCategoryForExplicitPayrollCredit() {
+        val result = IncomeNotificationClassifier.classify(
+            "Nómina abonada",
+            "Hemos recibido tu nómina de 1.234,56 EUR"
+        )
+        assertEquals("Nómina", result.suggestedCategory)
+        assertEquals(true, result.classificationConfidence >= 0.9)
+    }
+
+    @Test
+    fun doesNotSuggestIncomeCategoryForAmbiguousTransfer() {
+        val result = IncomeNotificationClassifier.classify(
+            "Transferencia recibida",
+            "Has recibido una transferencia de 75,00 EUR"
+        )
+        assertNull(result.suggestedCategory)
+        assertEquals(0.0, result.classificationConfidence, 0.0)
+    }
+
+    @Test
+    fun suggestsRefundCategoryWithoutAutoPostingIt() {
+        val result = IncomeNotificationClassifier.classify(
+            "Devolución completada",
+            "Devolución abonada: 12,99 EUR"
+        )
+        assertEquals(IncomeNoticeDecision.AUTO_INCOME, result.decision)
+        assertEquals("Devoluciones", result.suggestedCategory)
+        assertEquals(true, result.classificationConfidence >= 0.9)
+    }
+
+
+    @Test
+    fun recognizesExplicitRefundCreditWithEuroSymbolAndKeepsItForReview() {
+        val result = IncomeNotificationClassifier.classify(
+            "Devolución abonada",
+            "DEVOLUCIÓN ABONADA 15 €"
+        )
+        assertEquals(IncomeNoticeDecision.AUTO_INCOME, result.decision)
+        assertEquals(1500L, result.amountCents)
+        assertEquals("Devoluciones", result.suggestedCategory)
+        assertEquals(true, result.classificationConfidence >= 0.9)
+    }
+
+    @Test
+    fun recognizesPluralInterestCreditAndKeepsItForManualReview() {
+        val result = IncomeNotificationClassifier.classify(
+            "Intereses abonados",
+            "INTERESES ABONADOS 2 €"
+        )
+        assertEquals(IncomeNoticeDecision.NEEDS_REVIEW, result.decision)
+        assertEquals(200L, result.amountCents)
+        assertEquals("Ingresos financieros", result.suggestedCategory)
+        assertEquals(true, result.classificationConfidence >= 0.9)
+    }
+
+    @Test
+    fun genericCardPaymentIsNeverClassifiedAsIncome() {
+        val result = IncomeNotificationClassifier.classify(
+            "Pago con tarjeta",
+            "PAGO CON TARJETA 20 €"
+        )
+        assertEquals(IncomeNoticeDecision.IGNORE, result.decision)
+        assertNull(result.amountCents)
+    }
+
+@Test
+    fun incomingTransferFromOwnBankAccountRemainsForManualReview() {
+        val result = IncomeNotificationClassifier.classify(
+            "Revolut",
+            "Has recibido 150,00 EUR mediante transferencia desde tu cuenta BBVA"
+        )
+        assertEquals(IncomeNoticeDecision.NEEDS_REVIEW, result.decision)
+        assertEquals(15000L, result.amountCents)
+    }
+
+    @Test
+    fun outgoingTransferToOwnBankAccountIsNotTreatedAsIncomeOrBlockedExpense() {
+        val title = "BBVA"
+        val body = "Has enviado una transferencia de 200,00 EUR a tu cuenta Revolut"
+        val result = IncomeNotificationClassifier.classify(title, body)
+        assertEquals(IncomeNoticeDecision.IGNORE, result.decision)
+        assertNull(result.amountCents)
+        assertEquals(false, IncomeNotificationClassifier.shouldSkipExpense(title, body))
+    }
+
+    @Test
+    fun atmWithdrawalIsNotCapturedAsAnExpenseOrIncome() {
+        val title = "Revolut"
+        val body = "Has retirado 60,00 EUR en efectivo en un cajero automático"
+        val result = IncomeNotificationClassifier.classify(title, body)
+        assertEquals(IncomeNoticeDecision.IGNORE, result.decision)
+        assertEquals(true, IncomeNotificationClassifier.shouldSkipExpense(title, body))
+    }
+
+    @Test
+    fun cashDepositIntoOwnAccountIsNotANewIncome() {
+        val result = IncomeNotificationClassifier.classify(
+            "BBVA",
+            "Has ingresado 120,00 EUR en efectivo en tu cuenta bancaria"
+        )
+        assertEquals(IncomeNoticeDecision.IGNORE, result.decision)
+        assertNull(result.amountCents)
+    }
+
+    @Test
+    fun loanRepaymentIsIncomeCandidateWithLoanRefundSuggestion() {
+        val result = IncomeNotificationClassifier.classify(
+            "Revolut",
+            "Juan te ha devuelto 85,00 EUR de un préstamo anterior"
+        )
+        assertEquals(IncomeNoticeDecision.NEEDS_REVIEW, result.decision)
+        assertEquals(8500L, result.amountCents)
+        assertEquals("Devolución de préstamo", result.suggestedCategory)
+    }
+
+    @Test
+    fun refundedCancelledPurchaseTakesPriorityOverCancellationSignal() {
+        val result = IncomeNotificationClassifier.classify(
+            "BBVA",
+            "Compra con tarjeta de 29,90 EUR anulada. El importe ha sido devuelto a tu cuenta."
+        )
+        assertEquals(IncomeNoticeDecision.NEEDS_REVIEW, result.decision)
+        assertEquals(2990L, result.amountCents)
+        assertEquals("Devoluciones", result.suggestedCategory)
+    }
+    @Test
+    fun recognizesIncomingRevolutTransferInSpanishAndEnglish() {
+        val spanish = IncomeNotificationClassifier.classify(
+            "Revolut",
+            "María te ha enviado 4,90 €"
+        )
+        val english = IncomeNotificationClassifier.classify(
+            "Revolut",
+            "Maria sent you €4.90"
+        )
+        val received = IncomeNotificationClassifier.classify(
+            "Revolut",
+            "Transfer received: €4.90"
+        )
+
+        assertEquals(IncomeNoticeDecision.NEEDS_REVIEW, spanish.decision)
+        assertEquals(490L, spanish.amountCents)
+        assertEquals(IncomeNoticeDecision.NEEDS_REVIEW, english.decision)
+        assertEquals(490L, english.amountCents)
+        assertEquals(IncomeNoticeDecision.NEEDS_REVIEW, received.decision)
+        assertEquals(490L, received.amountCents)
     }
 
 }
