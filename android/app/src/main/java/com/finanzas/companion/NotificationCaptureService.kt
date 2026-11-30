@@ -88,7 +88,8 @@ class NotificationCaptureService : NotificationListenerService() {
                 source = source,
                 classification = incomeClassification,
                 occurredAtMillis = sbn.postTime,
-                notificationKey = notificationKey
+                notificationKey = notificationKey,
+                rawNotificationText = (title.orEmpty() + "\\n" + combinedText).take(4_000)
             )
             if (added) {
                 PossibleIncomeNotifier.show(
@@ -113,7 +114,7 @@ class NotificationCaptureService : NotificationListenerService() {
             text = combinedText,
             occurredAtMillis = sbn.postTime,
             notificationKey = notificationKey
-        ) ?: return
+        )?.copy(rawNotificationText = (title.orEmpty() + "\\n" + combinedText).take(4_000)) ?: return
 
         val result = captureStore.add(parsed)
         if (!result.wasDuplicate) {
