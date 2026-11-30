@@ -19,21 +19,21 @@ import androidx.core.content.ContextCompat
  */
 internal object BankNotificationAiFallback {
     private val transactionSignal = Regex(
-        """(?i)\\b(operaci[oó]n|movimiento|transferencia|bizum|pago|compra|cargo|abono|ingreso|recibido|recibiste|enviado|enviaste|gastado|tarjeta|payment|purchase|transaction|transfer|received|sent|credited|debited|refund|reembolso|devoluci[oó]n)\\b"""
+        """(?i)\b(operaci[oó]n|movimiento|transferencia|bizum|pago|compra|cargo|abono|ingreso|recibido|recibiste|enviado|enviaste|gastado|tarjeta|payment|purchase|transaction|transfer|received|sent|credited|debited|refund|reembolso|devoluci[oó]n)\b"""
     )
     private val moneySignal = Regex(
-        """(?i)(?:€|EUR)\\s*\\d|\\d[\\d., ]*\\s*(?:€|EUR)"""
+        """(?i)(?:€|EUR)\s*\d|\d[\d., ]*\s*(?:€|EUR)"""
     )
     private val excludedSignal = Regex(
-        """(?i)\\b(otp|c[oó]digo de verificaci[oó]n|c[oó]digo de acceso|security code|verification code|inicio de sesi[oó]n|login code|publicidad|newsletter|promoci[oó]n|sorteo|oferta exclusiva)\\b"""
+        """(?i)\b(otp|c[oó]digo de verificaci[oó]n|c[oó]digo de acceso|security code|verification code|inicio de sesi[oó]n|login code|publicidad|newsletter|promoci[oó]n|sorteo|oferta exclusiva)\b"""
     )
     private val failedSignal = Regex(
-        """(?i)\\b(rechazad[oa]|denegad[oa]|cancelad[oa]|fallid[oa]|failed|rejected|declined|cancelled|canceled)\\b"""
+        """(?i)\b(rechazad[oa]|denegad[oa]|cancelad[oa]|fallid[oa]|failed|rejected|declined|cancelled|canceled)\b"""
     )
     private const val CHANNEL_ID = "finanzas-pending-movements"
 
     fun shouldForward(title: String?, text: String?): Boolean {
-        val combined = (title.orEmpty() + "\\n" + text.orEmpty()).take(4_000)
+        val combined = (title.orEmpty() + "\n" + text.orEmpty()).take(4_000)
         if (combined.isBlank() || excludedSignal.containsMatchIn(combined) ||
             failedSignal.containsMatchIn(combined)
         ) return false
