@@ -703,8 +703,8 @@ Deno.serve(async (req: Request) => {
     if (saveError) throw saveError
 
     let syncedIncomeCandidates = 0
-    if (incomeCandidates.length > 0) {
-      const incomeRows = await Promise.all(incomeCandidates.map(async (candidate) => {
+    if (incomeCandidates.length > 0 || aiIncomeRows.length > 0) {
+      const incomeRows = [...aiIncomeRows, ...await Promise.all(incomeCandidates.map(async (candidate) => {
         let suggestedCategory = candidate.suggestedCategory
         let classificationConfidence = candidate.classificationConfidence
         let classificationSource = suggestedCategory ? "on_device_rules" : "none"
@@ -738,7 +738,7 @@ Deno.serve(async (req: Request) => {
         classification_source: classificationSource,
         status: "needs_review",
       }
-      }))
+      }))]
       const { data: savedIncomeRows, error: incomeSaveError } = await supabase
         .from("notification_income_candidates")
         .upsert(incomeRows, {
