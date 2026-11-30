@@ -675,11 +675,11 @@ Deno.serve(async (req: Request) => {
           occurred_at: capture.occurredAt,
           status: autoPost ? "posted" : "needs_review",
           pair_key: pairKey,
-          parsed_merchant: capture.merchant,
-          parsed_amount: capture.amountCents / 100,
+          parsed_merchant: notificationAnalysis?.description || capture.merchant,
+          parsed_amount: notificationAnalysis?.amount ?? capture.amountCents / 100,
           currency_code: capture.currencyCode,
           category_id: resolvedCategoryId,
-          category_suggestion: capture.categorySuggestion ||
+          category_suggestion: notificationAnalysis?.category || capture.categorySuggestion ||
             (categories || []).find((item) => item.id === resolvedCategoryId)?.name || null,
           account_label: accountLabel,
           account_id: transactionAccountId,
@@ -691,7 +691,7 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    const { data: savedRows, error: saveError } = captures.length > 0
+    const { data: savedRows, error: saveError } = rows.length > 0
       ? await supabase
         .from("notification_capture_events")
         .upsert(rows, {
@@ -752,7 +752,11 @@ Deno.serve(async (req: Request) => {
         // income categories. This also maps loan repayments to an available
         // Devoluciones/Reembolsos category instead of persisting a made-up label.
         const localSuggestion = classifyIncomeNotice(candidate.reason, incomeCategories || [])
-        if (localSuggestion.category) {
+        if (notificationAnalysis?.direction === "income" && notificationAnalysis.category) {
+          suggestedCategory = notificationAnalysis.category
+          classificationConfidence = notificationAnalysis.confidence
+          classificationSource = "cloudflare-workers-ai-direction"
+        } else if (localSuggestion.category) {
           suggestedCategory = localSuggestion.category.name
           classificationConfidence = localSuggestion.confidence
           classificationSource = localSuggestion.source
