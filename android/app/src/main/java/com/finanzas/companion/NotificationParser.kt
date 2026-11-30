@@ -232,7 +232,11 @@ object NotificationParser {
             !isNegativeMovement
         ) return null
 
-        val merchant = extractMerchant(heading, body, source, amountMatch) ?: return null
+        // A bank can confirm an outgoing movement without exposing a merchant name.
+        // Keep it as a generic pending expense instead of silently dropping the notification.
+        // No own-account transfer detection or automatic posting is performed here.
+        val merchant = extractMerchant(heading, body, source, amountMatch)
+            ?: if (transactionSignal.containsMatchIn(combined)) "Movimiento bancario" else return null
         val merchantKey = normalizeMerchantKey(merchant)
         if (merchant.length < 2 || merchantKey.isBlank()) return null
 
