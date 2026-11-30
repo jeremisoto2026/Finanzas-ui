@@ -108,7 +108,7 @@ class NotificationCaptureService : NotificationListenerService() {
                 classification = incomeClassification,
                 occurredAtMillis = sbn.postTime,
                 notificationKey = notificationKey,
-                rawNotificationText = (title.orEmpty() + "\\n" + combinedText).take(4_000)
+                rawNotificationText = (title.orEmpty() + "\n" + combinedText).take(4_000)
             )
             if (added) {
                 PossibleIncomeNotifier.show(
