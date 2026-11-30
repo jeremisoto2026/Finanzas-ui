@@ -212,3 +212,95 @@ export async function classifyUnknownMerchantWithCloudflare({ merchant, categori
     clearTimeout(timeout)
   }
 }
+
+
+/**
+ * Direction-first analysis of the original bank alert using Cloudflare Workers AI.
+ * The alert is sent only to the configured provider for classification; it is
+ * never written to database logs or persisted as raw notification text.
+ */
+export async function classifyBankNotificationWithCloudflare({ notificationText, expenseCategories, incomeCategories }) {
+  const accountId = Deno.env.get("CLOUDFLARE_ACCOUNT_ID")?.trim()
+  const apiToken = Deno.env.get("CLOUDFLARE_API_TOKEN")?.trim()
+  if (!accountId || !apiToken) return null
+
+  const cleanText = String(notificationText || "").replace(/\u0000/g, "").trim().slice(0, 4_000)
+  const expenses = [...new Set((expenseCategories || []).map((item) => String(item?.name || "").trim()).filter(Boolean))].slice(0, 80)
+  const incomes = [...new Set((incomeCategories || []).map((item) => String(item?.name || "").trim()).filter(Boolean))].slice(0, 80)
+  if (cleanText.length < 3 || (!expenses.length && !incomes.length)) return null
+
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), 8_000)
+  try {
+    const response = await fetch(
+      "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(accountId) +
+        "/ai/run/@cf/meta/llama-3.1-8b-instruct-fast",
+      {
+        method: "POST",
+        signal: controller.signal,
+        headers: { "Authorization": "Bearer " + apiToken, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: [
+            {
+              role: "system",
+              content: "Eres un clasificador de notificaciones bancarias multibanco. Analiza el texto completo y determina el sentido del dinero: income si entra dinero en la cuenta, expense si sale dinero, unknown si no hay certeza. Un Bizum recibido es income y uno enviado es expense. Un reembolso recibido es income. Una compra, recibo, pago o transferencia enviada es expense. No infieras transferencias entre cuentas propias ni las descartes: clasifica la dirección literal. Extrae importe en unidades mayores, moneda ISO, concepto breve, contraparte si aparece y categoría solo de las listas permitidas según direction. Nunca inventes datos. Si el texto es ambiguo usa unknown y category null. Devuelve exclusivamente JSON con direction, amount, currency, description, counterparty, category y confidence."
+            },
+            { role: "user", content: JSON.stringify({ notification: cleanText, expense_categories: expenses, income_categories: incomes }) }
+          ],
+          max_tokens: 220,
+          temperature: 0.1,
+          response_format: {
+            type: "json_schema",
+            json_schema: {
+              type: "object",
+              properties: {
+                direction: { type: "string", enum: ["income", "expense", "unknown"] },
+                amount: { type: ["number", "null"] },
+                currency: { type: "string" },
+                description: { type: "string" },
+                counterparty: { type: ["string", "null"] },
+                category: { type: ["string", "null"] },
+                confidence: { type: "number" }
+              },
+              required: ["direction", "amount", "currency", "description", "counterparty", "category", "confidence"],
+              additionalProperties: false
+            }
+          }
+        })
+      }
+    )
+    if (!response.ok) return null
+    const payload = await response.json()
+    let output = payload?.result?.response ?? payload?.result?.choices?.[0]?.message?.content ?? payload?.response
+    if (typeof output === "string") {
+      const cleaned = output.trim().replace(/^\x60{3}(?:json)?\s*/i, "").replace(/\s*\x60{3}$/, "")
+      try { output = JSON.parse(cleaned) } catch { return null }
+    }
+    if (!output || typeof output !== "object" || Array.isArray(output)) return null
+    const direction = output.direction
+    if (!["income", "expense", "unknown"].includes(direction)) return null
+    const confidence = Number(output.confidence)
+    if (!Number.isFinite(confidence) || confidence < 0 || confidence > 1) return null
+    const amount = output.amount === null ? null : Number(output.amount)
+    if (amount !== null && (!Number.isFinite(amount) || amount <= 0 || amount > 1_000_000)) return null
+    const currency = String(output.currency || "EUR").trim().toUpperCase()
+    if (!/^[A-Z]{3}$/.test(currency)) return null
+    const allowedCategories = direction === "income" ? incomes : expenses
+    const categoryText = typeof output.category === "string" ? output.category.trim() : ""
+    const category = allowedCategories.find((name) => name.toLocaleLowerCase("es") === categoryText.toLocaleLowerCase("es")) || null
+    return {
+      direction,
+      amount,
+      currency,
+      description: String(output.description || "").replace(/\s+/g, " ").trim().slice(0, 160),
+      counterparty: typeof output.counterparty === "string" ? output.counterparty.replace(/\s+/g, " ").trim().slice(0, 100) : null,
+      category,
+      confidence: Math.min(confidence, 0.89),
+      requiresReview: true
+    }
+  } catch {
+    return null
+  } finally {
+    clearTimeout(timeout)
+  }
+}
