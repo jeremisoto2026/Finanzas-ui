@@ -285,11 +285,13 @@ export async function classifyBankNotificationWithCloudflare({ notificationText,
     if (amount !== null && (!Number.isFinite(amount) || amount <= 0 || amount > 1_000_000)) return null
     const currency = String(output.currency || "EUR").trim().toUpperCase()
     if (!/^[A-Z]{3}$/.test(currency)) return null
-    const allowedCategories = direction === "income" ? incomes : expenses
+    const resolvedDirection = confidence >= 0.65 ? direction : "unknown"
+    const allowedCategories = resolvedDirection === "income" ? incomes : expenses
     const categoryText = typeof output.category === "string" ? output.category.trim() : ""
-    const category = allowedCategories.find((name) => name.toLocaleLowerCase("es") === categoryText.toLocaleLowerCase("es")) || null
+    const category = resolvedDirection === "unknown" ? null :
+      allowedCategories.find((name) => name.toLocaleLowerCase("es") === categoryText.toLocaleLowerCase("es")) || null
     return {
-      direction,
+      direction: resolvedDirection,
       amount,
       currency,
       description: String(output.description || "").replace(/\s+/g, " ").trim().slice(0, 160),
