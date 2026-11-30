@@ -108,13 +108,42 @@ class NotificationCaptureService : NotificationListenerService() {
         // Only cash withdrawals are excluded; transfers between accounts are now captured.
         if (IncomeNotificationClassifier.shouldSkipExpense(title, combinedText)) return
 
+        val rawNotificationText = (title.orEmpty() + "\n" + combinedText).take(4_000)
         val parsed = NotificationParser.parse(
             source = source,
             title = title,
             text = combinedText,
             occurredAtMillis = sbn.postTime,
             notificationKey = notificationKey
-        )?.copy(rawNotificationText = (title.orEmpty() + "\\n" + combinedText).take(4_000)) ?: return
+        )?.copy(rawNotificationText = rawNotificationText)
+
+        if (parsed == null) {
+            // Do not let a local parsing miss prevent the bank-notice AI from
+            // deciding whether this is income, expense, or genuinely ambiguous.
+            if (BankNotificationAiFallback.shouldForward(title, combinedText)) {
+                val pendingClassification = IncomeNoticeClassification(
+                    decision = IncomeNoticeDecision.NEEDS_REVIEW,
+                    amountCents = null,
+                    reason = "Movimiento bancario pendiente de clasificación por IA"
+                )
+                val added = incomeCaptureStore.add(
+                    source = source,
+                    classification = pendingClassification,
+                    occurredAtMillis = sbn.postTime,
+                    notificationKey = notificationKey,
+                    rawNotificationText = rawNotificationText
+                )
+                if (added) {
+                    val candidateId = incomeCaptureStore.readAll().firstOrNull {
+                        it.notificationKey == notificationKey
+                    }?.id.orEmpty()
+                    BankNotificationAiFallback.show(applicationContext, candidateId, source.label)
+                    CaptureSyncScheduler.enqueue(applicationContext)
+                }
+            }
+            CaptureEvents.onChanged?.invoke()
+            return
+        }
 
         val result = captureStore.add(parsed)
         if (!result.wasDuplicate) {
