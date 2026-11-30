@@ -704,8 +704,48 @@ Deno.serve(async (req: Request) => {
 
     let syncedIncomeCandidates = 0
     if (incomeCandidates.length > 0 || aiIncomeRows.length > 0) {
+      const aiExpenseRows: Record<string, unknown>[] = []
       const incomeRows = [...aiIncomeRows, ...await Promise.all(incomeCandidates.map(async (candidate) => {
-        let suggestedCategory = candidate.suggestedCategory
+        const notificationAnalysis = candidate.notificationText && aiClassificationsUsed < MAX_AI_CLASSIFICATIONS_PER_SYNC
+          ? await classifyBankNotificationWithCloudflare({
+              notificationText: candidate.notificationText,
+              expenseCategories: categories || [],
+              incomeCategories: incomeCategories || [],
+            })
+          : null
+        if (candidate.notificationText && aiClassificationsUsed < MAX_AI_CLASSIFICATIONS_PER_SYNC) aiClassificationsUsed += 1
+        if (notificationAnalysis?.direction === "expense") {
+          const expenseCategoryId = notificationAnalysis.category
+            ? categoryIds.get(normalizeText(notificationAnalysis.category)) || null
+            : null
+          aiExpenseRows.push({
+            user_id: userId,
+            source_app: candidate.sourceApp,
+            source_label: candidate.sourceLabel,
+            package_name: candidate.packageName,
+            fingerprint: await sha256(userId + "|ai-expense|" + candidate.id),
+            notification_title: notificationAnalysis.description || candidate.reason,
+            notification_text: "IA: expense · confianza " + notificationAnalysis.confidence.toFixed(2) +
+              (notificationAnalysis.counterparty ? " · " + notificationAnalysis.counterparty : "") +
+              " · Pendiente de confirmación",
+            occurred_at: candidate.occurredAt,
+            status: "needs_review",
+            pair_key: await sha256(userId + "|ai-expense-pair|" + candidate.id),
+            parsed_merchant: notificationAnalysis.description || "Movimiento bancario",
+            parsed_amount: notificationAnalysis.amount ?? (candidate.amountCents === null ? null : candidate.amountCents / 100),
+            currency_code: notificationAnalysis.currency || "EUR",
+            category_id: expenseCategoryId,
+            category_suggestion: notificationAnalysis.category,
+            account_label: candidate.sourceLabel,
+            account_id: null,
+            payment_channel: candidate.sourceApp,
+            matched_transaction_id: null,
+          })
+          return null
+        }
+        let suggestedCategory = notificationAnalysis?.direction === "income" && notificationAnalysis.category
+          ? notificationAnalysis.category
+          : candidate.suggestedCategory
         let classificationConfidence = candidate.classificationConfidence
         let classificationSource = suggestedCategory ? "on_device_rules" : "none"
         // Always validate/refine on-device suggestions against this user's actual
@@ -732,13 +772,15 @@ Deno.serve(async (req: Request) => {
         amount: candidate.amountCents === null ? null : candidate.amountCents / 100,
         currency_code: "EUR",
         occurred_at: candidate.occurredAt,
-        reason: candidate.reason,
+        reason: notificationAnalysis?.direction === "unknown"
+          ? "La IA no pudo determinar con seguridad la dirección. " + candidate.reason
+          : notificationAnalysis?.description || candidate.reason,
         suggested_category: suggestedCategory,
         classification_confidence: classificationConfidence,
         classification_source: classificationSource,
         status: "needs_review",
       }
-      }))]
+      }))].filter(Boolean)
       const { data: savedIncomeRows, error: incomeSaveError } = await supabase
         .from("notification_income_candidates")
         .upsert(incomeRows, {
@@ -748,6 +790,15 @@ Deno.serve(async (req: Request) => {
         .select("id")
       if (incomeSaveError) throw incomeSaveError
       syncedIncomeCandidates = savedIncomeRows?.length || 0
+      if (aiExpenseRows.length > 0) {
+        const { error: aiExpenseSaveError } = await supabase
+          .from("notification_capture_events")
+          .upsert(aiExpenseRows, {
+            onConflict: "user_id,source_app,fingerprint",
+            ignoreDuplicates: true,
+          })
+        if (aiExpenseSaveError) throw aiExpenseSaveError
+      }
     }
 
     return json({
