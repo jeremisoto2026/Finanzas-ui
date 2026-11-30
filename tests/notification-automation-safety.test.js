@@ -311,3 +311,20 @@ test('los avisos bancarios no entendidos localmente se envían a IA y generan un
   assert.match(fallback, /excludedSignal/)
   assert.match(fallback, /failedSignal/)
 })
+
+
+test('el listener procesa bancos reconocidos sin depender del almacén cifrado y sobrevive a errores', () => {
+  const service = read('android/app/src/main/java/com/finanzas/companion/NotificationCaptureService.kt')
+  const manifest = read('android/app/src/main/AndroidManifest.xml')
+
+  assert.match(manifest, /android:name="\.NotificationCaptureService"[\s\S]*android:exported="true"/)
+  assert.match(manifest, /android:permission="android\.permission\.BIND_NOTIFICATION_LISTENER_SERVICE"/)
+  assert.match(manifest, /android\.service\.notification\.NotificationListenerService/)
+  assert.match(service, /val knownSource = NotificationSource\.fromPackage\(sbn\.packageName, appLabel\)/)
+  assert.match(service, /val manuallyAuthorized = knownSource == null &&/)
+  assert.match(service, /runCatching\s*\{[\s\S]*authorizedPackages\(\)/)
+  assert.match(service, /override fun onNotificationPosted\(sbn: StatusBarNotification\)\s*\{\s*try\s*\{\s*handlePostedNotification\(sbn\)/)
+  assert.match(service, /Log\.e\(TAG, "No se pudo procesar una notificación bancaria/)
+  assert.match(service, /Log\.i\(TAG, "Servicio de escucha de notificaciones conectado/)
+  assert.match(service, /NotificationListenerService\.requestRebind/)
+})
