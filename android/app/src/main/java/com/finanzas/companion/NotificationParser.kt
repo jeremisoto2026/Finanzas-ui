@@ -123,7 +123,8 @@ data class ParsedPayment(
     val occurredAtMillis: Long,
     val accountName: String?,
     val categorySuggestion: String? = null,
-    val notificationKey: String? = null
+    val notificationKey: String? = null,
+    val rawNotificationText: String = ""
 )
 
 object NotificationParser {
@@ -249,7 +250,8 @@ object NotificationParser {
             occurredAtMillis = occurredAtMillis,
             accountName = source.label.takeIf { source.isBank },
             categorySuggestion = suggestCategory(merchant),
-            notificationKey = notificationKey
+            notificationKey = notificationKey,
+            rawNotificationText = combined.take(4_000)
         )
     }
 
