@@ -35,4 +35,5 @@ test('Gestión financiera agrupa sus tres áreas con accesos directos', () => {
   assert.match(settings, /<h1[^>]*>Gestión financiera<\/h1>/)
   assert.match(settings, /Acciones rápidas/)
   assert.match(settings, /Próximo periodo/)
+  assert.match(settings, /onClick={abrirNuevoPresupuesto}[\\s\\S]*?Nuevo presupuesto/)
 })
