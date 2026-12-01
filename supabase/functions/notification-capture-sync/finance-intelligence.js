@@ -15,8 +15,8 @@ export function normalizeFinanceText(value) {
 export function classifyExplicitBankNotificationDirection(notificationText) {
   const value = normalizeFinanceText(notificationText);
   if (!value) return null;
-  const incoming = /\\b(?:te ha[n]? enviado|te ha[n]? transferido|te ha[n]? mandado|has recibido|ha recibido|recibiste|recibimos|transferencia recibida|transferencia entrante|bizum recibido|ingreso recibido|abono recibido|te han ingresado|te han abonado|received from|sent you|has sent you|you have received|you ve received|incoming transfer|transfer received|payment received|credited to your account)\\b/.test(value);
-  const outgoing = /\\b(?:has enviado|has transferido|has mandado|enviaste|transferencia enviada|bizum enviado|has pagado|has gastado|compra realizada|cargo realizado|outgoing transfer|money sent|you paid|you sent)\\b/.test(value);
+  const incoming = /\b(?:te ha[n]? enviado|te ha[n]? transferido|te ha[n]? mandado|has recibido|ha recibido|recibiste|recibimos|transferencia recibida|transferencia entrante|bizum recibido|ingreso recibido|abono recibido|te han ingresado|te han abonado|received from|sent you|has sent you|you have received|you ve received|incoming transfer|transfer received|payment received|credited to your account)\b/.test(value);
+  const outgoing = /\b(?:has enviado|has transferido|has mandado|enviaste|transferencia enviada|bizum enviado|has pagado|has gastado|compra realizada|cargo realizado|outgoing transfer|money sent|you paid|you sent)\b/.test(value);
   if (incoming && outgoing) return null;
   return incoming ? "income" : outgoing ? "expense" : null;
 }
