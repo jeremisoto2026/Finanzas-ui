@@ -104,7 +104,7 @@ test('las apps autorizadas registran gastos salientes y mantienen los ingresos e
   assert.match(read('src/components/BankAppAuthorizationSetup.jsx'), /aplicaciones que pueden generar movimientos pendientes/)
   assert.match(screen, /Gastos pendientes/)
   assert.match(screen, /Ingresos pendientes/)
-  assert.match(screen, /<>/)
+  assert.match(screen, /BankAppAuthorizationSetup/)
 })
 
 test('el primer inicio enlaza permisos de Android con la selección de aplicaciones bancarias', () => {
