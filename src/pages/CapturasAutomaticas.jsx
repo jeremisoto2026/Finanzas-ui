@@ -17,12 +17,6 @@ import { getBankSourceLabel } from '@/lib/account-notification-mapping'
 import { findFixedPaymentReconciliation } from '@/lib/fixed-payment-reconciliation'
 import BankAppAuthorizationSetup from '@/components/BankAppAuthorizationSetup'
 
-const SOURCE_LABELS = {
-  revolut: 'Revolut',
-  bbva: 'BBVA',
-  google_wallet: 'Google Wallet',
-}
-
 function parsePositiveIncomeAmount(value) {
   const normalized = String(value ?? '').trim().replace(/\s/g, '').replace(',', '.')
   if (!normalized) return null
@@ -114,25 +108,6 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
 
   const reviewItems = useMemo(() => groupRemoteEvents(remoteEvents), [remoteEvents])
   const pendingMovementCount = reviewItems.length + incomeReviewItems.length
-
-  const mappingSuggestion = useMemo(
-    () => getAccountMappingSuggestion(
-      accounts,
-      accountMappings,
-      mappingSource,
-      mappingSourceLabel,
-    ),
-    [accounts, accountMappings, mappingSource, mappingSourceLabel],
-  )
-  const currentSourceMapping = accountMappings.find((mapping) => mapping.source_app === mappingSource)
-  const mappingAlreadySaved = Boolean(
-    currentSourceMapping && currentSourceMapping.account_id === mappingAccountId,
-  )
-
-  useEffect(() => {
-    if (mappingSelectionTouched) return
-    setMappingAccountId(mappingSuggestion.accountId || '')
-  }, [mappingSuggestion, mappingSelectionTouched])
 
   const loadCaptures = useCallback(async (showSpinner = true) => {
     if (showSpinner) setLoading(true)
