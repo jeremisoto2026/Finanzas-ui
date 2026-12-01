@@ -698,7 +698,9 @@ Deno.serve(async (req: Request) => {
         .from("notification_capture_events")
         .upsert(rows, {
           onConflict: "user_id,source_app,fingerprint",
-          ignoreDuplicates: false,
+          // Local Android captures are replayed on every app launch. Never overwrite
+          // a server-side review decision (posted/ignored) with needs_review.
+          ignoreDuplicates: true,
         })
         .select("id")
       : { data: [], error: null }
