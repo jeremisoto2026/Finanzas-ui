@@ -5,14 +5,14 @@
 export function parseAccountBalance(value) {
   let normalized = String(value ?? '')
     .trim()
-    .replace(/[€\\s\\u00a0]/g, '')
+    .replace(/[€\s\u00a0]/g, '')
   if (!normalized) return null
 
   const comma = normalized.lastIndexOf(',')
   const dot = normalized.lastIndexOf('.')
   if (comma >= 0 && dot >= 0) {
     const decimalSeparator = comma > dot ? ',' : '.'
-    const thousandsSeparator = decimalSeparator === ',' ? /\\./g : /,/g
+    const thousandsSeparator = decimalSeparator === ',' ? /\./g : /,/g
     normalized = normalized.replace(thousandsSeparator, '')
     normalized = normalized.replace(decimalSeparator, '.')
   } else if (comma >= 0 || dot >= 0) {
@@ -37,7 +37,7 @@ export function parseAccountBalance(value) {
     }
   }
 
-  if (!/^-?\\d+(?:\\.\\d{1,2})?$/.test(normalized)) return null
+  if (!/^-?\d+(?:\.\d{1,2})?$/.test(normalized)) return null
   const amount = Number(normalized)
   if (!Number.isFinite(amount) || Math.abs(amount) > 999999999999) return null
   return Math.round((amount + Math.sign(amount || 1) * Number.EPSILON) * 100) / 100
