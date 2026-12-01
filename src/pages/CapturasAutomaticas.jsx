@@ -23,6 +23,14 @@ const SOURCE_LABELS = {
   google_wallet: 'Google Wallet',
 }
 
+function parsePositiveIncomeAmount(value) {
+  const normalized = String(value ?? '').trim().replace(/\s/g, '').replace(',', '.')
+  if (!normalized) return null
+  const parsed = Number(normalized)
+  if (!Number.isFinite(parsed) || parsed <= 0) return null
+  return Math.round((parsed + Number.EPSILON) * 100) / 100
+}
+
 const formatAmount = (amount, currencyCode = 'EUR') => new Intl.NumberFormat('es-ES', {
   style: 'currency',
   currency: currencyCode || 'EUR',
@@ -397,8 +405,10 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
   const registerPendingIncome = async (item) => {
     const accountId = incomeAccountSelections[item.id] || item.account_id || accountMappings.find((mapping) => mapping.source_app === item.source_app)?.account_id || ''
     const categoryName = incomeCategorySelections[item.id] || (incomeCategories.some((category) => category.name === item.suggested_category) ? item.suggested_category : '')
-    if (!Number.isFinite(Number(item.amount)) || Number(item.amount) <= 0) {
-      setError('Este aviso no contiene un importe inequívoco. No se puede registrar hasta disponer de una cantidad confirmada.')
+    const rawAmount = incomeAmountSelections[item.id] ?? item.amount
+    const amount = parsePositiveIncomeAmount(rawAmount)
+    if (amount == null) {
+      setError('Introduce un importe mayor que 0 € para registrar este ingreso.')
       return
     }
     if (!accountId || !accounts.some((account) => account.id === accountId)) {
@@ -482,7 +492,7 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
             category_id: categoryId,
             kind: 'income',
             status: 'posted',
-            amount: Math.round((Number(item.amount) + Number.EPSILON) * 100) / 100,
+            amount,
             occurred_on: occurredOn,
             description: 'Ingreso detectado · ' + item.source_label,
             counterparty: item.source_label,
@@ -501,7 +511,7 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
         .eq('user_id', userId)
         .eq('id', item.id)
       if (updateError) throw updateError
-      setNotice(`Ingreso de ${formatAmount(item.amount, item.currency_code)} registrado en ${accounts.find((account) => account.id === accountId)?.name || 'la cuenta seleccionada'}.`)
+      setNotice(`Ingreso de ${formatAmount(amount, item.currency_code)} registrado en ${accounts.find((account) => account.id === accountId)?.name || 'la cuenta seleccionada'}.`)
       await loadCaptures(false)
     } catch (saveError) {
       setError(saveError?.message || 'No se pudo registrar este ingreso.')
@@ -560,252 +570,12 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
         <header>
           <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-300">AJUSTES / APLICACIONES BANCARIAS</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">Configuración bancaria</h1>
-          <p className="mt-2 text-sm leading-6 text-slate-400">Administra las aplicaciones que pueden enviar avisos y vincúlalas con tus cuentas.</p>
+          <p className="mt-2 text-sm leading-6 text-slate-400">Autoriza las apps que utilizas. Finanzas creará automáticamente sus cuentas o reutilizará las que ya tienes, sin una vinculación manual adicional.</p>
         </header>
-        {error && <p role="alert" className="rounded-xl border border-rose-800/60 bg-rose-950/30 p-3 text-sm text-rose-200">{error}</p>}
-        {notice && <p role="status" className="rounded-xl border border-emerald-800/60 bg-emerald-950/30 p-3 text-sm text-emerald-200">{notice}</p>}
-
-      {pendingFixedLink && (
-        <section className="rounded-2xl border border-amber-500/30 bg-amber-500/[0.06] p-4 sm:p-5" aria-label="Vincular gasto a un pago fijo">
-          <div className="flex items-start gap-3">
-            <Link2 className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
-            <div className="min-w-0 flex-1">
-              <h2 className="text-sm font-semibold text-white">¿Este gasto corresponde a un pago fijo?</h2>
-              <p className="mt-1 text-xs leading-5 text-slate-400">
-                El gasto ya está registrado. Puedes enlazarlo con un vencimiento sin crear otro movimiento.
-              </p>
-              <p className="mt-2 text-xs font-medium text-slate-300">
-                {pendingFixedLink.description} · {formatAmount(pendingFixedLink.amount)} · {pendingFixedLink.accountName}
-              </p>
-              <div className="mt-3 space-y-2">
-                {pendingFixedLink.candidates.map((candidate) => (
-                  <div key={candidate.paymentId} className="flex flex-col gap-2 rounded-xl border border-slate-700/80 bg-slate-950/70 p-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-white">{candidate.name}</p>
-                      <p className="mt-0.5 text-[11px] text-slate-400">
-                        {formatAmount(candidate.amount)} · vencimiento {formatDate(candidate.periodKey)}
-                        {candidate.amountDifference > 0 ? ` · diferencia ${formatAmount(candidate.amountDifference)}` : ''}
-                      </p>
-                      {candidate.accountMismatch && (
-                        <p className="mt-1 text-[11px] text-amber-300">La cuenta del pago fijo es distinta; confirma que este movimiento corresponde a ese pago.</p>
-                      )}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => linkExistingFixedPayment(candidate)}
-                      disabled={savingFixedLinkId === candidate.paymentId}
-                      className="shrink-0 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
-                    >
-                      {savingFixedLinkId === candidate.paymentId ? 'Vinculando…' : 'Vincular sin duplicar'}
-                    </button>
-                  </div>
-                ))}
-              </div>
-              <button
-                type="button"
-                onClick={() => setPendingFixedLink(null)}
-                className="mt-3 rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800"
-              >
-                Ahora no
-              </button>
-            </div>
-          </div>
-        </section>
-      )}
-      {isNative ? (
-        <>
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
-          <div className="flex items-start gap-3">
-            <Smartphone className="mt-0.5 h-5 w-5 shrink-0 text-sky-300" />
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-base font-semibold text-white">Aplicaciones autorizadas</h2>
-                <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">{authorizedBankPackages.length} autorizadas</span>
-              </div>
-              <p className="mt-1 text-xs text-slate-400">Elige qué aplicaciones bancarias puede analizar Finanzas.</p>
-              <input type="search" value={bankAppsFilter} onChange={(event) => setBankAppsFilter(event.target.value)} placeholder="Buscar aplicación instalada…" className="mt-3 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white placeholder:text-slate-500" />
-              <div className="mt-3 rounded-lg border border-sky-900/60 bg-sky-950/20 p-3">
-                <p className="text-xs font-semibold text-sky-200">{bankApps.filter((app) => suggestFinancialApp(app, financialAppsCatalog)).length} aplicaciones financieras reconocidas</p>
-                <p className="mt-1 text-[10px] text-slate-400">{catalogStatus === 'online' ? 'Catálogo actualizado.' : 'Catálogo local; se actualizará al conectar.'} Tu lista de aplicaciones permanece en este móvil.</p>
-              </div>
-              <div className="mt-3 max-h-64 space-y-1.5 overflow-y-auto">
-                {[...bankApps].filter((app) => {
-                  const recognized = suggestFinancialApp(app, financialAppsCatalog)
-                  const previouslyAuthorized = authorizedBankPackages.includes(app.packageName)
-                  return (recognized || previouslyAuthorized) &&
-                    (app.label + " " + app.packageName).toLocaleLowerCase("es").includes(bankAppsFilter.toLocaleLowerCase("es"))
-                }).sort((a, b) => Number(Boolean(suggestFinancialApp(b, financialAppsCatalog))) - Number(Boolean(suggestFinancialApp(a, financialAppsCatalog))) || a.label.localeCompare(b.label, "es")).map((app) => {
-                  const suggestion = suggestFinancialApp(app, financialAppsCatalog)
-                  return (
-                    <label key={app.packageName} className={"flex cursor-pointer items-center justify-between gap-3 rounded-lg border px-3 py-2 " + (suggestion ? "border-sky-900/70 bg-sky-950/20" : "border-slate-800 bg-slate-950/60")}>
-                      <span className="flex min-w-0 items-center gap-3">
-                        {app.iconDataUrl ? <img src={app.iconDataUrl} alt="" loading="lazy" className="h-10 w-10 shrink-0 rounded-xl bg-slate-800 object-contain p-0.5" /> : <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-800 text-slate-400"><Smartphone className="h-5 w-5" /></span>}
-                        <span className="min-w-0"><span className="block truncate text-sm font-medium text-white">{app.label}</span><span className="block truncate text-[10px] text-slate-500">{app.packageName}</span>{suggestion ? <span className="mt-1 inline-flex rounded-full bg-sky-500/10 px-2 py-0.5 text-[10px] font-medium text-sky-200">{suggestion.type} · catálogo</span> : authorizedBankPackages.includes(app.packageName) ? <span className="mt-1 inline-flex rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-200">Autorizada · fuera del catálogo</span> : null}</span>
-                      </span>
-                      <input type="checkbox" checked={authorizedBankPackages.includes(app.packageName)} onChange={(event) => setAuthorizedBankPackages((current) => event.target.checked ? [...new Set([...current, app.packageName])] : current.filter((item) => item !== app.packageName))} className="h-4 w-4 shrink-0 accent-sky-500" />
-                    </label>
-                  )
-                })}
-                {bankApps.length === 0 && <p className="py-4 text-center text-xs text-slate-500">No se encontraron aplicaciones visibles con icono de inicio.</p>}
-              </div>
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs text-slate-400">La selección se guarda cifrada en este móvil.</span>
-                <button type="button" disabled={savingBankApps} onClick={async () => { setSavingBankApps(true); setError(""); try { const saved = await saveBankAppAuthorizations(authorizedBankPackages); setAuthorizedBankPackages(saved.authorizedPackages || authorizedBankPackages); setNotice("Aplicaciones autorizadas guardadas en este móvil."); } catch (saveError) { setError(saveError?.message || "No se pudieron guardar las autorizaciones."); } finally { setSavingBankApps(false); } }} className="rounded-lg bg-sky-600 px-3 py-2 text-xs font-semibold text-white hover:bg-sky-500 disabled:opacity-50">{savingBankApps ? "Guardando…" : "Guardar autorizaciones"}</button>
-              </div>
-              <p className="mt-2 text-[10px] leading-relaxed text-slate-500">Android solo muestra aquí las aplicaciones visibles para esta app, normalmente las que tienen un icono de inicio. Algunas aplicaciones ocultas por el sistema pueden no aparecer.</p>
-            </div>
-          </div>
-        </div>
-        </>
-      ) : null}
-
-      <div className="flex items-start gap-3">
-          <Link2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-300" />
-          <div>
-            <h2 className="text-base font-semibold text-white">Vincular aplicaciones con tus cuentas</h2>
-            <p className="mt-1 text-xs text-slate-400">Asigna cada aplicación a la cuenta donde recibes sus movimientos.</p>
-          </div>
-        </div>
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
-        <div className="mb-4 flex items-center gap-3"><Link2 className="h-5 w-5 text-emerald-300" /><div><h2 className="text-base font-semibold text-white">Vincular aplicaciones con tus cuentas</h2><p className="mt-1 text-xs text-slate-400">Asigna cada aplicación a la cuenta donde recibes sus movimientos.</p></div></div>
-        
-
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <label className="text-xs font-medium text-slate-300">Aplicación del banco
-            <FinanceSelect
-              value={mappingSource}
-              onChange={(event) => {
-                autoSaveAttemptRef.current = ''
-                setMappingSelectionTouched(false)
-                setMappingFeedback('')
-                setMappingSource(event.target.value)
-              }}
-              disabled={savingMapping}
-              className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-white"
-            >
-              {availableBankSources.map((sourceApp) => (
-                <option key={sourceApp} value={sourceApp}>
-                  {getBankSourceLabel(sourceApp, sourceLabelMap)}
-                </option>
-              ))}
-            </FinanceSelect>
-          </label>
-          <div>
-            <span className="text-xs font-medium text-slate-300">Cuenta que recibe el cargo</span>
-            {accounts.length === 0 ? (
-              <div className="mt-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-slate-400">
-                Crea primero una cuenta activa en Finanzas.
-              </div>
-            ) : accounts.length === 1 ? (
-              <div className="mt-1.5 rounded-lg border border-emerald-700/50 bg-emerald-950/20 px-3 py-2.5" aria-live="polite">
-                <p className="text-sm font-medium text-white">
-                  {getAccountOptionLabel(accounts[0], mappingSourceLabel)}
-                </p>
-                <p className="mt-0.5 text-[11px] text-emerald-300">
-                  Única cuenta activa: se selecciona automáticamente.
-                </p>
-              </div>
-            ) : (
-              <FinanceSelect
-                value={mappingAccountId}
-                onChange={(event) => {
-                  const accountId = event.target.value
-                  autoSaveAttemptRef.current = ''
-                  setMappingSelectionTouched(true)
-                  setMappingAccountId(accountId)
-                  setMappingFeedback('')
-                  if (accountId) {
-                    void persistAccountMapping({
-                      sourceApp: mappingSource,
-                      accountId,
-                      automatic: false,
-                      selectionChange: true,
-                    })
-                  }
-                }}
-                disabled={savingMapping}
-                className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-white"
-              >
-                <option value="">Selecciona una cuenta</option>
-                {accounts.map((account) => (
-                  <option key={account.id} value={account.id}>
-                    {getAccountOptionLabel(account, mappingSourceLabel)}
-                  </option>
-                ))}
-              </FinanceSelect>
-            )}
-            {mappingSuggestion.reason === 'matching' &&
-              mappingAccountId === mappingSuggestion.accountId && (
-                <p className="mt-1.5 text-[11px] leading-relaxed text-emerald-300">
-                  Hemos preseleccionado esta cuenta porque su nombre o banco coincide con {mappingSourceLabel}. Puedes cambiarla.
-                </p>
-              )}
-            {mappingSuggestion.reason === 'existing' && !mappingFeedback && (
-              <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
-                Esta aplicación ya está vinculada a la cuenta seleccionada.
-              </p>
-            )}
-            {mappingFeedback && (
-              <p
-                role="status"
-                aria-live="polite"
-                className={`mt-1.5 text-[11px] leading-relaxed ${mappingFeedback.startsWith('No se pudo') ? 'text-amber-300' : 'text-emerald-300'}`}
-              >
-                {savingMapping && <Loader2 className="mr-1 inline h-3 w-3 animate-spin" />}
-                {mappingFeedback}
-              </p>
-            )}
-          </div>
-        </div>
-        <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
-          La vinculación se guarda automáticamente al seleccionar una cuenta. Los movimientos que no puedan asignarse con seguridad quedarán pendientes de revisión.
-        </p>
-        <div className="mt-3 flex justify-end">
-          <button
-            type="button"
-            onClick={saveAccountMapping}
-            disabled={savingMapping || accounts.length === 0 || !mappingAccountId || mappingAlreadySaved}
-            className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
-          >
-            {savingMapping ? <Loader2 className="h-4 w-4 animate-spin" /> : mappingAlreadySaved ? <CheckCircle2 className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-            {mappingAlreadySaved ? 'Vinculación guardada' : currentSourceMapping ? 'Actualizar vinculación' : 'Guardar vinculación'}
-          </button>
-        </div>
-
-        <div className="mt-4 space-y-2">
-          {accountMappings.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-slate-700 p-3 text-xs text-slate-400">
-              Todavía no has vinculado ninguna aplicación bancaria. Sin esta configuración, las compras quedarán para revisión manual.
-            </p>
-          ) : accountMappings.map((mapping) => {
-            const account = accounts.find((item) => item.id === mapping.account_id)
-            return (
-              <div key={mapping.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/60 p-3">
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-white">
-                    {getBankSourceLabel(mapping.source_app, sourceLabelMap)}
-                     · Cuenta automática
-                  </p>
-                  <p className="text-xs text-slate-400">{account?.name || 'Cuenta no disponible'}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => deactivateAccountMapping(mapping.id)}
-                  disabled={savingMapping}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-800 disabled:opacity-50"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  Desvincular
-                </button>
-              </div>
-            )
-          })}
-        </div>
-      </div>
+        <BankAppAuthorizationSetup />
       </section>
     )
   }
-
   return (
     <section className="mx-auto max-w-4xl space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -934,9 +704,25 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
                   </div>
                   <span className="rounded-full bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-amber-300">Confirmación manual</span>
                 </div>
-                <p className="mt-3 text-2xl font-bold text-sky-300">{item.amount == null ? 'Importe no identificado' : formatAmount(item.amount, item.currency_code)}</p>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <span className="text-xs text-slate-400">{item.amount == null ? 'Importe no identificado · introdúcelo manualmente' : 'Importe detectado · puedes corregirlo'}</span>
+                  <span className="rounded-full bg-sky-500/10 px-2.5 py-1 text-[11px] font-semibold text-sky-300">Revisión manual</span>
+                </div>
                 <p className="mt-2 text-xs text-slate-400">{item.reason}</p>
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  <label className="text-xs font-medium text-slate-300">Importe del ingreso (€)
+                    <input
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      inputMode="decimal"
+                      required
+                      value={incomeAmountSelections[item.id] ?? (item.amount == null ? '' : String(item.amount))}
+                      onChange={(event) => setIncomeAmountSelections((current) => ({ ...current, [item.id]: event.target.value }))}
+                      placeholder="0,00"
+                      className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-white"
+                    />
+                  </label>
                   <label className="text-xs font-medium text-slate-300">Cuenta donde recibiste el dinero
                     <FinanceSelect value={incomeAccountSelections[item.id] ?? item.account_id ?? accountMappings.find((mapping) => mapping.source_app === item.source_app)?.account_id ?? ''} onChange={(event) => setIncomeAccountSelections((current) => ({ ...current, [item.id]: event.target.value }))} className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-white">
                       <option value="">Selecciona una cuenta</option>
@@ -952,7 +738,7 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
                 </div>
                 <div className="mt-4 flex flex-wrap justify-end gap-2">
                   <button type="button" onClick={() => ignorePendingIncome(item)} disabled={savingReviewId === item.id} className="rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800 disabled:opacity-50">Descartar</button>
-                  <button type="button" onClick={() => registerPendingIncome(item)} disabled={savingReviewId === item.id || item.amount == null || accounts.length === 0 || incomeCategories.length === 0} className="rounded-lg bg-sky-600 px-3 py-2 text-xs font-semibold text-white hover:bg-sky-500 disabled:opacity-50">{savingReviewId === item.id ? 'Guardando…' : 'Confirmar y registrar ingreso'}</button>
+                  <button type="button" onClick={() => registerPendingIncome(item)} disabled={savingReviewId === item.id || accounts.length === 0 || incomeCategories.length === 0} className="rounded-lg bg-sky-600 px-3 py-2 text-xs font-semibold text-white hover:bg-sky-500 disabled:opacity-50">{savingReviewId === item.id ? 'Guardando…' : 'Confirmar y registrar ingreso'}</button>
                 </div>
               </article>
             ))}
