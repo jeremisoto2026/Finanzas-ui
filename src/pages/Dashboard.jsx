@@ -1,13 +1,9 @@
 import { lazy, Suspense } from 'react'
 import {
-  ArrowDownLeft,
-  ArrowUpRight,
   CalendarDays,
   ChevronRight,
   CircleDollarSign,
-  Wallet,
   BarChart3,
-  Clock3,
 } from 'lucide-react'
 import DineroDisponible from '@/components/dashboard/DineroDisponible'
 import ResumenObligaciones from '@/components/dashboard/ResumenObligaciones'
@@ -30,31 +26,6 @@ function SectionHeading({ icon: Icon, eyebrow, title, description, trailing }) {
       </div>
       {trailing && <div className="sm:ml-auto">{trailing}</div>}
     </div>
-  )
-}
-
-function QuickAction({ icon: Icon, title, description, accent, onClick }) {
-  const tones = {
-    rose: 'border-rose-500/20 bg-rose-500/[0.06] text-rose-300 group-hover:border-rose-400/35 group-hover:bg-rose-500/[0.10]',
-    emerald: 'border-emerald-500/20 bg-emerald-500/[0.06] text-emerald-300 group-hover:border-emerald-400/35 group-hover:bg-emerald-500/[0.10]',
-    sky: 'border-sky-500/20 bg-sky-500/[0.06] text-sky-300 group-hover:border-sky-400/35 group-hover:bg-sky-500/[0.10]',
-  }
-
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="group flex min-h-[4.5rem] min-w-0 items-center gap-3 rounded-xl border border-slate-800/90 bg-slate-950/35 px-3.5 py-3 text-left transition hover:-translate-y-0.5 hover:border-slate-600 hover:bg-slate-900/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 sm:px-4"
-    >
-      <span className={'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition ' + tones[accent]}>
-        <Icon className="h-[18px] w-[18px]" strokeWidth={2} />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold text-slate-100">{title}</span>
-        <span className="mt-0.5 block truncate text-[11px] text-slate-500">{description}</span>
-      </span>
-      <ChevronRight className="h-4 w-4 shrink-0 text-slate-600 transition group-hover:translate-x-0.5 group-hover:text-emerald-300" />
-    </button>
   )
 }
 
@@ -105,29 +76,6 @@ export default function Dashboard({ onNavigate }) {
             </div>
           </div>
 
-          <div className="mt-5 grid gap-2 border-t border-slate-800/80 pt-4 sm:grid-cols-3">
-            <QuickAction
-              icon={ArrowDownLeft}
-              title="Nuevo gasto"
-              description="Registrar una salida de dinero"
-              accent="rose"
-              onClick={() => openNewMovement('Gastos', 'finanzas:open-new-expense')}
-            />
-            <QuickAction
-              icon={ArrowUpRight}
-              title="Nuevo ingreso"
-              description="Registrar una entrada de dinero"
-              accent="emerald"
-              onClick={() => openNewMovement('Ingresos', 'finanzas:open-new-income')}
-            />
-            <QuickAction
-              icon={Clock3}
-              title="Ver calendario"
-              description="Consultar pagos y próximos vencimientos"
-              accent="sky"
-              onClick={() => onNavigate?.('Calendario')}
-            />
-          </div>
         </div>
       </header>
 
@@ -135,24 +83,10 @@ export default function Dashboard({ onNavigate }) {
         <SectionHeading
           icon={CircleDollarSign}
           eyebrow="01 · TU DINERO"
-          title="Saldo de tus cuentas y dinero disponible"
-          description="Consulta tus saldos, reservas y cuánto dinero queda libre."
+          title="Tu dinero disponible"
+          description="La cantidad que puedes utilizar ahora, después de descontar tus reservas activas."
         />
         <DineroDisponible />
-        <div className="grid gap-2 sm:grid-cols-3">
-          <div className="flex items-start gap-2.5 rounded-xl border border-slate-800/80 bg-slate-900/35 px-3 py-3">
-            <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-            <p className="text-[11px] leading-5 text-slate-400"><strong className="font-semibold text-slate-200">Saldo de tus cuentas</strong><br />Dinero real registrado en tus cuentas.</p>
-          </div>
-          <div className="flex items-start gap-2.5 rounded-xl border border-slate-800/80 bg-slate-900/35 px-3 py-3">
-            <CircleDollarSign className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
-            <p className="text-[11px] leading-5 text-slate-400"><strong className="font-semibold text-slate-200">Dinero reservado</strong><br />Dinero apartado para tus objetivos.</p>
-          </div>
-          <div className="flex items-start gap-2.5 rounded-xl border border-slate-800/80 bg-slate-900/35 px-3 py-3">
-            <BarChart3 className="mt-0.5 h-4 w-4 shrink-0 text-sky-300" />
-            <p className="text-[11px] leading-5 text-slate-400"><strong className="font-semibold text-slate-200">Presupuesto</strong><br />Un límite para controlar tus gastos.</p>
-          </div>
-        </div>
       </section>
 
       <section aria-label="Próximos compromisos" className="space-y-4">
