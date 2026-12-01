@@ -9,11 +9,6 @@ import {
 } from '@/lib/bank-account-provisioning'
 import { formatAccountBalanceInput, parseAccountBalance } from '@/lib/account-balance-input'
 
-const formatMoney = (value, currency = 'EUR') => new Intl.NumberFormat('es-ES', {
-  style: 'currency',
-  currency: currency || 'EUR',
-}).format(Number(value || 0))
-
 export default function BankAppAuthorizationSetup({ onComplete, compact = false }) {
   const isNative = isFinanzasAndroid()
   const [apps, setApps] = useState([])
@@ -157,7 +152,7 @@ export default function BankAppAuthorizationSetup({ onComplete, compact = false 
       if (authError || !authData?.user) throw new Error('Tu sesión ha caducado. Inicia sesión de nuevo.')
 
       const invalidBalance = accountSetupPlan.find((entry) =>
-        parseAccountBalance(balanceInputs[entry.packageName]) == null
+        parseAccountBalance(balanceInputs[entry.packageName] ?? formatAccountBalanceInput(entry.account?.balance ?? 0)) == null
       )
       if (invalidBalance) {
         throw new Error(`Revisa el saldo de ${invalidBalance.sourceLabel}. Introduce una cantidad válida, por ejemplo 750,50.`)
