@@ -14,12 +14,13 @@ test('accepts Spanish and international euro balance formats', () => {
   assert.equal(parseAccountBalance('1,234.56'), 1234.56)
   assert.equal(parseAccountBalance('1.234'), 1234)
   assert.equal(parseAccountBalance('1,234'), 1234)
+  assert.equal(parseAccountBalance('12,345'), 12345)
   assert.equal(parseAccountBalance('-25,30'), -25.3)
   assert.equal(parseAccountBalance(' 1 234,56 € '), 1234.56)
 })
 
 test('rejects blank and malformed account balances and values outside the API limit', () => {
-  for (const value of ['', ' ', null, undefined, 'abc', '12,345', '1.2.3', '--5', '9999999999999']) {
+  for (const value of ['', ' ', null, undefined, 'abc', '12,34,567', '1.2.3', '--5', '9999999999999']) {
     assert.equal(parseAccountBalance(value), null, String(value))
   }
 })
