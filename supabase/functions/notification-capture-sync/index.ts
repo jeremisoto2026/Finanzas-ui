@@ -544,8 +544,14 @@ Deno.serve(async (req: Request) => {
 
         if (!existingExpense?.id) {
           const source = capture.sources[0]
+          const matchingIncomeCandidate = source && incomeCandidates.some((candidate) =>
+            candidate.sourceApp === source.sourceApp &&
+            candidate.amountCents !== null &&
+            candidate.amountCents === capture.amountCents &&
+            Math.abs(new Date(candidate.occurredAt).getTime() - new Date(capture.occurredAt).getTime()) <= 2_000
+          )
           const localIncomeSuggestion = classifyIncomeNotice(capture.notificationText, incomeCategories || [])
-          if (source) {
+          if (source && !matchingIncomeCandidate) {
             aiIncomeRows.push({
               user_id: userId,
               source_app: source.sourceApp,
@@ -562,8 +568,8 @@ Deno.serve(async (req: Request) => {
                 : "cloudflare-workers-ai-direction",
               status: "needs_review",
             })
+            reclassifiedIncomeCaptures.push(capture)
           }
-          reclassifiedIncomeCaptures.push(capture)
           const { error: staleExpenseError } = await supabase
             .from("notification_capture_events")
             .update({ status: "ignored" })
@@ -757,6 +763,32 @@ Deno.serve(async (req: Request) => {
         if (candidate.notificationText && aiClassificationsUsed < MAX_AI_CLASSIFICATIONS_PER_SYNC) aiClassificationsUsed += 1
         const explicitDirection = classifyExplicitBankNotificationDirection(candidate.notificationText)
         const resolvedDirection = explicitDirection || notificationAnalysis?.direction || null
+        if (resolvedDirection !== "expense" && candidate.amountCents !== null) {
+          const occurredAtMillis = new Date(candidate.occurredAt).getTime()
+          if (Number.isFinite(occurredAtMillis)) {
+            const { data: staleExpenseEvents, error: staleExpenseLookupError } = await supabase
+              .from("notification_capture_events")
+              .select("id")
+              .eq("user_id", userId)
+              .eq("source_app", candidate.sourceApp)
+              .eq("status", "needs_review")
+              .eq("parsed_amount", candidate.amountCents / 100)
+              .gte("occurred_at", new Date(occurredAtMillis - 5_000).toISOString())
+              .lte("occurred_at", new Date(occurredAtMillis + 5_000).toISOString())
+            if (staleExpenseLookupError) throw staleExpenseLookupError
+            // Only hide the stale expense card when the time/source/amount match
+            // exactly one row. Ambiguous identical movements remain for review.
+            if (staleExpenseEvents?.length === 1) {
+              const { error: staleExpenseUpdateError } = await supabase
+                .from("notification_capture_events")
+                .update({ status: "ignored" })
+                .eq("user_id", userId)
+                .eq("id", staleExpenseEvents[0].id)
+                .eq("status", "needs_review")
+              if (staleExpenseUpdateError) throw staleExpenseUpdateError
+            }
+          }
+        }
         if (resolvedDirection === "expense") {
           const expenseCategoryId = notificationAnalysis?.category
             ? categoryIds.get(normalizeText(notificationAnalysis.category)) || null
