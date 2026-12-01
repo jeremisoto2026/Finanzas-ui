@@ -702,7 +702,21 @@ export default function TablaIngresos() {
             </div>
             <p className="text-slate-300 mb-4">{error}</p>
             <p className="text-slate-400 text-sm mb-6">
-              No se muestra  return (
+              No se muestran importes hasta recuperar los datos reales. Comprueba la conexión y vuelve a intentarlo.
+            </p>
+            <button
+              onClick={() => window.location.reload()}
+              className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium transition"
+            >
+              Reintentar
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
     <div className="mx-auto w-full max-w-7xl space-y-6 px-1 pb-10 sm:px-0">
       {formError && !formOpen && (
         <p role="alert" className="rounded-xl border border-rose-800/50 bg-rose-950/30 px-4 py-3 text-sm text-rose-200">{formError}</p>
