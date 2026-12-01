@@ -1096,7 +1096,7 @@ export default function TablaIngresos() {
                         <div className="flex min-w-0 flex-wrap items-center gap-2">
                           <p className="max-w-full truncate text-sm font-semibold text-slate-100">{ingreso.concepto}</p>
                           <span className="max-w-full truncate rounded-md bg-slate-800 px-2 py-0.5 text-[10px] font-medium text-slate-300">{ingreso.categoria || 'Sin categoría'}</span>
-                          <span className={\`rounded-md px-2 py-0.5 text-[10px] font-medium \${tipo === 'fijo' ? 'bg-emerald-500/10 text-emerald-200' : 'bg-amber-500/10 text-amber-200'}\`}>{tipo === 'fijo' ? 'Fijo' : 'Variable'}</span>
+                          <span className={`rounded-md px-2 py-0.5 text-[10px] font-medium ${tipo === 'fijo' ? 'bg-emerald-500/10 text-emerald-200' : 'bg-amber-500/10 text-amber-200'}`}>{tipo === 'fijo' ? 'Fijo' : 'Variable'}</span>
                         </div>
                         <p className="mt-1 truncate text-[11px] text-slate-500">
                           <span>{String(ingreso.fecha || '').slice(0, 10)}</span>
@@ -1115,7 +1115,7 @@ export default function TablaIngresos() {
                             onClick={() => editarIngreso(ingreso)}
                             className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700 text-slate-400 transition hover:border-sky-500/40 hover:bg-sky-500/10 hover:text-sky-300 disabled:opacity-40"
                             title="Editar ingreso"
-                            aria-label={\`Editar ingreso \${ingreso.concepto || ''}\`}
+                            aria-label={`Editar ingreso ${ingreso.concepto || ''}`}
                           >
                             <Pencil className="h-3.5 w-3.5" />
                           </button>
@@ -1125,7 +1125,7 @@ export default function TablaIngresos() {
                             onClick={() => eliminarIngreso(ingreso)}
                             className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700 text-slate-400 transition hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-300 disabled:opacity-40"
                             title="Anular ingreso"
-                            aria-label={\`Anular ingreso \${ingreso.concepto || ''}\`}
+                            aria-label={`Anular ingreso ${ingreso.concepto || ''}`}
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
