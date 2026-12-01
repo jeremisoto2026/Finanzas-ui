@@ -193,23 +193,30 @@
     position: fixed;
     z-index: 70;
     inset: 0;
+    box-sizing: border-box;
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    padding: 1rem 0.75rem calc(5.1rem + var(--finance-safe-area-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.75rem max(0.75rem, env(safe-area-inset-left, 0px)) calc(5.1rem + var(--finance-safe-area-bottom));
     background: rgba(2, 6, 23, 0.74);
     backdrop-filter: blur(5px);
     -webkit-backdrop-filter: blur(5px);
   }
 
   .mobile-more-sheet {
+    box-sizing: border-box;
     width: min(100%, 38rem);
-    max-height: min(78dvh, 46rem);
+    min-width: 0;
+    min-height: 0;
+    max-height: min(78dvh, 46rem, calc(100dvh - 6.5rem - var(--finance-safe-area-top) - var(--finance-safe-area-bottom)));
+    overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
     border: 1px solid rgba(105, 126, 151, 0.32);
     border-radius: 1.45rem;
-    padding: 1.15rem;
+    padding: clamp(0.9rem, 3.5vw, 1.25rem);
     background: linear-gradient(160deg, #142238 0%, #101c2e 46%, #0e1a2b 100%);
     box-shadow: 0 28px 80px rgba(0, 0, 0, 0.58);
   }
