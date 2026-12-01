@@ -24,20 +24,35 @@ test('cada app bancaria se asigna a una cuenta y Google Wallet se rechaza', () =
   assert.doesNotMatch(source, /capture\\.isPaired\\s*&&/)
   assert.doesNotMatch(source, /card_last4|cardLast4/)
 })
-test('la pantalla vincula solo aplicación y cuenta y explica el tratamiento de datos', () => {
+test('la configuración bancaria unificada crea o reutiliza cuentas sin vinculación manual', () => {
   const screen = read('src/pages/CapturasAutomaticas.jsx')
-  assert.match(screen, /Vincular aplicaciones con tus cuentas/)
-  assert.match(screen, /Aplicación del banco/)
-  assert.match(screen, /Cuenta que recibe el cargo/)
+  const setup = read('src/components/BankAppAuthorizationSetup.jsx')
+  const provisioning = read('src/lib/bank-account-provisioning.js')
+  assert.match(screen, /BankAppAuthorizationSetup/)
+  assert.doesNotMatch(screen, /Vincular aplicaciones con tus cuentas|persistAccountMapping/)
+  assert.match(setup, /provisionBankAppAccounts/)
+  assert.match(setup, /Guardar y crear cuentas/)
+  assert.match(provisioning, /existing-mapping/)
+  assert.match(provisioning, /account-name/)
+  assert.match(provisioning, /institution/)
+  assert.match(provisioning, /opening_balance: 0/)
+  assert.match(provisioning, /onConflict: 'user_id,source_app'/)
+  assert.match(provisioning, /is_active: true/)
   assert.match(screen, /No se envía el texto completo del aviso ni se solicitan o almacenan datos de tarjetas bancarias/)
-  assert.match(screen, /empareja Wallet por importe, comercio y hora/)
-  assert.match(screen, /isExactAccountNameMatch/)
-  assert.match(screen, /persistAccountMapping/)
-  assert.match(screen, /selectionChange: true/)
-  assert.match(screen, /Vinculada automáticamente con tu cuenta/)
-  assert.match(screen, /Cambio guardado automáticamente/)
-  assert.match(screen, /onConflict: 'user_id,source_app'/)
-  assert.doesNotMatch(screen, /mappingCardLast4|cardLast4|card_last4|Últimos 4 dígitos|últimos cuatro dígitos/)
+  assert.match(screen, /Finanzas asocia cada app autorizada a su cuenta correspondiente/)
+  assert.doesNotMatch([screen, setup, provisioning].join('\\n'), /mappingCardLast4|cardLast4|card_last4|Últimos 4 dígitos|últimos cuatro dígitos/)
+})
+
+test('los ingresos pendientes permiten introducir o corregir el importe antes de confirmar', () => {
+  const screen = read('src/pages/CapturasAutomaticas.jsx')
+  const parser = read('src/lib/income-amount.js')
+  assert.match(screen, /Importe del ingreso \(€\)/)
+  assert.match(screen, /incomeAmountSelections\[item\.id\]/)
+  assert.match(screen, /parsePositiveIncomeAmount\(rawAmount\)/)
+  assert.match(screen, /Introduce un importe mayor que 0 €/)
+  assert.match(screen, /Confirmar y registrar ingreso/)
+  assert.doesNotMatch(screen, /item\.amount == null \|\| accounts\.length/)
+  assert.match(parser, /parsed <= 0/)
 })
 
 test('la migración elimina los campos heredados y fija una cuenta por app y usuario', () => {
@@ -96,14 +111,16 @@ test('las apps instaladas requieren autorización explícita y la lista se cifra
   const store = read('android/app/src/main/java/com/finanzas/companion/BankAppAuthorizationStore.kt')
   const picker = read('android/app/src/main/java/com/finanzas/companion/BankAppAuthorizationPlugin.kt')
   const manifest = read('android/app/src/main/AndroidManifest.xml')
-  const screen = read('src/pages/CapturasAutomaticas.jsx')
+  const screen = read('src/components/BankAppAuthorizationSetup.jsx')
   assert.match(store, /EncryptedPreferences/)
   assert.match(store, /authorized_packages/)
   assert.match(picker, /CATEGORY_LAUNCHER/)
   assert.match(picker, /setAuthorizedPackages/)
   assert.match(manifest, /android.intent.category.LAUNCHER/)
-  assert.match(screen, /Aplicaciones autorizadas/)
-  assert.match(screen, /Guardar autorizaciones/)
+  assert.match(screen, /Aplicaciones financieras detectadas/)
+  assert.match(screen, /Guardar y crear cuentas/)
+  assert.match(screen, /getBankAppAuthorizationState/)
+  assert.match(screen, /saveBankAppAuthorizations/)
 })
 
 test('el flujo nativo no persiste ni sincroniza datos de tarjetas', () => {
@@ -319,7 +336,7 @@ test('los avisos bancarios no entendidos localmente se envían a IA y generan un
 })
 
 
-test('el listener procesa bancos reconocidos sin depender del almacén cifrado y sobrevive a errores', () => {
+test('el listener solo procesa aplicaciones bancarias seleccionadas y sobrevive a errores', () => {
   const service = read('android/app/src/main/java/com/finanzas/companion/NotificationCaptureService.kt')
   const manifest = read('android/app/src/main/AndroidManifest.xml')
 
@@ -327,8 +344,8 @@ test('el listener procesa bancos reconocidos sin depender del almacén cifrado y
   assert.match(manifest, /android:permission="android\.permission\.BIND_NOTIFICATION_LISTENER_SERVICE"/)
   assert.match(manifest, /android\.service\.notification\.NotificationListenerService/)
   assert.match(service, /val knownSource = NotificationSource\.fromPackage\(sbn\.packageName, appLabel\)/)
-  assert.match(service, /val manuallyAuthorized = knownSource == null &&/)
-  assert.match(service, /runCatching\s*\{[\s\S]*authorizedPackages\(\)/)
+  assert.match(service, /authorizedPackages\(\)\.contains\(sbn\.packageName\)/)
+  assert.match(service, /if \(!authorized\) return/)
   assert.match(service, /override fun onNotificationPosted\(sbn: StatusBarNotification\)\s*\{\s*try\s*\{\s*handlePostedNotification\(sbn\)/)
   assert.match(service, /Log\.e\(TAG, "No se pudo procesar una notificación bancaria/)
   assert.match(service, /Log\.i\(TAG, "Servicio de escucha de notificaciones conectado/)
