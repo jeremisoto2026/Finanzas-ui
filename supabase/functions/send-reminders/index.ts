@@ -120,7 +120,13 @@ async function sendFirebaseNotification(
               : 'reminders',
             url: '/',
           },
-          android: { priority: 'HIGH' },
+          android: {
+            priority: 'HIGH',
+            notification: {
+              icon: 'ic_stat_finanzas',
+              color: '#18B887',
+            },
+          },
         },
       }),
     },
@@ -276,9 +282,10 @@ Deno.serve(async (request) => {
     for (const userId of userIds) {
       const preference = preferences.get(userId) || DEFAULTS
       const local = localDateTime(now, preference.timezone || 'Europe/Madrid')
-      if (local.hour < Number(preference.reminder_hour ?? 9)) continue
+      // La hora configurada limita los recordatorios de pagos, no las alertas de presupuesto.
+      const remindersAllowed = local.hour >= Number(preference.reminder_hour ?? 9)
 
-      if (preference.fixed_payments_enabled) {
+      if (remindersAllowed && preference.fixed_payments_enabled) {
         for (const payment of (fixedPayments || []).filter((row) => row.user_id === userId)) {
           const daysUntilDue = daysBetween(local.date, payment.next_due_on)
           const isAdvance = daysUntilDue === Number(preference.reminder_days_before ?? 3)
@@ -303,7 +310,7 @@ Deno.serve(async (request) => {
         }
       }
 
-      if (preference.installments_enabled) {
+      if (remindersAllowed && preference.installments_enabled) {
         for (const installment of (installments || []).filter((row) => row.user_id === userId)) {
           const daysUntilDue = daysBetween(local.date, installment.due_on)
           const isAdvance = daysUntilDue === Number(preference.reminder_days_before ?? 3)
@@ -339,7 +346,7 @@ Deno.serve(async (request) => {
         }
       }
 
-      if (preference.overdue_installments_enabled) {
+      if (remindersAllowed && preference.overdue_installments_enabled) {
         for (const installment of (installments || []).filter((row) => row.user_id === userId && row.due_on < local.date)) {
           candidates.push({ user_id: userId, reminder_key: 'overdue-installment:' + installment.id + ':' + installment.due_on, source_type: 'overdue_installment', source_id: installment.id, title: 'Cuota vencida: ' + (installment.installment_plans?.name || 'Compra a cuotas'), body: 'La cuota ' + installment.installment_number + ' de ' + Number(installment.amount).toFixed(2) + ' € venció el ' + installment.due_on + ' y sigue pendiente.', due_on: installment.due_on, amount: Number(installment.amount), currency_code: 'EUR' })
         }
@@ -358,10 +365,10 @@ Deno.serve(async (request) => {
       }, {} as Record<string, number>)
       const summaryText = Object.entries(totalsByCurrency).map(([currency, total]) => total.toFixed(2) + ' ' + currency).join(' · ')
       const upcomingEur = Number(totalsByCurrency.EUR || 0)
-      if (preference.commitment_summary_enabled && summaryParts.length) {
+      if (remindersAllowed && preference.commitment_summary_enabled && summaryParts.length) {
         candidates.push({ user_id: userId, reminder_key: 'commitments-summary:' + local.date + ':' + horizon, source_type: 'commitment_summary', source_id: null, title: 'Compromisos de los próximos ' + horizon + ' días', body: summaryParts.length + ' pagos pendientes: ' + summaryText + '.', due_on: local.date, amount: upcomingEur, currency_code: 'EUR', metadata: { horizon_days: horizon, commitments: summaryParts, totals_by_currency: totalsByCurrency } })
       }
-      if (preference.balance_alerts_enabled && upcomingEur > 0) {
+      if (remindersAllowed && preference.balance_alerts_enabled && upcomingEur > 0) {
         const eurAccounts = accountBalances.filter((row) => row.user_id === userId && String(row.currency_code || 'EUR').trim() === 'EUR')
         const eurAccountIds = new Set(eurAccounts.map((row) => row.account_id))
         const balance = eurAccounts.reduce((sum, row) => sum + Number(row.current_balance || 0), 0)

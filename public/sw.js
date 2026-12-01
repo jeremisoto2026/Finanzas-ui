@@ -16,7 +16,8 @@ self.addEventListener('push', (event) => {
 
   event.waitUntil(self.registration.showNotification(payload.title || 'Recordatorio de Finanzas', {
     body: payload.body || 'Tienes un pago próximo a vencer.',
-    icon: '/finanzas-icon.svg',
+    icon: '/pwa-icon-192.png',
+    badge: '/finanzas-badge-96.png',
     tag: payload.tag || 'finanzas-recordatorio',
     renotify: false,
     data: { url: payload.url || '/', notificationId: payload.notificationId || null },
