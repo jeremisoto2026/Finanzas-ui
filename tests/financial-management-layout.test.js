@@ -1,0 +1,38 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { dirname, resolve } from 'node:path'
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const read = (path) => readFileSync(resolve(root, path), 'utf8')
+
+test('Transferencias muestra el tipo de cada cuenta y reconoce Efectivo', () => {
+  const transfers = read('src/pages/Transferencias.jsx')
+  const accounts = read('src/pages/Cuentas.jsx')
+  const api = read('api/cuentas.js')
+
+  assert.match(accounts, /value: 'cash', label: 'Efectivo'/)
+  assert.match(api, /'cash'/)
+  assert.match(transfers, /cash: 'Efectivo'/)
+  assert.match(transfers, /account\.accountType === 'cash'/)
+  assert.equal((transfers.match(/accountOptionLabel\(account\)/g) || []).length, 2)
+  assert.match(transfers, /No tienes una cuenta de efectivo activa/)
+  assert.match(transfers, /crea una cuenta de tipo «Efectivo» o reactívala/)
+})
+
+test('Gestión financiera agrupa sus tres áreas con accesos directos', () => {
+  const settings = read('src/pages/Configuracion.jsx')
+  for (const id of ['pagos-fijos', 'presupuestos-mensuales', 'compras-cuotas']) {
+    assert.match(settings, new RegExp('id="' + id + '"'))
+    assert.match(settings, new RegExp('href="#' + id + '"'))
+  }
+
+  const payments = settings.indexOf('id="pagos-fijos"')
+  const budgets = settings.indexOf('id="presupuestos-mensuales"')
+  const installments = settings.indexOf('id="compras-cuotas"')
+  assert.ok(payments > 0 && payments < budgets && budgets < installments)
+  assert.match(settings, /<h1[^>]*>Gestión financiera<\/h1>/)
+  assert.match(settings, /Acciones rápidas/)
+  assert.match(settings, /Próximo periodo/)
+})
