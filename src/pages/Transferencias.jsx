@@ -20,7 +20,7 @@ function accountOptionLabel(account) {
   const typeLabel = ACCOUNT_TYPE_LABELS[account.accountType] || 'Cuenta'
   const currency = String(account.currencyCode || 'EUR').trim()
   const repeatedCashName = typeLabel === 'Efectivo' && name.toLocaleLowerCase('es-ES') === 'efectivo'
-  return repeatedCashName ? `${name} · `${currency}` : `${name} · `${typeLabel} · `${currency}`
+  return repeatedCashName ? `${name} · ${currency}` : `${name} · ${typeLabel} · ${currency}`
 }
 
 function money(value, currency) {
