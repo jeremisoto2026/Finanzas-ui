@@ -575,7 +575,7 @@ Deno.serve(async (req: Request) => {
             .update({ status: "ignored" })
             .eq("user_id", userId)
             .eq("pair_key", pairKey)
-            .eq("status", "needs_review")
+            .in("status", ["needs_review", "paired"])
           if (staleExpenseError) throw staleExpenseError
         }
         continue
@@ -771,7 +771,7 @@ Deno.serve(async (req: Request) => {
               .select("id")
               .eq("user_id", userId)
               .eq("source_app", candidate.sourceApp)
-              .eq("status", "needs_review")
+              .in("status", ["needs_review", "paired"])
               .eq("parsed_amount", candidate.amountCents / 100)
               .gte("occurred_at", new Date(occurredAtMillis - 5_000).toISOString())
               .lte("occurred_at", new Date(occurredAtMillis + 5_000).toISOString())
@@ -784,7 +784,7 @@ Deno.serve(async (req: Request) => {
                 .update({ status: "ignored" })
                 .eq("user_id", userId)
                 .eq("id", staleExpenseEvents[0].id)
-                .eq("status", "needs_review")
+                .in("status", ["needs_review", "paired"])
               if (staleExpenseUpdateError) throw staleExpenseUpdateError
             }
           }
