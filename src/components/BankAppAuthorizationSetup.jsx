@@ -2,13 +2,21 @@ import { useEffect, useMemo, useState } from 'react'
 import { CheckCircle2, Loader2, Search, ShieldCheck, Smartphone } from 'lucide-react'
 import { isFinanzasAndroid, getBankAppAuthorizationState, saveBankAppAuthorizations } from '@/lib/native-captures'
 import { supabase } from '@/lib/supabase'
-import { getBankAppDescriptor, provisionBankAppAccounts } from '@/lib/bank-account-provisioning'
+import {
+  buildBankAccountProvisioningPlan,
+  getBankAppDescriptor,
+  provisionBankAppAccounts,
+} from '@/lib/bank-account-provisioning'
+import { formatAccountBalanceInput, parseAccountBalance } from '@/lib/account-balance-input'
 
 export default function BankAppAuthorizationSetup({ onComplete, compact = false }) {
   const isNative = isFinanzasAndroid()
   const [apps, setApps] = useState([])
   const [authorizedPackages, setAuthorizedPackages] = useState([])
   const [selectedPackages, setSelectedPackages] = useState([])
+  const [setupAccounts, setSetupAccounts] = useState([])
+  const [setupMappings, setSetupMappings] = useState([])
+  const [balanceInputs, setBalanceInputs] = useState({})
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -22,22 +30,49 @@ export default function BankAppAuthorizationSetup({ onComplete, compact = false 
       return () => { active = false }
     }
 
-    getBankAppAuthorizationState()
-      .then((state) => {
+    const loadSetup = async () => {
+      try {
+        const [authorizationState, authResult] = await Promise.all([
+          getBankAppAuthorizationState(),
+          supabase.auth.getUser(),
+        ])
+        if (authResult.error || !authResult.data?.user) {
+          throw new Error('Tu sesión ha caducado. Inicia sesión de nuevo.')
+        }
+
+        const [accountsResponse, mappingsResult] = await Promise.all([
+          fetch('/api/cuentas', { cache: 'no-store' }),
+          supabase.from('account_notification_sources')
+            .select('id, source_app, source_label, account_id, is_active')
+            .eq('user_id', authResult.data.user.id),
+        ])
+        const accountRows = await accountsResponse.json().catch(() => null)
+        if (!accountsResponse.ok) {
+          throw new Error(accountRows?.error || 'No se pudieron consultar los saldos de tus cuentas.')
+        }
+        if (!Array.isArray(accountRows)) {
+          throw new Error('La respuesta de cuentas no es válida.')
+        }
+        if (mappingsResult.error) throw mappingsResult.error
+
         if (!active) return
-        const currentApps = Array.isArray(state.apps) ? state.apps : []
-        const currentAuthorized = Array.isArray(state.authorizedPackages) ? state.authorizedPackages : []
+        const currentApps = Array.isArray(authorizationState.apps) ? authorizationState.apps : []
+        const currentAuthorized = Array.isArray(authorizationState.authorizedPackages)
+          ? authorizationState.authorizedPackages
+          : []
         setApps(currentApps)
         setAuthorizedPackages(currentAuthorized)
         setSelectedPackages(currentAuthorized)
-      })
-      .catch((loadError) => {
-        if (active) setError(loadError?.message || 'No se pudieron consultar las aplicaciones del móvil.')
-      })
-      .finally(() => {
+        setSetupAccounts(accountRows)
+        setSetupMappings(mappingsResult.data || [])
+      } catch (loadError) {
+        if (active) setError(loadError?.message || 'No se pudo cargar la configuración bancaria.')
+      } finally {
         if (active) setLoading(false)
-      })
+      }
+    }
 
+    void loadSetup()
     return () => { active = false }
   }, [isNative])
 
@@ -51,12 +86,19 @@ export default function BankAppAuthorizationSetup({ onComplete, compact = false 
     const missing = selectedPackages
       .filter((packageName) => !apps.some((app) => app.packageName === packageName))
       .map((packageName) => {
-        const app = { packageName, label: packageName.split('.').slice(-2).join('.'), manuallyAuthorized: true, unavailable: true }
+        const app = {
+          packageName,
+          label: packageName.split('.').slice(-2).join('.'),
+          manuallyAuthorized: true,
+          unavailable: true,
+        }
         return { ...app, descriptor: getBankAppDescriptor(app) }
       })
     return [...installed, ...missing]
-      .filter((app) => (String(app.label || app.packageName)).toLocaleLowerCase('es').includes(search.toLocaleLowerCase('es')) ||
-        String(app.packageName).toLocaleLowerCase('es').includes(search.toLocaleLowerCase('es')))
+      .filter((app) =>
+        (String(app.label || app.packageName)).toLocaleLowerCase('es').includes(search.toLocaleLowerCase('es')) ||
+        String(app.packageName).toLocaleLowerCase('es').includes(search.toLocaleLowerCase('es'))
+      )
       .sort((a, b) => {
         const aName = a.descriptor?.sourceLabel || a.label || a.packageName
         const bName = b.descriptor?.sourceLabel || b.label || b.packageName
@@ -64,10 +106,41 @@ export default function BankAppAuthorizationSetup({ onComplete, compact = false 
       })
   }, [apps, selectedPackages, search])
 
+  const selectedAppsForPlan = useMemo(() => selectedPackages.flatMap((packageName) => {
+    const app = apps.find((item) => item.packageName === packageName)
+    return app ? [{ ...app, manuallyAuthorized: true }] : []
+  }), [apps, selectedPackages])
+
+  const accountSetupPlan = useMemo(() => buildBankAccountProvisioningPlan({
+    apps: selectedAppsForPlan,
+    accounts: setupAccounts,
+    mappings: setupMappings,
+  }), [selectedAppsForPlan, setupAccounts, setupMappings])
+
+  useEffect(() => {
+    if (loading) return
+    const planPackages = new Set(accountSetupPlan.map((entry) => entry.packageName))
+    setBalanceInputs((current) => {
+      const next = Object.fromEntries(
+        Object.entries(current).filter(([packageName]) => planPackages.has(packageName))
+      )
+      for (const entry of accountSetupPlan) {
+        if (next[entry.packageName] === undefined) {
+          next[entry.packageName] = formatAccountBalanceInput(entry.account?.balance ?? 0)
+        }
+      }
+      return next
+    })
+  }, [accountSetupPlan, loading])
+
   const togglePackage = (packageName, checked) => {
     setSelectedPackages((current) => checked
       ? [...new Set([...current, packageName])]
       : current.filter((value) => value !== packageName))
+  }
+
+  const updateBalanceInput = (packageName, value) => {
+    setBalanceInputs((current) => ({ ...current, [packageName]: value }))
   }
 
   const saveSelection = async () => {
@@ -78,29 +151,43 @@ export default function BankAppAuthorizationSetup({ onComplete, compact = false 
       const { data: authData, error: authError } = await supabase.auth.getUser()
       if (authError || !authData?.user) throw new Error('Tu sesión ha caducado. Inicia sesión de nuevo.')
 
-      const selectedApps = selectedPackages.flatMap((packageName) => {
-        const app = apps.find((item) => item.packageName === packageName)
-        return app ? [{ ...app, manuallyAuthorized: true }] : []
-      })
+      const invalidBalance = accountSetupPlan.find((entry) =>
+        parseAccountBalance(balanceInputs[entry.packageName] ?? formatAccountBalanceInput(entry.account?.balance ?? 0)) == null
+      )
+      if (invalidBalance) {
+        throw new Error(`Revisa el saldo de ${invalidBalance.sourceLabel}. Introduce una cantidad válida, por ejemplo 750,50.`)
+      }
+
+      const selectedApps = selectedAppsForPlan
       const result = await provisionBankAppAccounts({
         supabase,
         userId: authData.user.id,
         apps: selectedApps,
+        authorizedPackages: selectedPackages,
         previousAuthorizedPackages: authorizedPackages,
+        balanceInputsByPackage: balanceInputs,
       })
+
       const saved = await saveBankAppAuthorizations(selectedPackages)
       const nextPackages = saved.authorizedPackages || selectedPackages
       setAuthorizedPackages(nextPackages)
       setSelectedPackages(nextPackages)
 
-      const createdCount = result.created.length
-      const reusedCount = result.reused.length
       const parts = []
-      if (createdCount) parts.push(`${createdCount} cuenta${createdCount === 1 ? '' : 's'} nueva${createdCount === 1 ? '' : 's'} creada${createdCount === 1 ? '' : 's'}`)
-      if (reusedCount) parts.push(`${reusedCount} cuenta${reusedCount === 1 ? '' : 's'} existente${reusedCount === 1 ? '' : 's'} reutilizada${reusedCount === 1 ? '' : 's'}`)
-      if (result.deactivated.length) parts.push(`${result.deactivated.length} vinculación${result.deactivated.length === 1 ? '' : 'es'} desactivada${result.deactivated.length === 1 ? '' : 's'}`)
+      if (result.created.length) {
+        parts.push(`${result.created.length} cuenta nueva${result.created.length === 1 ? '' : 's'} creada${result.created.length === 1 ? '' : 's'}`)
+      }
+      if (result.reused.length) {
+        parts.push(`${result.reused.length} cuenta existente${result.reused.length === 1 ? '' : 's'} vinculada${result.reused.length === 1 ? '' : 's'}`)
+      }
+      if (result.balanceUpdated.length) {
+        parts.push(`saldo actualizado en ${result.balanceUpdated.length} cuenta${result.balanceUpdated.length === 1 ? '' : 's'}`)
+      }
+      if (result.deactivated.length) {
+        parts.push(`${result.deactivated.length} vinculación${result.deactivated.length === 1 ? '' : 'es'} desactivada${result.deactivated.length === 1 ? '' : 's'}`)
+      }
       setNotice(parts.length
-        ? `${parts.join(' · ')}. Las cuentas conservan sus saldos e historial.`
+        ? `${parts.join(' · ')}. Los movimientos históricos se conservan y no se crean ingresos ni gastos ficticios.`
         : 'No hay aplicaciones bancarias seleccionadas. No se han creado ni modificado cuentas.')
       onComplete?.(result)
     } catch (saveError) {
@@ -116,7 +203,7 @@ export default function BankAppAuthorizationSetup({ onComplete, compact = false 
         <header>
           <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-300">APLICACIONES AUTORIZADAS</p>
           <h2 className="mt-1 text-xl font-bold tracking-tight text-white">Tus aplicaciones bancarias</h2>
-          <p className="mt-2 text-sm leading-6 text-slate-400">Selecciona las aplicaciones que pueden generar movimientos pendientes. Finanzas creará o reutilizará automáticamente su cuenta correspondiente.</p>
+          <p className="mt-2 text-sm leading-6 text-slate-400">Selecciona las aplicaciones que pueden generar movimientos pendientes y revisa el saldo real de cada cuenta antes de guardar.</p>
         </header>
       )}
 
@@ -139,7 +226,7 @@ export default function BankAppAuthorizationSetup({ onComplete, compact = false 
             <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar banco o aplicación…" className="w-full bg-transparent text-sm text-white outline-none placeholder:text-slate-500" />
           </label>
           {loading ? (
-            <div className="flex items-center justify-center gap-2 py-10 text-sm text-slate-400"><Loader2 className="h-5 w-5 animate-spin" /> Buscando aplicaciones…</div>
+            <div className="flex items-center justify-center gap-2 py-10 text-sm text-slate-400"><Loader2 className="h-5 w-5 animate-spin" /> Buscando aplicaciones y saldos…</div>
           ) : visibleApps.length === 0 ? (
             <div className="py-8 text-center">
               <Smartphone className="mx-auto h-7 w-7 text-slate-600" />
@@ -170,10 +257,64 @@ export default function BankAppAuthorizationSetup({ onComplete, compact = false 
           <div className="mt-4 rounded-xl border border-sky-900/60 bg-sky-950/20 p-3">
             <div className="flex items-start gap-2">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-sky-300" />
-              <p className="text-[11px] leading-5 text-slate-300">Cada app autorizada tendrá su propia cuenta. Antes de crearla, Finanzas reutiliza una cuenta existente con el mismo nombre o entidad. Las cuentas nuevas empiezan en 0 €; podrás ajustar su saldo inicial desde «Cuentas y saldos». No se modifican movimientos ni saldos de cuentas reutilizadas.</p>
+              <p className="text-[11px] leading-5 text-slate-300">Cada aplicación seleccionada tendrá una cuenta asociada. Las cuentas nuevas recibirán el saldo inicial que indiques. En las cuentas existentes se mostrará el saldo calculado actualmente; solo se ajustará si cambias el importe. El historial de movimientos no se altera.</p>
             </div>
           </div>
         </div>
+      )}
+
+      {isNative && !loading && accountSetupPlan.length > 0 && (
+        <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-5">
+          <div>
+            <h3 className="text-sm font-semibold text-white">Saldo de cada cuenta</h3>
+            <p className="mt-1 text-xs leading-5 text-slate-400">Comprueba el saldo que aparece en tu banco. Finanzas lo utilizará como saldo inicial o actual sin registrar un ingreso artificial.</p>
+          </div>
+          <div className="mt-3 space-y-3">
+            {accountSetupPlan.map((entry) => {
+              const existingAccount = Boolean(entry.account)
+              const currencyCode = entry.account?.currencyCode || entry.account?.currency_code || 'EUR'
+              const currentValue = balanceInputs[entry.packageName] ?? formatAccountBalanceInput(entry.account?.balance ?? 0)
+              return (
+                <article key={entry.packageName} className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h4 className="truncate text-sm font-semibold text-white">{entry.sourceLabel}</h4>
+                      <p className="mt-0.5 text-[11px] text-slate-400">
+                        {existingAccount
+                          ? `Se reutilizará «${entry.account.name}»`
+                          : 'Se creará una cuenta nueva'}
+                      </p>
+                    </div>
+                    <span className={'rounded-full px-2 py-1 text-[10px] font-semibold ' + (existingAccount ? 'bg-sky-500/10 text-sky-300' : 'bg-emerald-500/10 text-emerald-300')}>
+                      {existingAccount ? 'Cuenta existente' : 'Cuenta nueva'}
+                    </span>
+                  </div>
+                  <label className="mt-3 block text-xs font-medium text-slate-300">
+                    {existingAccount ? `Saldo actual (${currencyCode})` : `Saldo inicial (${currencyCode})`}
+                    <span className="mt-1.5 flex items-center rounded-xl border border-slate-700 bg-slate-900 px-3 focus-within:border-emerald-500">
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        autoComplete="off"
+                        value={currentValue}
+                        onChange={(event) => updateBalanceInput(entry.packageName, event.target.value)}
+                        aria-label={`Saldo ${existingAccount ? 'actual' : 'inicial'} de ${entry.sourceLabel}`}
+                        className="min-w-0 flex-1 bg-transparent py-2.5 text-base font-semibold tabular-nums text-white outline-none"
+                        placeholder="0,00"
+                      />
+                      <span className="ml-2 text-xs text-slate-500">{currencyCode}</span>
+                    </span>
+                  </label>
+                  <p className="mt-1.5 text-[11px] leading-5 text-slate-500">
+                    {existingAccount
+                      ? 'Se muestra el saldo actual calculado. Si lo corriges, se ajustará sin crear movimientos nuevos.'
+                      : 'Introduce cuánto dinero tienes en esta cuenta ahora. Este importe será su saldo inicial.'}
+                  </p>
+                </article>
+              )
+            })}
+          </div>
+        </section>
       )}
 
       {error && <p role="alert" className="rounded-xl border border-rose-800/60 bg-rose-950/30 p-3 text-xs text-rose-200">{error}</p>}
@@ -187,7 +328,7 @@ export default function BankAppAuthorizationSetup({ onComplete, compact = false 
         )}
         <button type="button" onClick={saveSelection} disabled={!isNative || loading || saving} className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-50">
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-          {saving ? 'Creando cuentas…' : 'Guardar y crear cuentas'}
+          {saving ? 'Guardando cuentas…' : 'Guardar y crear cuentas'}
         </button>
       </div>
     </section>

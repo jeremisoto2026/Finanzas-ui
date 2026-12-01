@@ -7,7 +7,7 @@ import {
 } from '../src/lib/bank-account-provisioning.js'
 
 const accounts = [
-  { id: 'bbva-id', name: 'BBVA', institution: 'BBVA', is_active: true, opening_balance: 125.5 },
+  { id: 'bbva-id', name: 'BBVA', institution: 'BBVA', is_active: true, opening_balance: 125.5, balance: 310.75 },
   { id: 'revolut-id', name: 'Revolut', institution: 'Revolut', is_active: true, opening_balance: 284 },
   { id: 'cash-id', name: 'Efectivo', institution: null, is_active: true, opening_balance: 40 },
   { id: 'bank-old-id', name: 'Cuenta principal', institution: 'CaixaBank', is_active: false, opening_balance: 73 },
@@ -25,9 +25,20 @@ test('BBVA y Revolut reutilizan sus cuentas manuales y no proponen duplicados', 
   assert.equal(plan.length, 2)
   assert.equal(plan[0].account.id, 'bbva-id')
   assert.equal(plan[0].match, 'account-name')
+  assert.equal(plan[0].account.balance, 310.75)
   assert.equal(plan[1].account.id, 'revolut-id')
   assert.equal(plan[1].match, 'account-name')
   assert.equal(plan.filter((item) => item.match === 'create').length, 0)
+})
+
+test('el plan conserva el saldo actual calculado para prellenar la cuenta reutilizada', () => {
+  const plan = buildBankAccountProvisioningPlan({
+    apps: [{ packageName: 'com.bbva.bbvacontigo', label: 'BBVA' }],
+    accounts: [{ id: 'bbva-id', name: 'BBVA', institution: 'BBVA', balance: 742.35, isActive: true }],
+  })
+
+  assert.equal(plan[0].account.balance, 742.35)
+  assert.equal(plan[0].match, 'account-name')
 })
 
 test('una vinculación existente tiene prioridad sobre los nombres de las cuentas', () => {

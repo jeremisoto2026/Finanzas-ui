@@ -1,3 +1,5 @@
+import { accountBalanceNeedsUpdate, parseAccountBalance } from './account-balance-input.js'
+
 const KNOWN_BANK_APPS = Object.freeze({
   'com.bbva.bbvacontigo': { sourceApp: 'bbva', name: 'BBVA', type: 'Banco', accountType: 'bank' },
   'com.revolut.revolut': { sourceApp: 'revolut', name: 'Revolut', type: 'Banco y pagos', accountType: 'bank' },
@@ -104,29 +106,39 @@ function todayInSpain(now = new Date()) {
   }).format(now);
 }
 
-async function reactivateAccount(supabase, userId, account) {
-  if (account.is_active !== false) return account;
-  const { data, error } = await supabase.from('accounts')
-    .update({ is_active: true, updated_at: new Date().toISOString() })
-    .eq('user_id', userId)
-    .eq('id', account.id)
-    .select('id, name, institution, account_type, currency_code, opening_balance, opening_balance_date, is_active')
-    .single();
-  if (error) throw error;
-  return data;
+async function accountsApiRequest(method = 'GET', body = null) {
+  const response = await fetch('/api/cuentas', {
+    method,
+    cache: 'no-store',
+    headers: body == null
+      ? {}
+      : { 'Content-Type': 'application/json' },
+    ...(body == null ? {} : { body: JSON.stringify(body) }),
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(result?.error || 'No se pudo consultar o actualizar el saldo de la cuenta.');
+  }
+  return result;
+}
+
+function money(value) {
+  return Math.round((Number(value) + Number.EPSILON) * 100) / 100;
 }
 
 /**
- * Provision accounts and notification-source mappings for the selected apps.
- * Existing mappings win, followed by one unique exact name/institution match.
- * New accounts start at zero; existing balances and transaction history are
- * never rewritten. Removing an app deactivates only its source mapping.
+ * Builds or reuses each selected bank account and applies the balance the user
+ * confirmed in the setup screen. Existing-account changes go through the
+ * account balance endpoint, which adjusts only the opening baseline by the
+ * posted ledger net; it does not insert, edit or delete historical movements.
  */
 export async function provisionBankAppAccounts({
   supabase,
   userId,
   apps = [],
+  authorizedPackages = [],
   previousAuthorizedPackages = [],
+  balanceInputsByPackage = {},
   now = new Date(),
 } = {}) {
   if (!supabase || !userId) throw new Error('No se pudo identificar tu sesión financiera.');
@@ -136,59 +148,91 @@ export async function provisionBankAppAccounts({
       .filter(([packageName]) => packageName)
   ).values()];
 
-  const [accountsResult, mappingsResult] = await Promise.all([
+  const [accountsResult, mappingsResult, balanceSnapshot] = await Promise.all([
     supabase.from('accounts')
       .select('id, name, institution, account_type, currency_code, opening_balance, opening_balance_date, is_active')
       .eq('user_id', userId),
     supabase.from('account_notification_sources')
       .select('id, source_app, source_label, account_id, is_active')
       .eq('user_id', userId),
+    accountsApiRequest('GET'),
   ]);
   if (accountsResult.error) throw accountsResult.error;
   if (mappingsResult.error) throw mappingsResult.error;
+  if (!Array.isArray(balanceSnapshot)) throw new Error('La respuesta de saldos de cuentas no es válida.');
 
-  const accounts = [...(accountsResult.data || [])];
+  const currentBalances = new Map(balanceSnapshot.map((account) => [account.id, account]));
+  const accounts = (accountsResult.data || []).map((account) => ({
+    ...account,
+    balance: currentBalances.get(account.id)?.balance ?? Number(account.opening_balance || 0),
+    isActive: account.is_active !== false,
+  }));
   const mappings = mappingsResult.data || [];
   const plan = buildBankAccountProvisioningPlan({ apps: selectedApps, accounts, mappings });
-  const result = { created: [], reused: [], linked: [], deactivated: [] };
+
+  // Validate every visible amount before modifying any account or authorization.
+  const resolvedBalances = new Map();
+  for (const entry of plan) {
+    const rawBalance = balanceInputsByPackage[entry.packageName] ?? (entry.account ? entry.account.balance : 0);
+    const desiredBalance = parseAccountBalance(rawBalance);
+    if (desiredBalance == null) {
+      throw new Error(`Introduce un saldo válido para ${entry.sourceLabel}.`);
+    }
+    resolvedBalances.set(entry.packageName, money(desiredBalance));
+  }
+
+  const result = {
+    created: [],
+    reused: [],
+    linked: [],
+    balanceUpdated: [],
+    deactivated: [],
+  };
 
   for (const entry of plan) {
+    const desiredBalance = resolvedBalances.get(entry.packageName);
     let account = entry.account;
+
     if (account) {
-      account = await reactivateAccount(supabase, userId, account);
+      const current = currentBalances.get(account.id);
+      if (!current) throw new Error(`No se pudo leer el saldo actual de ${entry.sourceLabel}.`);
+
+      const balanceChanged = accountBalanceNeedsUpdate(current.balance, desiredBalance);
+      const needsReactivation = account.is_active === false;
+      if (balanceChanged || needsReactivation) {
+        const updated = await accountsApiRequest('PATCH', {
+          accountId: account.id,
+          ...(balanceChanged ? { balance: desiredBalance } : {}),
+          ...(needsReactivation ? { isActive: true } : {}),
+        });
+        account = updated;
+        if (balanceChanged) {
+          result.balanceUpdated.push({
+            sourceLabel: entry.sourceLabel,
+            accountName: updated.name,
+            previousBalance: current.balance,
+            balance: desiredBalance,
+          });
+        }
+      } else {
+        account = current;
+      }
       result.reused.push({ sourceLabel: entry.sourceLabel, account });
     } else {
       const payload = {
-        user_id: userId,
         name: entry.sourceLabel,
         institution: entry.sourceLabel,
-        account_type: entry.accountType,
-        currency_code: 'EUR',
-        opening_balance: 0,
-        opening_balance_date: todayInSpain(now),
-        is_active: true,
+        accountType: entry.accountType,
+        currencyCode: 'EUR',
+        openingBalance: desiredBalance,
+        openingBalanceDate: todayInSpain(now),
       };
-      const { data, error } = await supabase.from('accounts')
-        .insert(payload)
-        .select('id, name, institution, account_type, currency_code, opening_balance, opening_balance_date, is_active')
-        .single();
-
-      if (error?.code === '23505') {
-        const { data: existing, error: lookupError } = await supabase.from('accounts')
-          .select('id, name, institution, account_type, currency_code, opening_balance, opening_balance_date, is_active')
-          .eq('user_id', userId)
-          .eq('name', entry.sourceLabel)
-          .maybeSingle();
-        if (lookupError) throw lookupError;
-        if (!existing) throw error;
-        account = await reactivateAccount(supabase, userId, existing);
-        result.reused.push({ sourceLabel: entry.sourceLabel, account });
-      } else {
-        if (error) throw error;
-        account = data;
-        accounts.push(account);
-        result.created.push({ sourceLabel: entry.sourceLabel, account });
-      }
+      account = await accountsApiRequest('POST', payload);
+      result.created.push({
+        sourceLabel: entry.sourceLabel,
+        account,
+        openingBalance: desiredBalance,
+      });
     }
 
     const { data: mapping, error: mappingError } = await supabase.from('account_notification_sources')
@@ -206,7 +250,7 @@ export async function provisionBankAppAccounts({
     result.linked.push(mapping);
   }
 
-  const selectedSources = new Set(plan.map((entry) => entry.sourceApp));
+  const selectedSources = new Set(authorizedPackages.map(bankSourceKeyForPackage).filter(Boolean));
   const removedSources = [...new Set(previousAuthorizedPackages
     .map(bankSourceKeyForPackage)
     .filter((sourceApp) => sourceApp && !selectedSources.has(sourceApp)))];
