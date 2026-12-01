@@ -8,6 +8,7 @@ import {
   openNotificationAccessSettings,
 } from '@/lib/native-captures'
 import { hasNativeReminderPlugin, requestNativeReminderPermission } from '@/lib/native-reminders'
+import BankAppAuthorizationSetup from '@/components/BankAppAuthorizationSetup'
 
 function wasAlreadyHandled(key) {
   try {
@@ -49,6 +50,7 @@ function StatusLabel({ checking, enabled, denied = false }) {
 export default function FirstLoginPermissions({ userId }) {
   const storageKey = 'finanzas:first-login-permissions:v1:' + userId
   const [visible, setVisible] = useState(() => isFinanzasAndroid() && !wasAlreadyHandled(storageKey))
+  const [step, setStep] = useState('permissions')
   const [notificationStatus, setNotificationStatus] = useState('checking')
   const [captureEnabled, setCaptureEnabled] = useState(false)
   const [checking, setChecking] = useState(true)
@@ -111,7 +113,7 @@ export default function FirstLoginPermissions({ userId }) {
         setError('')
 
         if (current.notificationStatus === 'granted' && current.captureEnabled) {
-          finish('completed')
+          setStep('banks')
           return
         }
 
@@ -183,7 +185,7 @@ export default function FirstLoginPermissions({ userId }) {
         return
       }
 
-      finish('completed')
+      setStep('banks')
     } catch (setupError) {
       setError(setupError.message || 'No se pudieron activar los permisos.')
     } finally {
@@ -211,6 +213,29 @@ export default function FirstLoginPermissions({ userId }) {
   }
 
   if (!visible) return null
+
+  if (step === 'banks') {
+    return (
+      <div
+        className="fixed inset-0 z-[100] overflow-y-auto bg-[#080F1C]/[0.97] px-4 py-5 backdrop-blur-xl"
+        style={{
+          paddingTop: 'calc(1.25rem + var(--safe-area-inset-top, env(safe-area-inset-top, 0px)))',
+          paddingBottom: 'calc(1.25rem + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))',
+        }}
+      >
+        <div className="flex min-h-full items-center justify-center">
+          <section role="dialog" aria-modal="true" aria-labelledby="first-login-bank-setup-title" className="w-full max-w-lg rounded-3xl border border-slate-700/80 bg-slate-900 p-5 shadow-2xl shadow-black/40 sm:p-7">
+            <div className="mb-5 text-center">
+              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-400">Último paso</p>
+              <h1 id="first-login-bank-setup-title" className="mt-2 text-2xl font-bold tracking-tight text-white">Configura tus bancos</h1>
+              <p className="mt-2 text-sm leading-6 text-slate-400">Selecciona BBVA, Revolut u otras aplicaciones financieras. Finanzas creará o reutilizará sus cuentas automáticamente.</p>
+            </div>
+            <BankAppAuthorizationSetup compact onComplete={() => finish('completed')} />
+          </section>
+        </div>
+      </div>
+    )
+  }
 
   const notificationGranted = notificationStatus === 'granted'
   const primaryLabel = notificationStatus === 'denied'
@@ -274,7 +299,7 @@ export default function FirstLoginPermissions({ userId }) {
                 </span>
                 <div className="min-w-0 flex-1">
                   <h2 className="text-sm font-semibold text-white">Capturas automáticas</h2>
-                  <p className="mt-1 text-xs leading-5 text-slate-400">Acceso especial de Android para detectar avisos compatibles de Revolut, BBVA y Google Wallet.</p>
+                  <p className="mt-1 text-xs leading-5 text-slate-400">Acceso especial de Android para detectar avisos de tus bancos autorizados.</p>
                 </div>
                 <StatusLabel checking={checking} enabled={captureEnabled} />
               </div>
@@ -283,7 +308,7 @@ export default function FirstLoginPermissions({ userId }) {
 
           <div className="mt-4 rounded-xl border border-amber-800/50 bg-amber-950/25 p-3">
             <p className="text-xs leading-5 text-amber-100/90">
-              Para las capturas, Android abrirá su pantalla de «Acceso a notificaciones» y tendrás que activar Finanzas manualmente. No es un permiso de Accesibilidad. La aplicación filtra los avisos y solo procesa formatos compatibles de Revolut, BBVA y Google Wallet. Otros bancos se incorporarán cuando sus notificaciones estén identificadas y probadas.
+              Para las capturas, Android abrirá su pantalla de «Acceso a notificaciones» y tendrás que activar Finanzas manualmente. No es un permiso de Accesibilidad. Después podrás elegir qué aplicaciones bancarias autorizas desde la propia configuración inicial.
             </p>
           </div>
 
