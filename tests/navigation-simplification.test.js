@@ -54,8 +54,13 @@ test('la barra móvil fija Calendario y organiza las herramientas secundarias en
   const primaryNavigation = layout.match(/const primaryItems = \[([\s\S]*?)\n\]/)?.[1] || ''
   assert.doesNotMatch(primaryNavigation, /Automatizaciones/)
   assert.match(layout, /name: 'Automatizaciones'/)
+  assert.match(layout, /section\.items\.filter\(\(item\) => item\.name !== activePage\)/)
+  assert.match(layout, /visibleItems\.length === 0/)
   assert.match(layout, /role="dialog"/)
   assert.match(styles, /\.mobile-more-sheet/)
+  assert.match(styles, /box-sizing: border-box/)
+  assert.match(styles, /overflow-x: hidden/)
+  assert.match(styles, /max-height: min\(78dvh, 46rem, calc\(/)
   assert.match(styles, /grid-template-columns: repeat\(5, minmax\(0, 1fr\)\)/)
   assert.match(dashboard, /Saldo de tus cuentas/)
   assert.match(dashboard, /Dinero reservado/)
