@@ -109,7 +109,7 @@ test('las apps autorizadas registran gastos salientes y mantienen los ingresos e
   assert.match(parser, /"Movimiento bancario"/)
   assert.match(service, /incomeClassification.decision != IncomeNoticeDecision.IGNORE/)
   assert.match(service, /NotificationParser\.parse\(/)
-  assert.match(read('src/components/BankAppAuthorizationSetup.jsx'), /aplicaciones que pueden generar movimientos pendientes/)
+  assert.match(read('src/components/BankAppAuthorizationSetup.jsx'), /saldo real de cada cuenta antes de guardar/)
   assert.match(screen, /Gastos pendientes/)
   assert.match(screen, /Ingresos pendientes/)
   assert.match(screen, /BankAppAuthorizationSetup/)
