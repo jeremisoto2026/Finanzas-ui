@@ -272,7 +272,7 @@ export default function BankAppAuthorizationSetup({ onComplete, compact = false 
           <div className="mt-3 space-y-3">
             {accountSetupPlan.map((entry) => {
               const existingAccount = Boolean(entry.account)
-              const currencyCode = entry.account?.currencyCode || 'EUR'
+              const currencyCode = entry.account?.currency_code || 'EUR'
               const currentValue = balanceInputs[entry.packageName] ?? formatAccountBalanceInput(entry.account?.balance ?? 0)
               return (
                 <article key={entry.packageName} className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
@@ -290,7 +290,7 @@ export default function BankAppAuthorizationSetup({ onComplete, compact = false 
                     </span>
                   </div>
                   <label className="mt-3 block text-xs font-medium text-slate-300">
-                    {existingAccount ? 'Saldo actual (€)' : 'Saldo inicial (€)'}
+                    {existingAccount ? `Saldo actual (${currencyCode})` : `Saldo inicial (${currencyCode})`}
                     <span className="mt-1.5 flex items-center rounded-xl border border-slate-700 bg-slate-900 px-3 focus-within:border-emerald-500">
                       <input
                         type="text"
