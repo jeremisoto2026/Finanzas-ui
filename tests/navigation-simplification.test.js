@@ -51,7 +51,9 @@ test('la barra móvil fija Calendario y organiza las herramientas secundarias en
   for (const page of ['Transferencias', 'Gestión financiera', 'Cuentas', 'Reservas', 'Deudas y reposiciones', 'Compras pendientes', 'Recordatorios', 'Ajustes']) {
     assert.ok(layout.includes("name: '" + page + "'"), 'Falta la sección móvil ' + page)
   }
-  assert.doesNotMatch(layout, /name: 'Automatizaciones'/)
+  const primaryNavigation = layout.match(/const primaryItems = \[([\s\S]*?)\n\]/)?.[1] || ''
+  assert.doesNotMatch(primaryNavigation, /Automatizaciones/)
+  assert.match(layout, /name: 'Automatizaciones'/)
   assert.match(layout, /role="dialog"/)
   assert.match(styles, /\.mobile-more-sheet/)
   assert.match(styles, /grid-template-columns: repeat\(5, minmax\(0, 1fr\)\)/)
