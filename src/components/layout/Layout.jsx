@@ -114,9 +114,49 @@ export default function Layout({ onSignOut }) {
     markViewed(activePage)
   }, [activePage, attentionReady, markViewed])
 
-  const cambiarPagina = (page) => {
+  const abrirMenuMas = () => {
+    if (mobileMoreOpen) return
+    window.history.pushState(
+      { ...(window.history.state || {}), finanzasMoreMenu: true },
+      '',
+      window.location.href,
+    )
+    setMobileMoreOpen(true)
+  }
+
+  const cerrarMenuMas = () => {
+    if (window.history.state?.finanzasMoreMenu) {
+      window.history.back()
+    }
     setMobileMoreOpen(false)
-    if (page === 'Mas') { setMobileMoreOpen(true); return }
+  }
+
+  useEffect(() => {
+    if (!mobileMoreOpen) return undefined
+
+    const onBack = () => setMobileMoreOpen(false)
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        cerrarMenuMas()
+      }
+    }
+
+    window.addEventListener('popstate', onBack)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('popstate', onBack)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [mobileMoreOpen])
+
+  const cambiarPagina = (page) => {
+    if (page === 'Mas') {
+      if (mobileMoreOpen) cerrarMenuMas()
+      else abrirMenuMas()
+      return
+    }
+    cerrarMenuMas()
     const legacyDebtRoute = page === 'Deudas'
     const legacyReplenishmentRoute = page === 'Compromisos'
     const targetPage = legacyDebtRoute || legacyReplenishmentRoute ? 'Deudas y reposiciones' : page
@@ -220,8 +260,7 @@ export default function Layout({ onSignOut }) {
       {mobileMoreOpen && (
         <div
           className="mobile-more-backdrop lg:hidden"
-          onClick={() => setMobileMoreOpen(false)}
-          onKeyDown={(event) => { if (event.key === 'Escape') setMobileMoreOpen(false) }}
+          onClick={cerrarMenuMas}
         >
           <section
             role="dialog"
@@ -236,7 +275,7 @@ export default function Layout({ onSignOut }) {
                 <h2 id="mobile-more-title" className="mt-1 text-xl font-semibold tracking-tight text-white">Más herramientas</h2>
                 <p className="mt-1 text-xs leading-5 text-slate-400">Todo lo que necesitas, organizado por función.</p>
               </div>
-              <button type="button" onClick={() => setMobileMoreOpen(false)} aria-label="Cerrar menú" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-slate-800 text-slate-300">
+              <button type="button" onClick={cerrarMenuMas} aria-label="Cerrar menú" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-slate-800 text-slate-300">
                 <X className="h-4 w-4" />
               </button>
             </div>
