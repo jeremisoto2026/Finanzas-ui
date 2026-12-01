@@ -72,7 +72,7 @@ const mobileSections = [
 ]
 
 function PageContent({ activePage, onNavigate, attentionCounts }) {
-  if (activePage === 'Dashboard') return <Dashboard />
+  if (activePage === 'Dashboard') return <Dashboard onNavigate={onNavigate} />
   if (activePage === 'Gastos') return <Gastos />
   if (activePage === 'Ingresos') return <Ingresos />
   if (activePage === 'Ajustes') return <Ajustes onNavigate={onNavigate} attentionCounts={attentionCounts} />
