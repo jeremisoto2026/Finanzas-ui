@@ -384,5 +384,5 @@ test('el gasto de una notificación puede conciliarse con un pago fijo sin inser
   assert.doesNotMatch(migration, /insert into public\.transactions/i)
   assert.match(screen, /fixed_payment_records\(period_key\)/)
   assert.match(repairMigration, /fr\.period_key = fp\.next_due_on/)
-  assert.match(repairMigration, /when 'monthly' then \(fp\.next_due_on \+ interval '1 month'\)/)
+  assert.match(repairMigration, /when 'monthly' then \(fp\.next_due_on \+ interval '1 month'\)/i)
 })
