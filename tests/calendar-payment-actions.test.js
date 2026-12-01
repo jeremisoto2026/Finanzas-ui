@@ -97,3 +97,37 @@ test('una cuota marcada como pagada sin movimiento permite completar el registro
   assert.equal(events[0].needsLinking, true)
   assert.equal(events[0].canPay, true)
 })
+
+
+test('las previsiones recurrentes posteriores no permiten pagar periodos que aún no son el siguiente vencimiento', () => {
+  const events = buildCalendarEvents([
+    {
+      id: 'fixed-fortnight',
+      nombre: 'Servicio quincenal',
+      monto: 18,
+      frecuencia: 'quincenal',
+      fechaInicio: '2026-12-01',
+      activo: true,
+      periodoBloqueado: false,
+      historialPagos: [],
+    },
+  ], [], [], monthStart, monthEnd)
+
+  const first = events.find((event) => event.date === '2026-12-01')
+  const second = events.find((event) => event.date === '2026-12-15')
+  assert.equal(first.canPay, true)
+  assert.equal(second.canPay, false)
+})
+
+test('el calendario usa las acciones de pago protegidas de las APIs existentes', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const page = await readFile(new URL('../src/pages/CalendarioFinanciero.jsx', import.meta.url), 'utf8')
+
+  assert.match(page, /action:\s*'mark_paid'/)
+  assert.match(page, /action:\s*'pay_installment'/)
+  assert.match(page, /periodKey:\s*calendarEvent\.periodKey/)
+  assert.match(page, /installmentId:\s*calendarEvent\.installmentId/)
+  assert.match(page, /existingTransactionId:\s*mode === 'existente'/)
+  assert.match(page, /Marcar como pagado/)
+  assert.match(page, /No se ha creado un cargo duplicado/)
+})
