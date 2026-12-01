@@ -758,7 +758,7 @@ Deno.serve(async (req: Request) => {
         const explicitDirection = classifyExplicitBankNotificationDirection(candidate.notificationText)
         const resolvedDirection = explicitDirection || notificationAnalysis?.direction || null
         if (resolvedDirection === "expense") {
-          const expenseCategoryId = notificationAnalysis.category
+          const expenseCategoryId = notificationAnalysis?.category
             ? categoryIds.get(normalizeText(notificationAnalysis.category)) || null
             : null
           aiExpenseRows.push({
@@ -767,18 +767,16 @@ Deno.serve(async (req: Request) => {
             source_label: candidate.sourceLabel,
             package_name: candidate.packageName,
             fingerprint: await sha256(userId + "|ai-expense|" + candidate.id),
-            notification_title: notificationAnalysis.description || candidate.reason,
-            notification_text: "IA: expense · confianza " + notificationAnalysis.confidence.toFixed(2) +
-              (notificationAnalysis.counterparty ? " · " + notificationAnalysis.counterparty : "") +
-              " · Pendiente de confirmación",
+            notification_title: notificationAnalysis?.description || candidate.reason,
+            notification_text: "Dirección de gasto detectada · Pendiente de confirmación",
             occurred_at: candidate.occurredAt,
             status: "needs_review",
             pair_key: await sha256(userId + "|ai-expense-pair|" + candidate.id),
-            parsed_merchant: notificationAnalysis.description || "Movimiento bancario",
-            parsed_amount: notificationAnalysis.amount ?? (candidate.amountCents === null ? null : candidate.amountCents / 100),
-            currency_code: notificationAnalysis.currency || "EUR",
+            parsed_merchant: notificationAnalysis?.description || "Movimiento bancario",
+            parsed_amount: notificationAnalysis?.amount ?? (candidate.amountCents === null ? null : candidate.amountCents / 100),
+            currency_code: notificationAnalysis?.currency || "EUR",
             category_id: expenseCategoryId,
-            category_suggestion: notificationAnalysis.category,
+            category_suggestion: notificationAnalysis?.category || null,
             account_label: candidate.sourceLabel,
             account_id: null,
             payment_channel: candidate.sourceApp,
