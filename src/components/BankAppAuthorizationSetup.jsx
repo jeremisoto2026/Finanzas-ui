@@ -44,10 +44,16 @@ export default function BankAppAuthorizationSetup({ onComplete, compact = false 
   const visibleApps = useMemo(() => {
     const installed = apps
       .filter((app) => getBankAppDescriptor(app) || selectedPackages.includes(app.packageName))
-      .map((app) => ({ ...app, descriptor: getBankAppDescriptor(app) }))
+      .map((app) => {
+        const manuallyAuthorized = selectedPackages.includes(app.packageName)
+        return { ...app, manuallyAuthorized, descriptor: getBankAppDescriptor({ ...app, manuallyAuthorized }) }
+      })
     const missing = selectedPackages
       .filter((packageName) => !apps.some((app) => app.packageName === packageName))
-      .map((packageName) => ({ packageName, label: packageName.split('.').slice(-2).join('.'), descriptor: null, unavailable: true }))
+      .map((packageName) => {
+        const app = { packageName, label: packageName.split('.').slice(-2).join('.'), manuallyAuthorized: true, unavailable: true }
+        return { ...app, descriptor: getBankAppDescriptor(app) }
+      })
     return [...installed, ...missing]
       .filter((app) => (String(app.label || app.packageName)).toLocaleLowerCase('es').includes(search.toLocaleLowerCase('es')) ||
         String(app.packageName).toLocaleLowerCase('es').includes(search.toLocaleLowerCase('es')))
@@ -72,10 +78,12 @@ export default function BankAppAuthorizationSetup({ onComplete, compact = false 
       const { data: authData, error: authError } = await supabase.auth.getUser()
       if (authError || !authData?.user) throw new Error('Tu sesión ha caducado. Inicia sesión de nuevo.')
 
-      const selectedApps = selectedPackages.map((packageName) =>
-        apps.find((app) => app.packageName === packageName) ||
-        { packageName, label: packageName.split('.').slice(-2).join('.') }
-      )
+      const selectedApps = selectedPackages.map((packageName) => {
+        const app = apps.find((item) => item.packageName === packageName)
+        return app
+          ? { ...app, manuallyAuthorized: true }
+          : { packageName, label: packageName.split('.').slice(-2).join('.'), manuallyAuthorized: true }
+      })
       const result = await provisionBankAppAccounts({
         supabase,
         userId: authData.user.id,
