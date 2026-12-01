@@ -91,7 +91,7 @@ function groupRemoteEvents(events) {
     .sort((a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime())
 }
 
-export default function CapturasAutomaticas() {
+export default function CapturasAutomaticas({ mode = 'review' } = {}) {
   const isNative = isFinanzasAndroid()
   const [remoteEvents, setRemoteEvents] = useState([])
   const [incomeReviewItems, setIncomeReviewItems] = useState([])
@@ -691,29 +691,16 @@ export default function CapturasAutomaticas() {
     }
   }
 
-  return (
-    <section className="mx-auto max-w-4xl space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-400">Centro de revisión</p>
-          <h1 className="mt-2 text-2xl font-bold text-white">Movimientos pendientes</h1>
-          <p className="mt-1 text-sm text-slate-400">Revisa y confirma los ingresos y gastos que necesitan tu aprobación.</p>
-          <span className="mt-2 inline-flex rounded-full bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-300">{pendingMovementCount} pendientes</span>
-        </div>
-        <button
-          type="button"
-          onClick={() => loadCaptures()}
-          disabled={loading}
-          className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 hover:bg-slate-800 disabled:opacity-50"
-        >
-          <RefreshCw className={'h-4 w-4 ' + (loading ? 'animate-spin' : '')} />
-          Actualizar
-        </button>
-      </div>
-
-      {error && <p role="alert" className="rounded-xl border border-rose-800/60 bg-rose-950/30 p-3 text-sm text-rose-200">{error}</p>}
-      {notice && <p role="status" className="rounded-xl border border-emerald-800/60 bg-emerald-950/30 p-3 text-sm text-emerald-200">{notice}</p>}
-
+  if (mode === 'settings') {
+    return (
+      <section className="mx-auto max-w-4xl space-y-5">
+        <header>
+          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-300">AUTOMATIZACIÓN / PERMISOS</p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">Configuración bancaria</h1>
+          <p className="mt-2 text-sm leading-6 text-slate-400">Administra las aplicaciones que pueden enviar avisos y vincúlalas con tus cuentas.</p>
+        </header>
+        {error && <p role="alert" className="rounded-xl border border-rose-800/60 bg-rose-950/30 p-3 text-sm text-rose-200">{error}</p>}
+        {notice && <p role="status" className="rounded-xl border border-emerald-800/60 bg-emerald-950/30 p-3 text-sm text-emerald-200">{notice}</p>}
       {isNative ? (
         <>
         <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
@@ -760,6 +747,33 @@ export default function CapturasAutomaticas() {
         </div>
         </>
       ) : null}
+
+      </section>
+    )
+  }
+
+  return (
+    <section className="mx-auto max-w-4xl space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-400">Centro de revisión</p>
+          <h1 className="mt-2 text-2xl font-bold text-white">Movimientos pendientes</h1>
+          <p className="mt-1 text-sm text-slate-400">Revisa y confirma los ingresos y gastos que necesitan tu aprobación.</p>
+          <span className="mt-2 inline-flex rounded-full bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-300">{pendingMovementCount} pendientes</span>
+        </div>
+        <button
+          type="button"
+          onClick={() => loadCaptures()}
+          disabled={loading}
+          className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 hover:bg-slate-800 disabled:opacity-50"
+        >
+          <RefreshCw className={'h-4 w-4 ' + (loading ? 'animate-spin' : '')} />
+          Actualizar
+        </button>
+      </div>
+
+      {error && <p role="alert" className="rounded-xl border border-rose-800/60 bg-rose-950/30 p-3 text-sm text-rose-200">{error}</p>}
+      {notice && <p role="status" className="rounded-xl border border-emerald-800/60 bg-emerald-950/30 p-3 text-sm text-emerald-200">{notice}</p>}
 
       <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
         <div className="flex items-start gap-3">
