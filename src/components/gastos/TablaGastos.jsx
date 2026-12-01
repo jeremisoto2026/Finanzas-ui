@@ -661,7 +661,7 @@ export default function TablaGastos() {
                 <article
                   key={gasto.id}
                   data-finanzas-expense-focus={focused ? 'true' : undefined}
-                  className={\`flex min-w-0 items-center gap-3 px-4 py-3.5 transition-colors sm:px-5 \${focused ? 'bg-emerald-500/10 ring-1 ring-inset ring-emerald-400/50' : 'hover:bg-slate-800/30'}\`}
+                  className={`flex min-w-0 items-center gap-3 px-4 py-3.5 transition-colors sm:px-5 ${focused ? 'bg-emerald-500/10 ring-1 ring-inset ring-emerald-400/50' : 'hover:bg-slate-800/30'}`}
                 >
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-rose-400/15 bg-rose-500/10 text-rose-300">
                     <Receipt className="h-[18px] w-[18px]" />
@@ -688,7 +688,7 @@ export default function TablaGastos() {
                         onClick={() => editarGasto(gasto)}
                         className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700 text-slate-400 transition hover:border-sky-500/40 hover:bg-sky-500/10 hover:text-sky-300 disabled:opacity-40"
                         title="Editar gasto"
-                        aria-label={\`Editar gasto \${gasto.concepto || ''}\`}
+                        aria-label={`Editar gasto ${gasto.concepto || ''}`}
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </button>
@@ -698,7 +698,7 @@ export default function TablaGastos() {
                         onClick={() => eliminarGasto(gasto)}
                         className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700 text-slate-400 transition hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-300 disabled:opacity-40"
                         title="Anular gasto"
-                        aria-label={\`Anular gasto \${gasto.concepto || ''}\`}
+                        aria-label={`Anular gasto ${gasto.concepto || ''}`}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
