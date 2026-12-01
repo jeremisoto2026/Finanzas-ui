@@ -4,6 +4,7 @@ import {
   ChevronRight,
   CircleDollarSign,
   BarChart3,
+  Wallet,
 } from 'lucide-react'
 import DineroDisponible from '@/components/dashboard/DineroDisponible'
 import ResumenObligaciones from '@/components/dashboard/ResumenObligaciones'
@@ -41,13 +42,6 @@ export default function Dashboard({ onNavigate }) {
     month: 'long',
     year: 'numeric',
   })
-
-  const openNewMovement = (page, eventName) => {
-    onNavigate?.(page)
-    window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
-      window.dispatchEvent(new Event(eventName))
-    }))
-  }
 
   return (
     <div className="mx-auto w-full max-w-[1500px] space-y-7 pb-8 md:space-y-9">
