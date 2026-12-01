@@ -109,6 +109,7 @@ test('las apps autorizadas registran gastos salientes y mantienen los ingresos e
 
 test('el primer inicio enlaza permisos de Android con la selección de aplicaciones bancarias', () => {
   const onboarding = read('src/components/FirstLoginPermissions.jsx')
+  assert.match(onboarding, /finanzas:first-login-permissions:v2:/)
   assert.match(onboarding, /setStep\('banks'\)/)
   assert.match(onboarding, /BankAppAuthorizationSetup compact/)
   assert.match(onboarding, /finish\('completed'\)/)
