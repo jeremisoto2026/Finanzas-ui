@@ -848,48 +848,55 @@ export default function Configuracion() {
           </form>
         </div>
       )}
-      {/* HEADER */}
-      <div className="mb-8">
-        <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-3 mb-2">
-              <div className="p-2 bg-blue-900/30 rounded-lg">
-                <Settings className="h-6 w-6 text-blue-400" />
-              </div>
-              <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">Pagos y presupuestos</h1>
+      {/* CABECERA Y RESUMEN */}
+      <header className="space-y-5">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-emerald-500/20 bg-emerald-500/10 text-emerald-300">
+              <Settings className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-400">Planificación y control</p>
+              <h1 className="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">Gestión financiera</h1>
+              <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-400">Organiza pagos recurrentes, compras a cuotas y presupuestos desde un solo lugar. La planificación no modifica el saldo de tus cuentas.</p>
             </div>
-            <p className="text-slate-400 mt-2">
-              Organiza pagos fijos, compras a cuotas y límites de gasto. El presupuesto sirve para planificar: no aparta dinero ni modifica los saldos de tus cuentas.
-            </p>
           </div>
-          
-          {/* RESUMEN RÁPIDO */}
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-            <div className="text-center p-3 bg-slate-900/50 border border-slate-800 rounded-xl">
-              <div className="text-xs text-slate-400">Pagos fijos</div>
-              <div className="text-lg font-bold text-amber-400">{pagosFijos.filter(p => p.activo).length}</div>
-            </div>
-            <div className="text-center p-3 bg-slate-900/50 border border-slate-800 rounded-xl">
-              <div className="text-xs text-slate-400">Compromisos / mes</div>
-              <div className="text-lg font-bold text-red-400">€{totalPagosMensuales.toFixed(2)}</div>
-            </div>
-            <div className="text-center p-3 bg-slate-900/50 border border-slate-800 rounded-xl">
-              <div className="text-xs text-slate-400">Cuotas pendientes</div>
-              <div className="text-lg font-bold text-purple-400">€{totalCuotasPendientes.toFixed(2)}</div>
-            </div>
-            <div className="text-center p-3 bg-slate-900/50 border border-slate-800 rounded-xl">
-              <div className="text-xs text-slate-400">Cuotas de {mesProximoTexto}</div>
-              <div className="text-lg font-bold text-rose-400">€{totalCuotasProximoMes.toFixed(2)}</div>
-            </div>
-            <div className="text-center p-3 bg-slate-900/50 border border-slate-800 rounded-xl">
-              <div className="text-xs text-slate-400">Presupuesto variable próximo mes</div>
-              <div className="text-lg font-bold text-sky-400">€{totalPresupuestoMesProximo.toFixed(2)}</div>
-            </div>
+          <div className="shrink-0 rounded-xl border border-slate-800 bg-slate-900/60 px-4 py-3 sm:text-right">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">Próximo periodo</p>
+            <p className="mt-1 text-sm font-semibold capitalize text-slate-200">{mesProximoTexto}</p>
           </div>
         </div>
-      </div>
 
-      {mensajeCuotas && (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+          <article className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+            <p className="text-xs text-slate-400">Pagos fijos activos</p>
+            <p className="mt-2 text-2xl font-bold tabular-nums text-white">{pagosFijos.filter((pago) => pago.activo).length}</p>
+            <p className="mt-1 text-[11px] text-slate-500">Servicios y compromisos</p>
+          </article>
+          <article className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+            <p className="text-xs text-slate-400">Coste fijo mensual</p>
+            <p className="mt-2 truncate text-xl font-bold tabular-nums text-amber-300">€{totalPagosMensuales.toFixed(2)}</p>
+            <p className="mt-1 text-[11px] text-slate-500">Equivalente mensual</p>
+          </article>
+          <article className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+            <p className="text-xs text-slate-400">Cuotas pendientes</p>
+            <p className="mt-2 truncate text-xl font-bold tabular-nums text-rose-300">€{totalCuotasPendientes.toFixed(2)}</p>
+            <p className="mt-1 text-[11px] text-slate-500">Saldo por pagar</p>
+          </article>
+          <article className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+            <p className="text-xs text-slate-400">Cuotas del próximo mes</p>
+            <p className="mt-2 truncate text-xl font-bold tabular-nums text-purple-300">€{totalCuotasProximoMes.toFixed(2)}</p>
+            <p className="mt-1 truncate text-[11px] capitalize text-slate-500">{mesProximoTexto}</p>
+          </article>
+          <article className="col-span-2 min-w-0 rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:col-span-1">
+            <p className="text-xs text-slate-400">Presupuesto previsto</p>
+            <p className="mt-2 truncate text-xl font-bold tabular-nums text-sky-300">€{totalPresupuestoMesProximo.toFixed(2)}</p>
+            <p className="mt-1 truncate text-[11px] capitalize text-slate-500">{mesProximoTexto}</p>
+          </article>
+        </div>
+      </header>
+
+      {mensajeCuotas && (      {mensajeCuotas && (
         <div role={mensajeCuotas.type === 'error' ? 'alert' : 'status'} className={`mb-5 flex items-start gap-3 rounded-xl border p-4 text-sm ${mensajeCuotas.type === 'error' ? 'border-rose-700/60 bg-rose-950/30 text-rose-200' : 'border-emerald-700/50 bg-emerald-950/20 text-emerald-200'}`}>
           {mensajeCuotas.type === 'error' ? <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" /> : <CheckCircle className="mt-0.5 h-5 w-5 shrink-0" />}
           <p>{mensajeCuotas.message}</p>
@@ -906,26 +913,32 @@ export default function Configuracion() {
         </div>
       )}
 
-      {/* BOTONES PRINCIPALES */}
-      <div className="mb-8 grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <button
-          onClick={abrirNuevoPagoFijo}
-          className="flex items-center justify-center gap-2 px-4 py-3 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-medium transition"
-        >
-          <Plus className="h-4 w-4" />
-          Nuevo pago fijo
-        </button>
-        
-        <button
-          onClick={() => { setEditingCompraCuotasId(null); setCompraCuotas({ concepto: '', montoTotal: '', cuotasTotales: '12', cuotasPagadas: '0', montoPrimeraCuota: '', montoUltimaCuota: '', fechaInicio: localDateInputValue(), metodo: 'Tarjeta', categoria: 'Tecnología', frecuenciaPago: 'mensual', notas: '' }); setMostrarFormCuotas(true); }}
-          className="flex items-center justify-center gap-2 px-4 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-medium transition"
-        >
-          <Plus className="h-4 w-4" />
-          Nueva compra a cuotas
-        </button>
-      </div>
+      {/* ACCIONES Y ACCESO DIRECTO A CADA BLOQUE */}
+      <section className="space-y-3">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 className="text-sm font-semibold text-white">Acciones rápidas</h2>
+            <p className="text-xs text-slate-500">Crea o actualiza tus elementos de planificación.</p>
+          </div>
+          <nav aria-label="Secciones de gestión financiera" className="flex flex-wrap gap-2">
+            <a href="#pagos-fijos" className="rounded-full border border-slate-700 bg-slate-900/70 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-emerald-500/40 hover:text-emerald-200">Pagos fijos</a>
+            <a href="#presupuestos-mensuales" className="rounded-full border border-slate-700 bg-slate-900/70 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-emerald-500/40 hover:text-emerald-200">Presupuestos</a>
+            <a href="#compras-cuotas" className="rounded-full border border-slate-700 bg-slate-900/70 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-emerald-500/40 hover:text-emerald-200">Compras a cuotas</a>
+          </nav>
+        </div>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <button type="button" onClick={abrirNuevoPagoFijo} className="group flex items-center justify-between gap-3 rounded-2xl border border-amber-500/20 bg-amber-500/[0.07] px-4 py-3 text-left transition hover:border-amber-400/40 hover:bg-amber-500/10">
+            <span><span className="block text-sm font-semibold text-amber-100">Nuevo pago fijo</span><span className="mt-0.5 block text-xs text-slate-400">Añade un gasto recurrente</span></span>
+            <Plus className="h-5 w-5 shrink-0 text-amber-300 transition-transform group-hover:scale-110" />
+          </button>
+          <button type="button" onClick={() => { setEditingCompraCuotasId(null); setCompraCuotas({ concepto: '', montoTotal: '', cuotasTotales: '12', cuotasPagadas: '0', montoPrimeraCuota: '', montoUltimaCuota: '', fechaInicio: localDateInputValue(), metodo: 'Tarjeta', categoria: 'Tecnología', frecuenciaPago: 'mensual', notas: '' }); setMostrarFormCuotas(true); }} className="group flex items-center justify-between gap-3 rounded-2xl border border-purple-500/20 bg-purple-500/[0.07] px-4 py-3 text-left transition hover:border-purple-400/40 hover:bg-purple-500/10">
+            <span><span className="block text-sm font-semibold text-purple-100">Nueva compra a cuotas</span><span className="mt-0.5 block text-xs text-slate-400">Organiza importes y vencimientos</span></span>
+            <Plus className="h-5 w-5 shrink-0 text-purple-300 transition-transform group-hover:scale-110" />
+          </button>
+        </div>
+      </section>
 
-      {/* FORMULARIO PARA PAGO FIJO (igual, pero ahora usa guardarPagoFijo async) */}
+      {/* FORMULARIO PARA PAGO FIJO      {/* FORMULARIO PARA PAGO FIJO (igual, pero ahora usa guardarPagoFijo async) */}
       {mostrarFormPagoFijo && (
         <div ref={pagoFijoFormRef} className="mb-6 scroll-mt-24 bg-slate-900/80 border border-slate-800 rounded-xl p-6">
           <div className="flex items-center justify-between mb-6">
@@ -1295,8 +1308,8 @@ export default function Configuracion() {
         </div>
       )}
 
-      {/* LISTA DE PAGOS FIJOS EN CONFIGURACIÓN */}
-      <div className="mb-8 bg-slate-900/50 border border-slate-800 rounded-xl overflow-hidden">
+      {/* PAGOS FIJOS */}
+      <section id="pagos-fijos" className="mb-8 scroll-mt-24 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/50 shadow-sm">
         <div className="px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <BarChart3 className="h-5 w-5 text-amber-400" />
@@ -1423,7 +1436,7 @@ export default function Configuracion() {
             )}
           </div>
         )}
-      </div>
+      </section>
 
       {/* PRESUPUESTOS VARIABLES: SON PLANIFICACIÓN, NO PAGOS CONFIRMADOS */}
       {mostrarFormPresupuesto && (
@@ -1439,7 +1452,7 @@ export default function Configuracion() {
         </form>
       )}
 
-      <div className="mb-8 overflow-hidden rounded-xl border border-slate-800 bg-slate-900/50">
+      <section id="presupuestos-mensuales" className="mb-8 scroll-mt-24 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/50 shadow-sm">
         <div className="flex items-center justify-between border-b border-slate-800 px-6 py-4">
           <div>
             <div className="flex items-center gap-3">
@@ -1448,7 +1461,7 @@ export default function Configuracion() {
             </div>
             <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-400">El presupuesto es un límite de planificación: compara lo previsto con los gastos reales del mes. No aparta dinero, no modifica el saldo de una cuenta ni genera un movimiento. Para separar dinero real por objetivo, utiliza «Reservas».</p>
           </div>
-          <div className="flex items-center gap-3"><span className="text-sm font-semibold text-sky-300">€{totalPresupuestoMesProximo.toFixed(2)} · {mesProximoTexto}</span><button onClick={abrirNuevoPresupuesto} className="rounded-lg bg-sky-600 px-3 py-2 text-xs font-semibold text-white hover:bg-sky-500">Nuevo presupuesto</button></div>
+          <span className="shrink-0 text-sm font-semibold text-sky-300">€{totalPresupuestoMesProximo.toFixed(2)} · {mesProximoTexto}</span>
         </div>
         {presupuestos.length === 0 ? (
           <p className="px-6 py-6 text-sm text-slate-500">No hay presupuestos registrados.</p>
@@ -1492,10 +1505,10 @@ export default function Configuracion() {
             ))}
           </div>
         )}
-      </div>
+      </section>
 
-      {/* LISTA DE COMPRAS A CUOTAS */}
-      <div className="mb-8 bg-slate-900/50 border border-slate-800 rounded-xl overflow-hidden">
+      {/* COMPRAS A CUOTAS */}
+      <section id="compras-cuotas" className="mb-8 scroll-mt-24 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/50 shadow-sm">
         <div className="px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Calculator className="h-5 w-5 text-purple-400" />
@@ -1721,7 +1734,7 @@ export default function Configuracion() {
             )}
           </div>
         )}
-      </div>
+      </section>
     </div>
   )
 }
