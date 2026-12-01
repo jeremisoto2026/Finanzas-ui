@@ -1453,15 +1453,21 @@ export default function Configuracion() {
       )}
 
       <section id="presupuestos-mensuales" className="mb-8 scroll-mt-24 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/50 shadow-sm">
-        <div className="flex items-center justify-between border-b border-slate-800 px-6 py-4">
-          <div>
+        <div className="flex flex-col gap-4 border-b border-slate-800 px-4 py-4 sm:px-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
             <div className="flex items-center gap-3">
-              <Wallet className="h-5 w-5 text-sky-400" />
+              <Wallet className="h-5 w-5 shrink-0 text-sky-400" />
               <span className="font-semibold text-white">Presupuestos mensuales</span>
             </div>
             <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-400">El presupuesto es un límite de planificación: compara lo previsto con los gastos reales del mes. No aparta dinero, no modifica el saldo de una cuenta ni genera un movimiento. Para separar dinero real por objetivo, utiliza «Reservas».</p>
           </div>
-          <span className="shrink-0 text-sm font-semibold text-sky-300">€{totalPresupuestoMesProximo.toFixed(2)} · {mesProximoTexto}</span>
+          <div className="flex shrink-0 flex-wrap items-center gap-3 sm:justify-end">
+            <span className="text-sm font-semibold text-sky-300">€{totalPresupuestoMesProximo.toFixed(2)} · {mesProximoTexto}</span>
+            <button type="button" onClick={abrirNuevoPresupuesto} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-sky-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:ring-offset-2 focus:ring-offset-slate-950">
+              <Plus className="h-4 w-4" />
+              Nuevo presupuesto
+            </button>
+          </div>
         </div>
         {presupuestos.length === 0 ? (
           <p className="px-6 py-6 text-sm text-slate-500">No hay presupuestos registrados.</p>
