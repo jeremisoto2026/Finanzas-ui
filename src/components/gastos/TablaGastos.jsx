@@ -623,7 +623,7 @@ export default function TablaGastos() {
       )}
 
       {/* HISTORIAL DE GASTOS */}
-      <section className="min-w-0 overflow-hidden rounded-2xl border border-slate-800/90 bg-[#0f1a2a] shadow-xl shadow-black/10">
+      <section aria-label="Todos los gastos" className="min-w-0 overflow-hidden rounded-2xl border border-slate-800/90 bg-[#0f1a2a] shadow-xl shadow-black/10">
         <div className="flex flex-col gap-3 border-b border-slate-800/80 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
@@ -634,186 +634,83 @@ export default function TablaGastos() {
                 {gastosFiltrados.length} {gastosFiltrados.length === 1 ? 'movimiento' : 'movimientos'}
               </span>
             </div>
-            <p className="mt-1 text-xs text-slate-400">Movimientos reales contabilizados en tus cuentas</p>
+            <p className="mt-1 text-xs text-slate-400">Un listado claro de tus salidas registradas</p>
           </div>
-          <div className="flex items-center gap-2 text-xs text-slate-500">
-            <Shield className="h-3.5 w-3.5 text-emerald-400" />
-            Datos confirmados
+          <div className="flex items-center justify-between gap-3 sm:justify-end">
+            <span className="text-xs text-slate-500">Total del listado</span>
+            <strong className="text-sm font-bold tabular-nums text-rose-300">−€{total.toFixed(2)}</strong>
           </div>
         </div>
-            <div className="space-y-3 p-3 md:hidden">
-              {gastosFiltrados.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-slate-700 px-5 py-10 text-center text-sm text-slate-400">No hay gastos para este periodo. Prueba a cambiar los filtros.</div>
-              ) : gastosFiltrados.map((gasto) => {
-                const cuentaNombre = String(gasto.cuenta || '').trim();
-                const focused = focusedExpense && String(gasto.concepto || '').trim().toLocaleLowerCase('es') === focusedExpense.merchant && Math.round(Number(gasto.monto || 0) * 100) === focusedExpense.amountCents;
-                return <article key={gasto.id} data-finanzas-expense-focus={focused ? 'true' : undefined} className={`rounded-2xl border p-4 transition ${focused ? 'border-emerald-400/60 bg-emerald-500/10' : 'border-slate-800 bg-slate-950/60'}`}>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold text-white">{gasto.concepto}</p>
-                      <p className="mt-1 text-xs text-slate-500">{gasto.fecha} · {gasto.metodo || 'Sin método'}</p>
+
+        {gastosFiltrados.length === 0 ? (
+          <div className="px-5 py-12 text-center">
+            <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-800 text-slate-500">
+              <Receipt className="h-5 w-5" />
+            </span>
+            <p className="mt-3 text-sm font-semibold text-slate-200">No hay gastos para mostrar</p>
+            <p className="mt-1 text-xs text-slate-500">Prueba a cambiar los filtros o registra un nuevo gasto.</p>
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-800/80">
+            {gastosFiltrados.map((gasto) => {
+              const cuentaNombre = String(gasto.cuenta || '').trim();
+              const focused = focusedExpense
+                && String(gasto.concepto || '').trim().toLocaleLowerCase('es') === focusedExpense.merchant
+                && Math.round(Number(gasto.monto || 0) * 100) === focusedExpense.amountCents;
+              return (
+                <article
+                  key={gasto.id}
+                  data-finanzas-expense-focus={focused ? 'true' : undefined}
+                  className={\`flex min-w-0 items-center gap-3 px-4 py-3.5 transition-colors sm:px-5 \${focused ? 'bg-emerald-500/10 ring-1 ring-inset ring-emerald-400/50' : 'hover:bg-slate-800/30'}\`}
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-rose-400/15 bg-rose-500/10 text-rose-300">
+                    <Receipt className="h-[18px] w-[18px]" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                      <p className="max-w-full truncate text-sm font-semibold text-slate-100">{gasto.concepto}</p>
+                      <span className="max-w-full truncate rounded-md bg-slate-800 px-2 py-0.5 text-[10px] font-medium text-slate-300">{gasto.categoria || 'Sin categoría'}</span>
                     </div>
-                    <p className="shrink-0 text-lg font-bold text-rose-300">−€{gasto.monto?.toFixed(2) || '0.00'}</p>
+                    <p className="mt-1 truncate text-[11px] text-slate-500">
+                      <span>{String(gasto.fecha || '').slice(0, 10)}</span>
+                      <span className="px-1.5 text-slate-700">·</span>
+                      <span aria-label="Cuenta de salida">{cuentaNombre || 'Sin cuenta registrada'}</span>
+                      <span className="px-1.5 text-slate-700">·</span>
+                      <span>{gasto.metodo || 'Sin método'}</span>
+                    </p>
                   </div>
-                  <div className="mt-3 flex flex-wrap gap-2 text-xs">
-                    <span className="rounded-lg bg-blue-500/10 px-2.5 py-1.5 text-blue-200">{gasto.categoria}</span>
-                    <span className="rounded-lg bg-slate-800 px-2.5 py-1.5 text-slate-300">{cuentaNombre || 'Sin cuenta'}</span>
-                  </div>
-                  <div className="mt-3 flex justify-end gap-2 border-t border-slate-800 pt-3">
-                    <button type="button" disabled={saving} onClick={() => editarGasto(gasto)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-sky-300 disabled:opacity-50"><Pencil className="h-3.5 w-3.5"/>Editar</button>
-                    <button type="button" disabled={saving} onClick={() => eliminarGasto(gasto)} className="inline-flex items-center gap-1.5 rounded-lg border border-rose-900/50 bg-rose-950/20 px-3 py-2 text-xs font-medium text-rose-300 disabled:opacity-50"><Trash2 className="h-3.5 w-3.5"/>Anular</button>
+                  <div className="flex shrink-0 flex-col items-end gap-2 sm:flex-row sm:items-center">
+                    <strong className="whitespace-nowrap text-sm font-bold tabular-nums text-rose-300">−€{Number(gasto.monto || 0).toFixed(2)}</strong>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => editarGasto(gasto)}
+                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700 text-slate-400 transition hover:border-sky-500/40 hover:bg-sky-500/10 hover:text-sky-300 disabled:opacity-40"
+                        title="Editar gasto"
+                        aria-label={\`Editar gasto \${gasto.concepto || ''}\`}
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => eliminarGasto(gasto)}
+                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700 text-slate-400 transition hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-300 disabled:opacity-40"
+                        title="Anular gasto"
+                        aria-label={\`Anular gasto \${gasto.concepto || ''}\`}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
                 </article>
-              })}
-            </div>
-            {/* TABLA DETALLADA */}
-            <div
-              role="region"
-              aria-label="Historial de gastos, desplazamiento horizontal"
-              tabIndex={0}
-              className="hidden overflow-x-auto overscroll-x-contain md:block"
-            >
-              <table className="w-full min-w-[1040px]">
-                <thead className="bg-slate-900">
-                  <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
-                      Fecha
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
-                      Concepto
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
-                      Método
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
-                      Categoría
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
-                      Cuenta de salida
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
-                      Origen
-                    </th>
-                    <th className="px-6 py-3 text-right text-xs font-medium text-slate-400 uppercase tracking-wider">
-                      Monto
-                    </th>
-                    <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-slate-400">Acciones</th>
-                  </tr>
-                </thead>
-                
-                <tbody className="divide-y divide-slate-800">
-                  {gastosFiltrados.length === 0 ? (
-                    <tr>
-                      <td colSpan={8} className="px-6 py-8 text-center">
-                        <div className="text-slate-500">
-                          <Receipt className="h-12 w-12 mx-auto mb-3 opacity-50" />
-                          <p>No hay gastos para mostrar</p>
-                          <p className="text-sm text-slate-600 mt-1">
-                            Cambia los filtros o selecciona otro mes
-                          </p>
-                        </div>
-                      </td>
-                    </tr>
-                  ) : (
-                    gastosFiltrados.map((gasto) => {
-                      const cuentaNombre = String(gasto.cuenta || '').trim();
-                      let origenColor, origenBg, origenIcon, origenTooltip = '';
-                      
-                      switch (gasto.origen) {
-                        case 'pago_fijo':
-                          origenColor = 'text-amber-400';
-                          origenBg = 'bg-amber-900/30';
-                          origenIcon = <Repeat className="h-3 w-3" />;
-                          origenTooltip = 'Pago recurrente mensual';
-                          break;
-                        case 'cuota':
-                          origenColor = 'text-purple-400';
-                          origenBg = 'bg-purple-900/30';
-                          origenIcon = <Calculator className="h-3 w-3" />;
-                          origenTooltip = gasto.infoProgreso || `Cuota ${gasto.cuotaNumero} de ${gasto.totalCuotas}`;
-                          break;
-                        default:
-                          origenColor = 'text-slate-400';
-                          origenBg = 'bg-slate-800';
-                          origenIcon = <Receipt className="h-3 w-3" />;
-                          origenTooltip = 'Gasto normal';
-                      }
-                      
-                      return (
-                        <tr
-                          key={gasto.id}
-                          data-finanzas-expense-focus={focusedExpense && String(gasto.concepto || '').trim().toLocaleLowerCase('es') === focusedExpense.merchant && Math.round(Number(gasto.monto || 0) * 100) === focusedExpense.amountCents ? 'true' : undefined}
-                          className={focusedExpense && String(gasto.concepto || '').trim().toLocaleLowerCase('es') === focusedExpense.merchant && Math.round(Number(gasto.monto || 0) * 100) === focusedExpense.amountCents ? 'bg-emerald-500/10 ring-1 ring-inset ring-emerald-400/50' : 'hover:bg-slate-800/50 transition-colors'}
-                        >
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-300">
-                            {gasto.fecha}
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <div className="text-sm font-medium text-white">{gasto.concepto}</div>
-                            {gasto.origen === 'cuota' && gasto.infoCuota && (
-                              <div className="text-xs text-purple-500">
-                                {gasto.infoCuota} • {gasto.infoProgreso}
-                              </div>
-                            )}
-                            {gasto.origen === 'pago_fijo' && gasto.frecuencia && (
-                              <div className="text-xs text-amber-500">
-                                Pago fijo • {gasto.frecuencia}
-                              </div>
-                            )}
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800 text-slate-300">
-                              {gasto.metodo}
-                            </span>
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-blue-900/30 text-blue-300">
-                              {gasto.categoria}
-                            </span>
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <div className="flex items-center gap-2">
-                              <Database className="h-4 w-4 shrink-0 text-emerald-400" />
-                              <span
-                                className={`inline-flex max-w-[220px] items-center truncate rounded-lg border px-2.5 py-1 text-xs font-medium ${cuentaNombre ? 'border-emerald-700/30 bg-emerald-900/20 text-emerald-300' : 'border-amber-700/30 bg-amber-900/20 text-amber-300'}`}
-                                title={cuentaNombre ? `Sale de ${cuentaNombre}` : 'Este movimiento no tiene una cuenta asociada'}
-                              >
-                                {cuentaNombre || 'Sin cuenta registrada'}
-                              </span>
-                            </div>
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <span 
-                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium ${origenBg} ${origenColor}`}
-                              title={origenTooltip}
-                            >
-                              {origenIcon}
-                              {gasto.origen === 'pago_fijo' ? 'Pago Fijo' : 
-                               gasto.origen === 'cuota' ? 'Cuota' : 'Normal'}
-                            </span>
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-right">
-                            <span className="text-sm font-semibold text-rose-300">€{gasto.monto?.toFixed(2) || '0.00'}</span>
-                          </td>
-                          <td className="px-4 py-4 whitespace-nowrap text-right">
-                            <div className="inline-flex items-center gap-1">
-                              <button type="button" disabled={saving} onClick={() => editarGasto(gasto)} className="rounded-lg border border-slate-700 bg-slate-900 p-2 text-sky-300 transition hover:bg-slate-800 disabled:opacity-50" title="Editar gasto" aria-label="Editar gasto"><Pencil className="h-4 w-4" /></button>
-                              <button type="button" disabled={saving} onClick={() => eliminarGasto(gasto)} className="rounded-lg border border-slate-700 bg-slate-900 p-2 text-rose-300 transition hover:bg-rose-950/50 disabled:opacity-50" title="Anular gasto" aria-label="Anular gasto"><Trash2 className="h-4 w-4" /></button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
-            
-
-        <div className="border-t border-slate-800/80 bg-slate-950/30 px-4 py-3 sm:px-5">
-          <p className="text-[11px] leading-5 text-slate-500">
-            El historial incluye únicamente cargos contabilizados en tus cuentas. Los vencimientos y cuotas previstas no se consideran gastos reales.
-          </p>
+              );
+            })}
+          </div>
+        )}
+        <div className="border-t border-slate-800/80 bg-slate-950/30 px-4 py-2.5 sm:px-5">
+          <p className="text-[11px] text-slate-500">Solo se muestran cargos contabilizados en tus cuentas. Las cuotas y vencimientos pendientes no aparecen como gastos.</p>
         </div>
       </section>
     </div>
