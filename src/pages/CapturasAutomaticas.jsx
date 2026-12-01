@@ -583,6 +583,55 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
       {error && <p role="alert" className="rounded-xl border border-rose-800/60 bg-rose-950/30 p-3 text-sm text-rose-200">{error}</p>}
       {notice && <p role="status" className="rounded-xl border border-emerald-800/60 bg-emerald-950/30 p-3 text-sm text-emerald-200">{notice}</p>}
 
+      {pendingFixedLink && (
+        <section className="rounded-2xl border border-amber-500/30 bg-amber-500/[0.06] p-4 sm:p-5" aria-label="Vincular gasto a un pago fijo">
+          <div className="flex items-start gap-3">
+            <Link2 className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
+            <div className="min-w-0 flex-1">
+              <h2 className="text-sm font-semibold text-white">¿Este gasto corresponde a un pago fijo?</h2>
+              <p className="mt-1 text-xs leading-5 text-slate-400">
+                El gasto ya está registrado. Puedes enlazarlo con un vencimiento sin crear otro movimiento.
+              </p>
+              <p className="mt-2 text-xs font-medium text-slate-300">
+                {pendingFixedLink.description} · {formatAmount(pendingFixedLink.amount)} · {pendingFixedLink.accountName}
+              </p>
+              <div className="mt-3 space-y-2">
+                {pendingFixedLink.candidates.map((candidate) => (
+                  <div key={candidate.paymentId} className="flex flex-col gap-2 rounded-xl border border-slate-700/80 bg-slate-950/70 p-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-white">{candidate.name}</p>
+                      <p className="mt-0.5 text-[11px] text-slate-400">
+                        {formatAmount(candidate.amount)} · vencimiento {formatDate(candidate.periodKey)}
+                        {candidate.amountDifference > 0 ? ` · diferencia ${formatAmount(candidate.amountDifference)}` : ''}
+                      </p>
+                      {candidate.accountMismatch && (
+                        <p className="mt-1 text-[11px] text-amber-300">La cuenta del pago fijo es distinta; confirma que este movimiento corresponde a ese pago.</p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => linkExistingFixedPayment(candidate)}
+                      disabled={savingFixedLinkId === candidate.paymentId}
+                      className="shrink-0 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+                    >
+                      {savingFixedLinkId === candidate.paymentId ? 'Vinculando…' : 'Vincular sin duplicar'}
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => setPendingFixedLink(null)}
+                className="mt-3 rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800"
+              >
+                Ahora no
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
+
+
 
 
       <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
