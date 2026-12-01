@@ -195,11 +195,12 @@
     inset: 0;
     box-sizing: border-box;
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     justify-content: center;
+    overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 0.75rem max(0.75rem, env(safe-area-inset-left, 0px)) calc(5.1rem + var(--finance-safe-area-bottom));
+    padding: calc(var(--finance-safe-area-top) + 0.75rem) max(0.75rem, env(safe-area-inset-left, 0px)) calc(var(--finance-safe-area-bottom) + 0.75rem) max(0.75rem, env(safe-area-inset-right, 0px));
     background: rgba(2, 6, 23, 0.74);
     backdrop-filter: blur(5px);
     -webkit-backdrop-filter: blur(5px);
@@ -207,10 +208,12 @@
 
   .mobile-more-sheet {
     box-sizing: border-box;
-    width: min(100%, 38rem);
+    flex: 0 1 38rem;
+    width: 100%;
+    max-width: min(38rem, calc(100vw - 1.5rem));
     min-width: 0;
     min-height: 0;
-    max-height: min(78dvh, 46rem, calc(100dvh - 6.5rem - var(--finance-safe-area-top) - var(--finance-safe-area-bottom)));
+    max-height: calc(100dvh - var(--finance-safe-area-top) - var(--finance-safe-area-bottom) - 1.5rem);
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
