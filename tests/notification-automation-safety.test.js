@@ -366,7 +366,7 @@ test('las frases de abono recibidas se clasifican como ingreso y retiran la copi
 
 test('el gasto de una notificación puede conciliarse con un pago fijo sin insertar otro gasto', () => {
   const screen = read('src/pages/CapturasAutomaticas.jsx')
-  const migration = read('supabase/migrations/20261201185300_link_existing_fixed_payment.sql')
+  const migration = read('supabase/migrations/20261201190725_link_existing_fixed_payment.sql')
   assert.match(screen, /findFixedPaymentReconciliation/)
   assert.match(screen, /link_existing_fixed_payment/)
   assert.match(screen, /pendingFixedLink/)
