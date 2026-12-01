@@ -78,11 +78,9 @@ export default function BankAppAuthorizationSetup({ onComplete, compact = false 
       const { data: authData, error: authError } = await supabase.auth.getUser()
       if (authError || !authData?.user) throw new Error('Tu sesión ha caducado. Inicia sesión de nuevo.')
 
-      const selectedApps = selectedPackages.map((packageName) => {
+      const selectedApps = selectedPackages.flatMap((packageName) => {
         const app = apps.find((item) => item.packageName === packageName)
-        return app
-          ? { ...app, manuallyAuthorized: true }
-          : { packageName, label: packageName.split('.').slice(-2).join('.'), manuallyAuthorized: true }
+        return app ? [{ ...app, manuallyAuthorized: true }] : []
       })
       const result = await provisionBankAppAccounts({
         supabase,
