@@ -200,7 +200,7 @@ test('el selector muestra iconos originales y sugiere bancos sin autorizar autom
   assert.match(screen, /checked=\{authorizedBankPackages\.includes\(app\.packageName\)\}/)
   assert.match(screen, /financial-apps-catalog\.json/)
   assert.match(screen, /setCatalogStatus\('online'\)/)
-  assert.match(screen, /La comparación se realiza en este móvil/)
+  assert.match(screen, /Tu lista de aplicaciones permanece en este móvil/)
   assert.match(screen, /recognized \|\| previouslyAuthorized/)
   assert.match(screen, /Autorizada · fuera del catálogo/)
   assert.doesNotMatch(screen, /Posible app de pagos/)
