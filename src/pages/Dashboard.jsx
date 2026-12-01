@@ -135,10 +135,24 @@ export default function Dashboard({ onNavigate }) {
         <SectionHeading
           icon={CircleDollarSign}
           eyebrow="01 · TU DINERO"
-          title="Cuentas y disponibilidad"
+          title="Saldo de tus cuentas y dinero disponible"
           description="Consulta tus saldos, reservas y cuánto dinero queda libre."
         />
         <DineroDisponible />
+        <div className="grid gap-2 sm:grid-cols-3">
+          <div className="flex items-start gap-2.5 rounded-xl border border-slate-800/80 bg-slate-900/35 px-3 py-3">
+            <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+            <p className="text-[11px] leading-5 text-slate-400"><strong className="font-semibold text-slate-200">Saldo de tus cuentas</strong><br />Dinero real registrado en tus cuentas.</p>
+          </div>
+          <div className="flex items-start gap-2.5 rounded-xl border border-slate-800/80 bg-slate-900/35 px-3 py-3">
+            <CircleDollarSign className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+            <p className="text-[11px] leading-5 text-slate-400"><strong className="font-semibold text-slate-200">Dinero reservado</strong><br />Dinero apartado para tus objetivos.</p>
+          </div>
+          <div className="flex items-start gap-2.5 rounded-xl border border-slate-800/80 bg-slate-900/35 px-3 py-3">
+            <BarChart3 className="mt-0.5 h-4 w-4 shrink-0 text-sky-300" />
+            <p className="text-[11px] leading-5 text-slate-400"><strong className="font-semibold text-slate-200">Presupuesto</strong><br />Un límite para controlar tus gastos.</p>
+          </div>
+        </div>
       </section>
 
       <section aria-label="Próximos compromisos" className="space-y-4">
