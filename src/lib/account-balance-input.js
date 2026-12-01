@@ -5,7 +5,7 @@
 export function parseAccountBalance(value) {
   let normalized = String(value ?? '')
     .trim()
-    .replace(/[€\s\u00a0]/g, '')
+    .replace(/[\p{Sc}\s\u00a0]/gu, '')
   if (!normalized) return null
 
   const comma = normalized.lastIndexOf(',')
