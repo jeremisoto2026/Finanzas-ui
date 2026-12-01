@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
-import { classifyIncomeNotice } from '../supabase/functions/notification-capture-sync/finance-intelligence.js'
+import { classifyIncomeNotice, classifyExplicitBankNotificationDirection } from '../supabase/functions/notification-capture-sync/finance-intelligence.js'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const read = (path) => readFileSync(resolve(root, path), 'utf8')
@@ -348,4 +348,31 @@ test('la notificación bancaria genera un aviso local sin releer el almacén tra
   assert.match(store, /candidateId: String = UUID\.randomUUID\(\)\.toString\(\)/)
   assert.match(store, /id = candidateId/)
   assert.match(notifier, /manager\.notify\("pending-\$itemId"/)
+})
+
+test('las frases de abono recibidas se clasifican como ingreso y retiran la copia antigua de gastos pendientes', () => {
+  assert.equal(classifyExplicitBankNotificationDirection('Jose S.G. Te ha enviado 310 €'), 'income')
+  assert.equal(classifyExplicitBankNotificationDirection('Has enviado 310 € a Revolut'), 'expense')
+  assert.equal(classifyExplicitBankNotificationDirection('Te ha enviado y has enviado 310 €'), null)
+
+  const edge = read('supabase/functions/notification-capture-sync/index.ts')
+  assert.match(edge, /classifyExplicitBankNotificationDirection\(capture\.notificationText\)/)
+  assert.match(edge, /resolvedDirection === "income"/)
+  assert.match(edge, /\.update\(\{ status: "ignored" \}\)/)
+  assert.match(edge, /\.eq\("pair_key", pairKey\)/)
+  assert.match(edge, /duplicateOfReclassifiedCapture/)
+  assert.match(edge, /status: "needs_review"/)
+})
+
+test('el gasto de una notificación puede conciliarse con un pago fijo sin insertar otro gasto', () => {
+  const screen = read('src/pages/CapturasAutomaticas.jsx')
+  const migration = read('supabase/migrations/20261201185300_link_existing_fixed_payment.sql')
+  assert.match(screen, /findFixedPaymentReconciliation/)
+  assert.match(screen, /link_existing_fixed_payment/)
+  assert.match(screen, /pendingFixedLink/)
+  assert.match(screen, /Vincular sin duplicar/)
+  assert.match(migration, /security invoker/i)
+  assert.match(migration, /insert into public\.fixed_payment_records/i)
+  assert.match(migration, /from public\.transactions/i)
+  assert.doesNotMatch(migration, /insert into public\.transactions/i)
 })
