@@ -12,7 +12,7 @@ test('cada pendiente se asigna a una opción visible del menú Más', async () =
   assert.match(hook, /'Movimientos pendientes': purchaseKeys\.size \+ pendingIncome/)
   assert.match(hook, /Ajustes: incompleteRules/)
   const countStart = hook.indexOf('const nextCounts = {')
-  const countEnd = hook.indexOf('\\n    }', countStart)
+  const countEnd = hook.indexOf('\n    }', countStart)
   const countBlock = hook.slice(countStart, countEnd === -1 ? hook.length : countEnd)
   assert.doesNotMatch(countBlock, /'Compras pendientes':|Automatizaciones:/)
   assert.match(layout, /attentionCounts\[item\.name\]/)
