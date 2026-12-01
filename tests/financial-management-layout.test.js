@@ -15,8 +15,8 @@ test('Transferencias muestra el tipo de cada cuenta y reconoce Efectivo', () => 
   assert.match(accounts, /value: 'cash', label: 'Efectivo'/)
   assert.match(api, /'cash'/)
   assert.match(transfers, /cash: 'Efectivo'/)
-  assert.match(transfers, /account\.accountType === 'cash'/)
-  assert.equal((transfers.match(/accountOptionLabel\(account\)/g) || []).length, 3)
+  assert.match(transfers, /account\\.accountType === 'cash'/)
+  assert.equal((transfers.match(/accountOptionLabel\\(account\\)/g) || []).length, 3)
   assert.match(transfers, /No tienes una cuenta de efectivo activa/)
   assert.match(transfers, /crea una cuenta de tipo «Efectivo» o reactívala/)
 })
@@ -32,8 +32,15 @@ test('Gestión financiera agrupa sus tres áreas con accesos directos', () => {
   const budgets = settings.indexOf('id="presupuestos-mensuales"')
   const installments = settings.indexOf('id="compras-cuotas"')
   assert.ok(payments > 0 && payments < budgets && budgets < installments)
-  assert.match(settings, /<h1[^>]*>Gestión financiera<\/h1>/)
+  assert.match(settings, /<h1[^>]*>Gestión financiera<\\/h1>/)
   assert.match(settings, /Acciones rápidas/)
   assert.match(settings, /Próximo periodo/)
-  assert.match(settings, /onClick={abrirNuevoPresupuesto}[\\s\\S]*?Nuevo presupuesto/)
+
+  const newBudgetButton = settings.indexOf('onClick={abrirNuevoPresupuesto}')
+  assert.ok(newBudgetButton >= 0, 'El botón para crear presupuestos debe estar presente')
+  assert.match(
+    settings.slice(newBudgetButton, newBudgetButton + 500),
+    /Nuevo presupuesto/,
+    'El botón debe mostrar la etiqueta «Nuevo presupuesto»'
+  )
 })
