@@ -587,8 +587,14 @@ async function debts(db: any, userId: string, method: string, body: any) {
     return { status: 200, body: { success: true, debt: mapDebt(updated),
       transactionId: settlement?.transactionId || null, alreadyRecorded: Boolean(settlement?.alreadyRecorded) } };
   }
-  if (method === "POST" && body.direction === "receivable") {
-    if (!body.accountId || !body.idempotencyKey) throw new HttpError("Selecciona la cuenta desde la que prestaste el dinero.");
+  if (method === "POST" && ["receivable", "payable"].includes(body.direction)) {
+    const direction = body.direction;
+    const isReceivable = direction === "receivable";
+    if (!body.accountId || !body.idempotencyKey) {
+      throw new HttpError(isReceivable
+        ? "Selecciona la cuenta desde la que prestaste el dinero."
+        : "Selecciona la cuenta donde recibiste el dinero.");
+    }
     const amount = Number(body.amount ?? body.originalAmount);
     const outstanding = Number(body.outstandingAmount ?? amount);
     const occurredOn = String(body.occurredOn || "").slice(0, 10);
@@ -597,9 +603,10 @@ async function debts(db: any, userId: string, method: string, body: any) {
         !dateIsValid(occurredOn) || (dueOn && !dateIsValid(dueOn))) {
       throw new HttpError("Revisa los importes y las fechas del préstamo.");
     }
-    const category = await categoryId(db, userId, "Préstamos concedidos");
+    const category = await categoryId(db, userId,
+      isReceivable ? "Préstamos concedidos" : "Préstamos recibidos");
     const { data: created, error: createError } = await db.rpc("register_debt_creation", {
-      p_direction: "receivable", p_person_name: String(body.personName || "").trim(),
+      p_direction: direction, p_person_name: String(body.personName || "").trim(),
       p_description: String(body.description || "").trim() || null,
       p_original_amount: amount, p_outstanding_amount: outstanding, p_due_on: dueOn,
       p_account_id: body.accountId, p_occurred_on: occurredOn,
@@ -612,6 +619,7 @@ async function debts(db: any, userId: string, method: string, body: any) {
     return { status: 201, body: { ...mapDebt(debt), alreadyRecorded: Boolean(created.alreadyRecorded),
       transactionId: created.transactionId || null } };
   }
+
   if (method === "POST" || method === "PATCH") {
     if (method === "PATCH" && !body.id) throw new HttpError("Falta el identificador de la deuda.");
     let current: any = null;
