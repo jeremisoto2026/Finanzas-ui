@@ -58,7 +58,7 @@ const groups = [
     label: 'Sistema',
     items: [
       { name: 'Recordatorios', label: 'Avisos y recordatorios', description: 'Notificaciones importantes', icon: BellRing },
-      { name: 'Ajustes', label: 'Ajustes', description: 'Seguridad y protección de la app', icon: Settings },
+      { name: 'Ajustes', label: 'Ajustes', description: 'Aplicaciones bancarias, permisos y seguridad', icon: Settings },
     ],
   },
 ]
