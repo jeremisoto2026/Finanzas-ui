@@ -57,7 +57,7 @@ const mobileSections = [
     title: 'Herramientas',
     description: 'Consulta y confirma los movimientos detectados',
     items: [
-      { name: 'Compras pendientes', description: 'Consulta y confirma los movimientos detectados', icon: ArrowDownCircle },
+      { name: 'Movimientos pendientes', description: 'Consulta y confirma los movimientos detectados', icon: ArrowDownCircle },
     ],
   },
   ...(showAiLab ? [{ title: 'Inteligencia', description: 'Herramientas de pruebas', items: [{ name: 'Laboratorio de IA', description: 'Prueba y valida la clasificación inteligente', icon: BrainCircuit }] }] : []),
@@ -78,7 +78,7 @@ function PageContent({ activePage, onNavigate, attentionCounts }) {
   if (activePage === 'Ajustes') return <Ajustes onNavigate={onNavigate} attentionCounts={attentionCounts} />
   if (activePage === 'Recordatorios') return <Recordatorios />
   if (activePage === 'Automatizaciones') return <Automatizaciones onNavigate={onNavigate} />
-  if (activePage === 'Compras pendientes') return <CapturasAutomaticas />
+  if (activePage === 'Movimientos pendientes') return <CapturasAutomaticas />
   if (activePage === 'Gestión financiera') return <Configuracion />
   if (activePage === 'Cuentas') return <Cuentas />
   if (activePage === 'Transferencias') return <Transferencias />
@@ -143,7 +143,7 @@ export default function Layout({ onSignOut }) {
         const payload = await consumePendingNotificationNavigation()
         if (!active || !payload?.route) return
         if (payload.route === 'income-review') {
-          cambiarPagina('Compras pendientes')
+          cambiarPagina('Movimientos pendientes')
         } else if (payload.route === 'budgets') {
           cambiarPagina('Gestión financiera')
         } else if (payload.route === 'incomes') {
