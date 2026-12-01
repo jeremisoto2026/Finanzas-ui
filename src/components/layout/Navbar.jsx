@@ -6,7 +6,7 @@ const pageMeta = {
   Dashboard: { title: 'Resumen financiero', section: 'INICIO', description: 'Consulta tus saldos, compromisos y evolución.' },
   Gastos: { title: 'Gastos', section: 'MOVIMIENTOS', description: 'Controla las salidas de dinero de tus cuentas.' },
   Ingresos: { title: 'Ingresos', section: 'MOVIMIENTOS', description: 'Consulta y registra las entradas de dinero.' },
-  Ajustes: { title: 'Ajustes', section: 'SISTEMA', description: 'Personaliza tu aplicación y protege tu acceso.' },
+  Ajustes: { title: 'Ajustes', section: 'SISTEMA', description: 'Gestiona aplicaciones bancarias, permisos y seguridad.' },
   Calendario: { title: 'Calendario financiero', section: 'PLANIFICACIÓN', description: 'Consulta pagos, cuotas y fechas importantes.' },
   Cuentas: { title: 'Cuentas y saldos', section: 'CUENTAS', description: 'Revisa dónde está tu dinero.' },
   Transferencias: { title: 'Transferencias', section: 'CUENTAS', description: 'Mueve dinero entre tus propias cuentas.' },
