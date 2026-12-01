@@ -7,7 +7,7 @@ import { dirname, resolve } from 'node:path'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const read = (path) => readFileSync(resolve(root, path), 'utf8')
 
-test('Expense and income history display the linked account clearly on responsive tables', () => {
+test('Expense and income history display linked accounts on mobile cards and desktop tables', () => {
   const expenses = read('src/components/gastos/TablaGastos.jsx')
   const incomes = read('src/components/ingresos/TablaIngresos.jsx')
   const finance = read('server/finance.js')
@@ -19,7 +19,9 @@ test('Expense and income history display the linked account clearly on responsiv
   assert.match(expenses, /Sin cuenta registrada/)
   assert.match(expenses, /overflow-x-auto overscroll-x-contain/)
   assert.match(expenses, /min-w-\[1040px\]/)
-  assert.match(expenses, /Desliza horizontalmente para consultar todas las columnas/)
+  assert.match(expenses, /md:hidden/)
+  assert.match(expenses, /md:block/)
+  assert.doesNotMatch(expenses, /Desliza horizontalmente para consultar todas las columnas/)
   assert.match(expenses, /colSpan=\{8\}/)
 
   assert.match(incomes, /Cuenta de entrada/)
