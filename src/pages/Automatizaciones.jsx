@@ -1,4 +1,5 @@
 import FinanceSelect from '@/components/ui/FinanceSelect'
+import CapturasAutomaticas from '@/pages/CapturasAutomaticas'
 import { useEffect, useMemo, useState } from 'react'
 import { merchantKeyFromName } from '@/lib/merchant-classifier'
 import {
@@ -318,9 +319,13 @@ export default function Automatizaciones({ onNavigate }) {
         </div>
         <h1 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">Automatizaciones y reglas</h1>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">
-          Aquí configuras las reglas de los comercios y las categorías que Finanzas debe reutilizar. Los permisos de Android, las cuentas bancarias vinculadas y la confirmación de cargos dudosos se gestionan en un único lugar: «Compras pendientes».
+          Aquí configuras las reglas de los comercios y las categorías que Finanzas debe reutilizar. Los permisos de Android, las cuentas bancarias vinculadas y la confirmación de cargos dudosos se gestionan en el apartado «Configuración bancaria» de esta página.
         </p>
       </header>
+
+      <section aria-label="Configuración de aplicaciones bancarias" className="rounded-2xl border border-slate-800 bg-slate-900/40 p-3 sm:p-4">
+        <CapturasAutomaticas mode="settings" />
+      </section>
 
       <section aria-label="Cómo funcionan las automatizaciones" className="grid gap-3 md:grid-cols-3">
         <article className="rounded-2xl border border-slate-800 bg-slate-900/65 p-4">
@@ -528,13 +533,13 @@ export default function Automatizaciones({ onNavigate }) {
               </div>
             </div>
             <p className="mt-3 text-xs leading-5 text-slate-400">
-              Las reglas de comercios se mantienen en esta sección. Aquí solo ves cuántos cargos requieren revisión; los permisos de Android y las cuentas vinculadas se gestionan dentro de «Compras pendientes».
+              Las reglas de comercios se mantienen en esta sección. Aquí solo ves cuántos cargos requieren revisión; los permisos de Android y las cuentas vinculadas se gestionan dentro de «Movimientos pendientes».
             </p>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-3">
               <span className="text-xs text-slate-300">
                 {pendingPurchaseCount > 0 ? `${pendingPurchaseCount} compra(s) por revisar` : "No hay compras pendientes detectadas"}
               </span>
-              <button type="button" onClick={() => onNavigate?.("Compras pendientes")} className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-500">
+              <button type="button" onClick={() => onNavigate?.("Movimientos pendientes")} className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-500">
                 Abrir centro de revisión
                 <ChevronRight className="h-3.5 w-3.5" />
               </button>
