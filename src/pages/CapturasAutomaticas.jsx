@@ -16,14 +16,8 @@ import { DEFAULT_INCOME_CATEGORIES } from '@/lib/category-catalog'
 import { getBankSourceLabel } from '@/lib/account-notification-mapping'
 import { findFixedPaymentReconciliation } from '@/lib/fixed-payment-reconciliation'
 import BankAppAuthorizationSetup from '@/components/BankAppAuthorizationSetup'
+import { parsePositiveIncomeAmount } from '@/lib/income-amount'
 
-function parsePositiveIncomeAmount(value) {
-  const normalized = String(value ?? '').trim().replace(/\s/g, '').replace(',', '.')
-  if (!normalized) return null
-  const parsed = Number(normalized)
-  if (!Number.isFinite(parsed) || parsed <= 0) return null
-  return Math.round((parsed + Number.EPSILON) * 100) / 100
-}
 
 const formatAmount = (amount, currencyCode = 'EUR') => new Intl.NumberFormat('es-ES', {
   style: 'currency',
@@ -687,10 +681,9 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                   <label className="text-xs font-medium text-slate-300">Importe del ingreso (€)
                     <input
-                      type="number"
-                      min="0.01"
-                      step="0.01"
+                      type="text"
                       inputMode="decimal"
+                      pattern="[0-9]+([,.][0-9]{1,2})?"
                       required
                       value={incomeAmountSelections[item.id] ?? (item.amount == null ? '' : String(item.amount))}
                       onChange={(event) => setIncomeAmountSelections((current) => ({ ...current, [item.id]: event.target.value }))}
@@ -729,7 +722,7 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
             <p className="mt-1 text-xs leading-relaxed text-slate-400">
               Solo se sincronizan el nombre de la aplicación emisora, comercio, importe, fecha y categoría sugerida.
               No se envía el texto completo del aviso ni se solicitan o almacenan datos de tarjetas bancarias.
-              Finanzas usa tu vinculación de app a cuenta y empareja Wallet por importe, comercio y hora para evitar duplicados.
+              Finanzas asocia cada app autorizada a su cuenta correspondiente para evitar asignaciones incorrectas.
               Los casos ambiguos quedan pendientes de revisión. Todo se guarda bajo tu sesión y RLS.
             </p>
           </div>
