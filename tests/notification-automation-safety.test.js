@@ -360,6 +360,7 @@ test('las frases de abono recibidas se clasifican como ingreso y retiran la copi
   assert.match(edge, /classifyExplicitBankNotificationDirection\(capture\.notificationText\)/)
   assert.match(edge, /resolvedDirection === "income"/)
   assert.match(edge, /\.update\(\{ status: "ignored" \}\)/)
+  assert.match(edge, /\.in\("status", \["needs_review", "paired"\]\)/)
   assert.match(edge, /\.eq\("pair_key", pairKey\)/)
   assert.match(edge, /duplicateOfReclassifiedCapture/)
   assert.match(edge, /matchingIncomeCandidate/)
