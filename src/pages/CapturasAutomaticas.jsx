@@ -117,7 +117,6 @@ export default function CapturasAutomaticas() {
   const [incomeCategorySelections, setIncomeCategorySelections] = useState({})
   const [savingReviewId, setSavingReviewId] = useState(null)
   const [loading, setLoading] = useState(true)
-  const [syncing, setSyncing] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
@@ -704,7 +703,7 @@ export default function CapturasAutomaticas() {
         <button
           type="button"
           onClick={() => loadCaptures()}
-          disabled={loading || syncing}
+          disabled={loading}
           className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 hover:bg-slate-800 disabled:opacity-50"
         >
           <RefreshCw className={'h-4 w-4 ' + (loading ? 'animate-spin' : '')} />
