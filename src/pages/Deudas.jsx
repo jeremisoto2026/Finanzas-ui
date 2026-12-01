@@ -147,7 +147,8 @@ export default function Deudas() {
   }
 
   const openSettlement = (debt) => {
-    const defaultAccount = accounts.find((account) => account.name === 'Revolut') || accounts[0]
+    const defaultAccount = accounts.find((account) => account.id === debt.accountId) ||
+      accounts.find((account) => account.name === 'Revolut') || accounts[0]
     setError('')
     setNotice('')
     setSettlement({
