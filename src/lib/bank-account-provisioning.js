@@ -1,4 +1,4 @@
-import { accountBalanceNeedsUpdate, parseAccountBalance } from '@/lib/account-balance-input'
+import { accountBalanceNeedsUpdate, parseAccountBalance } from './account-balance-input.js'
 
 const KNOWN_BANK_APPS = Object.freeze({
   'com.bbva.bbvacontigo': { sourceApp: 'bbva', name: 'BBVA', type: 'Banco', accountType: 'bank' },
