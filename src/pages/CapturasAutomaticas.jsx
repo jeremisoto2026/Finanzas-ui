@@ -748,6 +748,13 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
         </>
       ) : null}
 
+      <div className="flex items-start gap-3">
+          <Link2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-300" />
+          <div>
+            <h2 className="text-base font-semibold text-white">Vincular aplicaciones con tus cuentas</h2>
+            <p className="mt-1 text-xs text-slate-400">Asigna cada aplicación a la cuenta donde recibes sus movimientos.</p>
+          </div>
+        </div>
       </section>
     )
   }
@@ -776,13 +783,7 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
       {notice && <p role="status" className="rounded-xl border border-emerald-800/60 bg-emerald-950/30 p-3 text-sm text-emerald-200">{notice}</p>}
 
       <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
-        <div className="flex items-start gap-3">
-          <Link2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-300" />
-          <div>
-            <h2 className="text-base font-semibold text-white">Vincular aplicaciones con tus cuentas</h2>
-            <p className="mt-1 text-xs text-slate-400">Asigna cada aplicación a la cuenta donde recibes sus movimientos.</p>
-          </div>
-        </div>
+        
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <label className="text-xs font-medium text-slate-300">Aplicación del banco
