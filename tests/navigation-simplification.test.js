@@ -31,13 +31,16 @@ test('presupuestos y reservas tienen efectos diferentes', () => {
   assert.doesNotMatch(commitments, /ReservasPanel/)
 })
 
-test('la configuración de capturas y su revisión tienen un único centro', () => {
-  const automation = read('src/pages/Automatizaciones.jsx')
+test('los movimientos pendientes tienen una bandeja compacta sin controles de permisos', () => {
   const captures = read('src/pages/CapturasAutomaticas.jsx')
-  assert.match(automation, /reglas de los comercios/i)
-  assert.match(automation, /Compras pendientes/)
-  assert.doesNotMatch(automation, /Permisos Android/)
-  assert.match(captures, /permisos de Android y las cuentas vinculadas/)
+  assert.match(captures, /Movimientos pendientes/)
+  assert.match(captures, /Aplicaciones autorizadas/)
+  assert.match(captures, /Gastos pendientes/)
+  assert.match(captures, /Ingresos pendientes/)
+  assert.match(captures, /pendingMovementCount/)
+  assert.doesNotMatch(captures, /Acceso a notificaciones/)
+  assert.doesNotMatch(captures, /Ajustes de notificaciones/)
+  assert.doesNotMatch(captures, /Sincronizar ahora/)
 })
 
 test('la barra móvil fija Calendario y organiza las herramientas secundarias en Más', () => {
@@ -53,7 +56,7 @@ test('la barra móvil fija Calendario y organiza las herramientas secundarias en
   }
   const primaryNavigation = layout.match(/const primaryItems = \[([\s\S]*?)\n\]/)?.[1] || ''
   assert.doesNotMatch(primaryNavigation, /Automatizaciones/)
-  assert.match(layout, /name: 'Automatizaciones'/)
+  assert.doesNotMatch(layout, /name: 'Automatizaciones'/)
   assert.match(layout, /section\.items\.filter\(\(item\) => item\.name !== activePage\)/)
   assert.match(layout, /visibleItems\.length === 0/)
   assert.match(layout, /role="dialog"/)
