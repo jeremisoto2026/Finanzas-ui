@@ -695,7 +695,7 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
     return (
       <section className="mx-auto max-w-4xl space-y-5">
         <header>
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-300">AUTOMATIZACIÓN / PERMISOS</p>
+          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-300">AJUSTES / APLICACIONES BANCARIAS</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">Configuración bancaria</h1>
           <p className="mt-2 text-sm leading-6 text-slate-400">Administra las aplicaciones que pueden enviar avisos y vincúlalas con tus cuentas.</p>
         </header>
