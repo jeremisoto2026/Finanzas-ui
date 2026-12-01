@@ -7,7 +7,7 @@ import { dirname, resolve } from 'node:path'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const expenses = readFileSync(resolve(root, 'src/components/gastos/TablaGastos.jsx'), 'utf8')
 
-test('Gastos presenta un resumen visual, filtros compactos e historial adaptable', () => {
+test('Gastos presenta un resumen visual, filtros compactos e historial simplificado', () => {
   assert.match(expenses, /Control de salidas/)
   assert.match(expenses, /bg-gradient-to-br from-\[#101b2d\]/)
   assert.match(expenses, /aria-label="Filtros de gastos"/)
@@ -17,9 +17,10 @@ test('Gastos presenta un resumen visual, filtros compactos e historial adaptable
   assert.match(expenses, /En qué se va tu dinero/)
   assert.match(expenses, /resumenCategorias\.map/)
   assert.match(expenses, /style=\{\{ width: porcentaje \+ '%' \}\}/)
-  assert.match(expenses, /Todos los gastos/)
-  assert.match(expenses, /md:hidden/)
-  assert.match(expenses, /md:block/)
+  assert.match(expenses, /aria-label="Todos los gastos"/)
+  assert.match(expenses, /gastosFiltrados\.map\(\(gasto\) =>/)
+  assert.match(expenses, /aria-label="Cuenta de salida"/)
+  assert.doesNotMatch(expenses, /min-w-\[1040px\]/)
   assert.doesNotMatch(expenses, /Desliza horizontalmente para consultar todas las columnas/)
 })
 
