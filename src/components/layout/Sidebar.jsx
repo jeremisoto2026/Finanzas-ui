@@ -50,7 +50,7 @@ const groups = [
   {
     label: 'Revisión',
     items: [
-      { name: 'Compras pendientes', label: 'Compras por revisar', description: 'Revisa solo los movimientos dudosos', icon: ArrowLeftRight },
+      { name: 'Compras pendientes', label: 'Movimientos pendientes', description: 'Revisa y confirma ingresos y gastos detectados', icon: ArrowLeftRight },
     ],
   },
   ...(showAiLab ? [{ label: 'Inteligencia', items: [{ name: 'Laboratorio de IA', label: 'Laboratorio de IA', description: 'Prueba la clasificación con Gemini', icon: BrainCircuit }] }] : []),
