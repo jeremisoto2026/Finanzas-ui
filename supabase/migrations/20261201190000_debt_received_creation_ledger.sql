@@ -37,9 +37,11 @@ begin
     raise exception 'El saldo pendiente no es válido.';
   end if;
   if p_account_id is null then
-    raise exception case when p_direction = 'receivable'
-      then 'Selecciona la cuenta desde la que prestaste el dinero.'
-      else 'Selecciona la cuenta donde recibiste el dinero.' end;
+    if p_direction = 'receivable' then
+      raise exception 'Selecciona la cuenta desde la que prestaste el dinero.';
+    else
+      raise exception 'Selecciona la cuenta donde recibiste el dinero.';
+    end if;
   end if;
   if p_occurred_on is null then raise exception 'Indica la fecha del movimiento.'; end if;
   if p_idempotency_key is null or length(trim(p_idempotency_key)) < 8 then
