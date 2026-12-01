@@ -66,7 +66,7 @@ const mobileSections = [
     description: 'Configura avisos y protege tu aplicación',
     items: [
       { name: 'Recordatorios', description: 'Avisos de pagos y fechas importantes', icon: BellRing },
-      { name: 'Ajustes', description: 'Seguridad y protección de la aplicación', icon: Settings },
+      { name: 'Ajustes', description: 'Aplicaciones bancarias, permisos y seguridad', icon: Settings },
     ],
   },
 ]
