@@ -1,48 +1,26 @@
 import FinanceSelect from '@/components/ui/FinanceSelect'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
-  CheckCircle2,
   Loader2,
   RefreshCw,
   ShieldCheck,
   Smartphone,
   Link2,
-  Plus,
-  Trash2,
 } from 'lucide-react'
 import {
-  getLocalCaptureState,
   isFinanzasAndroid,
   listenForCaptureChanges,
-  getBankAppAuthorizationState,
-  saveBankAppAuthorizations,
 } from '@/lib/native-captures'
 import { supabase } from '@/lib/supabase'
 import { DEFAULT_INCOME_CATEGORIES } from '@/lib/category-catalog'
-import { getAccountMappingSuggestion, getAccountOptionLabel, getBankSourceLabel, isExactAccountNameMatch } from '@/lib/account-notification-mapping'
+import { getBankSourceLabel } from '@/lib/account-notification-mapping'
 import { findFixedPaymentReconciliation } from '@/lib/fixed-payment-reconciliation'
+import BankAppAuthorizationSetup from '@/components/BankAppAuthorizationSetup'
 
 const SOURCE_LABELS = {
   revolut: 'Revolut',
   bbva: 'BBVA',
   google_wallet: 'Google Wallet',
-}
-
-const KNOWN_FINANCIAL_APPS = {
-  'com.bbva.bbvacontigo': { type: 'Banco', name: 'BBVA', confidence: 'alta' },
-  'es.lacaixa.mobile.android.newwapicon': { type: 'Banco', name: 'CaixaBank', confidence: 'alta' },
-  'com.santander.app': { type: 'Banco', name: 'Santander', confidence: 'alta' },
-  'com.bankinter.launcher': { type: 'Banco', name: 'Bankinter', confidence: 'alta' },
-  'es.ingdirect.android': { type: 'Banco', name: 'ING', confidence: 'alta' },
-  'com.revolut.revolut': { type: 'Banco y pagos', name: 'Revolut', confidence: 'alta' },
-  'de.number26.android': { type: 'Banco', name: 'N26', confidence: 'alta' },
-  'com.paypal.android.p2pmobile': { type: 'Pagos', name: 'PayPal', confidence: 'alta' },
-  'com.transferwise.android': { type: 'Pagos', name: 'Wise', confidence: 'alta' },
-}
-
-function suggestFinancialApp(app, catalog = KNOWN_FINANCIAL_APPS) {
-  const packageName = String(app?.packageName || '').toLowerCase()
-  return catalog[packageName] || null
 }
 
 const formatAmount = (amount, currencyCode = 'EUR') => new Intl.NumberFormat('es-ES', {
@@ -96,26 +74,15 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
   const isNative = isFinanzasAndroid()
   const [remoteEvents, setRemoteEvents] = useState([])
   const [incomeReviewItems, setIncomeReviewItems] = useState([])
-  const [bankApps, setBankApps] = useState([])
-  const [authorizedBankPackages, setAuthorizedBankPackages] = useState([])
-  const [savingBankApps, setSavingBankApps] = useState(false)
-  const [bankAppsFilter, setBankAppsFilter] = useState('')
-  const [financialAppsCatalog, setFinancialAppsCatalog] = useState(KNOWN_FINANCIAL_APPS)
-  const [catalogStatus, setCatalogStatus] = useState('local')
   const [accounts, setAccounts] = useState([])
   const [accountMappings, setAccountMappings] = useState([])
   const [categories, setCategories] = useState([])
   const [incomeCategories, setIncomeCategories] = useState([])
-  const [mappingSource, setMappingSource] = useState('revolut')
-  const [mappingAccountId, setMappingAccountId] = useState('')
-  const [mappingSelectionTouched, setMappingSelectionTouched] = useState(false)
-  const [mappingFeedback, setMappingFeedback] = useState('')
-  const [savingMapping, setSavingMapping] = useState(false)
-  const autoSaveAttemptRef = useRef('')
   const [accountSelections, setAccountSelections] = useState({})
   const [categorySelections, setCategorySelections] = useState({})
   const [incomeAccountSelections, setIncomeAccountSelections] = useState({})
   const [incomeCategorySelections, setIncomeCategorySelections] = useState({})
+  const [incomeAmountSelections, setIncomeAmountSelections] = useState({})
   const [savingReviewId, setSavingReviewId] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -123,71 +90,19 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
   const [pendingFixedLink, setPendingFixedLink] = useState(null)
   const [savingFixedLinkId, setSavingFixedLinkId] = useState(null)
 
-  useEffect(() => {
-    let active = true
-    const catalogUrl = 'https://raw.githubusercontent.com/jeremisoto2026/Finanzas-ui/feat/notificaciones-directas-badges-ajustes/public/financial-apps-catalog.json'
-    fetch(catalogUrl, { cache: 'no-cache' })
-      .then((response) => {
-        if (!response.ok) throw new Error('No se pudo actualizar el catálogo')
-        return response.json()
-      })
-      .then((payload) => {
-        if (!Array.isArray(payload?.apps)) throw new Error('Catálogo financiero no válido')
-        const nextCatalog = Object.fromEntries(payload.apps
-          .filter((entry) => typeof entry?.packageName === 'string' && entry.packageName.trim())
-          .map((entry) => [entry.packageName.toLowerCase(), {
-            type: entry.type || 'Servicio financiero',
-            name: entry.name || null,
-            confidence: 'alta',
-          }]))
-        if (active && Object.keys(nextCatalog).length > 0) {
-          setFinancialAppsCatalog(nextCatalog)
-          setCatalogStatus('online')
-        }
-      })
-      .catch(() => {
-        if (active) setCatalogStatus('local')
-      })
-    return () => { active = false }
-  }, [])
-
   const sourceLabelMap = useMemo(() => {
-    const labels = { ...SOURCE_LABELS }
+    const labels = { bbva: 'BBVA', revolut: 'Revolut' }
     for (const mapping of accountMappings) {
-      if (mapping.source_app && mapping.source_label) {
-        labels[mapping.source_app] = mapping.source_label
-      }
+      if (mapping.source_app && mapping.source_label) labels[mapping.source_app] = mapping.source_label
     }
     for (const event of remoteEvents) {
-      if (event.source_app && event.source_label) {
-        labels[event.source_app] = event.source_label
-      }
+      if (event.source_app && event.source_label) labels[event.source_app] = event.source_label
     }
     for (const candidate of incomeReviewItems) {
-      if (candidate.source_app && candidate.source_label) {
-        labels[candidate.source_app] = candidate.source_label
-      }
+      if (candidate.source_app && candidate.source_label) labels[candidate.source_app] = candidate.source_label
     }
     return labels
   }, [accountMappings, remoteEvents, incomeReviewItems])
-
-  const mappingSourceLabel = sourceLabelMap[mappingSource] ||
-    getBankSourceLabel(mappingSource, sourceLabelMap)
-  const availableBankSources = useMemo(() => {
-    const sources = new Set(['revolut', 'bbva'])
-    for (const mapping of accountMappings) {
-      if (mapping.source_app && mapping.source_app !== 'google_wallet') sources.add(mapping.source_app)
-    }
-    for (const event of remoteEvents) {
-      if (event.source_app && event.source_app !== 'google_wallet') sources.add(event.source_app)
-    }
-    for (const candidate of incomeReviewItems) {
-      if (candidate.source_app && candidate.source_app !== 'google_wallet') sources.add(candidate.source_app)
-    }
-    return [...sources].sort((a, b) =>
-      getBankSourceLabel(a, sourceLabelMap).localeCompare(getBankSourceLabel(b, sourceLabelMap), 'es')
-    )
-  }, [accountMappings, remoteEvents, incomeReviewItems, sourceLabelMap])
 
   const reviewItems = useMemo(() => groupRemoteEvents(remoteEvents), [remoteEvents])
   const pendingMovementCount = reviewItems.length + incomeReviewItems.length
@@ -216,16 +131,6 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
     setError('')
 
     try {
-      if (isNative) {
-        const localState = await getLocalCaptureState()
-        const authorizationState = await getBankAppAuthorizationState()
-        setBankApps(Array.isArray(authorizationState.apps) ? authorizationState.apps : [])
-        setAuthorizedBankPackages(Array.isArray(authorizationState.authorizedPackages) ? authorizationState.authorizedPackages : [])
-      } else {
-        setBankApps([])
-        setAuthorizedBankPackages([])
-      }
-
       const { data: authData, error: authError } = await supabase.auth.getUser()
       if (authError) throw authError
       if (!authData?.user) throw new Error('Inicia sesión para consultar las compras pendientes.')
@@ -326,127 +231,6 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
       document.removeEventListener('visibilitychange', onVisibilityChange)
     }
   }, [isNative, loadCaptures])
-
-  const persistAccountMapping = useCallback(async ({
-    sourceApp = mappingSource,
-    accountId = mappingAccountId,
-    automatic = false,
-    selectionChange = false,
-  } = {}) => {
-    const account = accounts.find((item) => item.id === accountId)
-    if (!account) {
-      setError('Selecciona una cuenta activa para vincular con la aplicación bancaria.')
-      setMappingFeedback('')
-      return false
-    }
-
-    const existingMapping = accountMappings.find((item) =>
-      item.source_app === sourceApp &&
-      item.account_id === accountId &&
-      item.is_active !== false
-    )
-    if (existingMapping) {
-      setError('')
-      setMappingFeedback(`Vinculada con tu cuenta ${account.name}.`)
-      return true
-    }
-
-    setSavingMapping(true)
-    setError('')
-    setMappingFeedback('Guardando la vinculación…')
-    try {
-      const { data: authData, error: authError } = await supabase.auth.getUser()
-      if (authError || !authData?.user) throw new Error('Tu sesión ha caducado. Inicia sesión de nuevo.')
-
-      const { data: savedMapping, error: saveError } = await supabase
-        .from('account_notification_sources')
-        .upsert({
-          user_id: authData.user.id,
-          source_app: sourceApp,
-          source_label: sourceLabelMap[sourceApp] || getBankSourceLabel(sourceApp, SOURCE_LABELS),
-          account_id: accountId,
-          is_active: true,
-          updated_at: new Date().toISOString(),
-        }, { onConflict: 'user_id,source_app' })
-        .select('id, source_app, source_label, account_id, is_active')
-        .single()
-      if (saveError) throw saveError
-
-      setAccountMappings((current) => [
-        ...current.filter((item) => item.source_app !== sourceApp),
-        savedMapping,
-      ])
-      setMappingFeedback(automatic
-        ? `Vinculada automáticamente con tu cuenta ${account.name}.`
-        : selectionChange
-          ? `Cambio guardado automáticamente: ${account.name}.`
-          : `Vinculación guardada: ${account.name}.`)
-      setNotice('')
-      return true
-    } catch (mappingError) {
-      setMappingFeedback('No se pudo guardar automáticamente. Puedes reintentarlo con el botón.')
-      setError(mappingError?.message || 'No se pudo guardar la vinculación bancaria.')
-      return false
-    } finally {
-      setSavingMapping(false)
-    }
-  }, [accounts, accountMappings, mappingAccountId, mappingSource, sourceLabelMap])
-
-  const saveAccountMapping = () => persistAccountMapping({
-    sourceApp: mappingSource,
-    accountId: mappingAccountId,
-    automatic: false,
-  })
-
-  useEffect(() => {
-    if (mappingSelectionTouched || mappingSuggestion.reason !== 'matching' || !mappingSuggestion.accountId) return
-
-    const suggestedAccount = accounts.find((account) => account.id === mappingSuggestion.accountId)
-    const sourceLabel = mappingSourceLabel
-    if (!isExactAccountNameMatch(suggestedAccount, sourceLabel)) return
-    if (mappingAccountId !== mappingSuggestion.accountId || mappingAlreadySaved) return
-
-    const attemptKey = `${mappingSource}:${mappingSuggestion.accountId}`
-    if (autoSaveAttemptRef.current === attemptKey) return
-    autoSaveAttemptRef.current = attemptKey
-
-    void persistAccountMapping({
-      sourceApp: mappingSource,
-      accountId: mappingSuggestion.accountId,
-      automatic: true,
-    })
-  }, [
-    accounts,
-    mappingAccountId,
-    mappingAlreadySaved,
-    mappingSelectionTouched,
-    mappingSource,
-    mappingSourceLabel,
-    mappingSuggestion,
-    persistAccountMapping,
-  ])
-
-  const deactivateAccountMapping = async (mappingId) => {
-    setSavingMapping(true)
-    setError('')
-    setNotice('')
-    try {
-      const { data: authData, error: authError } = await supabase.auth.getUser()
-      if (authError || !authData?.user) throw new Error('Tu sesión ha caducado. Inicia sesión de nuevo.')
-      const { error: updateError } = await supabase
-        .from('account_notification_sources')
-        .update({ is_active: false, updated_at: new Date().toISOString() })
-        .eq('id', mappingId)
-        .eq('user_id', authData.user.id)
-      if (updateError) throw updateError
-      setNotice('Vinculación desactivada. No se borró el historial de compras.')
-      await loadCaptures(false)
-    } catch (mappingError) {
-      setError(mappingError?.message || 'No se pudo desactivar la vinculación.')
-    } finally {
-      setSavingMapping(false)
-    }
-  }
 
   const registerPendingPurchase = async (item) => {
     const accountId = accountSelections[item.id] || item.accountId || ''
