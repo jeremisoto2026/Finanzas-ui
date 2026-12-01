@@ -1055,171 +1055,91 @@ export default function TablaIngresos() {
 
         {/* COLUMNA DERECHA - TABLA Y ANÁLISIS DETALLADO */}
         <div className="min-w-0">
-          <div className="bg-slate-900/80 backdrop-blur-sm rounded-xl border border-slate-800 overflow-hidden">
-            {/* HEADER DE TABLA MEJORADO */}
-            <div className="px-6 py-4 border-b border-slate-800">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-lg font-semibold text-white">Historial de ingresos</h2>
-                  <p className="text-sm text-slate-400 mt-1">
-                    Mostrando {ingresosFiltrados.length} de {ingresosMensuales.length} transacciones
-                    {filtroMes && ` en ${formatearMesTexto(filtroMes)}`}
-                  </p>
+          <section aria-label="Todos los ingresos" className="min-w-0 overflow-hidden rounded-2xl border border-slate-800/90 bg-[#0f1a2a] shadow-xl shadow-black/10">
+            <div className="flex flex-col gap-3 border-b border-slate-800/80 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-base font-semibold text-white">
+                    {filtroMes ? 'Ingresos de ' + formatearMesTexto(filtroMes) : 'Todos los ingresos'}
+                  </h2>
+                  <span className="rounded-full border border-slate-700 bg-slate-900 px-2.5 py-1 text-[10px] font-semibold tabular-nums text-slate-300">
+                    {ingresosFiltrados.length} {ingresosFiltrados.length === 1 ? 'movimiento' : 'movimientos'}
+                  </span>
                 </div>
-                <div className="flex items-center gap-2 text-xs text-slate-500 bg-slate-900 px-3 py-1.5 rounded-lg sm:hidden">
-                  <span>Desliza</span>
-                  <span className="text-slate-400">→</span>
-                  <span>para ver más columnas</span>
-                </div>
+                <p className="mt-1 text-xs text-slate-400">Un listado claro de tus entradas registradas</p>
+              </div>
+              <div className="flex items-center justify-between gap-3 sm:justify-end">
+                <span className="text-xs text-slate-500">Total del listado</span>
+                <strong className="text-sm font-bold tabular-nums text-emerald-300">+€{total.toFixed(2)}</strong>
               </div>
             </div>
 
-            <div className="space-y-3 p-3 md:hidden">
-              {ingresosFiltrados.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-slate-700 px-5 py-10 text-center text-sm text-slate-400">No hay ingresos para este periodo. Prueba a cambiar los filtros.</div>
-              ) : ingresosFiltrados.map((ingreso) => {
-                const cuentaNombre = String(ingreso.cuenta || '').trim();
-                const tipo = estadisticasCategorias[ingreso.categoria]?.tipo || 'variable';
-                return <article key={ingreso.id} className="rounded-2xl border border-slate-800 bg-slate-950/60 p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold text-white">{ingreso.concepto}</p>
-                      <p className="mt-1 text-xs text-slate-500">{ingreso.fecha} · {ingreso.metodo || 'Sin método'}</p>
-                    </div>
-                    <p className="shrink-0 text-lg font-bold text-emerald-300">+€{ingreso.monto?.toFixed(2) || '0.00'}</p>
-                  </div>
-                  <div className="mt-3 flex flex-wrap gap-2 text-xs">
-                    <span className="rounded-lg bg-blue-500/10 px-2.5 py-1.5 text-blue-200">{ingreso.categoria}</span>
-                    <span className={`rounded-lg px-2.5 py-1.5 ${tipo === 'fijo' ? 'bg-emerald-500/10 text-emerald-200' : 'bg-amber-500/10 text-amber-200'}`}>{tipo === 'fijo' ? 'Fijo' : 'Variable'}</span>
-                    <span className="rounded-lg bg-slate-800 px-2.5 py-1.5 text-slate-300">{cuentaNombre || 'Sin cuenta'}</span>
-                  </div>
-                  <div className="mt-3 flex justify-end gap-2 border-t border-slate-800 pt-3">
-                    <button type="button" disabled={saving} onClick={() => editarIngreso(ingreso)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-sky-300 disabled:opacity-50"><Pencil className="h-3.5 w-3.5"/>Editar</button>
-                    <button type="button" disabled={saving} onClick={() => eliminarIngreso(ingreso)} className="inline-flex items-center gap-1.5 rounded-lg border border-rose-900/50 bg-rose-950/20 px-3 py-2 text-xs font-medium text-rose-300 disabled:opacity-50"><Trash2 className="h-3.5 w-3.5"/>Anular</button>
-                  </div>
-                </article>
-              })}
-            </div>
-            {/* TABLA MEJORADA CON TIPO DE INGRESO */}
-            <div
-              role="region"
-              aria-label="Historial de ingresos, desplazamiento horizontal"
-              tabIndex={0}
-              className="hidden overflow-x-auto overscroll-x-contain md:block"
-            >
-              <table className="w-full min-w-[1040px]">
-                <thead className="bg-slate-900">
-                  <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
-                      Fecha
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
-                      Concepto
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
-                      Método
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
-                      Categoría
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
-                      Tipo
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
-                      Cuenta de entrada
-                    </th>
-                    <th className="px-6 py-3 text-right text-xs font-medium text-slate-400 uppercase tracking-wider">
-                      Monto
-                    </th>
-                    <th className="px-6 py-3 text-right text-xs font-medium text-slate-400 uppercase tracking-wider">
-                      Acciones
-                    </th>
-                  </tr>
-                </thead>
-                
-                <tbody className="divide-y divide-slate-800">
-                  {ingresosFiltrados.map((ingreso) => {
-                    const tipo = estadisticasCategorias[ingreso.categoria]?.tipo || 'variable';
-                    const colorTipo = tipo === 'fijo' ? 'text-emerald-400' : 'text-amber-400';
-                    const bgTipo = tipo === 'fijo' ? 'bg-emerald-900/30' : 'bg-amber-900/30';
-                    const cuentaNombre = String(ingreso.cuenta || '').trim();
-                    
-                    return (
-                      <tr key={ingreso.id} className="hover:bg-slate-800/50 transition-colors">
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-300">
-                          {ingreso.fecha}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="text-sm font-medium text-white">{ingreso.concepto}</div>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="flex items-center gap-2">
-                            <CreditCard className="h-4 w-4 text-slate-500" />
-                            <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800 text-slate-300">
-                              {ingreso.metodo}
-                            </span>
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="flex items-center gap-2">
-                            <Tag className="h-4 w-4 text-slate-500" />
-                            <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-blue-900/30 text-blue-300">
-                              {ingreso.categoria}
-                            </span>
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="flex items-center gap-2">
-                            <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium ${bgTipo} ${colorTipo}`}>
-                              {tipo === 'fijo' ? 'Fijo' : 'Variable'}
-                            </span>
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="flex items-center gap-2">
-                            <Database className="h-4 w-4 shrink-0 text-emerald-400" />
-                            <span
-                              className={`inline-flex max-w-[220px] items-center truncate rounded-lg border px-2.5 py-1 text-xs font-medium ${cuentaNombre ? 'border-emerald-700/30 bg-emerald-900/20 text-emerald-300' : 'border-amber-700/30 bg-amber-900/20 text-amber-300'}`}
-                              title={cuentaNombre ? `Entra en ${cuentaNombre}` : 'Este movimiento no tiene una cuenta asociada'}
-                            >
-                              {cuentaNombre || 'Sin cuenta registrada'}
-                            </span>
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-right">
-                          <div className="inline-flex items-center gap-1 bg-emerald-900/20 px-3 py-1.5 rounded-lg">
-                            <span className="text-sm font-semibold text-emerald-400">
-                              €{ingreso.monto.toFixed(2)}
-                            </span>
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-right">
-                          <div className="inline-flex items-center gap-1">
-                            <button type="button" disabled={saving} onClick={() => editarIngreso(ingreso)} className="rounded-lg bg-slate-800 p-2 text-sky-300 hover:bg-slate-700 disabled:opacity-50" title="Editar ingreso"><Pencil className="h-4 w-4" /></button>
-                            <button type="button" disabled={saving} onClick={() => eliminarIngreso(ingreso)} className="rounded-lg bg-rose-950/30 p-2 text-rose-300 hover:bg-rose-900/40 disabled:opacity-50" title="Anular ingreso"><Trash2 className="h-4 w-4" /></button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-
-            {/* FOOTER DE TABLA */}
-            <div className="px-6 py-3 border-t border-slate-800 bg-slate-900/50">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm">
-                <div className="text-slate-400">
-                  <span className="font-medium text-slate-300">{ingresosFiltrados.length}</span> transacciones • 
-                  Total: <span className="font-medium text-emerald-400">€{total.toFixed(2)}</span>
-                </div>
-                <div className="text-slate-500 text-sm flex items-center gap-1">
-                  <Bell className="h-3 w-3" />
-                  <span>Actualizado recientemente</span>
-                </div>
+            {ingresosFiltrados.length === 0 ? (
+              <div className="px-5 py-12 text-center">
+                <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-800 text-slate-500">
+                  <Wallet className="h-5 w-5" />
+                </span>
+                <p className="mt-3 text-sm font-semibold text-slate-200">No hay ingresos para mostrar</p>
+                <p className="mt-1 text-xs text-slate-500">Prueba a cambiar los filtros o registra un nuevo ingreso.</p>
               </div>
+            ) : (
+              <div className="divide-y divide-slate-800/80">
+                {ingresosFiltrados.map((ingreso) => {
+                  const cuentaNombre = String(ingreso.cuenta || '').trim();
+                  const tipo = estadisticasCategorias[ingreso.categoria]?.tipo || 'variable';
+                  return (
+                    <article key={ingreso.id} className="flex min-w-0 items-center gap-3 px-4 py-3.5 transition-colors hover:bg-slate-800/30 sm:px-5">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-400/15 bg-emerald-500/10 text-emerald-300">
+                        <Wallet className="h-[18px] w-[18px]" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex min-w-0 flex-wrap items-center gap-2">
+                          <p className="max-w-full truncate text-sm font-semibold text-slate-100">{ingreso.concepto}</p>
+                          <span className="max-w-full truncate rounded-md bg-slate-800 px-2 py-0.5 text-[10px] font-medium text-slate-300">{ingreso.categoria || 'Sin categoría'}</span>
+                          <span className={\`rounded-md px-2 py-0.5 text-[10px] font-medium \${tipo === 'fijo' ? 'bg-emerald-500/10 text-emerald-200' : 'bg-amber-500/10 text-amber-200'}\`}>{tipo === 'fijo' ? 'Fijo' : 'Variable'}</span>
+                        </div>
+                        <p className="mt-1 truncate text-[11px] text-slate-500">
+                          <span>{String(ingreso.fecha || '').slice(0, 10)}</span>
+                          <span className="px-1.5 text-slate-700">·</span>
+                          <span aria-label="Cuenta de entrada">{cuentaNombre || 'Sin cuenta registrada'}</span>
+                          <span className="px-1.5 text-slate-700">·</span>
+                          <span>{ingreso.metodo || 'Sin método'}</span>
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 flex-col items-end gap-2 sm:flex-row sm:items-center">
+                        <strong className="whitespace-nowrap text-sm font-bold tabular-nums text-emerald-300">+€{Number(ingreso.monto || 0).toFixed(2)}</strong>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            disabled={saving}
+                            onClick={() => editarIngreso(ingreso)}
+                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700 text-slate-400 transition hover:border-sky-500/40 hover:bg-sky-500/10 hover:text-sky-300 disabled:opacity-40"
+                            title="Editar ingreso"
+                            aria-label={\`Editar ingreso \${ingreso.concepto || ''}\`}
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={saving}
+                            onClick={() => eliminarIngreso(ingreso)}
+                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700 text-slate-400 transition hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-300 disabled:opacity-40"
+                            title="Anular ingreso"
+                            aria-label={\`Anular ingreso \${ingreso.concepto || ''}\`}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+            <div className="border-t border-slate-800/80 bg-slate-950/30 px-4 py-2.5 sm:px-5">
+              <p className="text-[11px] text-slate-500">Solo se muestran ingresos contabilizados en tus cuentas.</p>
             </div>
-          </div>
+          </section>
 
           {/* PANELES DE ANÁLISIS MEJORADOS */}
           <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
