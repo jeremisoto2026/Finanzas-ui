@@ -372,6 +372,7 @@ test('las frases de abono recibidas se clasifican como ingreso y retiran la copi
 test('el gasto de una notificación puede conciliarse con un pago fijo sin insertar otro gasto', () => {
   const screen = read('src/pages/CapturasAutomaticas.jsx')
   const migration = read('supabase/migrations/20261201190725_link_existing_fixed_payment.sql')
+  const repairMigration = read('supabase/migrations/20261201191911_advance_recorded_fixed_payment_periods.sql')
   assert.match(screen, /findFixedPaymentReconciliation/)
   assert.match(screen, /link_existing_fixed_payment/)
   assert.match(screen, /fixed_payment_records\(period_key\)/)
@@ -381,4 +382,7 @@ test('el gasto de una notificación puede conciliarse con un pago fijo sin inser
   assert.match(migration, /insert into public\.fixed_payment_records/i)
   assert.match(migration, /from public\.transactions/i)
   assert.doesNotMatch(migration, /insert into public\.transactions/i)
+  assert.match(screen, /fixed_payment_records\(period_key\)/)
+  assert.match(repairMigration, /fr\.period_key = fp\.next_due_on/)
+  assert.match(repairMigration, /when 'monthly' then \(fp\.next_due_on \+ interval '1 month'\)/)
 })
