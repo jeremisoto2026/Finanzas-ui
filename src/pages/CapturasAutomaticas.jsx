@@ -439,13 +439,28 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
       const idempotencyKey = `income-notification:${item.id}`
       const { data: existing, error: existingError } = await supabase
         .from('transactions')
-        .select('id')
+        .select('id, status')
         .eq('user_id', userId)
         .eq('idempotency_key', idempotencyKey)
         .eq('kind', 'income')
         .maybeSingle()
       if (existingError) throw existingError
       let transaction = existing
+      if (transaction?.id && transaction.status !== 'posted') {
+        throw new Error('Ya existe un ingreso asociado que no está registrado como movimiento activo. Revisa el historial antes de volver a confirmarlo.')
+      }
+      if (transaction?.id) {
+        const { data: updated, error: updateExistingError } = await supabase
+          .from('transactions')
+          .update({ account_id: accountId, category_id: categoryId, amount, status: 'posted' })
+          .eq('user_id', userId)
+          .eq('id', transaction.id)
+          .eq('idempotency_key', idempotencyKey)
+          .select('id')
+          .single()
+        if (updateExistingError) throw updateExistingError
+        transaction = updated
+      }
       if (!transaction?.id) {
         const occurredOn = new Intl.DateTimeFormat('sv-SE', {
           timeZone: 'Europe/Madrid',
