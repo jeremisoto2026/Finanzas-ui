@@ -22,7 +22,7 @@ test('crear una deuda "Yo debo" exige la cuenta receptora y registra un ingreso 
   const [page, api, migration] = await Promise.all([
     read('../src/pages/Deudas.jsx'),
     read('../api/deudas.js'),
-    read('../supabase/migrations/20261201190000_debt_received_creation_ledger.sql'),
+    read('../supabase/migrations/20261201184102_debt_received_creation_ledger.sql'),
   ])
   assert.match(page, /Cuenta donde recibiste el dinero/)
   assert.match(page, /accountId: form\.accountId/)
