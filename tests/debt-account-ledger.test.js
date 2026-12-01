@@ -11,11 +11,28 @@ test('crear un préstamo "Me deben" exige cuenta y registra un gasto atómico', 
     read('../supabase/migrations/20261125170000_debt_creation_account_ledger.sql'),
   ])
   assert.match(page, /Cuenta desde la que prestaste el dinero/)
-  assert.match(page, /accountId: form\.direction === 'receivable' \? form\.accountId/)
+  assert.match(page, /accountId: form\.accountId/)
   assert.match(api, /register_debt_creation/)
   assert.match(migration, /'expense', 'posted'/)
   assert.match(migration, /external_source, external_reference, idempotency_key/)
   assert.match(migration, /for update/)
+})
+
+test('crear una deuda "Yo debo" exige la cuenta receptora y registra un ingreso atómico', async () => {
+  const [page, api, migration] = await Promise.all([
+    read('../src/pages/Deudas.jsx'),
+    read('../api/deudas.js'),
+    read('../supabase/migrations/20261201190000_debt_received_creation_ledger.sql'),
+  ])
+  assert.match(page, /Cuenta donde recibiste el dinero/)
+  assert.match(page, /accountId: form\.accountId/)
+  assert.match(page, /ingreso por el importe original y aumentará el saldo/)
+  assert.match(api, /\['receivable', 'payable'\]/)
+  assert.match(api, /Préstamos recibidos/)
+  assert.match(api, /categoryKind = isReceivable \? 'expense' : 'income'/)
+  assert.match(migration, /case when p_direction = 'receivable' then 'expense'::public\.transaction_kind else 'income'::public\.transaction_kind end/)
+  assert.match(migration, /account_id\s*\) values[\s\S]*p_account_id/)
+  assert.match(migration, /external_source, external_reference, idempotency_key/)
 })
 
 test('el registro de cobros y pagos parciales sigue usando cuenta e idempotencia', async () => {
