@@ -178,8 +178,8 @@ export default function DineroDisponible() {
             <Wallet className="h-5 w-5 text-emerald-400" />
           </div>
           <div>
-            <CardTitle className="text-base font-bold tracking-tight text-white">Dinero en tus cuentas</CardTitle>
-            <p className="mt-0.5 text-xs text-slate-400">Saldo actual según el libro de movimientos</p>
+            <CardTitle className="text-base font-bold tracking-tight text-white">Resumen de tu dinero</CardTitle>
+            <p className="mt-0.5 text-xs text-slate-400">Disponible, reservado y saldo real de tus cuentas</p>
           </div>
         </div>
         {!loading && !error && (
@@ -209,19 +209,23 @@ export default function DineroDisponible() {
           <>
             <div className="grid gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
               <div className="relative isolate flex min-h-52 flex-col justify-center overflow-hidden rounded-[1.4rem] border border-emerald-400/20 bg-gradient-to-br from-emerald-950 via-[#0c2828] to-slate-950 p-6 shadow-xl shadow-emerald-950/20 sm:p-7">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-300/80">
-                  Saldo total
-                </p>
-                {Object.entries(totalsByCurrency).length === 0 ? (
-                  <p className="mt-3 text-2xl font-semibold text-white">Sin cuentas</p>
+                <div className="flex items-center gap-2">
+                  <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.7)]" />
+                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-200">Dinero disponible</p>
+                </div>
+                <p className="mt-2 max-w-md text-xs leading-5 text-emerald-100/65">Lo que tienes libre para gastar o utilizar. Ya se han restado tus reservas.</p>
+                {Object.entries(availableByCurrency).length === 0 ? (
+                  <p className="mt-4 text-2xl font-semibold text-white">Sin cuentas</p>
+                ) : reservationsLoading ? (
+                  <p className="mt-4 text-sm text-emerald-100/80">Calculando tu dinero libre…</p>
+                ) : reservationsError ? (
+                  <p className="mt-4 text-sm font-medium text-rose-200">No podemos confirmar el dinero disponible</p>
                 ) : (
-                  <div className="relative z-10 mt-4 space-y-4">
-                    {Object.entries(totalsByCurrency).map(([currency, amount]) => (
+                  <div className="relative z-10 mt-3 space-y-3">
+                    {Object.entries(availableByCurrency).map(([currency, amount]) => (
                       <div key={currency}>
-                        <p className="text-4xl font-bold tracking-[-0.045em] text-white sm:text-5xl">
-                          {formatMoney(amount, currency)}
-                        </p>
-                        <p className="mt-1 text-xs text-slate-400">Saldo bancario en {currency}</p>
+                        <p className="text-4xl font-extrabold tracking-[-0.05em] text-white sm:text-5xl lg:text-[3.35rem]">{formatMoney(amount, currency)}</p>
+                        <p className="mt-1 text-[11px] font-medium text-emerald-100/65">Disponible en {currency}</p>
                       </div>
                     ))}
                   </div>
@@ -261,7 +265,12 @@ export default function DineroDisponible() {
               </div>
             </div>
 
-            <div className="grid gap-3 border-t border-slate-800/90 pt-5 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-3 border-t border-slate-800/90 pt-5 sm:grid-cols-2">
+              <div className="rounded-2xl border border-slate-700/80 bg-slate-900/55 p-4">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.13em] text-slate-400">Saldo en tus cuentas</p>
+                {Object.entries(totalsByCurrency).map(([currency, amount]) => <p key={currency} className="mt-2 text-2xl font-bold tabular-nums text-white">{formatMoney(amount, currency)}</p>)}
+                <p className="mt-1 text-xs text-slate-500">Dinero registrado en tus bancos, antes de restar reservas.</p>
+              </div>
               {budgetSummary.month && (
                 <div className="rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/[0.09] to-slate-950/50 p-4 shadow-lg shadow-black/10">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.13em] text-amber-300/80">Margen de presupuesto · {new Date(budgetSummary.month + '-01T00:00:00').toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}</p>
@@ -280,17 +289,7 @@ export default function DineroDisponible() {
                 )) : <p className="mt-2 text-2xl font-semibold tabular-nums text-white">{formatMoney(0)}</p>}
                 <p className="mt-1 text-xs text-slate-400">{reservationsError || 'Dinero apartado manualmente; no es un gasto ni cambia el saldo bancario.'}</p>
               </div>
-              <div className="rounded-2xl border border-emerald-500/25 bg-gradient-to-br from-emerald-500/[0.11] to-slate-950/50 p-4 shadow-lg shadow-emerald-950/10">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.13em] text-emerald-300/80">Dinero libre tras reservas</p>
-                {reservationsLoading ? (
-                  <p className="mt-2 text-sm text-slate-300">Calculando…</p>
-                ) : reservationsError ? (
-                  <p className="mt-2 text-sm text-rose-300">No se puede calcular con seguridad</p>
-                ) : Object.entries(availableByCurrency).map(([currency, amount]) => (
-                  <p key={currency} className="mt-2 text-2xl font-semibold tabular-nums text-white">{formatMoney(amount, currency)}</p>
-                ))}
-                <p className="mt-1 text-xs text-slate-400">Saldo bancario menos reservas activas, sin mezclar monedas.</p>
-              </div>
+              
             </div>
             <div className="flex items-start gap-2 rounded-xl border border-slate-800/80 bg-slate-950/35 px-4 py-3 text-xs leading-5 text-slate-400">
               <Landmark className="mt-0.5 h-4 w-4 shrink-0 text-slate-600" />
