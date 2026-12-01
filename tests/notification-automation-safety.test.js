@@ -147,7 +147,9 @@ test('el módulo de capturas no figura como apartado principal y centraliza perm
   assert.match(captures, /mode === 'settings'/)
   const reviewMarkup = captures.slice(captures.lastIndexOf('\n  return (\n    <section'))
   assert.doesNotMatch(reviewMarkup, /Aplicaciones autorizadas|Vincular aplicaciones con tus cuentas/)
-  assert.match(automation, /CapturasAutomaticas mode="settings"/)
+  const preferences = read('src/pages/Ajustes.jsx')
+  assert.doesNotMatch(automation, /CapturasAutomaticas mode="settings"/)
+  assert.match(preferences, /CapturasAutomaticas mode="settings"/)
   assert.doesNotMatch(captures, /Ajustes de notificaciones|Acceso a notificaciones|Sincronizar ahora/)
 
 })
