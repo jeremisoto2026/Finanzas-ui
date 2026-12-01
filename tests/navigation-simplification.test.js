@@ -31,30 +31,58 @@ test('presupuestos y reservas tienen efectos diferentes', () => {
   assert.doesNotMatch(commitments, /ReservasPanel/)
 })
 
-test('la configuración de capturas y su revisión tienen un único centro', () => {
-  const automation = read('src/pages/Automatizaciones.jsx')
+test('los movimientos pendientes tienen una bandeja compacta sin controles de permisos', () => {
   const captures = read('src/pages/CapturasAutomaticas.jsx')
-  assert.match(automation, /reglas de los comercios/i)
-  assert.match(automation, /Compras pendientes/)
-  assert.doesNotMatch(automation, /Permisos Android/)
-  assert.match(captures, /permisos de Android y las cuentas vinculadas/)
+  assert.match(captures, /Movimientos pendientes/)
+  const reviewMarkup = captures.slice(captures.lastIndexOf('\n  return (\n    <section'))
+  assert.match(captures, /mode === 'settings'/)
+  assert.doesNotMatch(reviewMarkup, /Aplicaciones autorizadas|Vincular aplicaciones con tus cuentas/)
+  const automation = read('src/pages/Automatizaciones.jsx')
+  const settings = read('src/pages/Ajustes.jsx')
+  assert.doesNotMatch(automation, /CapturasAutomaticas mode="settings"/)
+  assert.match(settings, /CapturasAutomaticas mode="settings"/)
+  assert.match(settings, /Aplicaciones bancarias/)
+  assert.match(captures, /Gastos pendientes/)
+  assert.match(captures, /Ingresos pendientes/)
+  assert.match(captures, /pendingMovementCount/)
+  assert.doesNotMatch(captures, /Acceso a notificaciones/)
+  assert.doesNotMatch(captures, /Ajustes de notificaciones/)
+  assert.doesNotMatch(captures, /Sincronizar ahora/)
 })
 
-test('el rediseño móvil prioriza cuatro accesos y organiza el resto en Más', () => {
+test('la barra móvil fija Calendario y organiza las herramientas secundarias en Más', () => {
   const layout = read('src/components/layout/Layout.jsx')
   const styles = read('src/styles/globals.css')
   const dashboard = read('src/pages/Dashboard.jsx')
 
-  for (const label of ["label: 'Inicio'", "label: 'Gastos'", "label: 'Ingresos'", "label: 'Cuentas'", "label: 'Más'"]) {
-    assert.ok(layout.includes(label), 'Falta el acceso móvil ' + label)
+  for (const label of ["label: 'Inicio'", "label: 'Gastos'", "label: 'Calendario'", "label: 'Ingresos'", "label: 'Más'"]) {
+    assert.ok(layout.includes(label), 'Falta el acceso de la barra inferior ' + label)
   }
-  for (const page of ['Transferencias', 'Gestión financiera', 'Calendario', 'Reservas', 'Deudas y reposiciones', 'Compras pendientes', 'Recordatorios', 'Ajustes']) {
+  for (const page of ['Transferencias', 'Gestión financiera', 'Cuentas', 'Reservas', 'Deudas y reposiciones', 'Movimientos pendientes', 'Recordatorios', 'Ajustes']) {
     assert.ok(layout.includes("name: '" + page + "'"), 'Falta la sección móvil ' + page)
   }
+  const primaryNavigation = layout.match(/const primaryItems = \[([\s\S]*?)\n\]/)?.[1] || ''
+  assert.doesNotMatch(primaryNavigation, /Automatizaciones/)
   assert.doesNotMatch(layout, /name: 'Automatizaciones'/)
+  assert.match(layout, /section\.items\.filter\(\(item\) => item\.name !== activePage\)/)
+  assert.match(layout, /visibleItems\.length === 0/)
   assert.match(layout, /role="dialog"/)
   assert.match(styles, /\.mobile-more-sheet/)
-  assert.match(dashboard, /Saldo de tus cuentas/)
-  assert.match(dashboard, /Dinero reservado/)
-  assert.match(dashboard, /Presupuesto/)
+  assert.match(styles, /box-sizing: border-box/)
+  assert.match(styles, /overflow-x: hidden/)
+  assert.match(styles, /max-height: calc\(100dvh - var\(--finance-safe-area-top\)/)
+  assert.match(styles, /align-items: flex-start;/)
+  assert.match(styles, /padding: calc\(var\(--finance-safe-area-top\) \+ 0\.75rem\).*0\.75rem max\(0\.75rem, env\(safe-area-inset-right/)
+  assert.match(styles, /\.mobile-more-backdrop\s*\{[^}]*z-index:\s*50/s)
+  assert.match(styles, /\.mobile-more-backdrop\s*\{[^}]*inset:\s*0 0 calc\(4\.65rem \+ var\(--finance-safe-area-bottom\)\)/s)
+  assert.match(styles, /max-height: calc\(100dvh - var\(--finance-safe-area-top\) - var\(--finance-safe-area-bottom\) - 4\.65rem - 1\.5rem\)/)
+  assert.match(layout, /window\.history\.pushState\([\s\S]*finanzasMoreMenu: true/)
+  assert.match(layout, /window\.addEventListener\('popstate', onBack\)/)
+  assert.match(layout, /window\.addEventListener\('keydown', onKeyDown\)/)
+  assert.match(layout, /event\.key === 'Escape'/)
+  assert.match(styles, /grid-template-columns: repeat\(5, minmax\(0, 1fr\)\)/)
+  const moneySummary = read('src/components/dashboard/DineroDisponible.jsx')
+  assert.match(moneySummary, /Saldo en tus cuentas/)
+  assert.match(moneySummary, /Dinero reservado/)
+  assert.match(moneySummary, /Margen de presupuesto/)
 })

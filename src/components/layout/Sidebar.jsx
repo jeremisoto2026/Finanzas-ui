@@ -50,7 +50,7 @@ const groups = [
   {
     label: 'Revisión',
     items: [
-      { name: 'Compras pendientes', label: 'Compras por revisar', description: 'Revisa solo los movimientos dudosos', icon: ArrowLeftRight },
+      { name: 'Movimientos pendientes', label: 'Movimientos pendientes', description: 'Revisa y confirma ingresos y gastos detectados', icon: ArrowLeftRight },
     ],
   },
   ...(showAiLab ? [{ label: 'Inteligencia', items: [{ name: 'Laboratorio de IA', label: 'Laboratorio de IA', description: 'Prueba la clasificación con Gemini', icon: BrainCircuit }] }] : []),
@@ -58,7 +58,7 @@ const groups = [
     label: 'Sistema',
     items: [
       { name: 'Recordatorios', label: 'Avisos y recordatorios', description: 'Notificaciones importantes', icon: BellRing },
-      { name: 'Ajustes', label: 'Ajustes', description: 'Seguridad y protección de la app', icon: Settings },
+      { name: 'Ajustes', label: 'Ajustes', description: 'Aplicaciones bancarias, permisos y seguridad', icon: Settings },
     ],
   },
 ]

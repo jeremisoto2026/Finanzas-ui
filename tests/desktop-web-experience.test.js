@@ -16,7 +16,7 @@ test('desktop shell exposes all finance areas in a grouped persistent sidebar', 
     'Gestión financiera',
     'Deudas y reposiciones',
     'Reservas',
-    'Compras pendientes',
+    'Movimientos pendientes',
     'Recordatorios',
     'Ajustes',
   ]) {

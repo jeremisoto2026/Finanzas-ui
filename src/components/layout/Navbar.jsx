@@ -6,15 +6,14 @@ const pageMeta = {
   Dashboard: { title: 'Resumen financiero', section: 'INICIO', description: 'Consulta tus saldos, compromisos y evolución.' },
   Gastos: { title: 'Gastos', section: 'MOVIMIENTOS', description: 'Controla las salidas de dinero de tus cuentas.' },
   Ingresos: { title: 'Ingresos', section: 'MOVIMIENTOS', description: 'Consulta y registra las entradas de dinero.' },
-  Ajustes: { title: 'Ajustes', section: 'SISTEMA', description: 'Personaliza tu aplicación y protege tu acceso.' },
+  Ajustes: { title: 'Ajustes', section: 'SISTEMA', description: 'Gestiona aplicaciones bancarias, permisos y seguridad.' },
   Calendario: { title: 'Calendario financiero', section: 'PLANIFICACIÓN', description: 'Consulta pagos, cuotas y fechas importantes.' },
   Cuentas: { title: 'Cuentas y saldos', section: 'CUENTAS', description: 'Revisa dónde está tu dinero.' },
   Transferencias: { title: 'Transferencias', section: 'CUENTAS', description: 'Mueve dinero entre tus propias cuentas.' },
   'Deudas y reposiciones': { title: 'Deudas y reposiciones', section: 'SEGUIMIENTO', description: 'Controla importes pendientes y dinero adelantado.' },
   Reservas: { title: 'Reservas de dinero', section: 'SEGUIMIENTO', description: 'Organiza el dinero que has apartado.' },
   Recordatorios: { title: 'Avisos y recordatorios', section: 'SISTEMA', description: 'Gestiona las notificaciones que recibes.' },
-  Automatizaciones: { title: 'Reglas automáticas', section: 'AUTOMATIZACIÓN', description: 'Configura cómo se reconocen tus movimientos.' },
-  'Compras pendientes': { title: 'Compras por revisar', section: 'AUTOMATIZACIÓN', description: 'Comprueba las detecciones antes de confirmarlas.' },
+  'Movimientos pendientes': { title: 'Movimientos pendientes', section: 'MOVIMIENTOS', description: 'Revisa y confirma ingresos y gastos detectados.' },
   'Gestión financiera': { title: 'Pagos y presupuestos', section: 'PLANIFICACIÓN', description: 'Organiza cuotas, pagos fijos y límites de gasto.' },
 }
 

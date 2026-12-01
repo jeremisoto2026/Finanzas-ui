@@ -105,6 +105,12 @@ export default function Deudas() {
       setError('Revisa la persona, el importe original y el saldo pendiente.')
       return
     }
+    if (!editingId && !form.accountId) {
+      setError(form.direction === 'receivable'
+        ? 'Selecciona la cuenta desde la que prestaste el dinero.'
+        : 'Selecciona la cuenta donde recibiste el dinero.')
+      return
+    }
 
     try {
       setSaving(true)
@@ -117,7 +123,7 @@ export default function Deudas() {
           ...form,
           amount,
           outstandingAmount,
-          ...(editingId ? {} : { accountId: form.direction === 'receivable' ? form.accountId : null, occurredOn: today(), idempotencyKey: form.creationKey }),
+          ...(editingId ? {} : { accountId: form.accountId, occurredOn: today(), idempotencyKey: form.creationKey }),
         }),
       })
       const result = await response.json()
@@ -132,7 +138,7 @@ export default function Deudas() {
         ? 'Este préstamo ya estaba registrado. No se ha duplicado el movimiento.'
         : form.direction === 'receivable'
           ? 'Préstamo guardado y gasto descontado de la cuenta seleccionada.'
-          : 'La deuda se ha guardado correctamente.')
+          : 'Préstamo recibido registrado como ingreso. La deuda sigue activa hasta que registres su pago.')
     } catch (err) {
       setError(err.message || 'No se pudo guardar la deuda.')
     } finally {
@@ -141,7 +147,8 @@ export default function Deudas() {
   }
 
   const openSettlement = (debt) => {
-    const defaultAccount = accounts.find((account) => account.name === 'Revolut') || accounts[0]
+    const defaultAccount = accounts.find((account) => account.id === debt.accountId) ||
+      accounts.find((account) => account.name === 'Revolut') || accounts[0]
     setError('')
     setNotice('')
     setSettlement({
@@ -294,7 +301,11 @@ export default function Deudas() {
               <input value={form.personName} onChange={(event) => setForm({ ...form, personName: event.target.value })} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white" required />
             </label>
             <label className="text-sm text-slate-300">Tipo
-              <FinanceSelect value={form.direction} onChange={(event) => setForm({ ...form, direction: event.target.value })} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white">
+              <FinanceSelect value={form.direction} onChange={(event) => {
+                const direction = event.target.value
+                const defaultAccount = accounts.find((account) => account.name === 'Revolut') || accounts[0]
+                setForm({ ...form, direction, accountId: direction === 'payable' ? '' : (form.accountId || defaultAccount?.id || '') })
+              }} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white">
                 <option value="receivable">Me deben</option>
                 <option value="payable">Yo debo</option>
               </FinanceSelect>
@@ -308,13 +319,18 @@ export default function Deudas() {
             <label className="text-sm text-slate-300">Fecha prevista (opcional)
               <input type="date" value={form.dueOn} onChange={(event) => setForm({ ...form, dueOn: event.target.value })} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white" />
             </label>
-            {form.direction === 'receivable' && !editingId && (
-              <label className="text-sm text-slate-300">Cuenta desde la que prestaste el dinero
+            {!editingId && (
+              <label className="text-sm text-slate-300">
+                {form.direction === 'receivable' ? 'Cuenta desde la que prestaste el dinero' : 'Cuenta donde recibiste el dinero'}
                 <FinanceSelect required value={form.accountId} onChange={(event) => setForm({ ...form, accountId: event.target.value })} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white">
                   <option value="">Seleccionar cuenta</option>
                   {accounts.map((account) => <option key={account.id} value={account.id}>{account.name} · {euro(account.balance)}</option>)}
                 </FinanceSelect>
-                <span className="mt-1 block text-xs text-slate-500">Al guardar, se registrará un gasto por el importe original y se descontará de esta cuenta.</span>
+                <span className="mt-1 block text-xs text-slate-500">
+                  {form.direction === 'receivable'
+                    ? 'Al guardar, se registrará un gasto por el importe original y se descontará de esta cuenta.'
+                    : 'Al guardar, se registrará un ingreso por el importe original y aumentará el saldo de esta cuenta.'}
+                </span>
               </label>
             )}
             <label className="text-sm text-slate-300 md:col-span-2">Descripción

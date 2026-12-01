@@ -8,6 +8,19 @@ export function normalizeFinanceText(value) {
     .replace(/\s+/g, " ")
 }
 
+/**
+ * Resolve clear direction wording locally before relying on an AI response.
+ * In particular, "Jose te ha enviado 310 €" is incoming money, not a debit.
+ */
+export function classifyExplicitBankNotificationDirection(notificationText) {
+  const value = normalizeFinanceText(notificationText);
+  if (!value) return null;
+  const incoming = /\b(?:te ha[n]? enviado|te ha[n]? transferido|te ha[n]? mandado|has recibido|ha recibido|recibiste|recibimos|transferencia recibida|transferencia entrante|bizum recibido|ingreso recibido|abono recibido|te han ingresado|te han abonado|received from|sent you|has sent you|you have received|you ve received|incoming transfer|transfer received|payment received|credited to your account)\b/.test(value);
+  const outgoing = /\b(?:has enviado|has transferido|has mandado|enviaste|transferencia enviada|bizum enviado|has pagado|has gastado|compra realizada|cargo realizado|outgoing transfer|money sent|you paid|you sent)\b/.test(value);
+  if (incoming && outgoing) return null;
+  return incoming ? "income" : outgoing ? "expense" : null;
+}
+
 const EXPENSE_RULES = [
   { pattern: /\b(mercadona|consum|lidl|aldi|carrefour|eroski|alcampo|dia|spar|supercor|ahorramas|mas y mas|masymas|hipercor)\b/i, category: "Alimentación", confidence: 0.97 },
   { pattern: /\b(farmacia|farmacias|farmacia central|farmacia\s+\w+|druni|primor)\b/i, category: "Salud e higiene", confidence: 0.94 },

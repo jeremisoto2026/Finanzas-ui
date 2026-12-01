@@ -33,7 +33,19 @@ function readReviewed(userId) {
   try {
     const raw = window.localStorage.getItem(STORAGE_PREFIX + userId)
     const parsed = raw ? JSON.parse(raw) : {}
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
+    const reviewed = { ...parsed }
+    if (!Object.prototype.hasOwnProperty.call(reviewed, 'Movimientos pendientes') &&
+        Object.prototype.hasOwnProperty.call(reviewed, 'Compras pendientes')) {
+      reviewed['Movimientos pendientes'] = reviewed['Compras pendientes']
+    }
+    if (!Object.prototype.hasOwnProperty.call(reviewed, 'Ajustes') &&
+        Object.prototype.hasOwnProperty.call(reviewed, 'Automatizaciones')) {
+      reviewed.Ajustes = reviewed.Automatizaciones
+    }
+    delete reviewed['Compras pendientes']
+    delete reviewed.Automatizaciones
+    return reviewed
   } catch {
     return {}
   }
@@ -86,8 +98,8 @@ export function useSettingsAttention() {
     const budgetActions = rowsWithActionState(budgetRows)
 
     const nextCounts = {
-      'Compras pendientes': purchaseKeys.size + pendingIncome,
-      Automatizaciones: incompleteRules,
+      'Movimientos pendientes': purchaseKeys.size + pendingIncome,
+      Ajustes: incompleteRules,
       'Deudas y reposiciones': attentionRows(debtRows, today, true) + attentionRows(commitmentRows, today, true),
       'Gestión financiera': fixedPaymentActions + installmentActions + budgetActions,
     }

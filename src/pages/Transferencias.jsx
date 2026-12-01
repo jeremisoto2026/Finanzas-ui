@@ -1,10 +1,28 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ArrowLeftRight, Loader2, RefreshCw, XCircle } from 'lucide-react'
+import { ArrowLeftRight, Banknote, Loader2, RefreshCw, XCircle } from 'lucide-react'
 import { useConfirmationDialog } from '@/components/ui/ConfirmationDialog'
 
 function todayKey() {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
 }
+const ACCOUNT_TYPE_LABELS = {
+  bank: 'Cuenta bancaria',
+  cash: 'Efectivo',
+  debit_card: 'Tarjeta de débito',
+  credit_card: 'Tarjeta de crédito',
+  digital_wallet: 'Monedero digital',
+  savings: 'Ahorro',
+  other: 'Otra cuenta',
+}
+
+function accountOptionLabel(account) {
+  const name = String(account.name || 'Cuenta').trim()
+  const typeLabel = ACCOUNT_TYPE_LABELS[account.accountType] || 'Cuenta'
+  const currency = String(account.currencyCode || 'EUR').trim()
+  const repeatedCashName = typeLabel === 'Efectivo' && name.toLocaleLowerCase('es-ES') === 'efectivo'
+  return repeatedCashName ? `${name} · ${currency}` : `${name} · ${typeLabel} · ${currency}`
+}
+
 function money(value, currency) {
   return new Intl.NumberFormat('es-ES', { style: 'currency', currency: currency || 'EUR' }).format(Number(value || 0))
 }
@@ -47,6 +65,7 @@ export default function Transferencias() {
   useEffect(() => { void load() }, [load])
 
   const fromAccount = accounts.find((account) => account.id === fromAccountId)
+  const hasActiveCashAccount = accounts.some((account) => account.accountType === 'cash')
   const compatibleDestinations = useMemo(() => accounts.filter((account) =>
     account.id !== fromAccountId && String(account.currencyCode || 'EUR').trim() === String(fromAccount?.currencyCode || 'EUR').trim()
   ), [accounts, fromAccountId, fromAccount?.currencyCode])
@@ -111,6 +130,15 @@ export default function Transferencias() {
 
       {notice && <p role="status" className="rounded-xl border border-emerald-800/50 bg-emerald-950/20 px-4 py-3 text-sm text-emerald-200">{notice}</p>}
       {error && <p role="alert" className="rounded-xl border border-rose-800/50 bg-rose-950/20 px-4 py-3 text-sm text-rose-200">{error}</p>}
+      {!loading && accounts.length > 0 && !hasActiveCashAccount && (
+        <div role="status" className="flex items-start gap-3 rounded-xl border border-amber-700/40 bg-amber-950/20 px-4 py-3 text-sm text-amber-100">
+          <Banknote className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
+          <div>
+            <p className="font-semibold">No tienes una cuenta de efectivo activa</p>
+            <p className="mt-1 text-xs leading-5 text-amber-100/75">Para transferir dinero desde o hacia efectivo, crea una cuenta de tipo «Efectivo» o reactívala en el apartado Cuentas. Aparecerá aquí automáticamente.</p>
+          </div>
+        </div>
+      )}
 
       <form onSubmit={submit} className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-5 sm:p-6">
         <div className="flex items-center gap-2"><ArrowLeftRight className="h-5 w-5 text-emerald-300"/><h2 className="font-semibold text-white">Nueva transferencia</h2></div>
@@ -119,12 +147,12 @@ export default function Transferencias() {
             <div className="grid gap-4 md:grid-cols-2">
               <label className="text-sm text-slate-300">Cuenta de origen
                 <select required value={fromAccountId} onChange={(event) => setFromAccountId(event.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-3 text-white">
-                  {accounts.map((account) => <option key={account.id} value={account.id}>{account.name} · {account.currencyCode}</option>)}
+                  {accounts.map((account) => <option key={account.id} value={account.id}>{accountOptionLabel(account)}</option>)}
                 </select>
               </label>
               <label className="text-sm text-slate-300">Cuenta de destino
                 <select required value={toAccountId} onChange={(event) => setToAccountId(event.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-3 text-white">
-                  {compatibleDestinations.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
+                  {compatibleDestinations.map((account) => <option key={account.id} value={account.id}>{accountOptionLabel(account)}</option>)}
                 </select>
               </label>
               <label className="text-sm text-slate-300">Importe

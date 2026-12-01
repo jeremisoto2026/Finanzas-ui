@@ -67,10 +67,14 @@ export default async function handler(req, res) {
       })
     }
 
-    if (req.method === 'POST' && req.body?.direction === 'receivable') {
+    if (req.method === 'POST' && ['receivable', 'payable'].includes(req.body?.direction)) {
       const body = req.body
+      const direction = body.direction
+      const isReceivable = direction === 'receivable'
       if (!body.accountId || !body.idempotencyKey) {
-        return res.status(400).json({ error: 'Selecciona la cuenta desde la que prestaste el dinero.' })
+        return res.status(400).json({ error: isReceivable
+          ? 'Selecciona la cuenta desde la que prestaste el dinero.'
+          : 'Selecciona la cuenta donde recibiste el dinero.' })
       }
       const amount = Number(body.amount ?? body.originalAmount)
       const outstanding = Number(body.outstandingAmount ?? amount)
@@ -80,9 +84,11 @@ export default async function handler(req, res) {
           !/^\d{4}-\d{2}-\d{2}$/.test(occurredOn) || (dueOn && !/^\d{4}-\d{2}-\d{2}$/.test(dueOn))) {
         return res.status(400).json({ error: 'Revisa los importes y las fechas del préstamo.' })
       }
-      const categoryId = await findOrCreateCategory(supabase, user.id, 'Préstamos concedidos', 'expense')
+      const categoryName = isReceivable ? 'Préstamos concedidos' : 'Préstamos recibidos'
+      const categoryKind = isReceivable ? 'expense' : 'income'
+      const categoryId = await findOrCreateCategory(supabase, user.id, categoryName, categoryKind)
       const { data: created, error: createError } = await supabase.rpc('register_debt_creation', {
-        p_direction: 'receivable',
+        p_direction: direction,
         p_person_name: String(body.personName || '').trim(),
         p_description: String(body.description || '').trim() || null,
         p_original_amount: amount,

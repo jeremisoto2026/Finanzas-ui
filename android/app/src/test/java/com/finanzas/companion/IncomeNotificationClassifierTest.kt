@@ -338,4 +338,14 @@ class IncomeNotificationClassifierTest {
         assertEquals(490L, received.amountCents)
     }
 
+    @Test
+    fun joseSenderNoticeForThreeHundredTenEuroIsIncomingReview() {
+        val result = IncomeNotificationClassifier.classify(
+            "Jose S.G.",
+            "Te ha enviado 310 €"
+        )
+        assertEquals(IncomeNoticeDecision.NEEDS_REVIEW, result.decision)
+        assertEquals(31000L, result.amountCents)
+    }
+
 }
