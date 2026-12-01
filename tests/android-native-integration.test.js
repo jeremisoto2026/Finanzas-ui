@@ -228,8 +228,8 @@ test('Google sign-in keeps the encrypted Android bank-notification session in sy
 test('Preview APK version is incremented and uses a persistent signing identity', () => {
   const gradle = read('android/app/build.gradle.kts')
   const workflow = read('.github/workflows/android-companion.yml')
-  assert.match(gradle, /versionCode = 35/)
-  assert.match(gradle, /versionName = "1.0.34"/)
+  assert.match(gradle, /versionCode = 36/)
+  assert.match(gradle, /versionName = "1.0.35"/)
   assert.match(gradle, /applicationIdSuffix = "\.preview"/)
   assert.match(gradle, /versionNameSuffix = "-preview"/)
   assert.match(gradle, /create\("preview"\)/)
@@ -399,8 +399,8 @@ test('Global quick-add lets users select expenses or income from every screen', 
 
 test('Global quick-add Preview APK version is incremented for in-place installation', () => {
   const gradle = read('android/app/build.gradle.kts')
-  assert.match(gradle, /versionCode = 35/)
-  assert.match(gradle, /versionName = "1.0.34"/)
+  assert.match(gradle, /versionCode = 36/)
+  assert.match(gradle, /versionName = "1.0.35"/)
 })
 
 
