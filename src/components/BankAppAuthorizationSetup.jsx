@@ -272,6 +272,7 @@ export default function BankAppAuthorizationSetup({ onComplete, compact = false 
           <div className="mt-3 space-y-3">
             {accountSetupPlan.map((entry) => {
               const existingAccount = Boolean(entry.account)
+              const currencyCode = entry.account?.currencyCode || 'EUR'
               const currentValue = balanceInputs[entry.packageName] ?? formatAccountBalanceInput(entry.account?.balance ?? 0)
               return (
                 <article key={entry.packageName} className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
@@ -301,7 +302,7 @@ export default function BankAppAuthorizationSetup({ onComplete, compact = false 
                         className="min-w-0 flex-1 bg-transparent py-2.5 text-base font-semibold tabular-nums text-white outline-none"
                         placeholder="0,00"
                       />
-                      <span className="ml-2 text-xs text-slate-500">EUR</span>
+                      <span className="ml-2 text-xs text-slate-500">{currencyCode}</span>
                     </span>
                   </label>
                   <p className="mt-1.5 text-[11px] leading-5 text-slate-500">
