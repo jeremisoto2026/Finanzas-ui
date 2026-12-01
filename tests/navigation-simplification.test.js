@@ -34,7 +34,11 @@ test('presupuestos y reservas tienen efectos diferentes', () => {
 test('los movimientos pendientes tienen una bandeja compacta sin controles de permisos', () => {
   const captures = read('src/pages/CapturasAutomaticas.jsx')
   assert.match(captures, /Movimientos pendientes/)
-  assert.match(captures, /Aplicaciones autorizadas/)
+  const reviewMarkup = captures.slice(captures.indexOf('\n  return (\n    <section'))
+  assert.match(captures, /mode === 'settings'/)
+  assert.doesNotMatch(reviewMarkup, /Aplicaciones autorizadas|Vincular aplicaciones con tus cuentas/)
+  const automation = read('src/pages/Automatizaciones.jsx')
+  assert.match(automation, /CapturasAutomaticas mode="settings"/)
   assert.match(captures, /Gastos pendientes/)
   assert.match(captures, /Ingresos pendientes/)
   assert.match(captures, /pendingMovementCount/)
@@ -51,7 +55,7 @@ test('la barra móvil fija Calendario y organiza las herramientas secundarias en
   for (const label of ["label: 'Inicio'", "label: 'Gastos'", "label: 'Calendario'", "label: 'Ingresos'", "label: 'Más'"]) {
     assert.ok(layout.includes(label), 'Falta el acceso de la barra inferior ' + label)
   }
-  for (const page of ['Transferencias', 'Gestión financiera', 'Cuentas', 'Reservas', 'Deudas y reposiciones', 'Compras pendientes', 'Recordatorios', 'Ajustes']) {
+  for (const page of ['Transferencias', 'Gestión financiera', 'Cuentas', 'Reservas', 'Deudas y reposiciones', 'Movimientos pendientes', 'Recordatorios', 'Ajustes']) {
     assert.ok(layout.includes("name: '" + page + "'"), 'Falta la sección móvil ' + page)
   }
   const primaryNavigation = layout.match(/const primaryItems = \[([\s\S]*?)\n\]/)?.[1] || ''
@@ -63,7 +67,8 @@ test('la barra móvil fija Calendario y organiza las herramientas secundarias en
   assert.match(styles, /\.mobile-more-sheet/)
   assert.match(styles, /box-sizing: border-box/)
   assert.match(styles, /overflow-x: hidden/)
-  assert.match(styles, /max-height: min\(78dvh, 46rem, calc\(/)
+  assert.match(styles, /max-height: calc\(100dvh - var\(--finance-safe-area-top\)/)
+  assert.match(styles, /align-items: center;/)
   assert.match(styles, /grid-template-columns: repeat\(5, minmax\(0, 1fr\)\)/)
   assert.match(dashboard, /Saldo de tus cuentas/)
   assert.match(dashboard, /Dinero reservado/)
