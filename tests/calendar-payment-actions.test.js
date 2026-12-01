@@ -131,3 +131,33 @@ test('el calendario usa las acciones de pago protegidas de las APIs existentes',
   assert.match(page, /Marcar como pagado/)
   assert.match(page, /No se ha creado un cargo duplicado/)
 })
+
+test('un pago fijo con un periodo ya registrado no vuelve a aparecer como pendiente aunque next_due_on conserve esa fecha', () => {
+  const events = buildCalendarEvents([{
+    id: 'fixed-rent',
+    nombre: 'Alquiler',
+    monto: 385,
+    frecuencia: 'mensual',
+    fechaInicio: '2026-12-01',
+    activo: true,
+    historialPagos: [{
+      id: 'record-rent',
+      periodo: '2026-12-01',
+      vencimiento: '2026-12-01',
+      fechaPago: '2026-11-28',
+      monto: 385,
+      transactionId: 'tx-alquiler',
+      cuenta: 'Revolut',
+    }],
+  }], [], [
+    { id: 'tx-alquiler', fecha: '2026-11-28', concepto: 'Alquiler', monto: 385 },
+    { id: 'tx-transfer', fecha: '2026-12-01', concepto: 'Transferencia realizada a Maria Carmen Saiz Moreno', monto: 385 },
+  ], monthStart, monthEnd)
+
+  const rentEvents = events.filter((event) => event.fixedPaymentId === 'fixed-rent')
+  assert.equal(rentEvents.length, 1)
+  assert.equal(rentEvents[0].status, 'paid')
+  assert.equal(rentEvents[0].transactionId, 'tx-alquiler')
+  assert.equal(rentEvents.some((event) => event.status === 'planned'), false)
+  assert.ok(events.some((event) => event.id === 'expense-tx-transfer'))
+})

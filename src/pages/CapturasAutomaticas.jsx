@@ -20,6 +20,7 @@ import {
 import { supabase } from '@/lib/supabase'
 import { DEFAULT_INCOME_CATEGORIES } from '@/lib/category-catalog'
 import { getAccountMappingSuggestion, getAccountOptionLabel, getBankSourceLabel, isExactAccountNameMatch } from '@/lib/account-notification-mapping'
+import { findFixedPaymentReconciliation } from '@/lib/fixed-payment-reconciliation'
 
 const SOURCE_LABELS = {
   revolut: 'Revolut',
@@ -119,6 +120,8 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [pendingFixedLink, setPendingFixedLink] = useState(null)
+  const [savingFixedLinkId, setSavingFixedLinkId] = useState(null)
 
   useEffect(() => {
     let active = true
@@ -463,6 +466,7 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
     setSavingReviewId(item.id)
     setError('')
     setNotice('')
+    setPendingFixedLink(null)
     try {
       const { data: authData, error: authError } = await supabase.auth.getUser()
       if (authError || !authData?.user) throw new Error('Tu sesión ha caducado. Inicia sesión de nuevo.')
@@ -472,23 +476,24 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
       const idempotencyKey = item.id || item.eventIds?.[0]
       if (!idempotencyKey) throw new Error('No se encontró el identificador de esta compra.')
 
-      let transaction
+      const occurredOn = new Intl.DateTimeFormat('sv-SE', {
+        timeZone: 'Europe/Madrid',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).format(new Date(item.occurredAt))
+
       const { data: existing, error: existingError } = await supabase
         .from('transactions')
-        .select('id')
+        .select('id, account_id, category_id, amount, occurred_on, description')
         .eq('user_id', userId)
         .eq('idempotency_key', idempotencyKey)
         .eq('kind', 'expense')
         .maybeSingle()
       if (existingError) throw existingError
-      transaction = existing
+
+      let transaction = existing
       if (!transaction?.id) {
-        const occurredOn = new Intl.DateTimeFormat('sv-SE', {
-          timeZone: 'Europe/Madrid',
-          year: 'numeric',
-          month: '2-digit',
-          day: '2-digit',
-        }).format(new Date(item.occurredAt))
         const { data: inserted, error: insertError } = await supabase
           .from('transactions')
           .insert({
@@ -503,31 +508,105 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
             payment_method: 'Tarjeta',
             idempotency_key: idempotencyKey,
           })
-          .select('id')
+          .select('id, account_id, category_id, amount, occurred_on, description')
           .single()
         if (insertError) throw insertError
         transaction = inserted
       }
 
+      const recordedAccountId = transaction.account_id || accountId
+      const recordedCategoryId = transaction.category_id || categoryId
       const { error: updateError } = await supabase
         .from('notification_capture_events')
         .update({
           status: 'posted',
           matched_transaction_id: transaction.id,
-          account_label: accounts.find((account) => account.id === accountId)?.name || null,
-          account_id: accountId,
-          category_id: categoryId,
+          account_label: accounts.find((account) => account.id === recordedAccountId)?.name || null,
+          account_id: recordedAccountId,
+          category_id: recordedCategoryId,
         })
         .eq('user_id', userId)
         .in('id', item.eventIds)
       if (updateError) throw updateError
 
-      setNotice(`Gasto de ${formatAmount(item.amount, item.currencyCode)} registrado en ${accounts.find((account) => account.id === accountId)?.name || 'la cuenta seleccionada'}.`)
+      let linkedPayment = null
+      let suggestions = []
+      try {
+        const { data: fixedPayments, error: fixedPaymentsError } = await supabase
+          .from('fixed_payments')
+          .select('id, name, amount, next_due_on, account_id, category_id, status, fixed_payment_records(period_key)')
+          .eq('user_id', userId)
+          .eq('status', 'active')
+        if (fixedPaymentsError) throw fixedPaymentsError
+
+        const match = findFixedPaymentReconciliation({
+          id: transaction.id,
+          amount: Number(transaction.amount ?? item.amount),
+          occurredOn: transaction.occurred_on || occurredOn,
+          accountId: recordedAccountId,
+          categoryId: recordedCategoryId,
+          description: transaction.description || item.merchant,
+        }, fixedPayments || [])
+
+        if (match.automaticMatch) {
+          const { error: linkError } = await supabase.rpc('link_existing_fixed_payment', {
+            p_fixed_payment_id: match.automaticMatch.paymentId,
+            p_transaction_id: transaction.id,
+            p_period_key: match.automaticMatch.periodKey,
+          })
+          if (linkError) throw linkError
+          linkedPayment = match.automaticMatch
+        } else {
+          suggestions = match.suggestions
+        }
+      } catch (reconciliationError) {
+        console.warn('No se pudo conciliar automáticamente el pago fijo:', reconciliationError?.message || reconciliationError)
+        setError('El gasto quedó registrado, pero no se pudo comprobar su relación con los pagos fijos. Puedes revisarlo en el calendario.')
+      }
+
+      const accountName = accounts.find((account) => account.id === recordedAccountId)?.name || 'la cuenta seleccionada'
+      if (linkedPayment) {
+        setNotice(`Gasto de ${formatAmount(item.amount, item.currencyCode)} registrado en ${accountName} y vinculado a «${linkedPayment.name}». No se ha creado un segundo movimiento.`)
+      } else {
+        setNotice(`Gasto de ${formatAmount(item.amount, item.currencyCode)} registrado en ${accountName}.`)
+        if (suggestions.length > 0) {
+          setPendingFixedLink({
+            transactionId: transaction.id,
+            occurredOn: transaction.occurred_on || occurredOn,
+            amount: Number(transaction.amount ?? item.amount),
+            description: transaction.description || item.merchant,
+            accountName,
+            candidates: suggestions,
+          })
+        }
+      }
       await loadCaptures(false)
     } catch (saveError) {
       setError(saveError?.message || 'No se pudo registrar esta compra.')
     } finally {
       setSavingReviewId(null)
+    }
+  }
+
+  const linkExistingFixedPayment = async (candidate) => {
+    if (!pendingFixedLink?.transactionId || !candidate?.paymentId) return
+    setSavingFixedLinkId(candidate.paymentId)
+    setError('')
+    try {
+      const { data, error: linkError } = await supabase.rpc('link_existing_fixed_payment', {
+        p_fixed_payment_id: candidate.paymentId,
+        p_transaction_id: pendingFixedLink.transactionId,
+        p_period_key: candidate.periodKey,
+      })
+      if (linkError) throw linkError
+      setPendingFixedLink(null)
+      setNotice(data?.alreadyRecorded
+        ? `El gasto ya estaba vinculado a «${candidate.name}». No se ha duplicado.`
+        : `Gasto vinculado a «${candidate.name}». El calendario ya lo mostrará como pagado, sin crear otro movimiento.`)
+    } catch (linkError) {
+      setError(linkError?.message || 'No se pudo vincular el gasto al pago fijo.')
+    } finally {
+      setSavingFixedLinkId(null)
     }
   }
 
@@ -701,6 +780,54 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
         </header>
         {error && <p role="alert" className="rounded-xl border border-rose-800/60 bg-rose-950/30 p-3 text-sm text-rose-200">{error}</p>}
         {notice && <p role="status" className="rounded-xl border border-emerald-800/60 bg-emerald-950/30 p-3 text-sm text-emerald-200">{notice}</p>}
+
+      {pendingFixedLink && (
+        <section className="rounded-2xl border border-amber-500/30 bg-amber-500/[0.06] p-4 sm:p-5" aria-label="Vincular gasto a un pago fijo">
+          <div className="flex items-start gap-3">
+            <Link2 className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
+            <div className="min-w-0 flex-1">
+              <h2 className="text-sm font-semibold text-white">¿Este gasto corresponde a un pago fijo?</h2>
+              <p className="mt-1 text-xs leading-5 text-slate-400">
+                El gasto ya está registrado. Puedes enlazarlo con un vencimiento sin crear otro movimiento.
+              </p>
+              <p className="mt-2 text-xs font-medium text-slate-300">
+                {pendingFixedLink.description} · {formatAmount(pendingFixedLink.amount)} · {pendingFixedLink.accountName}
+              </p>
+              <div className="mt-3 space-y-2">
+                {pendingFixedLink.candidates.map((candidate) => (
+                  <div key={candidate.paymentId} className="flex flex-col gap-2 rounded-xl border border-slate-700/80 bg-slate-950/70 p-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-white">{candidate.name}</p>
+                      <p className="mt-0.5 text-[11px] text-slate-400">
+                        {formatAmount(candidate.amount)} · vencimiento {formatDate(candidate.periodKey)}
+                        {candidate.amountDifference > 0 ? ` · diferencia ${formatAmount(candidate.amountDifference)}` : ''}
+                      </p>
+                      {candidate.accountMismatch && (
+                        <p className="mt-1 text-[11px] text-amber-300">La cuenta del pago fijo es distinta; confirma que este movimiento corresponde a ese pago.</p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => linkExistingFixedPayment(candidate)}
+                      disabled={savingFixedLinkId === candidate.paymentId}
+                      className="shrink-0 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+                    >
+                      {savingFixedLinkId === candidate.paymentId ? 'Vinculando…' : 'Vincular sin duplicar'}
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => setPendingFixedLink(null)}
+                className="mt-3 rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800"
+              >
+                Ahora no
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
       {isNative ? (
         <>
         <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
