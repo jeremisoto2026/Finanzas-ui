@@ -33,13 +33,14 @@ export function getBankAppDescriptor(app) {
 
   const label = String(app?.label || '').trim();
   const financialLabel = /\b(banco|banca|bank|banking|caja|caixabank|santander|sabadell|bankinter|bbva|revolut|ing|openbank|n26|wise|bunq|abanca|unicaja|ibercaja|kutxabank|cajamar|imagin|evo|myinvestor|pibank|paypal|trade republic)\b/i.test(label);
-  if (!financialLabel) return null;
+  if (!financialLabel && !app?.manuallyAuthorized) return null;
 
-  const isWallet = /paypal|wise|wallet|monedero|pagos/i.test(label);
+  const resolvedLabel = label || packageName.split('.').slice(-2).join('.');
+  const isWallet = /paypal|wise|wallet|monedero|pagos/i.test(resolvedLabel);
   return {
     packageName,
     sourceApp: `android:${packageName}`,
-    sourceLabel: label,
+    sourceLabel: resolvedLabel,
     type: isWallet ? 'Pagos' : 'Banco',
     accountType: isWallet ? 'digital_wallet' : 'bank',
   };
