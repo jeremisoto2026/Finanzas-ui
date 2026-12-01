@@ -48,7 +48,7 @@ function StatusLabel({ checking, enabled, denied = false }) {
  * Android Settings; the app cannot grant it or use Accessibility as a shortcut.
  */
 export default function FirstLoginPermissions({ userId }) {
-  const storageKey = 'finanzas:first-login-permissions:v1:' + userId
+  const storageKey = 'finanzas:first-login-permissions:v2:' + userId
   const [visible, setVisible] = useState(() => isFinanzasAndroid() && !wasAlreadyHandled(storageKey))
   const [step, setStep] = useState('permissions')
   const [notificationStatus, setNotificationStatus] = useState('checking')
