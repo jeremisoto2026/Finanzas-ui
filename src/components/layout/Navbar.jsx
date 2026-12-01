@@ -13,8 +13,7 @@ const pageMeta = {
   'Deudas y reposiciones': { title: 'Deudas y reposiciones', section: 'SEGUIMIENTO', description: 'Controla importes pendientes y dinero adelantado.' },
   Reservas: { title: 'Reservas de dinero', section: 'SEGUIMIENTO', description: 'Organiza el dinero que has apartado.' },
   Recordatorios: { title: 'Avisos y recordatorios', section: 'SISTEMA', description: 'Gestiona las notificaciones que recibes.' },
-  Automatizaciones: { title: 'Reglas automáticas', section: 'AUTOMATIZACIÓN', description: 'Configura cómo se reconocen tus movimientos.' },
-  'Compras pendientes': { title: 'Compras por revisar', section: 'AUTOMATIZACIÓN', description: 'Comprueba las detecciones antes de confirmarlas.' },
+  'Compras pendientes': { title: 'Movimientos pendientes', section: 'MOVIMIENTOS', description: 'Revisa y confirma ingresos y gastos detectados.' },
   'Gestión financiera': { title: 'Pagos y presupuestos', section: 'PLANIFICACIÓN', description: 'Organiza cuotas, pagos fijos y límites de gasto.' },
 }
 
