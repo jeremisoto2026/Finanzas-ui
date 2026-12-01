@@ -55,10 +55,9 @@ const mobileSections = [
   },
   {
     title: 'Herramientas',
-    description: 'Revisa y automatiza tus movimientos',
+    description: 'Consulta y confirma los movimientos detectados',
     items: [
-      { name: 'Automatizaciones', description: 'Configura la detección inteligente de movimientos', icon: BrainCircuit },
-      { name: 'Compras pendientes', description: 'Revisa las detecciones antes de confirmarlas', icon: ArrowDownCircle },
+      { name: 'Compras pendientes', description: 'Consulta y confirma los movimientos detectados', icon: ArrowDownCircle },
     ],
   },
   ...(showAiLab ? [{ title: 'Inteligencia', description: 'Herramientas de pruebas', items: [{ name: 'Laboratorio de IA', description: 'Prueba y valida la clasificación inteligente', icon: BrainCircuit }] }] : []),
