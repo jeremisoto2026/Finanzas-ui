@@ -373,6 +373,7 @@ test('el gasto de una notificación puede conciliarse con un pago fijo sin inser
   const migration = read('supabase/migrations/20261201190725_link_existing_fixed_payment.sql')
   assert.match(screen, /findFixedPaymentReconciliation/)
   assert.match(screen, /link_existing_fixed_payment/)
+  assert.match(screen, /fixed_payment_records\(period_key\)/)
   assert.match(screen, /pendingFixedLink/)
   assert.match(screen, /Vincular sin duplicar/)
   assert.match(migration, /security invoker/i)
