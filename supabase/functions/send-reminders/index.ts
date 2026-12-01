@@ -120,7 +120,13 @@ async function sendFirebaseNotification(
               : 'reminders',
             url: '/',
           },
-          android: { priority: 'HIGH' },
+          android: {
+            priority: 'HIGH',
+            notification: {
+              icon: 'ic_stat_finanzas',
+              color: '#18B887',
+            },
+          },
         },
       }),
     },
