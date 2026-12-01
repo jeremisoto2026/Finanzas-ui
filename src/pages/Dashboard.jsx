@@ -8,7 +8,6 @@ import {
   Wallet,
   BarChart3,
   Clock3,
-  Plus,
 } from 'lucide-react'
 import DineroDisponible from '@/components/dashboard/DineroDisponible'
 import ResumenObligaciones from '@/components/dashboard/ResumenObligaciones'
