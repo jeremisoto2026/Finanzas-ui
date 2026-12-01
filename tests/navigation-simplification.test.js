@@ -40,20 +40,21 @@ test('la configuración de capturas y su revisión tienen un único centro', () 
   assert.match(captures, /permisos de Android y las cuentas vinculadas/)
 })
 
-test('el rediseño móvil prioriza cuatro accesos y organiza el resto en Más', () => {
+test('la barra móvil fija Calendario y organiza las herramientas secundarias en Más', () => {
   const layout = read('src/components/layout/Layout.jsx')
   const styles = read('src/styles/globals.css')
   const dashboard = read('src/pages/Dashboard.jsx')
 
-  for (const label of ["label: 'Inicio'", "label: 'Gastos'", "label: 'Ingresos'", "label: 'Cuentas'", "label: 'Más'"]) {
-    assert.ok(layout.includes(label), 'Falta el acceso móvil ' + label)
+  for (const label of ["label: 'Inicio'", "label: 'Gastos'", "label: 'Calendario'", "label: 'Ingresos'", "label: 'Más'"]) {
+    assert.ok(layout.includes(label), 'Falta el acceso de la barra inferior ' + label)
   }
-  for (const page of ['Transferencias', 'Gestión financiera', 'Calendario', 'Reservas', 'Deudas y reposiciones', 'Compras pendientes', 'Recordatorios', 'Ajustes']) {
+  for (const page of ['Transferencias', 'Gestión financiera', 'Cuentas', 'Reservas', 'Deudas y reposiciones', 'Compras pendientes', 'Recordatorios', 'Ajustes']) {
     assert.ok(layout.includes("name: '" + page + "'"), 'Falta la sección móvil ' + page)
   }
   assert.doesNotMatch(layout, /name: 'Automatizaciones'/)
   assert.match(layout, /role="dialog"/)
   assert.match(styles, /\.mobile-more-sheet/)
+  assert.match(styles, /grid-template-columns: repeat\(5, minmax\(0, 1fr\)\)/)
   assert.match(dashboard, /Saldo de tus cuentas/)
   assert.match(dashboard, /Dinero reservado/)
   assert.match(dashboard, /Presupuesto/)
