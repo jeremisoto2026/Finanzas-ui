@@ -13,7 +13,7 @@ const KNOWN_BANK_APPS = Object.freeze({
 const normalize = (value) => String(value || '')
   .normalize('NFKC')
   .trim()
-  .replace(/\\s+/g, ' ')
+  .replace(/\s+/g, ' ')
   .toLocaleLowerCase('es-ES');
 
 export function getBankAppDescriptor(app) {
@@ -32,7 +32,7 @@ export function getBankAppDescriptor(app) {
   }
 
   const label = String(app?.label || '').trim();
-  const financialLabel = /\\b(banco|banca|bank|banking|caja|caixabank|santander|sabadell|bankinter|bbva|revolut|ing|openbank|n26|wise|bunq|abanca|unicaja|ibercaja|kutxabank|cajamar|imagin|evo|myinvestor|pibank|paypal|trade republic)\\b/i.test(label);
+  const financialLabel = /\b(banco|banca|bank|banking|caja|caixabank|santander|sabadell|bankinter|bbva|revolut|ing|openbank|n26|wise|bunq|abanca|unicaja|ibercaja|kutxabank|cajamar|imagin|evo|myinvestor|pibank|paypal|trade republic)\b/i.test(label);
   if (!financialLabel) return null;
 
   const isWallet = /paypal|wise|wallet|monedero|pagos/i.test(label);
