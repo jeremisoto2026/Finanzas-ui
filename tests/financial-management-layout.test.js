@@ -16,7 +16,7 @@ test('Transferencias muestra el tipo de cada cuenta y reconoce Efectivo', () => 
   assert.match(api, /'cash'/)
   assert.match(transfers, /cash: 'Efectivo'/)
   assert.match(transfers, /account\.accountType === 'cash'/)
-  assert.equal((transfers.match(/accountOptionLabel\(account\)/g) || []).length, 2)
+  assert.equal((transfers.match(/accountOptionLabel\(account\)/g) || []).length, 3)
   assert.match(transfers, /No tienes una cuenta de efectivo activa/)
   assert.match(transfers, /crea una cuenta de tipo «Efectivo» o reactívala/)
 })
