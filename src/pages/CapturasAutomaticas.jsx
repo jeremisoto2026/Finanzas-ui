@@ -1,14 +1,11 @@
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  BellRing,
   CheckCircle2,
-  AlertCircle,
   Loader2,
   RefreshCw,
   ShieldCheck,
   Smartphone,
-  Upload,
   Link2,
   Plus,
   Trash2,
@@ -17,9 +14,6 @@ import {
   getLocalCaptureState,
   isFinanzasAndroid,
   listenForCaptureChanges,
-  openNotificationAccessSettings,
-  openAppNotificationSettings,
-  syncLocalCaptures,
   getBankAppAuthorizationState,
   saveBankAppAuthorizations,
 } from '@/lib/native-captures'
@@ -99,11 +93,8 @@ function groupRemoteEvents(events) {
 
 export default function CapturasAutomaticas() {
   const isNative = isFinanzasAndroid()
-  const [permissionEnabled, setPermissionEnabled] = useState(false)
-  const [localCaptures, setLocalCaptures] = useState([])
   const [remoteEvents, setRemoteEvents] = useState([])
   const [incomeReviewItems, setIncomeReviewItems] = useState([])
-  const [localIncomeCandidates, setLocalIncomeCandidates] = useState([])
   const [bankApps, setBankApps] = useState([])
   const [authorizedBankPackages, setAuthorizedBankPackages] = useState([])
   const [savingBankApps, setSavingBankApps] = useState(false)
@@ -197,6 +188,7 @@ export default function CapturasAutomaticas() {
   }, [accountMappings, remoteEvents, incomeReviewItems, sourceLabelMap])
 
   const reviewItems = useMemo(() => groupRemoteEvents(remoteEvents), [remoteEvents])
+  const pendingMovementCount = reviewItems.length + incomeReviewItems.length
 
   const mappingSuggestion = useMemo(
     () => getAccountMappingSuggestion(
@@ -224,16 +216,10 @@ export default function CapturasAutomaticas() {
     try {
       if (isNative) {
         const localState = await getLocalCaptureState()
-        setPermissionEnabled(Boolean(localState.permissionEnabled))
-        setLocalCaptures(Array.isArray(localState.captures) ? localState.captures : [])
-        setLocalIncomeCandidates(Array.isArray(localState.incomeCandidates) ? localState.incomeCandidates : [])
         const authorizationState = await getBankAppAuthorizationState()
         setBankApps(Array.isArray(authorizationState.apps) ? authorizationState.apps : [])
         setAuthorizedBankPackages(Array.isArray(authorizationState.authorizedPackages) ? authorizationState.authorizedPackages : [])
       } else {
-        setPermissionEnabled(false)
-        setLocalCaptures([])
-        setLocalIncomeCandidates([])
         setBankApps([])
         setAuthorizedBankPackages([])
       }
@@ -457,55 +443,6 @@ export default function CapturasAutomaticas() {
       setError(mappingError?.message || 'No se pudo desactivar la vinculación.')
     } finally {
       setSavingMapping(false)
-    }
-  }
-
-  const openSettings = async () => {
-    setError('')
-    try {
-      await openNotificationAccessSettings()
-    } catch (openError) {
-      setError(openError?.message || 'No se pudieron abrir los ajustes.')
-    }
-  }
-
-  const openAppNotifications = async () => {
-    setError('')
-    try {
-      await openAppNotificationSettings()
-    } catch (openError) {
-      setError(openError?.message || 'No se pudieron abrir los ajustes de notificaciones de Finanzas.')
-    }
-  }
-
-  const syncNow = async () => {
-    setSyncing(true)
-    setError('')
-    setNotice('')
-    try {
-      const localState = await getLocalCaptureState()
-      setPermissionEnabled(Boolean(localState.permissionEnabled))
-      const captures = Array.isArray(localState.captures) ? localState.captures : []
-      const incomeCandidates = Array.isArray(localState.incomeCandidates) ? localState.incomeCandidates : []
-      setLocalCaptures(captures)
-      setLocalIncomeCandidates(incomeCandidates)
-
-      if (!localState.permissionEnabled) {
-        throw new Error('Activa primero el acceso a notificaciones de Finanzas en Android.')
-      }
-      if (captures.length === 0 && incomeCandidates.length === 0) {
-        setNotice('No hay nuevas capturas locales para sincronizar.')
-        await loadCaptures(false)
-        return
-      }
-
-      const result = await syncLocalCaptures(captures, incomeCandidates)
-      await loadCaptures(false)
-      setNotice(`Sincronización completada: ${result.autoPosted || 0} gastos registrados automáticamente, ${result.pendingReview || 0} compras pendientes y ${result.syncedIncomeCandidates || 0} posibles ingresos enviados a revisión.`)
-    } catch (syncError) {
-      setError(syncError?.message || 'No se pudieron sincronizar las capturas.')
-    } finally {
-      setSyncing(false)
     }
   }
 
@@ -760,8 +697,9 @@ export default function CapturasAutomaticas() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-400">Centro de revisión</p>
-          <h1 className="mt-2 text-2xl font-bold text-white">Compras pendientes de revisión</h1>
-          <p className="mt-1 text-sm text-slate-400">Confirma aquí los cargos que no se pudieron registrar con seguridad. Los permisos de Android y las cuentas vinculadas también se gestionan en esta pantalla; las reglas de comercios se configuran en «Automatizaciones».</p>
+          <h1 className="mt-2 text-2xl font-bold text-white">Movimientos pendientes</h1>
+          <p className="mt-1 text-sm text-slate-400">Revisa y confirma los ingresos y gastos que necesitan tu aprobación.</p>
+          <span className="mt-2 inline-flex rounded-full bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-300">{pendingMovementCount} pendientes</span>
         </div>
         <button
           type="button"
@@ -783,14 +721,17 @@ export default function CapturasAutomaticas() {
           <div className="flex items-start gap-3">
             <Smartphone className="mt-0.5 h-5 w-5 shrink-0 text-sky-300" />
             <div className="min-w-0 flex-1">
-              <h2 className="text-lg font-semibold text-white">Aplicaciones autorizadas para detectar movimientos</h2>
-              <p className="mt-1 text-xs leading-relaxed text-slate-400">Selecciona las aplicaciones cuyas notificaciones puede analizar Finanzas para detectar gastos e ingresos. Las demás seguirán ignoradas. Los gastos identificados se registran automáticamente; los posibles ingresos siempre requieren confirmación manual. La selección se guarda cifrada en este móvil.</p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-base font-semibold text-white">Aplicaciones autorizadas</h2>
+                <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">{authorizedBankPackages.length} autorizadas</span>
+              </div>
+              <p className="mt-1 text-xs text-slate-400">Elige qué aplicaciones bancarias puede analizar Finanzas.</p>
               <input type="search" value={bankAppsFilter} onChange={(event) => setBankAppsFilter(event.target.value)} placeholder="Buscar aplicación instalada…" className="mt-3 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white placeholder:text-slate-500" />
               <div className="mt-3 rounded-lg border border-sky-900/60 bg-sky-950/20 p-3">
                 <p className="text-xs font-semibold text-sky-200">{bankApps.filter((app) => suggestFinancialApp(app, financialAppsCatalog)).length} aplicaciones financieras reconocidas</p>
-                <p className="mt-1 text-[11px] leading-relaxed text-slate-400">{catalogStatus === 'online' ? 'Catálogo financiero actualizado desde Internet.' : 'Usando el catálogo financiero guardado en la aplicación; se actualizará cuando haya conexión.'} La comparación se realiza en este móvil: solo se descarga el catálogo público y nunca se envía la lista de aplicaciones instaladas. Solo aparecen entidades y servicios financieros reconocidos. Las casillas siguen bajo tu control.</p>
+                <p className="mt-1 text-[10px] text-slate-400">{catalogStatus === 'online' ? 'Catálogo actualizado.' : 'Catálogo local; se actualizará al conectar.'} Tu lista de aplicaciones permanece en este móvil.</p>
               </div>
-              <div className="mt-3 max-h-80 space-y-2 overflow-y-auto">
+              <div className="mt-3 max-h-64 space-y-1.5 overflow-y-auto">
                 {[...bankApps].filter((app) => {
                   const recognized = suggestFinancialApp(app, financialAppsCatalog)
                   const previouslyAuthorized = authorizedBankPackages.includes(app.packageName)
@@ -799,7 +740,7 @@ export default function CapturasAutomaticas() {
                 }).sort((a, b) => Number(Boolean(suggestFinancialApp(b, financialAppsCatalog))) - Number(Boolean(suggestFinancialApp(a, financialAppsCatalog))) || a.label.localeCompare(b.label, "es")).map((app) => {
                   const suggestion = suggestFinancialApp(app, financialAppsCatalog)
                   return (
-                    <label key={app.packageName} className={"flex cursor-pointer items-center justify-between gap-3 rounded-lg border px-3 py-2.5 " + (suggestion ? "border-sky-900/70 bg-sky-950/20" : "border-slate-800 bg-slate-950/60")}>
+                    <label key={app.packageName} className={"flex cursor-pointer items-center justify-between gap-3 rounded-lg border px-3 py-2 " + (suggestion ? "border-sky-900/70 bg-sky-950/20" : "border-slate-800 bg-slate-950/60")}>
                       <span className="flex min-w-0 items-center gap-3">
                         {app.iconDataUrl ? <img src={app.iconDataUrl} alt="" loading="lazy" className="h-10 w-10 shrink-0 rounded-xl bg-slate-800 object-contain p-0.5" /> : <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-800 text-slate-400"><Smartphone className="h-5 w-5" /></span>}
                         <span className="min-w-0"><span className="block truncate text-sm font-medium text-white">{app.label}</span><span className="block truncate text-[10px] text-slate-500">{app.packageName}</span>{suggestion ? <span className="mt-1 inline-flex rounded-full bg-sky-500/10 px-2 py-0.5 text-[10px] font-medium text-sky-200">{suggestion.type} · catálogo</span> : authorizedBankPackages.includes(app.packageName) ? <span className="mt-1 inline-flex rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-200">Autorizada · fuera del catálogo</span> : null}</span>
@@ -811,81 +752,22 @@ export default function CapturasAutomaticas() {
                 {bankApps.length === 0 && <p className="py-4 text-center text-xs text-slate-500">No se encontraron aplicaciones visibles con icono de inicio.</p>}
               </div>
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs text-slate-400">{authorizedBankPackages.length} aplicaciones autorizadas</span>
+                <span className="text-xs text-slate-400">La selección se guarda cifrada en este móvil.</span>
                 <button type="button" disabled={savingBankApps} onClick={async () => { setSavingBankApps(true); setError(""); try { const saved = await saveBankAppAuthorizations(authorizedBankPackages); setAuthorizedBankPackages(saved.authorizedPackages || authorizedBankPackages); setNotice("Aplicaciones autorizadas guardadas en este móvil."); } catch (saveError) { setError(saveError?.message || "No se pudieron guardar las autorizaciones."); } finally { setSavingBankApps(false); } }} className="rounded-lg bg-sky-600 px-3 py-2 text-xs font-semibold text-white hover:bg-sky-500 disabled:opacity-50">{savingBankApps ? "Guardando…" : "Guardar autorizaciones"}</button>
               </div>
               <p className="mt-2 text-[10px] leading-relaxed text-slate-500">Android solo muestra aquí las aplicaciones visibles para esta app, normalmente las que tienen un icono de inicio. Algunas aplicaciones ocultas por el sistema pueden no aparecer.</p>
             </div>
           </div>
         </div>
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="rounded-xl bg-emerald-500/10 p-3 text-emerald-300">
-                <BellRing className="h-5 w-5" />
-              </div>
-              <div>
-                <h2 className="font-semibold text-white">Acceso a notificaciones</h2>
-                <p className="mt-1 text-xs text-slate-400">Finanzas analiza las aplicaciones bancarias autorizadas y Google Wallet. Los gastos reconocidos se registran automáticamente; los ingresos quedan pendientes de tu confirmación.</p>
-              </div>
-            </div>
-            <span className={'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ' + (permissionEnabled ? 'bg-emerald-500/10 text-emerald-300' : 'bg-amber-500/10 text-amber-300')}>
-              {permissionEnabled ? <CheckCircle2 className="h-4 w-4" /> : <AlertCircle className="h-4 w-4" />}
-              {permissionEnabled ? 'Acceso activado' : 'Permiso pendiente'}
-            </span>
-          </div>
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={openSettings}
-              className="rounded-lg border border-slate-700 px-4 py-2.5 text-sm font-semibold text-slate-200 hover:bg-slate-800"
-            >
-              Ajustes de notificaciones
-            </button>
-            <button
-              type="button"
-              onClick={openAppNotifications}
-              className="rounded-lg border border-emerald-700/70 px-4 py-2.5 text-sm font-semibold text-emerald-200 hover:bg-emerald-500/10"
-            >
-              Avisos de Finanzas
-            </button>
-            <button
-              type="button"
-              onClick={syncNow}
-              disabled={syncing || loading || !permissionEnabled}
-              className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {syncing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-              {syncing ? 'Sincronizando…' : 'Sincronizar ahora'}
-            </button>
-            <span className="text-xs text-slate-500">{localCaptures.length} compras y {localIncomeCandidates.length} posibles ingresos guardados cifrados en este móvil</span>
-          </div>
-        </div>
         </>
-      ) : (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
-          <div className="flex items-start gap-3">
-            <Smartphone className="mt-0.5 h-5 w-5 shrink-0 text-sky-300" />
-            <div>
-              <h2 className="text-sm font-semibold text-white">Capturas desde tu móvil Android</h2>
-              <p className="mt-1 text-xs leading-relaxed text-slate-400">
-                Esta pantalla muestra las compras que ya se han sincronizado desde la APK. Para capturar nuevos pagos,
-                el acceso a notificaciones debe estar activado en la aplicación Finanzas de tu POCO.
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
+      ) : null}
 
       <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
         <div className="flex items-start gap-3">
           <Link2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-300" />
           <div>
-            <h2 className="text-lg font-semibold text-white">Vincular bancos con tus cuentas</h2>
-            <p className="mt-1 text-xs leading-relaxed text-slate-400">
-              Elige la aplicación bancaria y la cuenta de Finanzas donde deben registrarse sus movimientos.
-              Android identifica automáticamente la app que envía cada aviso. No solicitamos ni guardamos datos de tarjetas bancarias. Cada aplicación bancaria reconocida puede vincularse con estas mismas reglas automáticas.
-            </p>
+            <h2 className="text-base font-semibold text-white">Vincular aplicaciones con tus cuentas</h2>
+            <p className="mt-1 text-xs text-slate-400">Asigna cada aplicación a la cuenta donde recibes sus movimientos.</p>
           </div>
         </div>
 
@@ -976,12 +858,8 @@ export default function CapturasAutomaticas() {
             )}
           </div>
         </div>
-        <p className="mt-2 text-xs leading-relaxed text-slate-400">
-          Si el nombre de la cuenta coincide con la aplicación (sin distinguir mayúsculas ni espacios repetidos), la vinculación se guarda automáticamente. Si eliges otra cuenta manualmente, el cambio también se guarda al instante. El botón queda como respaldo.
-          Los avisos del banco se registran directamente en esta cuenta. Si también llega Google Wallet,
-          unimos ambos avisos por importe exacto, comercio y hora (hasta 3 minutos) para evitar duplicados.
-          Si solo llega Wallet y tienes una única app bancaria vinculada, usaremos esa cuenta; si hay varias,
-          dejaremos la compra para revisión para no asignarla incorrectamente.
+        <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+          La vinculación se guarda automáticamente al seleccionar una cuenta. Los movimientos que no puedan asignarse con seguridad quedarán pendientes de revisión.
         </p>
         <div className="mt-3 flex justify-end">
           <button
@@ -1029,8 +907,8 @@ export default function CapturasAutomaticas() {
       <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold text-white">Bandeja de revisión</h2>
-            <p className="mt-1 text-xs text-slate-400">Una compra aparece una sola vez aunque llegue por el banco y por Google Wallet.</p>
+            <h2 className="text-base font-semibold text-white">Gastos pendientes</h2>
+            <p className="mt-1 text-xs text-slate-400">Confirma los cargos antes de registrarlos.</p>
           </div>
           <span className="rounded-full bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-300">
             {reviewItems.length} pendientes
@@ -1044,8 +922,8 @@ export default function CapturasAutomaticas() {
         ) : reviewItems.length === 0 ? (
           <div className="py-12 text-center">
             <Smartphone className="mx-auto h-8 w-8 text-slate-600" />
-            <p className="mt-3 text-sm text-slate-300">Todavía no hay compras pendientes de revisión.</p>
-            <p className="mt-1 text-xs text-slate-500">Los pagos identificados se registran solos. Aquí solo verás los casos que necesitan tu ayuda.</p>
+            <p className="mt-3 text-sm text-slate-300">No hay gastos pendientes de revisión.</p>
+            <p className="mt-1 text-xs text-slate-500">Los cargos que necesitan confirmación aparecerán aquí.</p>
           </div>
         ) : (
           <div className="mt-4 space-y-3">
@@ -1111,13 +989,13 @@ export default function CapturasAutomaticas() {
       <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold text-white">Posibles ingresos pendientes</h2>
-            <p className="mt-1 text-xs text-slate-400">Los abonos y nóminas se revisan por separado. Nada modifica tu saldo hasta que confirmes el registro.</p>
+            <h2 className="text-base font-semibold text-white">Ingresos pendientes</h2>
+            <p className="mt-1 text-xs text-slate-400">Confirma los abonos antes de registrarlos.</p>
           </div>
           <span className="rounded-full bg-sky-500/10 px-3 py-1.5 text-xs font-semibold text-sky-300">{incomeReviewItems.length} pendientes</span>
         </div>
         {incomeReviewItems.length === 0 ? (
-          <p className="py-8 text-center text-sm text-slate-400">No hay posibles ingresos pendientes de revisión.</p>
+          <p className="py-8 text-center text-sm text-slate-400">No hay ingresos pendientes de revisión.</p>
         ) : (
           <div className="mt-4 space-y-3">
             {incomeReviewItems.map((item) => (
