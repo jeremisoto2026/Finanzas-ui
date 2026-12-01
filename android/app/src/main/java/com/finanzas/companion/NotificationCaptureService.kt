@@ -46,24 +46,23 @@ class NotificationCaptureService : NotificationListenerService() {
             sbn.packageName.substringAfterLast('.')
         }
         val knownSource = NotificationSource.fromPackage(sbn.packageName, appLabel)
-        // Known first-party banks are already explicitly recognized. Do not touch
-        // encrypted custom authorizations for them: a keystore/decryption failure
-        // must not prevent BBVA or Revolut notifications from being captured.
-        val manuallyAuthorized = knownSource == null &&
-            runCatching {
-                BankAppAuthorizationStore(applicationContext)
-                    .authorizedPackages().contains(sbn.packageName)
-            }.onFailure {
-                Log.e(TAG, "No se pudieron leer las autorizaciones bancarias.", it)
-            }.getOrDefault(false)
-        val source = knownSource ?: if (manuallyAuthorized) {
-            NotificationSource(
-                sourceApp = "android:${sbn.packageName}",
-                packageName = sbn.packageName,
-                label = appLabel.take(100).ifBlank { sbn.packageName.substringAfterLast('.') },
-                isBank = true
-            )
-        } else return
+        // Every financial app, including BBVA and Revolut, must be explicitly
+        // selected by the user. This prevents recognized-but-unselected apps
+        // from feeding the capture inbox.
+        val authorized = runCatching {
+            BankAppAuthorizationStore(applicationContext)
+                .authorizedPackages().contains(sbn.packageName)
+        }.onFailure {
+            Log.e(TAG, "No se pudieron leer las autorizaciones bancarias.", it)
+        }.getOrDefault(false)
+        if (!authorized) return
+
+        val source = knownSource ?: NotificationSource(
+            sourceApp = "android:${sbn.packageName}",
+            packageName = sbn.packageName,
+            label = appLabel.take(100).ifBlank { sbn.packageName.substringAfterLast('.') },
+            isBank = true
+        )
         Log.i(TAG, "Aviso bancario recibido desde ${sbn.packageName}; fuente=${source.sourceApp}.")
         val notification = sbn.notification ?: run {
             Log.w(TAG, "El aviso bancario no contiene objeto Notification.")
