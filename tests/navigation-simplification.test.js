@@ -34,7 +34,7 @@ test('presupuestos y reservas tienen efectos diferentes', () => {
 test('los movimientos pendientes tienen una bandeja compacta sin controles de permisos', () => {
   const captures = read('src/pages/CapturasAutomaticas.jsx')
   assert.match(captures, /Movimientos pendientes/)
-  const reviewMarkup = captures.slice(captures.indexOf('\n  return (\n    <section'))
+  const reviewMarkup = captures.slice(captures.lastIndexOf('\n  return (\n    <section'))
   assert.match(captures, /mode === 'settings'/)
   assert.doesNotMatch(reviewMarkup, /Aplicaciones autorizadas|Vincular aplicaciones con tus cuentas/)
   const automation = read('src/pages/Automatizaciones.jsx')
