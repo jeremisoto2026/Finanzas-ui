@@ -141,12 +141,15 @@ test('el módulo de capturas no figura como apartado principal y centraliza perm
   const automation = read('src/pages/Automatizaciones.jsx')
   const captures = read('src/pages/CapturasAutomaticas.jsx')
   assert.doesNotMatch(settings, /Capturas automáticas/)
-  assert.match(layout, /Compras pendientes/)
+  assert.match(layout, /Movimientos pendientes/)
   assert.match(automation, /reglas de los comercios/i)
   assert.doesNotMatch(automation, /Detección en segundo plano|Permisos Android|Acceso a notificaciones/)
-  assert.match(captures, /Aplicaciones autorizadas/)
+  assert.match(captures, /mode === 'settings'/)
+  const reviewMarkup = captures.slice(captures.indexOf('\n  return (\n    <section'))
+  assert.doesNotMatch(reviewMarkup, /Aplicaciones autorizadas|Vincular aplicaciones con tus cuentas/)
+  assert.match(automation, /CapturasAutomaticas mode="settings"/)
   assert.doesNotMatch(captures, /Ajustes de notificaciones|Acceso a notificaciones|Sincronizar ahora/)
-  assert.match(captures, /Vincular aplicaciones con tus cuentas/)
+
 })
 
 
