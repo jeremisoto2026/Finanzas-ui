@@ -534,7 +534,7 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
       try {
         const { data: fixedPayments, error: fixedPaymentsError } = await supabase
           .from('fixed_payments')
-          .select('id, name, amount, next_due_on, account_id, category_id, status')
+          .select('id, name, amount, next_due_on, account_id, category_id, status, fixed_payment_records(period_key)')
           .eq('user_id', userId)
           .eq('status', 'active')
         if (fixedPaymentsError) throw fixedPaymentsError
