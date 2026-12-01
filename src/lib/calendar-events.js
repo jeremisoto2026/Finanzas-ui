@@ -22,9 +22,9 @@ function addMonthsClamped(date, amount) {
 
 function frequencyStep(frequency) {
   const value = String(frequency || 'mensual').toLowerCase()
-  if (value.includes('seman')) return { days: 7 }
+  if (value.includes('seman') || value.includes('weekly')) return { days: 7 }
   if (value.includes('quinc') || value.includes('biweekly')) return { days: 14 }
-  if (value.includes('trimes')) return { months: 3 }
+  if (value.includes('trimes') || value.includes('quarter')) return { months: 3 }
   if (value.includes('anual') || value.includes('yearly')) return { months: 12 }
   return { months: 1 }
 }
