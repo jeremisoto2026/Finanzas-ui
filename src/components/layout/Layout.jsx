@@ -249,7 +249,9 @@ export default function Layout({ onSignOut }) {
                     <p className="mt-0.5 text-[10px] text-slate-500">{section.description}</p>
                   </div>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    {section.items.map((item) => (
+                    {section.items.map((item) => {
+                      const ItemIcon = item.icon
+                      return (
                       <button
                         key={item.name}
                         type="button"
@@ -257,7 +259,7 @@ export default function Layout({ onSignOut }) {
                         className="group flex min-h-[4.15rem] items-center gap-3 rounded-xl border border-slate-700/60 bg-slate-800/45 px-3 py-3 text-left transition-all hover:border-emerald-400/30 hover:bg-slate-800/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
                       >
                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-700/70 text-emerald-300 transition-colors group-hover:bg-emerald-400/10">
-                          <item.icon className="h-[17px] w-[17px]" strokeWidth={1.9} />
+                          <ItemIcon className="h-[17px] w-[17px]" strokeWidth={1.9} />
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block text-xs font-semibold text-slate-100">{item.name}</span>
@@ -265,7 +267,8 @@ export default function Layout({ onSignOut }) {
                         </span>
                         <ChevronRight className="h-4 w-4 shrink-0 text-slate-500 transition-transform group-hover:translate-x-0.5 group-hover:text-emerald-300" />
                       </button>
-                    ))}
+                      )
+                    })}
                   </div>
                 </div>
               ))}
