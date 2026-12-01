@@ -245,7 +245,7 @@ export default function Layout({ onSignOut }) {
 
   return (
     <div className="app-shell min-h-screen text-slate-100 lg:flex">
-      <Sidebar activePage={activePage} setActivePage={cambiarPagina} attentionCount={attentionTotal} />
+      <Sidebar activePage={activePage} setActivePage={cambiarPagina} attentionCount={attentionCounts.Ajustes || 0} />
 
       <div className="min-w-0 flex-1">
         <Navbar activePage={activePage} onAdd={abrirNuevoMovimiento} onSignOut={onSignOut} />
@@ -293,6 +293,7 @@ export default function Layout({ onSignOut }) {
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {visibleItems.map((item) => {
                       const ItemIcon = item.icon
+                      const itemAttention = Number(attentionCounts[item.name] || 0)
                       return (
                       <button
                         key={item.name}
@@ -307,6 +308,14 @@ export default function Layout({ onSignOut }) {
                           <span className="block text-xs font-semibold text-slate-100">{item.name}</span>
                           <span className="mt-0.5 block text-[10px] leading-4 text-slate-400">{item.description}</span>
                         </span>
+                        {itemAttention > 0 && (
+                          <span
+                            aria-label={itemAttention + (itemAttention === 1 ? ' pendiente sin revisar' : ' pendientes sin revisar')}
+                            className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-bold leading-none tabular-nums text-white"
+                          >
+                            {itemAttention > 99 ? '99+' : itemAttention}
+                          </span>
+                        )}
                         <ChevronRight className="h-4 w-4 shrink-0 text-slate-500 transition-transform group-hover:translate-x-0.5 group-hover:text-emerald-300" />
                       </button>
                       )
