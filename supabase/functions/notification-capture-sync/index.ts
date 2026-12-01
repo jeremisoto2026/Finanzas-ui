@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.119.0"
-import { classifyExpenseMerchant, classifyIncomeNotice } from "./finance-intelligence.js"
+import { classifyExpenseMerchant, classifyIncomeNotice, classifyExplicitBankNotificationDirection } from "./finance-intelligence.js"
 import { classifyUnknownMerchantWithCloudflare, classifyBankNotificationWithCloudflare } from "./finance-ai.js"
 
 const ALLOWED_ORIGINS = new Set([
@@ -515,6 +515,7 @@ Deno.serve(async (req: Request) => {
     let aiClassificationsUsed = 0
     const MAX_AI_CLASSIFICATIONS_PER_SYNC = 20
     const aiIncomeRows: Record<string, unknown>[] = []
+    const reclassifiedIncomeCaptures: ValidCapture[] = []
 
     for (const capture of captures) {
       const pairKey = await sha256(userId + "|" + capture.id)
@@ -526,22 +527,51 @@ Deno.serve(async (req: Request) => {
           })
         : null
       if (capture.notificationText && aiClassificationsUsed < MAX_AI_CLASSIFICATIONS_PER_SYNC) aiClassificationsUsed += 1
-      if (notificationAnalysis?.direction === "income") {
-        const source = capture.sources[0]
-        if (source) aiIncomeRows.push({
-          user_id: userId,
-          source_app: source.sourceApp,
-          source_label: source.label,
-          fingerprint: await sha256(userId + "|ai-income|" + capture.id),
-          amount: notificationAnalysis.amount ?? capture.amountCents / 100,
-          currency_code: notificationAnalysis.currency || capture.currencyCode,
-          occurred_at: capture.occurredAt,
-          reason: notificationAnalysis.description || "La IA detectó un posible ingreso; confirmar manualmente",
-          suggested_category: notificationAnalysis.category,
-          classification_confidence: notificationAnalysis.confidence,
-          classification_source: "cloudflare-workers-ai-direction",
-          status: "needs_review",
-        })
+      const explicitDirection = classifyExplicitBankNotificationDirection(capture.notificationText)
+      const resolvedDirection = explicitDirection || notificationAnalysis?.direction || null
+      if (resolvedDirection === "income") {
+        // If this capture was previously saved as a pending expense, remove that
+        // stale card from the expense queue before exposing the income candidate.
+        const { data: existingExpense, error: existingExpenseError } = await supabase
+          .from("transactions")
+          .select("id")
+          .eq("user_id", userId)
+          .in("idempotency_key", [pairKey, capture.id])
+          .eq("kind", "expense")
+          .eq("status", "posted")
+          .maybeSingle()
+        if (existingExpenseError) throw existingExpenseError
+
+        if (!existingExpense?.id) {
+          const source = capture.sources[0]
+          const localIncomeSuggestion = classifyIncomeNotice(capture.notificationText, incomeCategories || [])
+          if (source) {
+            aiIncomeRows.push({
+              user_id: userId,
+              source_app: source.sourceApp,
+              source_label: source.label,
+              fingerprint: await sha256(userId + "|ai-income|" + capture.id),
+              amount: notificationAnalysis?.amount ?? capture.amountCents / 100,
+              currency_code: notificationAnalysis?.currency || capture.currencyCode,
+              occurred_at: capture.occurredAt,
+              reason: notificationAnalysis?.description || "Entrada de dinero detectada; confirma el origen antes de registrarla",
+              suggested_category: notificationAnalysis?.category || localIncomeSuggestion.categoryName,
+              classification_confidence: notificationAnalysis?.confidence ?? 0.82,
+              classification_source: explicitDirection === "income"
+                ? "explicit-bank-direction"
+                : "cloudflare-workers-ai-direction",
+              status: "needs_review",
+            })
+          }
+          reclassifiedIncomeCaptures.push(capture)
+          const { error: staleExpenseError } = await supabase
+            .from("notification_capture_events")
+            .update({ status: "ignored" })
+            .eq("user_id", userId)
+            .eq("pair_key", pairKey)
+            .eq("status", "needs_review")
+          if (staleExpenseError) throw staleExpenseError
+        }
         continue
       }
       const merchantKey = normalizeMerchantKey(notificationAnalysis?.description || capture.merchant)
@@ -571,10 +601,10 @@ Deno.serve(async (req: Request) => {
         ? categoryIds.get(normalizeText(aiSuggestion.category)) || null
         : null
       // Automatic posting is disabled: every newly captured expense requires manual confirmation.
-      const directionCategoryId = notificationAnalysis?.direction === "expense" && notificationAnalysis.category
+      const directionCategoryId = resolvedDirection === "expense" && notificationAnalysis?.category
         ? categoryIds.get(normalizeText(notificationAnalysis.category)) || null
         : null
-      const categoryId = notificationAnalysis?.direction === "unknown"
+      const categoryId = resolvedDirection === "unknown"
         ? null
         : directionCategoryId || ruleCategoryId || suggestedCategoryId ||
           deterministic.category?.id || aiCategoryId || null
@@ -710,6 +740,13 @@ Deno.serve(async (req: Request) => {
     if (incomeCandidates.length > 0 || aiIncomeRows.length > 0) {
       const aiExpenseRows: Record<string, unknown>[] = []
       const incomeRows = [...aiIncomeRows, ...await Promise.all(incomeCandidates.map(async (candidate) => {
+        const duplicateOfReclassifiedCapture = reclassifiedIncomeCaptures.some((capture) =>
+          capture.sources.some((source) => source.sourceApp === candidate.sourceApp) &&
+          candidate.amountCents !== null &&
+          capture.amountCents === candidate.amountCents &&
+          Math.abs(new Date(capture.occurredAt).getTime() - new Date(candidate.occurredAt).getTime()) <= 2_000
+        )
+        if (duplicateOfReclassifiedCapture) return null
         const notificationAnalysis = candidate.notificationText && aiClassificationsUsed < MAX_AI_CLASSIFICATIONS_PER_SYNC
           ? await classifyBankNotificationWithCloudflare({
               notificationText: candidate.notificationText,
@@ -718,7 +755,9 @@ Deno.serve(async (req: Request) => {
             })
           : null
         if (candidate.notificationText && aiClassificationsUsed < MAX_AI_CLASSIFICATIONS_PER_SYNC) aiClassificationsUsed += 1
-        if (notificationAnalysis?.direction === "expense") {
+        const explicitDirection = classifyExplicitBankNotificationDirection(candidate.notificationText)
+        const resolvedDirection = explicitDirection || notificationAnalysis?.direction || null
+        if (resolvedDirection === "expense") {
           const expenseCategoryId = notificationAnalysis.category
             ? categoryIds.get(normalizeText(notificationAnalysis.category)) || null
             : null
@@ -747,7 +786,7 @@ Deno.serve(async (req: Request) => {
           })
           return null
         }
-        let suggestedCategory = notificationAnalysis?.direction === "income" && notificationAnalysis.category
+        let suggestedCategory = resolvedDirection === "income" && notificationAnalysis?.category
           ? notificationAnalysis.category
           : candidate.suggestedCategory
         let classificationConfidence = candidate.classificationConfidence
@@ -756,14 +795,19 @@ Deno.serve(async (req: Request) => {
         // income categories. This also maps loan repayments to an available
         // Devoluciones/Reembolsos category instead of persisting a made-up label.
         const localSuggestion = classifyIncomeNotice(candidate.reason, incomeCategories || [])
-        if (notificationAnalysis?.direction === "unknown") {
+        if (!explicitDirection && notificationAnalysis?.direction === "unknown") {
           suggestedCategory = null
           classificationConfidence = 0
           classificationSource = "cloudflare-workers-ai-ambiguous"
-        } else if (notificationAnalysis?.direction === "income" && notificationAnalysis.category) {
+        } else if (resolvedDirection === "income" && notificationAnalysis?.category) {
           suggestedCategory = notificationAnalysis.category
           classificationConfidence = notificationAnalysis.confidence
-          classificationSource = "cloudflare-workers-ai-direction"
+          classificationSource = explicitDirection === "income"
+            ? "explicit-bank-direction"
+            : "cloudflare-workers-ai-direction"
+        } else if (explicitDirection === "income") {
+          classificationConfidence = 0.82
+          classificationSource = "explicit-bank-direction"
         } else if (localSuggestion.category) {
           suggestedCategory = localSuggestion.category.name
           classificationConfidence = localSuggestion.confidence
@@ -784,9 +828,11 @@ Deno.serve(async (req: Request) => {
         amount: candidate.amountCents === null ? null : candidate.amountCents / 100,
         currency_code: "EUR",
         occurred_at: candidate.occurredAt,
-        reason: notificationAnalysis?.direction === "unknown"
+        reason: !explicitDirection && notificationAnalysis?.direction === "unknown"
           ? "La IA no pudo determinar con seguridad la dirección. " + candidate.reason
-          : notificationAnalysis?.description || candidate.reason,
+          : notificationAnalysis?.description || (explicitDirection === "income"
+            ? "Entrada de dinero detectada; confirma el origen antes de registrarla."
+            : candidate.reason),
         suggested_category: suggestedCategory,
         classification_confidence: classificationConfidence,
         classification_source: classificationSource,
