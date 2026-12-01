@@ -101,10 +101,17 @@ test('las apps autorizadas registran gastos salientes y mantienen los ingresos e
   assert.match(parser, /"Movimiento bancario"/)
   assert.match(service, /incomeClassification.decision != IncomeNoticeDecision.IGNORE/)
   assert.match(service, /NotificationParser\.parse\(/)
-  assert.match(screen, /aplicaciones bancarias puede analizar Finanzas/)
+  assert.match(read('src/components/BankAppAuthorizationSetup.jsx'), /aplicaciones que pueden generar movimientos pendientes/)
   assert.match(screen, /Gastos pendientes/)
   assert.match(screen, /Ingresos pendientes/)
   assert.match(screen, /<>/)
+})
+
+test('el primer inicio enlaza permisos de Android con la selección de aplicaciones bancarias', () => {
+  const onboarding = read('src/components/FirstLoginPermissions.jsx')
+  assert.match(onboarding, /setStep\('banks'\)/)
+  assert.match(onboarding, /BankAppAuthorizationSetup compact/)
+  assert.match(onboarding, /finish\('completed'\)/)
 })
 
 test('las apps instaladas requieren autorización explícita y la lista se cifra localmente', () => {
