@@ -736,7 +736,7 @@ export default function TablaIngresos() {
               </div>
             </div>
             {tendenciaMensual.cambio !== 0 && (
-              <div className={\`mt-4 inline-flex max-w-full items-center gap-2 rounded-full border border-slate-700/80 bg-slate-950/40 px-3 py-1.5 text-xs \${tendenciaMensual.tendencia === 'subiendo' ? 'text-emerald-300' : tendenciaMensual.tendencia === 'bajando' ? 'text-rose-300' : 'text-slate-400'}\`}>
+              <div className={`mt-4 inline-flex max-w-full items-center gap-2 rounded-full border border-slate-700/80 bg-slate-950/40 px-3 py-1.5 text-xs ${tendenciaMensual.tendencia === 'subiendo' ? 'text-emerald-300' : tendenciaMensual.tendencia === 'bajando' ? 'text-rose-300' : 'text-slate-400'}`}>
                 {tendenciaMensual.tendencia === 'subiendo' ? <TrendingUp className="h-3.5 w-3.5 shrink-0" /> : <TrendingDown className="h-3.5 w-3.5 shrink-0" />}
                 <span className="truncate">{tendenciaMensual.mensaje}</span>
               </div>
@@ -759,9 +759,9 @@ export default function TablaIngresos() {
               <span className="font-semibold tabular-nums text-emerald-300">{metaIngresos.progreso.toFixed(1)}%</span>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-slate-800">
-              <div className={\`h-full rounded-full transition-all duration-700 \${metaIngresos.alcanzada ? 'bg-emerald-300' : 'bg-gradient-to-r from-emerald-600 to-emerald-400'}\`} style={{ width: \`\${Math.min(metaIngresos.progreso, 100)}%\` }} />
+              <div className={`h-full rounded-full transition-all duration-700 ${metaIngresos.alcanzada ? 'bg-emerald-300' : 'bg-gradient-to-r from-emerald-600 to-emerald-400'}`} style={{ width: `${Math.min(metaIngresos.progreso, 100)}%` }} />
             </div>
-            <p className="mt-2 text-xs text-slate-500">{metaIngresos.alcanzada ? 'Objetivo mensual alcanzado' : \`Faltan €\${Math.max(0, metaIngresos.meta - total).toFixed(2)} para alcanzar el objetivo\`}</p>
+            <p className="mt-2 text-xs text-slate-500">{metaIngresos.alcanzada ? 'Objetivo mensual alcanzado' : `Faltan €${Math.max(0, metaIngresos.meta - total).toFixed(2)} para alcanzar el objetivo`}</p>
           </div>
           <div className="flex flex-col gap-2 text-xs leading-relaxed text-slate-400 lg:border-l lg:border-slate-700/70 lg:pl-5">
             <span className="inline-flex items-center gap-2 font-semibold text-slate-300"><Shield className="h-3.5 w-3.5 text-emerald-400" />Datos contabilizados</span>
@@ -914,12 +914,12 @@ export default function TablaIngresos() {
                 <div className="mb-2 flex items-center justify-between gap-3 text-xs">
                   <div className="flex min-w-0 items-center gap-2">
                     <span className="truncate font-semibold text-slate-200">{item.categoria}</span>
-                    <span className={\`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-medium \${item.tipo === 'fijo' ? 'bg-emerald-500/10 text-emerald-200' : 'bg-amber-500/10 text-amber-200'}\`}>{item.tipo === 'fijo' ? 'Fijo' : 'Variable'}</span>
+                    <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-medium ${item.tipo === 'fijo' ? 'bg-emerald-500/10 text-emerald-200' : 'bg-amber-500/10 text-amber-200'}`}>{item.tipo === 'fijo' ? 'Fijo' : 'Variable'}</span>
                   </div>
                   <span className="shrink-0 tabular-nums text-slate-400">€{item.total.toFixed(2)} <span className="text-slate-600">· {item.porcentaje.toFixed(0)}%</span></span>
                 </div>
                 <div className="h-2 overflow-hidden rounded-full bg-slate-800">
-                  <div className={\`h-full rounded-full transition-all duration-300 \${item.tipo === 'fijo' ? 'bg-gradient-to-r from-emerald-500 to-emerald-300' : 'bg-gradient-to-r from-amber-500 to-orange-400'}\`} style={{ width: \`\${Math.min(item.porcentaje, 100)}%\` }} />
+                  <div className={`h-full rounded-full transition-all duration-300 ${item.tipo === 'fijo' ? 'bg-gradient-to-r from-emerald-500 to-emerald-300' : 'bg-gradient-to-r from-amber-500 to-orange-400'}`} style={{ width: `${Math.min(item.porcentaje, 100)}%` }} />
                 </div>
               </div>
             ))}
