@@ -242,14 +242,18 @@ export default function Layout({ onSignOut }) {
               </button>
             </div>
             <div className="space-y-4">
-              {mobileSections.map((section) => (
+              {mobileSections.map((section) => {
+                // No mostrar en el menú el destino que ya está abierto: evita un acceso redundante.
+                const visibleItems = section.items.filter((item) => item.name !== activePage)
+                if (visibleItems.length === 0) return null
+                return (
                 <div key={section.title}>
                   <div className="mb-2 px-1">
                     <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-300">{section.title}</h3>
                     <p className="mt-0.5 text-[10px] text-slate-500">{section.description}</p>
                   </div>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    {section.items.map((item) => {
+                    {visibleItems.map((item) => {
                       const ItemIcon = item.icon
                       return (
                       <button
@@ -271,7 +275,8 @@ export default function Layout({ onSignOut }) {
                     })}
                   </div>
                 </div>
-              ))}
+                )
+              })}
             </div>
           </section>
         </div>
