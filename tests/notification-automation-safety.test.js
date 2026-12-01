@@ -361,6 +361,10 @@ test('las frases de abono recibidas se clasifican como ingreso y retiran la copi
   assert.match(edge, /\.update\(\{ status: "ignored" \}\)/)
   assert.match(edge, /\.eq\("pair_key", pairKey\)/)
   assert.match(edge, /duplicateOfReclassifiedCapture/)
+  assert.match(edge, /matchingIncomeCandidate/)
+  assert.match(edge, /\.eq\("source_app", candidate\.sourceApp\)/)
+  assert.match(edge, /\.eq\("parsed_amount", candidate\.amountCents \/ 100\)/)
+  assert.match(edge, /staleExpenseEvents\?\.length === 1/)
   assert.match(edge, /status: "needs_review"/)
 })
 
