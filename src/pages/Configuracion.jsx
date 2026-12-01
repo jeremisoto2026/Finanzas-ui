@@ -896,7 +896,7 @@ export default function Configuracion() {
         </div>
       </header>
 
-      {mensajeCuotas && (      {mensajeCuotas && (
+      {mensajeCuotas && (
         <div role={mensajeCuotas.type === 'error' ? 'alert' : 'status'} className={`mb-5 flex items-start gap-3 rounded-xl border p-4 text-sm ${mensajeCuotas.type === 'error' ? 'border-rose-700/60 bg-rose-950/30 text-rose-200' : 'border-emerald-700/50 bg-emerald-950/20 text-emerald-200'}`}>
           {mensajeCuotas.type === 'error' ? <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" /> : <CheckCircle className="mt-0.5 h-5 w-5 shrink-0" />}
           <p>{mensajeCuotas.message}</p>
