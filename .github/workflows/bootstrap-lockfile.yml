@@ -6,7 +6,7 @@ on:
       - mejoras/fase-1-higiene
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   generate-lockfile:
@@ -22,13 +22,19 @@ jobs:
         run: npm install lucide-react@latest --save --package-lock-only --ignore-scripts --no-audit --no-fund
       - name: Review available dependency updates
         run: npm outdated --json > dependency-audit.json || true
-      - name: Upload generated package metadata
+      - name: Commit generated package metadata
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Add npm lockfile and update lucide-react"
+            git push
+          fi
+      - name: Upload dependency audit
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: fase-1-package-metadata
-          path: |
-            package.json
-            package-lock.json
-            dependency-audit.json
+          name: fase-1-dependency-audit
+          path: dependency-audit.json
           if-no-files-found: error
           retention-days: 1
