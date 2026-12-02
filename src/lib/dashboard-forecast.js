@@ -83,11 +83,10 @@ export function calculateMonthForecast({
   expenses = [],
   fixedPayments = [],
   installmentPlans = [],
-  debts = [],
   month,
 }) {
   if (!/^\d{4}-\d{2}$/.test(String(month || ''))) {
-    return { budgetPlanned: 0, budgetSpent: 0, budgetRemaining: 0, fixedPending: 0, installmentPending: 0, debtPending: 0, additionalObligations: 0, pendingTotal: 0 }
+    return { budgetPlanned: 0, budgetSpent: 0, budgetRemaining: 0, fixedPending: 0, installmentPending: 0, additionalObligations: 0, pendingTotal: 0 }
   }
 
   const monthBudgets = (Array.isArray(budgets) ? budgets : []).filter((item) => item.month === month)
@@ -139,15 +138,6 @@ export function calculateMonthForecast({
     }
   }
 
-  let debtPendingCents = 0
-  for (const debt of Array.isArray(debts) ? debts : []) {
-    if (debt.direction !== 'payable' || ['settled', 'written_off'].includes(debt.status) || monthOf(debt.dueOn) !== month) continue
-    const amount = Math.max(0, cents(debt.outstandingAmount))
-    debtPendingCents += amount
-    const key = normalizeCategory('Pago de deudas')
-    obligationByCategory.set(key, (obligationByCategory.get(key) || 0) + amount)
-  }
-
   // Category-matched obligations are compared with the remaining budget.
   // Unmatched obligations are added separately; no obligation is subtracted twice.
   const categorizedAdditional = [...obligationByCategory.entries()]
@@ -166,7 +156,6 @@ export function calculateMonthForecast({
     budgetRemaining: euros(budgetRemainingCents),
     fixedPending: euros(fixedPendingCents),
     installmentPending: euros(installmentPendingCents),
-    debtPending: euros(debtPendingCents),
     additionalObligations: euros(additionalObligationsCents),
     pendingTotal: euros(budgetRemainingCents + additionalObligationsCents),
   }
