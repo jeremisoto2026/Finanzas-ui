@@ -268,7 +268,7 @@ export default function FinanceSelect({
         </div>,
         document.body
       )}
-      {name && (
+      (
         <input
           type="text"
           className="finance-select-validation"
@@ -280,7 +280,7 @@ export default function FinanceSelect({
           required={required}
           disabled={disabled}
         />
-      )}
+      )
     </div>
   )
 }
