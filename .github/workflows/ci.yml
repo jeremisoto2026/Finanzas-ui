@@ -6,9 +6,17 @@ on:
       - main
       - "feat/**"
       - "fix/**"
+      - "mejoras/**"
   pull_request:
     branches:
       - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: finanzas-ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test-and-build:
@@ -20,9 +28,18 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: 24
+          cache: npm
       - name: Install dependencies
-        run: npm install
-      - name: Run finance-core tests
+        run: npm ci
+      - name: Check dependency tree
+        run: npm ls --depth=0
+      - name: Run tests
         run: npm test
       - name: Build application
         run: npm run build
+      - name: Verify clean working tree
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --short
+            exit 1
+          fi

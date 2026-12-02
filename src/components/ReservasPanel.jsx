@@ -1,6 +1,6 @@
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import { useEffect, useMemo, useState } from 'react'
-import { BanknotesIcon, PlusIcon, PencilSquareIcon, LockOpenIcon, TrashIcon, XMarkIcon, ArrowPathIcon } from '@heroicons/react/24/outline'
+import { Banknote, Plus, SquarePen, LockOpen, Trash2, X, RefreshCw } from 'lucide-react'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import { sumMoneyBy } from '@/lib/finance-core'
 import { useConfirmationDialog } from '@/components/ui/ConfirmationDialog'
@@ -161,14 +161,14 @@ export default function ReservasPanel() {
     <section className="space-y-4 rounded-2xl border border-emerald-800/40 bg-slate-900/65 p-4 sm:p-5">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3">
-          <span className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-2.5"><BanknotesIcon className="h-5 w-5 text-emerald-300" /></span>
+          <span className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-2.5"><Banknote className="h-5 w-5 text-emerald-300" /></span>
           <div>
             <h2 className="text-lg font-semibold text-white">Reservas de dinero</h2>
             <p className="mt-1 max-w-2xl text-sm text-slate-400">Separa dinero por concepto y cuenta. La reserva reduce tu dinero libre, pero no crea un gasto ni cambia el saldo bancario.</p>
           </div>
         </div>
         <button type="button" onClick={openNew} disabled={!accounts.length || saving} className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50">
-          <PlusIcon className="h-4 w-4" /> Nueva reserva
+          <Plus className="h-4 w-4" /> Nueva reserva
         </button>
       </header>
 
@@ -193,7 +193,7 @@ export default function ReservasPanel() {
         <form onSubmit={save} className="space-y-3 rounded-xl border border-slate-700 bg-slate-950/50 p-4">
           <div className="flex items-center justify-between gap-3">
             <h3 className="font-semibold text-white">{editingId ? 'Editar reserva' : 'Crear reserva'}</h3>
-            <button type="button" onClick={() => setFormOpen(false)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-800" aria-label="Cerrar"><XMarkIcon className="h-5 w-5" /></button>
+            <button type="button" onClick={() => setFormOpen(false)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-800" aria-label="Cerrar"><X className="h-5 w-5" /></button>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="text-sm text-slate-300">Concepto
@@ -223,7 +223,7 @@ export default function ReservasPanel() {
       )}
 
       {loading ? (
-        <div className="flex items-center gap-2 py-6 text-sm text-slate-400"><ArrowPathIcon className="h-4 w-4 animate-spin" /> Cargando reservas…</div>
+        <div className="flex items-center gap-2 py-6 text-sm text-slate-400"><RefreshCw className="h-4 w-4 animate-spin" /> Cargando reservas…</div>
       ) : reservations.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-700 px-4 py-8 text-center text-sm text-slate-400">Todavía no tienes reservas. Puedes crear la primera con «Nueva reserva».</div>
       ) : (
@@ -242,15 +242,15 @@ export default function ReservasPanel() {
                 <p className="text-lg font-semibold tabular-nums text-white">{money(item.amount, item.currencyCode)}</p>
                 <div className="flex items-center gap-1">
                   {item.status !== 'consumed' && (
-                    <button type="button" onClick={() => openEdit(item)} disabled={saving} className="rounded-lg p-2 text-sky-300 hover:bg-slate-800 disabled:opacity-50" aria-label={`Editar reserva ${item.name}`}><PencilSquareIcon className="h-4 w-4" /></button>
+                    <button type="button" onClick={() => openEdit(item)} disabled={saving} className="rounded-lg p-2 text-sky-300 hover:bg-slate-800 disabled:opacity-50" aria-label={`Editar reserva ${item.name}`}><SquarePen className="h-4 w-4" /></button>
                   )}
                   {item.status === 'active' ? (
-                    <button type="button" onClick={() => changeStatus(item, 'released')} disabled={saving} className="rounded-lg p-2 text-amber-300 hover:bg-slate-800 disabled:opacity-50" aria-label={`Liberar reserva ${item.name}`} title="Liberar reserva"><LockOpenIcon className="h-4 w-4" /></button>
+                    <button type="button" onClick={() => changeStatus(item, 'released')} disabled={saving} className="rounded-lg p-2 text-amber-300 hover:bg-slate-800 disabled:opacity-50" aria-label={`Liberar reserva ${item.name}`} title="Liberar reserva"><LockOpen className="h-4 w-4" /></button>
                   ) : item.status === 'released' ? (
-                    <button type="button" onClick={() => changeStatus(item, 'active')} disabled={saving} className="rounded-lg p-2 text-emerald-300 hover:bg-slate-800 disabled:opacity-50" aria-label={`Reactivar reserva ${item.name}`} title="Reactivar reserva"><ArrowPathIcon className="h-4 w-4" /></button>
+                    <button type="button" onClick={() => changeStatus(item, 'active')} disabled={saving} className="rounded-lg p-2 text-emerald-300 hover:bg-slate-800 disabled:opacity-50" aria-label={`Reactivar reserva ${item.name}`} title="Reactivar reserva"><RefreshCw className="h-4 w-4" /></button>
                   ) : null}
                   {item.status !== 'consumed' ? (
-                    <button type="button" onClick={() => remove(item)} disabled={saving} className="rounded-lg p-2 text-rose-300 hover:bg-slate-800 disabled:opacity-50" aria-label={`Eliminar reserva ${item.name}`}><TrashIcon className="h-4 w-4" /></button>
+                    <button type="button" onClick={() => remove(item)} disabled={saving} className="rounded-lg p-2 text-rose-300 hover:bg-slate-800 disabled:opacity-50" aria-label={`Eliminar reserva ${item.name}`}><Trash2 className="h-4 w-4" /></button>
                   ) : (
                     <span className="px-2 text-xs text-slate-500">Historial protegido</span>
                   )}

@@ -1,0 +1,28 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+
+# Local environment files (keep the documented template)
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Vercel local project state
+.vercel/
+
+# Android / Gradle generated files
+android/build/
+android/app/build/
+android/.gradle/
+android/local.properties
+
+# Signing material and local machine files
+*.jks
+*.keystore
+*.iml
+.DS_Store
+
+# npm debug logs
+npm-debug.log*
