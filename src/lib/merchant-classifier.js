@@ -169,7 +169,7 @@ export function normalizeOsmResult(result = {}, categories = []) {
   return {
     name: displayName,
     displayName: String(result.display_name || displayName),
-    category: classification.category || 'Otros',
+    category: classification.category || 'Otros gastos',
     confidence: classification.confidence,
     requiresConfirmation: classification.requiresConfirmation,
     reason: classification.reason,
