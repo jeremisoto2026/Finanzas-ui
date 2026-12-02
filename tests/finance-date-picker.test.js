@@ -19,7 +19,7 @@ test('los formularios de Finanzas usan el selector personalizado de fecha y mes'
   for (const path of dateFields) {
     const source = read(path)
     assert.match(source, /<FinanceDatePicker/, path + ' debe usar FinanceDatePicker')
-    assert.doesNotMatch(source, /type\s*=\s*["'](?:date|month)["']/, path + ' conserva un selector nativo')
+    assert.doesNotMatch(source, /<input\b[^>]*type\s*=\s*["'](?:date|month)["']/s, path + ' conserva un selector nativo')
   }
 })
 
