@@ -9,7 +9,7 @@ const euro = (value) => new Intl.NumberFormat('es-ES', {
 }).format(Number(value || 0))
 
 function monthLabel(value) {
-  if (!/^\\d{4}-\\d{2}$/.test(String(value || ''))) return 'Selecciona un mes'
+  if (!/^\d{4}-\d{2}$/.test(String(value || ''))) return 'Selecciona un mes'
   return new Date(value + '-01T12:00:00').toLocaleDateString('es-ES', {
     month: 'long',
     year: 'numeric',
