@@ -40,8 +40,9 @@ export default function LaboratorioIA() {
         if (!auth?.user) throw new Error('Inicia sesión para utilizar el laboratorio.')
         const { data, error: queryError } = await supabase
           .from('categories')
-          .select('name, direction')
+          .select('name, direction, is_active')
           .eq('user_id', auth.user.id)
+          .eq('is_active', true)
           .order('name', { ascending: true })
         if (queryError) throw queryError
         if (active) setCategories((data || []).map((item) => ({
