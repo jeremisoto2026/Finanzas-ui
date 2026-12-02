@@ -1,25 +1,25 @@
 import {
-  ShoppingCartIcon,
-  HomeIcon,
-  TruckIcon,
-  EllipsisHorizontalIcon
-} from '@heroicons/react/24/outline'
+  ShoppingCart,
+  House,
+  Truck,
+  Ellipsis
+import { ShoppingCart, House, Truck, Ellipsis } from 'lucide-react'
 
 export const categoriasConfig = {
   Alimentación: {
-    icon: ShoppingCartIcon,
+    icon: ShoppingCart,
     color: '#34d399' // emerald-400
   },
   Alquiler: {
-    icon: HomeIcon,
+    icon: House,
     color: '#6366f1' // indigo-500
   },
   Transporte: {
-    icon: TruckIcon,
+    icon: Truck,
     color: '#facc15' // yellow-400
   },
   Otros: {
-    icon: EllipsisHorizontalIcon,
+    icon: Ellipsis,
     color: '#94a3b8' // slate-400
   }
 }
