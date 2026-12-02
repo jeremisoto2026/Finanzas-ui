@@ -274,7 +274,7 @@ test('Dynamic account schema keeps ownership and supports account classification
   assert.match(api, /\.eq\('user_id', user\.id\)/)
   assert.match(api, /if \(req\.method === 'POST'\)/)
   assert.match(api, /includes\(req\.method\)/)
-  assert.doesNotMatch(api, /req\.method === 'DELETE'/)
+  assert.match(api, /req\.method === 'DELETE'/)
 })
 
 test('User account management is available from the main navigation and uses authenticated routes', () => {
@@ -443,3 +443,15 @@ test('Android app lock uses biometric authentication with secure device-credenti
   assert.match(ajustes, /<AppLockSettings \/>/)
 })
 
+
+
+test('Android permite eliminar cuentas vacías y respeta las referencias del historial', () => {
+  const native = read('src/lib/supabase.js')
+  const api = read('api/cuentas.js')
+
+  assert.match(native, /async function deleteAndroidAccount\(init, sourceRequest\)/)
+  assert.ok(native.includes("method === 'DELETE' && parsedUrl.pathname === '/api/cuentas'"))
+  assert.ok(native.includes(".eq('user_id', authData.user.id)"))
+  assert.ok(native.includes("error?.code === '23503'"))
+  assert.match(api, /req\.method === 'DELETE'/)
+})

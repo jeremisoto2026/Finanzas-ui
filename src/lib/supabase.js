@@ -364,6 +364,45 @@ async function createAndroidAccount(init, sourceRequest) {
   }
 }
 
+async function deleteAndroidAccount(init, sourceRequest) {
+  try {
+    const body = await readAndroidJsonBody(init, sourceRequest)
+    const accountId = String(body.accountId || body.id || '').trim()
+    if (!accountId) return jsonResponse({ error: 'Falta seleccionar la cuenta que quieres eliminar.' }, 400)
+
+    const { data: authData, error: authError } = await supabase.auth.getUser()
+    if (authError || !authData?.user) return jsonResponse({ error: 'Tu sesión ha caducado. Inicia sesión de nuevo.' }, 401)
+
+    const account = await getAndroidOwnedAccount(authData.user.id, accountId)
+    if (!account) return jsonResponse({ error: 'No se encontró esa cuenta en tu espacio financiero.' }, 404)
+    if (androidMoney(account.opening_balance) !== 0) {
+      return jsonResponse({ error: 'No se puede eliminar una cuenta que conserva un saldo inicial distinto de cero. Ajusta primero su saldo a cero o desactívala.' }, 409)
+    }
+
+    const { data: deleted, error } = await supabase.from('accounts')
+      .delete()
+      .eq('user_id', authData.user.id)
+      .eq('id', accountId)
+      .select('id')
+      .maybeSingle()
+
+    if (error?.code === '23503') {
+      return jsonResponse({
+        error: 'No se puede eliminar esta cuenta porque tiene movimientos o registros asociados (transferencias, reservas, pagos, deudas o capturas bancarias). Desactívala para conservar todo su historial.',
+      }, 409)
+    }
+    if (error) throw error
+    if (!deleted) return jsonResponse({ error: 'La cuenta ya no existe o no se pudo eliminar.' }, 404)
+
+    dashboardSnapshotPromise = null
+    dashboardSnapshotExpiresAt = 0
+    return jsonResponse({ success: true, id: deleted.id })
+  } catch (error) {
+    console.error('No se pudo eliminar la cuenta en Android:', error)
+    return jsonResponse({ error: error?.message || 'No se pudo eliminar la cuenta.' }, 400)
+  }
+}
+
 async function updateAndroidAccount(init, sourceRequest) {
   try {
     const body = await readAndroidJsonBody(init, sourceRequest)
@@ -880,6 +919,10 @@ async function fetchAndroidApi(parsedUrl, method, input, init, sourceRequest) {
 
   if (method === 'PATCH' && parsedUrl.pathname === '/api/cuentas') {
     return updateAndroidAccount(init, sourceRequest)
+  }
+
+  if (method === 'DELETE' && parsedUrl.pathname === '/api/cuentas') {
+    return deleteAndroidAccount(init, sourceRequest)
   }
 
   if ((method === 'PATCH' || method === 'DELETE') && getAndroidCreateKind(parsedUrl.pathname)) {
