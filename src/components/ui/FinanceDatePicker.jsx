@@ -1,0 +1,62 @@
+import { useMemo, useState } from 'react'
+import { CalendarDays, ChevronLeft, ChevronRight, X } from 'lucide-react'
+
+const pad = (n) => String(n).padStart(2, '0')
+const keyOf = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate())
+const parse = (value, mode) => {
+  if (!value) return null
+  const p = String(value).split('-').map(Number)
+  if (mode === 'month' && p.length === 2) return new Date(p[0], p[1] - 1, 1)
+  if (p.length !== 3) return null
+  const d = new Date(p[0], p[1] - 1, p[2])
+  return Number.isNaN(d.getTime()) ? null : d
+}
+const label = (d, mode) => d ? d.toLocaleDateString('es-ES', mode === 'month' ? { month: 'long', year: 'numeric' } : { day: '2-digit', month: 'short', year: 'numeric' }) : ''
+
+export default function FinanceDatePicker({ value = '', onChange, type = 'date', min, max, required, disabled, className = '', placeholder, id, name }) {
+  const mode = type === 'month' ? 'month' : 'date'
+  const selected = parse(value, mode)
+  const [open, setOpen] = useState(false)
+  const [view, setView] = useState(selected || new Date())
+  const [yearsOpen, setYearsOpen] = useState(false)
+  const monthNames = useMemo(() => Array.from({ length: 12 }, (_, i) => new Date(2024, i, 1).toLocaleDateString('es-ES', { month: 'long' })), [])
+  const first = new Date(view.getFullYear(), view.getMonth(), 1)
+  const offset = (first.getDay() + 6) % 7
+  const count = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate()
+  const years = Array.from({ length: 21 }, (_, i) => view.getFullYear() - 10 + i)
+  const minDate = parse(min, mode), maxDate = parse(max, mode)
+  const blocked = (d) => (minDate && d < minDate) || (maxDate && d > maxDate)
+  const emit = (d) => {
+    onChange?.({ target: { value: mode === 'month' ? d.getFullYear() + '-' + pad(d.getMonth() + 1) : keyOf(d), name } })
+    setOpen(false)
+  }
+  const show = () => { if (!disabled) { setView(selected || new Date()); setYearsOpen(false); setOpen(true) } }
+  const shown = label(selected, mode)
+  return <>
+    <button id={id} type="button" disabled={disabled} onClick={show} aria-haspopup="dialog" aria-expanded={open} aria-required={required}
+      className={'mt-1 flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-left text-sm text-white hover:border-emerald-500/70 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 disabled:opacity-50 ' + className}>
+      <span className={shown ? 'capitalize' : 'text-slate-500'}>{shown || placeholder || (mode === 'month' ? 'Seleccionar mes' : 'Seleccionar fecha')}</span>
+      <CalendarDays className="h-4 w-4 shrink-0 text-emerald-400" />
+    </button>
+    {open && <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/70 p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) setOpen(false) }}>
+      <section role="dialog" aria-modal="true" aria-label="Seleccionar fecha" className="w-full max-w-sm rounded-2xl border border-slate-700 bg-slate-900 p-4 shadow-2xl">
+        <header className="mb-4 flex items-center justify-between">
+          <div><p className="text-xs font-semibold uppercase tracking-widest text-emerald-400">{mode === 'month' ? 'Seleccionar mes' : 'Seleccionar fecha'}</p><h3 className="mt-1 text-lg font-semibold capitalize text-white">{label(view, 'month')}</h3></div>
+          <button type="button" onClick={() => setOpen(false)} aria-label="Cerrar" className="rounded-lg p-2 text-slate-400 hover:bg-slate-800"><X className="h-5 w-5" /></button>
+        </header>
+        <div className="mb-3 flex items-center justify-between">
+          <button type="button" onClick={() => setView(new Date(view.getFullYear(), view.getMonth() - (mode === 'month' ? 12 : 1), 1))} aria-label="Anterior" className="rounded-lg p-2 text-slate-300 hover:bg-slate-800"><ChevronLeft className="h-4 w-4" /></button>
+          <button type="button" onClick={() => setYearsOpen((v) => !v)} className="rounded-lg px-3 py-2 text-sm font-semibold text-emerald-300 hover:bg-slate-800">{view.getFullYear()}</button>
+          <button type="button" onClick={() => setView(new Date(view.getFullYear(), view.getMonth() + (mode === 'month' ? 12 : 1), 1))} aria-label="Siguiente" className="rounded-lg p-2 text-slate-300 hover:bg-slate-800"><ChevronRight className="h-4 w-4" /></button>
+        </div>
+        {yearsOpen ? <div className="grid max-h-56 grid-cols-3 gap-2 overflow-y-auto">{years.map((y) => <button key={y} type="button" onClick={() => { setView(new Date(y, view.getMonth(), 1)); setYearsOpen(false) }} className="rounded-lg bg-slate-800 px-2 py-3 text-sm text-slate-200 hover:bg-emerald-700">{y}</button>)}</div> :
+          mode === 'month' ? <div className="grid grid-cols-3 gap-2">{monthNames.map((m, i) => { const d = new Date(view.getFullYear(), i, 1); return <button key={m} type="button" disabled={blocked(d)} onClick={() => emit(d)} className={'rounded-lg px-2 py-3 text-sm capitalize disabled:opacity-30 ' + (i === view.getMonth() ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-200 hover:bg-slate-700')}>{m.slice(0, 3)}</button> })}</div> :
+          <><div className="mb-2 grid grid-cols-7 text-center text-xs text-slate-500">{['L','M','X','J','V','S','D'].map((d) => <span key={d} className="py-2">{d}</span>)}</div><div className="grid grid-cols-7 gap-1">{Array.from({ length: offset }, (_, i) => <span key={'e' + i} />)}{Array.from({ length: count }, (_, i) => { const d = new Date(view.getFullYear(), view.getMonth(), i + 1); const active = selected && keyOf(selected) === keyOf(d); return <button key={i} type="button" disabled={blocked(d)} onClick={() => emit(d)} className={'aspect-square rounded-lg text-sm disabled:opacity-25 ' + (active ? 'bg-emerald-600 font-bold text-white' : 'text-slate-200 hover:bg-slate-800')}>{i + 1}</button> })}</div></>}
+        <footer className="mt-4 flex items-center justify-between border-t border-slate-800 pt-3">
+          <button type="button" onClick={() => { onChange?.({ target: { value: '', name } }); setOpen(false) }} className="text-sm text-slate-400 hover:text-white">Borrar</button>
+          <button type="button" onClick={() => setOpen(false)} className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-300 hover:bg-slate-800">Cancelar</button>
+        </footer>
+      </section>
+    </div>}
+  </>
+}
