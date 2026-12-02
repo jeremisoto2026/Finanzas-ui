@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react'
 import { calculateMonthlySummary } from '@/lib/dashboard-monthly-summary'
+import { calculateMonthForecast } from '@/lib/dashboard-forecast'
 
 const MONTHS = [
   'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
@@ -74,6 +75,7 @@ export default function ResumenMensual({ month, onMonthChange }) {
   const [pickerOpen, setPickerOpen] = useState(false)
   const [draftMonth, setDraftMonth] = useState(month)
   const [pickerYear, setPickerYear] = useState(monthParts(month).year)
+  const [forecast, setForecast] = useState({ loading: true, accountsTotal: 0, pendingTotal: 0, budgetPlanned: 0, budgetSpent: 0, budgetRemaining: 0, fixedPending: 0, installmentPending: 0, debtPending: 0, additionalObligations: 0, error: '' })
 
   useEffect(() => {
     let cancelled = false
@@ -111,6 +113,29 @@ export default function ResumenMensual({ month, onMonthChange }) {
     loadMovements()
     return () => { cancelled = true }
   }, [])
+
+
+  useEffect(() => {
+    let cancelled = false
+    async function loadForecast() {
+      setForecast((current) => ({ ...current, loading: true, error: '' }))
+      try {
+        const paths = ['/api/cuentas', '/api/presupuestos', '/api/gastos', '/api/pagos-fijos', '/api/compras-cuotas', '/api/deudas']
+        const responses = await Promise.all(paths.map((path) => fetch(path, { cache: 'no-store' })))
+        if (responses.some((response) => !response.ok)) throw new Error('No se pudo calcular la previsión de cierre.')
+        const [accounts, budgets, expenses, fixedPayments, installmentPlans, debts] = await Promise.all(responses.map((response) => response.json()))
+        const result = calculateMonthForecast({ budgets, expenses, fixedPayments, installmentPlans, debts, month })
+        const accountsTotal = (Array.isArray(accounts) ? accounts : [])
+          .filter((account) => account.isActive !== false && String(account.currencyCode || 'EUR').toUpperCase() === 'EUR')
+          .reduce((sum, account) => sum + Number(account.balance || 0), 0)
+        if (!cancelled) setForecast({ ...result, loading: false, accountsTotal, error: '' })
+      } catch (loadError) {
+        if (!cancelled) setForecast((current) => ({ ...current, loading: false, error: loadError.message || 'No se pudo calcular la previsión.' }))
+      }
+    }
+    loadForecast()
+    return () => { cancelled = true }
+  }, [month])
 
   useEffect(() => {
     if (!pickerOpen) return undefined
@@ -198,35 +223,40 @@ export default function ResumenMensual({ month, onMonthChange }) {
             <>
               <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-3">
                 <MetricCard
-                  label="Gastos del mes"
-                  amount={euro(totals.expenses)}
-                  description={'Gastos contabilizados · ' + monthLabel(month)}
+                  label="Gastos totales del mes"
+                  amount={euro(totals.expenses + (forecast.loading || forecast.error ? 0 : forecast.pendingTotal))}
+                  description={'Registrados y pendientes previstos · ' + monthLabel(month)}
                   icon={ArrowDownLeft}
                   tone="expense"
                   amountClass="text-white"
                 />
                 <MetricCard
-                  label="Ingresos del mes"
+                  label="Ingresos totales del mes"
                   amount={euro(totals.incomes)}
-                  description={'Ingresos contabilizados · ' + monthLabel(month)}
+                  description={'Ingresos registrados en todas las cuentas · ' + monthLabel(month)}
                   icon={ArrowUpRight}
                   tone="income"
                   amountClass="text-white"
                 />
                 <MetricCard
-                  label="Balance del mes"
-                  amount={(totals.net > 0 ? '+' : '') + euro(totals.net)}
-                  description="Ingresos menos gastos"
+                  label="Dinero estimado al final del mes"
+                  amount={forecast.loading ? 'Calculando…' : forecast.error ? 'No disponible' : euro(forecast.accountsTotal - forecast.pendingTotal)}
+                  description={forecast.error || 'Saldo actual de tus cuentas menos los gastos que quedan por cubrir'}
                   icon={Scale}
                   tone="balance"
-                  amountClass={totals.net >= 0 ? 'text-emerald-300' : 'text-rose-300'}
+                  amountClass={forecast.error ? 'text-rose-300' : 'text-emerald-300'}
                 />
               </div>
-
-              <div className="flex items-start gap-2.5 rounded-xl border border-slate-800/90 bg-slate-950/45 px-3.5 py-3 text-[11px] leading-5 text-slate-400">
-                <span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
-                <p>El gasto mensual es informativo: esos cargos ya están reflejados en los saldos actuales y no se vuelven a restar del dinero disponible.</p>
-              </div>
+              <p className="text-center text-[11px] leading-relaxed text-slate-400">
+                <span className="font-semibold text-slate-300">Previsión informativa:</span>{' '}
+                Estos importes son estimaciones calculadas según tus movimientos, presupuestos y pagos previstos. El dinero final puede variar si realizas nuevos gastos, recibes ingresos o modificas tus compromisos. No representa un saldo bancario garantizado.
+              </p>
+              {forecast.loading && (
+                <p role="status" className="text-center text-[11px] text-slate-500">Calculando los gastos pendientes del mes…</p>
+              )}
+              {forecast.error && (
+                <p role="alert" className="text-center text-[11px] text-rose-300">{forecast.error}</p>
+              )}
             </>
           )}
         </CardContent>
