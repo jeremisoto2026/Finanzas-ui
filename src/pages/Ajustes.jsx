@@ -1,4 +1,5 @@
 import AppLockSettings from '@/components/AppLockSettings'
+import CategoryManager from '@/components/CategoryManager'
 import CapturasAutomaticas from '@/pages/CapturasAutomaticas'
 import { LockKeyhole, ShieldCheck } from 'lucide-react'
 
@@ -13,9 +14,13 @@ export default function Ajustes() {
         <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-400">Preferencias de la aplicación</p>
         <h1 className="finance-page-title mt-2">Ajustes</h1>
         <p className="mt-2 max-w-xl text-[13px] leading-6 text-slate-400">
-          Gestiona las aplicaciones bancarias autorizadas, sus cuentas vinculadas y la protección de Finanzas.
+          Personaliza tus categorías, administra las aplicaciones bancarias autorizadas y protege tu espacio financiero.
         </p>
       </header>
+
+      <section aria-label="Categorías" className="overflow-hidden rounded-[20px] border border-slate-800/90 bg-slate-900/55 p-3 shadow-[0_8px_30px_-20px_rgba(0,0,0,0.65)] sm:p-5">
+        <CategoryManager />
+      </section>
 
       <section aria-label="Aplicaciones bancarias" className="overflow-hidden rounded-[20px] border border-slate-800/90 bg-slate-900/55 p-3 shadow-[0_8px_30px_-20px_rgba(0,0,0,0.65)] sm:p-5">
         <CapturasAutomaticas mode="settings" />
