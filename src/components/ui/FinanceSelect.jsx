@@ -138,9 +138,6 @@ export default function FinanceSelect({
     document.addEventListener('focusin', closeWhenOutside)
     window.addEventListener('resize', updatePosition)
     window.addEventListener('scroll', updatePosition, true)
-    const activeOption = menuRef.current?.querySelector('[aria-selected="true"]:not(:disabled)')
-      || menuRef.current?.querySelector('[role="option"]:not(:disabled)')
-    activeOption?.focus()
     return () => {
       document.removeEventListener('pointerdown', closeWhenOutside)
       document.removeEventListener('focusin', closeWhenOutside)
@@ -148,6 +145,13 @@ export default function FinanceSelect({
       window.removeEventListener('scroll', updatePosition, true)
     }
   }, [open])
+
+  useEffect(() => {
+    if (!open || !menuPosition) return
+    const activeOption = menuRef.current?.querySelector('[aria-selected="true"]:not(:disabled)')
+      || menuRef.current?.querySelector('[role="option"]:not(:disabled)')
+    activeOption?.focus()
+  }, [open, menuPosition])
 
   const chooseOption = (option) => {
     if (option.disabled || disabled) return
