@@ -1,8 +1,3 @@
-import {
-  ShoppingCart,
-  House,
-  Truck,
-  Ellipsis
 import { ShoppingCart, House, Truck, Ellipsis } from 'lucide-react'
 
 export const categoriasConfig = {
