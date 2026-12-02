@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import {
   CalendarDays,
   ChevronRight,
@@ -7,6 +7,8 @@ import {
   Wallet,
 } from 'lucide-react'
 import DineroDisponible from '@/components/dashboard/DineroDisponible'
+import ResumenMensual from '@/components/dashboard/ResumenMensual'
+import { getMadridMonth } from '@/lib/dashboard-monthly-summary'
 import ResumenObligaciones from '@/components/dashboard/ResumenObligaciones'
 
 const GraficoGastos = lazy(() => import('@/components/dashboard/GraficoGastos'))
@@ -35,6 +37,7 @@ function ChartLoading() {
 }
 
 export default function Dashboard({ onNavigate }) {
+  const [selectedMonth, setSelectedMonth] = useState(getMadridMonth)
   const today = new Date()
   const dateLabel = today.toLocaleDateString('es-ES', {
     weekday: 'long',
@@ -80,7 +83,8 @@ export default function Dashboard({ onNavigate }) {
           title="Tu dinero disponible"
           description="La cantidad que puedes utilizar ahora, después de descontar tus reservas activas."
         />
-        <DineroDisponible />
+        <DineroDisponible selectedMonth={selectedMonth} />
+        <ResumenMensual month={selectedMonth} onMonthChange={setSelectedMonth} />
       </section>
 
       <section aria-label="Próximos compromisos" className="space-y-4">
