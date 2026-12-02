@@ -106,7 +106,7 @@ export function classifyOsmTags(tags = {}, categories = []) {
   const match = OSM_CATEGORY_RULES.find((rule) => rule.matches(normalizedTags))
   if (!match) {
     return {
-      category: findAvailableCategory('Otros', categories) || null,
+      category: findAvailableCategory('Otros gastos', categories) || findAvailableCategory('Otros', categories) || null,
       confidence: 0.25,
       requiresConfirmation: true,
       reason: 'No se ha podido identificar con suficiente certeza la actividad del establecimiento.',
