@@ -152,7 +152,7 @@ const KNOWN_MERCHANTS = [
   { pattern: /\b(MERCADONA|LIDL|ALDI|CONSUM|CARREFOUR|EROSKI|ALCAMPO|DIA|SPAR|MAS Y MAS|MASymas|SUPERCOR|AHORRAMAS)\b/i, category: 'Alimentación' },
   { pattern: /\b(FARMACIA|FARMACIAS|DRUNI|PRIMOR)\b/i, category: 'Salud e higiene' },
   { pattern: /\b(MEDIA MARKT|MEDIAMARKT|FNAC|PC COMPONENTES|PCBOX)\b/i, category: 'Tecnología' },
-  { pattern: /\b(ORANGE|VODAFONE|MOVISTAR|DIGI|YOIGO)\b/i, category: 'Telefonía' },
+  { pattern: /\b(ORANGE|VODAFONE|MOVISTAR|DIGI|YOIGO)\b/i, category: 'Telefonía e Internet', legacyCategories: ['Telefonía'] },
 ]
 
 export function classifyKnownMerchant(name, categories = []) {
