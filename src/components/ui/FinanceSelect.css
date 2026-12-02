@@ -38,3 +38,16 @@
   padding: 0.45rem 0.75rem 0.35rem; color: #94a3b8; font-size: 0.68rem;
   font-weight: 700; letter-spacing: 0.075em; text-transform: uppercase;
 }
+
+.finance-select-validation {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+  border: 0;
+}
