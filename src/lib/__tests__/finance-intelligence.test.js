@@ -77,14 +77,14 @@ test("classifies motorcycle workshop expenses as transport", () => {
 
 test("recognizes loan repayment phrased as devolución del préstamo", () => {
   const result = classifyIncomeNotice("Has recibido 85 EUR. Concepto: devolución del préstamo que le hiciste anteriormente.", categories);
-  assert.equal(result.category?.name, "Devolución de préstamo");
+  assert.equal(result.category?.name, "Cobros de préstamos");
   assert.equal(result.requiresReview, false);
 });
 
 
 test("recognizes present-tense loan repayment", () => {
   const result = classifyIncomeNotice("Juan devuelve 85 € del préstamo.", categories);
-  assert.equal(result.category?.name, "Devolución de préstamo");
+  assert.equal(result.category?.name, "Cobros de préstamos");
   assert.equal(result.requiresReview, false);
 });
 
