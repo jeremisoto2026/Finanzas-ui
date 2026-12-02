@@ -21,7 +21,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           vendor: ['react', 'react-dom'],
-          ui: ['lucide-react', '@heroicons/react']
+          ui: ['lucide-react']
         }
       }
     }
