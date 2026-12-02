@@ -136,13 +136,11 @@ function AuthenticatedFinanceApp() {
       // Preserve current category IDs if an earlier custom category has a
       // standard label with a different direction.
       const conflictingIds = DEFAULT_CATEGORY_CATALOG
-        .map((definition) => byName.get(normalizeCategoryName(definition.name)))
-        .filter((category) => category?.id && category.direction !== 'both' &&
-          DEFAULT_CATEGORY_CATALOG.some((definition) =>
-            normalizeCategoryName(definition.name) === normalizeCategoryName(category.name) &&
-            definition.direction !== category.direction
-          ))
-        .map((category) => category.id)
+        .filter((definition) => {
+          const category = byName.get(normalizeCategoryName(definition.name))
+          return category?.id && category.direction !== 'both' && category.direction !== definition.direction
+        })
+        .map((definition) => byName.get(normalizeCategoryName(definition.name)).id)
       if (conflictingIds.length) {
         const { error: directionError } = await supabase.from('categories')
           .update({ direction: 'both' })
