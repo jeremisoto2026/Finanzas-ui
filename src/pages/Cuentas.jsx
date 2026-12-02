@@ -1,3 +1,4 @@
+import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
@@ -291,7 +292,7 @@ export default function Cuentas() {
                   <input required type="number" step="0.01" inputMode="decimal" value={form.openingBalance} onChange={(event) => setForm({ ...form, openingBalance: event.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none focus:border-emerald-500" />
                 </label>
                 <label className="text-sm text-slate-300">Fecha del saldo inicial
-                  <input required type="date" value={form.openingBalanceDate} onChange={(event) => setForm({ ...form, openingBalanceDate: event.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none focus:border-emerald-500" />
+                  <FinanceDatePicker required value={form.openingBalanceDate} onChange={(event) => setForm({ ...form, openingBalanceDate: event.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none focus:border-emerald-500"  type="date" />
                 </label>
               </>
             )}

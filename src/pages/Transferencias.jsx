@@ -1,3 +1,4 @@
+import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ArrowLeftRight, Banknote, Loader2, RefreshCw, XCircle } from 'lucide-react'
 import { useConfirmationDialog } from '@/components/ui/ConfirmationDialog'
@@ -159,7 +160,7 @@ export default function Transferencias() {
                 <input required type="number" min="0.01" step="0.01" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0,00" className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-3 text-white"/>
               </label>
               <label className="text-sm text-slate-300">Fecha
-                <input required type="date" max={todayKey()} value={date} onChange={(event) => setDate(event.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-3 text-white"/>
+                <FinanceDatePicker required max={todayKey()} value={date} onChange={(event) => setDate(event.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-3 text-white" type="date" />
               </label>
               <label className="text-sm text-slate-300 md:col-span-2">Concepto (opcional)
                 <input maxLength={160} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Ej. Pasar dinero a Revolut" className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-3 text-white"/>
