@@ -1,5 +1,3 @@
-import { sumMoney } from './finance-core.js'
-
 const cents = (value) => {
   const amount = Number(value || 0)
   return Number.isFinite(amount) ? Math.round((amount + Number.EPSILON) * 100) : 0
@@ -100,11 +98,13 @@ export function calculateMonthForecast({
     const key = normalizeCategory(budget.category)
     if (!key) continue
     const current = budgetByCategory.get(key) || { planned: 0, spent: 0 }
-    current.planned += cents(budget.amount)
-    current.spent += monthExpenses
+    current.planned += Math.max(0, cents(budget.amount))
+    budgetByCategory.set(key, current)
+  }
+  for (const [key, current] of budgetByCategory.entries()) {
+    current.spent = monthExpenses
       .filter((expense) => normalizeCategory(expense.categoria) === key)
       .reduce((sum, expense) => sum + Math.max(0, cents(expense.monto)), 0)
-    budgetByCategory.set(key, current)
   }
 
   let budgetPlannedCents = 0
@@ -147,16 +147,6 @@ export function calculateMonthForecast({
     const key = normalizeCategory('Pago de deudas')
     obligationByCategory.set(key, (obligationByCategory.get(key) || 0) + amount)
   }
-
-  let additionalObligationsCents = 0
-  for (const [category, obligationCents] of obligationByCategory.entries()) {
-    const budget = budgetByCategory.get(category)
-    const coveredByBudget = budget ? Math.max(0, budget.planned - budget.spent) : 0
-    additionalObligationsCents += Math.max(0, obligationCents - coveredByBudget)
-  }
-
-  const uncategorizedObligations = obligationByCategory.get('') || 0
-  additionalObligationsCents += uncategorizedObligations
 
   // Category-matched obligations are compared with the remaining budget.
   // Unmatched obligations are added separately; no obligation is subtracted twice.
