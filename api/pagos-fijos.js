@@ -1,6 +1,7 @@
 import { handleCors } from '../server/cors.js'
 import { createAuthenticatedClient, findOrCreateCategory, findOrCreateAccount, sendApiError } from '../server/supabase.js'
 import { fixedPaymentForUi, frequencyToDb } from '../server/finance.js'
+import { fetchAllSupabaseRows } from '../server/supabase-pagination.js'
 
 const allowedFrequencies = new Set(['weekly', 'biweekly', 'monthly', 'quarterly', 'yearly', 'custom'])
 
@@ -35,14 +36,14 @@ export default async function handler(req, res) {
     const { supabase, user } = await createAuthenticatedClient(req)
 
     if (req.method === 'GET') {
-      const { data, error } = await supabase
+      const data = await fetchAllSupabaseRows(() => supabase
         .from('fixed_payments')
         .select('id, name, amount, payment_method, frequency, next_due_on, status, notification_enabled, notes, categories(name), accounts(name), fixed_payment_records(id, period_key, due_on, paid_on, amount, transaction_id, accounts(name))')
         .eq('user_id', user.id)
         .neq('status', 'cancelled')
         .order('next_due_on', { ascending: true })
-      if (error) throw error
-      return res.status(200).json((data || []).map((row) => {
+        .order('id', { ascending: true }))
+      return res.status(200).json(data.map((row) => {
         const mapped = fixedPaymentForUi(row)
         const history = (row.fixed_payment_records || []).map((record) => ({
           id: record.id, periodo: record.period_key, vencimiento: record.due_on,
