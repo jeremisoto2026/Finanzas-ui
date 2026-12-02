@@ -355,8 +355,10 @@ function validateCapture(value: unknown): ValidCapture {
   // bank labels; never infer or restore Google Wallet as a source.
   if (rawSources.length === 0) {
     const legacyAccountLabel = String(item.accountName || item.accountLabel || "").trim()
+    const normalizedLegacyLabel = legacyAccountLabel.toLocaleLowerCase("es")
     const legacySourceKey = LEGACY_SOURCE_KEYS[legacyAccountLabel] ||
-      LEGACY_SOURCE_KEYS[legacyAccountLabel.toLocaleLowerCase("es")]
+      LEGACY_SOURCE_KEYS[normalizedLegacyLabel] ||
+      (KNOWN_SOURCES[normalizedLegacyLabel] ? normalizedLegacyLabel : "")
     if (legacySourceKey && KNOWN_SOURCES[legacySourceKey] && !KNOWN_SOURCES[legacySourceKey].isWallet) {
       rawSources.push(legacySourceKey)
     }
