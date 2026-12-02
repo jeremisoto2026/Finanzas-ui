@@ -1,7 +1,7 @@
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowPathIcon, BanknotesIcon, CheckCircleIcon, PlusIcon, PencilSquareIcon, TrashIcon, XMarkIcon } from '@heroicons/react/24/outline'
+import { RefreshCw, Banknote, CircleCheck, Plus, SquarePen, Trash2, X } from 'lucide-react'
 import { sumMoney } from '@/lib/finance-core'
 import { useConfirmationDialog } from '@/components/ui/ConfirmationDialog'
 
@@ -214,7 +214,7 @@ export default function Compromisos() {
                 <h2 className="mt-1 text-lg font-bold text-white">Marcar dinero como repuesto</h2>
                 <p className="mt-1 text-sm text-slate-400">{settlement.item.title} · Pendiente {euro(settlement.item.outstandingAmount)}</p>
               </div>
-              <button type="button" onClick={() => setSettlement(null)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-800" aria-label="Cerrar"><XMarkIcon className="h-5 w-5" /></button>
+              <button type="button" onClick={() => setSettlement(null)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-800" aria-label="Cerrar"><X className="h-5 w-5" /></button>
             </div>
             <label className="block text-sm text-slate-300">Cuenta donde recibiste el dinero
               <FinanceSelect required value={settlement.accountId} onChange={(event) => setSettlement((current) => ({ ...current, accountId: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-white">
@@ -242,13 +242,13 @@ export default function Compromisos() {
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="mb-2 flex items-center gap-3">
-            <BanknotesIcon className="h-7 w-7 text-emerald-400" />
+            <Banknote className="h-7 w-7 text-emerald-400" />
             <h1 className="text-2xl font-bold text-white">Reposiciones y dinero adelantado</h1>
           </div>
           <p className="max-w-3xl text-sm text-slate-400">Controla el dinero que has adelantado y que te tienen que devolver. Al recibirlo, registra el ingreso en la cuenta correspondiente; el historial de deudas y los movimientos bancarios se mantienen separados.</p>
         </div>
         <button onClick={openNew} className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500">
-          <PlusIcon className="h-4 w-4" /> Nueva reposición
+          <Plus className="h-4 w-4" /> Nueva reposición
         </button>
       </header>
 
@@ -302,7 +302,7 @@ export default function Compromisos() {
       )}
 
       {loading ? (
-        <div className="flex items-center gap-2 py-10 text-slate-400"><ArrowPathIcon className="h-5 w-5 animate-spin" /> Cargando reposiciones…</div>
+        <div className="flex items-center gap-2 py-10 text-slate-400"><RefreshCw className="h-5 w-5 animate-spin" /> Cargando reposiciones…</div>
       ) : items.length === 0 ? (
         <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-8 text-center text-slate-400">No tienes dinero pendiente de reponer.</div>
       ) : (
@@ -327,9 +327,9 @@ export default function Compromisos() {
                     <p className="font-semibold text-white">{euro(item.amount)}</p>
                     <p className="text-xs text-slate-500">Pendiente: {euro(item.outstandingAmount)}</p>
                   </div>
-                  <button onClick={() => openEdit(item)} className="inline-flex items-center gap-1 rounded-lg bg-slate-800 px-3 py-2 text-xs text-slate-200 hover:bg-slate-700"><PencilSquareIcon className="h-4 w-4" /> Editar</button>
-                  {Number(item.outstandingAmount) > 0 && <button disabled={updating === item.id} onClick={() => openSettlement(item)} className="inline-flex items-center gap-1 rounded-lg bg-emerald-900/30 px-3 py-2 text-xs text-emerald-300 hover:bg-emerald-900/50 disabled:opacity-50"><CheckCircleIcon className="h-4 w-4" /> Marcar repuesto</button>}
-                  <button onClick={() => deleteItem(item)} disabled={updating === item.id} className="inline-flex items-center gap-1 rounded-lg bg-rose-950/30 px-3 py-2 text-xs text-rose-300 hover:bg-rose-900/40 disabled:opacity-50"><TrashIcon className="h-4 w-4" /> Eliminar</button>
+                  <button onClick={() => openEdit(item)} className="inline-flex items-center gap-1 rounded-lg bg-slate-800 px-3 py-2 text-xs text-slate-200 hover:bg-slate-700"><SquarePen className="h-4 w-4" /> Editar</button>
+                  {Number(item.outstandingAmount) > 0 && <button disabled={updating === item.id} onClick={() => openSettlement(item)} className="inline-flex items-center gap-1 rounded-lg bg-emerald-900/30 px-3 py-2 text-xs text-emerald-300 hover:bg-emerald-900/50 disabled:opacity-50"><CircleCheck className="h-4 w-4" /> Marcar repuesto</button>}
+                  <button onClick={() => deleteItem(item)} disabled={updating === item.id} className="inline-flex items-center gap-1 rounded-lg bg-rose-950/30 px-3 py-2 text-xs text-rose-300 hover:bg-rose-900/40 disabled:opacity-50"><Trash2 className="h-4 w-4" /> Eliminar</button>
                 </div>
               </div>
             ))}
