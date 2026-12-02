@@ -2,7 +2,6 @@ import { handleCors } from '../server/cors.js'
 import { createAuthenticatedClient, findOrCreateCategory, findOwnedAccountId, sendApiError } from '../server/supabase.js'
 import { transactionForUi } from '../server/finance.js'
 import { handleMerchantResource } from '../server/merchant-capture.js'
-import { DEFAULT_EXPENSE_CATEGORIES } from '../src/lib/category-catalog.js'
 import { uniqueCategoryNames } from '../src/lib/category-utils.js'
 
 function isDateOnly(value) {
@@ -44,10 +43,7 @@ export default async function handler(req, res) {
 
         if (error) throw error
 
-        return res.status(200).json(uniqueCategoryNames([
-          ...DEFAULT_EXPENSE_CATEGORIES,
-          ...(data || []).map((row) => row.name),
-        ]))
+        return res.status(200).json(uniqueCategoryNames((data || []).map((row) => row.name)))
       }
 
       const { data, error } = await supabase

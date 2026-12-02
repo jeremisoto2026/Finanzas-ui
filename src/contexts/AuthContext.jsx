@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import { Loader2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
-import { DEFAULT_EXPENSE_CATEGORIES } from '@/lib/category-catalog'
+import { DEFAULT_CATEGORY_CATALOG } from '@/lib/category-catalog'
 import { normalizeCategoryName } from '@/lib/category-utils'
 import { GastosProvider } from '@/contexts/GastosContext'
 import Layout from '@/components/layout/Layout'
@@ -115,12 +115,16 @@ function AuthenticatedFinanceApp() {
         normalizeCategoryName(category.name),
         category,
       ]))
-      const missing = DEFAULT_EXPENSE_CATEGORIES
-        .filter((name) => !byName.has(normalizeCategoryName(name)))
-        .map((name) => ({
+      const missing = DEFAULT_CATEGORY_CATALOG
+        .filter((definition) => !byName.has(normalizeCategoryName(definition.name)))
+        .map((definition) => ({
           user_id: user.id,
-          name,
-          direction: normalizeCategoryName(name) === normalizeCategoryName('Otros') ? 'both' : 'expense',
+          name: definition.name,
+          direction: definition.direction,
+          icon_key: definition.iconKey,
+          color_hex: definition.colorHex,
+          is_default: true,
+          is_active: true,
         }))
 
       if (missing.length) {
@@ -129,15 +133,19 @@ function AuthenticatedFinanceApp() {
         if (seedError && seedError.code !== '23505') throw seedError
       }
 
-      const sharedIds = DEFAULT_EXPENSE_CATEGORIES
-        .map((name) => byName.get(normalizeCategoryName(name)))
-        .filter((category) => category?.id && category.direction === 'income')
-        .map((category) => category.id)
-      if (sharedIds.length) {
+      // Preserve current category IDs if an earlier custom category has a
+      // standard label with a different direction.
+      const conflictingIds = DEFAULT_CATEGORY_CATALOG
+        .filter((definition) => {
+          const category = byName.get(normalizeCategoryName(definition.name))
+          return category?.id && category.direction !== 'both' && category.direction !== definition.direction
+        })
+        .map((definition) => byName.get(normalizeCategoryName(definition.name)).id)
+      if (conflictingIds.length) {
         const { error: directionError } = await supabase.from('categories')
           .update({ direction: 'both' })
           .eq('user_id', user.id)
-          .in('id', sharedIds)
+          .in('id', conflictingIds)
         if (directionError) throw directionError
       }
     }

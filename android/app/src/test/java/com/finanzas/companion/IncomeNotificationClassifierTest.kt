@@ -216,7 +216,7 @@ class IncomeNotificationClassifierTest {
             "Devolución abonada: 12,99 EUR"
         )
         assertEquals(IncomeNoticeDecision.AUTO_INCOME, result.decision)
-        assertEquals("Devoluciones", result.suggestedCategory)
+        assertEquals("Reembolsos y devoluciones", result.suggestedCategory)
         assertEquals(true, result.classificationConfidence >= 0.9)
     }
 
@@ -229,7 +229,7 @@ class IncomeNotificationClassifierTest {
         )
         assertEquals(IncomeNoticeDecision.AUTO_INCOME, result.decision)
         assertEquals(1500L, result.amountCents)
-        assertEquals("Devoluciones", result.suggestedCategory)
+        assertEquals("Reembolsos y devoluciones", result.suggestedCategory)
         assertEquals(true, result.classificationConfidence >= 0.9)
     }
 
@@ -241,7 +241,7 @@ class IncomeNotificationClassifierTest {
         )
         assertEquals(IncomeNoticeDecision.NEEDS_REVIEW, result.decision)
         assertEquals(200L, result.amountCents)
-        assertEquals("Ingresos financieros", result.suggestedCategory)
+        assertEquals("Intereses y dividendos", result.suggestedCategory)
         assertEquals(true, result.classificationConfidence >= 0.9)
     }
 
@@ -302,7 +302,7 @@ class IncomeNotificationClassifierTest {
         )
         assertEquals(IncomeNoticeDecision.NEEDS_REVIEW, result.decision)
         assertEquals(8500L, result.amountCents)
-        assertEquals("Devolución de préstamo", result.suggestedCategory)
+        assertEquals("Cobros de préstamos", result.suggestedCategory)
     }
 
     @Test
@@ -313,7 +313,7 @@ class IncomeNotificationClassifierTest {
         )
         assertEquals(IncomeNoticeDecision.NEEDS_REVIEW, result.decision)
         assertEquals(2990L, result.amountCents)
-        assertEquals("Devoluciones", result.suggestedCategory)
+        assertEquals("Reembolsos y devoluciones", result.suggestedCategory)
     }
     @Test
     fun recognizesIncomingRevolutTransferInSpanishAndEnglish() {

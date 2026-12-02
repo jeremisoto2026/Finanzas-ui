@@ -580,7 +580,6 @@ async function updateAndroidTransaction(parsedUrl, method, init, sourceRequest) 
   }
 }
 
-const DEFAULT_ANDROID_EXPENSE_CATEGORIES = ['Alimentación', 'Vivienda', 'Transporte', 'Salud', 'Ocio', 'Suscripciones', 'Servicios', 'Ropa', 'Educación', 'Familia', 'Otros']
 
 const ANDROID_MANAGEMENT_WRITE_PATHS = new Set([
   '/api/presupuestos',
@@ -817,29 +816,29 @@ async function fetchAndroidApi(parsedUrl, method, input, init, sourceRequest) {
   }
 
   if (method === 'GET') {
-    // The expense form requests category names separately from the dashboard snapshot.
-    // Read them directly with the signed-in user's JWT and RLS on Android.
-    if (parsedUrl.pathname === '/api/gastos' && parsedUrl.searchParams.get('resource') === 'categories') {
+    // Both Android movement forms use the signed-in user's active catalogue.
+    if (['/api/gastos', '/api/ingresos'].includes(parsedUrl.pathname) &&
+        parsedUrl.searchParams.get('resource') === 'categories') {
       try {
+        const direction = parsedUrl.pathname === '/api/ingresos' ? 'income' : 'expense'
         const { data, error } = await supabase.from('categories')
           .select('name')
           .eq('is_active', true)
-          .in('direction', ['expense', 'both'])
+          .in('direction', [direction, 'both'])
           .order('name', { ascending: true })
         if (error) throw error
-
         const seen = new Set()
         const categories = []
-        for (const value of [...DEFAULT_ANDROID_EXPENSE_CATEGORIES, ...(data || []).map((row) => row.name)]) {
-          const name = String(value || '').trim().replace(/\s+/g, ' ')
-          const key = name.normalize('NFKC').toLocaleLowerCase('es-ES')
+        for (const row of data || []) {
+          const name = String(row.name || '').normalize('NFKC').trim().replace(/\s+/g, ' ')
+          const key = name.toLocaleLowerCase('es-ES')
           if (!name || seen.has(key)) continue
           seen.add(key)
           categories.push(name)
         }
         return jsonResponse(categories.sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' })))
       } catch (error) {
-        console.error('No se pudieron cargar las categorías de gastos en Android:', error)
+        console.error('No se pudieron cargar las categorías en Android:', error)
         return jsonResponse({ error: error?.message || 'No se pudieron cargar las categorías.' }, 502)
       }
     }

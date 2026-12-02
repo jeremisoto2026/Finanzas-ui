@@ -148,8 +148,8 @@ Deno.serve(async (req: Request) => {
       const refund = loanReturn || /\b(reembolso|devolucion|reintegro|refund|cashback|importe devuelto|dinero devuelto)\b/.test(value)
       if (refund) {
         const aliases = loanReturn
-          ? ["Cobros de préstamos", "Devolución de préstamo", "Préstamos devueltos", "Devoluciones", "Reembolsos", "Otros ingresos"]
-          : ["Devoluciones", "Reembolsos", "Devolución de compra", "Otros ingresos"]
+          ? ["Cobros de préstamos", "Otros ingresos"]
+          : ["Reembolsos y devoluciones", "Otros ingresos"]
         return {
           direction: "income",
           category: findAllowedCategory("income", aliases) || "__none__",
@@ -166,7 +166,7 @@ Deno.serve(async (req: Request) => {
       if (/\b(nomina|salario|payroll|salary)\b/.test(value)) {
         return {
           direction: "income",
-          category: findAllowedCategory("income", ["Nómina", "Ingresos laborales", "Salario"]) || "__none__",
+          category: findAllowedCategory("income", ["Nómina", "Trabajo autónomo"]) || "__none__",
           amount: explicitAmount,
           confidence: 0.89,
           explanation: "La notificación identifica expresamente una nómina o salario.",
@@ -190,7 +190,7 @@ Deno.serve(async (req: Request) => {
       if (/\b(electricidad|recibo de la luz|recibo de luz|suministro electrico)\b/.test(value)) {
         return {
           direction: "expense",
-          category: findAllowedCategory("expense", ["Hogar", "Suministros", "Servicios", "Vivienda"]) || "__none__",
+          category: findAllowedCategory("expense", ["Suministros"]) || "__none__",
           amount: explicitAmount,
           confidence: 0.89,
           explanation: "Recibo de electricidad: gasto de suministros del hogar (electricidad).",
@@ -202,7 +202,7 @@ Deno.serve(async (req: Request) => {
       if (/\b(alquiler|arrendamiento|rent|alquiler de habitacion)\b/.test(value)) {
         return {
           direction: "expense",
-          category: findAllowedCategory("expense", ["Vivienda", "Alquiler", "Hogar", "Servicios"]) || "__none__",
+          category: findAllowedCategory("expense", ["Vivienda"]) || "__none__",
           amount: explicitAmount,
           confidence: 0.89,
           explanation: "Pago de alquiler o vivienda.",
@@ -214,7 +214,7 @@ Deno.serve(async (req: Request) => {
       if (/\b(mantenimiento de la moto|reparacion de la moto|taller de motos|taller mecanico|motocicleta)\b/.test(value)) {
         return {
           direction: "expense",
-          category: findAllowedCategory("expense", ["Transporte", "Servicios"]) || "__none__",
+          category: findAllowedCategory("expense", ["Transporte"]) || "__none__",
           amount: explicitAmount,
           confidence: 0.89,
           explanation: "Mantenimiento o reparación de un vehículo.",
@@ -226,7 +226,7 @@ Deno.serve(async (req: Request) => {
       if (/\b(casco|guantes|chaqueta|equipamiento|accesorios)\b/.test(value) && /\b(moto|motocicleta)\b/.test(value)) {
         return {
           direction: "expense",
-          category: findAllowedCategory("expense", ["Transporte", "Equipamiento", "Ropa"]) || "__none__",
+          category: findAllowedCategory("expense", ["Transporte", "Ropa y calzado"]) || "__none__",
           amount: explicitAmount,
           confidence: 0.89,
           explanation: "Equipamiento o accesorios para la motocicleta.",
@@ -238,7 +238,7 @@ Deno.serve(async (req: Request) => {
       if (/\b(comida|alimentacion|supermercado)\b/.test(value) && /\b(pago|compra|pagado|gastado)\b/.test(value)) {
         return {
           direction: "expense",
-          category: findAllowedCategory("expense", ["Alimentación", "Supermercado"]) || "__none__",
+          category: findAllowedCategory("expense", ["Alimentación"]) || "__none__",
           amount: explicitAmount,
           confidence: 0.89,
           explanation: "Compra de alimentos.",
@@ -250,7 +250,7 @@ Deno.serve(async (req: Request) => {
       if (/\b(farmacia|farmacia central|pharmacy)\b/.test(value)) {
         return {
           direction: "expense",
-          category: findAllowedCategory("expense", ["Salud e higiene", "Salud", "Farmacia", "Servicios"]) || "__none__",
+          category: findAllowedCategory("expense", ["Salud"]) || "__none__",
           amount: explicitAmount,
           confidence: 0.89,
           explanation: "Pago identificado en una farmacia.",

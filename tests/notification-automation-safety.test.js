@@ -252,9 +252,9 @@ test('el selector conserva iconos, respeta la selección y provisiona cuentas al
 test('la clasificación de ingresos capturados usa reglas locales y deja transferencias ambiguas sin categoría', () => {
   const categories = [
     { id: 'payroll', name: 'Nómina' },
-    { id: 'refunds', name: 'Devoluciones' },
-    { id: 'interest', name: 'Ingresos financieros' },
-    { id: 'benefits', name: 'Prestaciones' },
+    { id: 'refunds', name: 'Reembolsos y devoluciones' },
+    { id: 'interest', name: 'Intereses y dividendos' },
+    { id: 'benefits', name: 'Prestaciones y ayudas' },
     { id: 'other', name: 'Otros ingresos' },
   ]
   const payroll = classifyIncomeNotice('NOMINA RECIBIDA - EMPRESA EJEMPLO', categories)
@@ -263,15 +263,15 @@ test('la clasificación de ingresos capturados usa reglas locales y deja transfe
   assert.equal(payroll.requiresReview, false)
 
   const refund = classifyIncomeNotice('CASHBACK DEVOLUCION COMPRA', categories)
-  assert.equal(refund.category?.name, 'Devoluciones')
+  assert.equal(refund.category?.name, 'Reembolsos y devoluciones')
   assert.equal(refund.requiresReview, false)
 
   const explicitRefund = classifyIncomeNotice('DEVOLUCION ABONADA 15 EUR', categories)
-  assert.equal(explicitRefund.category?.name, 'Devoluciones')
+  assert.equal(explicitRefund.category?.name, 'Reembolsos y devoluciones')
   assert.equal(explicitRefund.confidence, 0.94)
 
   const pluralInterest = classifyIncomeNotice('INTERESES ABONADOS 2 EUR', categories)
-  assert.equal(pluralInterest.category?.name, 'Ingresos financieros')
+  assert.equal(pluralInterest.category?.name, 'Intereses y dividendos')
   assert.equal(pluralInterest.confidence, 0.94)
   assert.equal(pluralInterest.requiresReview, false)
 
