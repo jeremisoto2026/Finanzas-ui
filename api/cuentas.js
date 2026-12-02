@@ -214,6 +214,10 @@ export default async function handler(req, res) {
     if (!account) return res.status(404).json({ error: 'No se encontró esa cuenta en tu espacio financiero.' })
 
     if (req.method === 'DELETE') {
+      if (money(account.opening_balance) !== 0) {
+        return res.status(409).json({ error: 'No se puede eliminar una cuenta que conserva un saldo inicial distinto de cero. Ajusta primero su saldo a cero o desactívala.' })
+      }
+
       const { data: deleted, error: deleteError } = await supabase.from('accounts')
         .delete()
         .eq('user_id', user.id)
