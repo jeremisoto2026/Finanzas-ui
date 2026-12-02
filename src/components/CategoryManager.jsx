@@ -9,6 +9,7 @@ import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/contexts/AuthContext'
 import { normalizeCategoryName } from '@/lib/category-utils'
 import { useConfirmationDialog } from '@/components/ui/ConfirmationDialog'
+import FinanceSelect from '@/components/ui/FinanceSelect'
 
 const ICONS = {
   house: Home, 'shopping-basket': ShoppingCart, 'car-front': Car, 'heart-pulse': Heart,
@@ -195,14 +196,14 @@ export default function CategoryManager() {
           </label>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block text-xs font-medium text-slate-300">Tipo
-              <select value={form.direction} onChange={(event) => setForm((current) => ({ ...current, direction: event.target.value }))} className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2.5 text-sm text-white">
+              <FinanceSelect value={form.direction} onChange={(event) => setForm((current) => ({ ...current, direction: event.target.value }))} className="mt-1.5 w-full">
                 <option value="expense">Gasto</option><option value="income">Ingreso</option><option value="both">Gasto e ingreso</option>
-              </select>
+              </FinanceSelect>
             </label>
             <label className="block text-xs font-medium text-slate-300">Icono
-              <select value={form.iconKey} onChange={(event) => setForm((current) => ({ ...current, iconKey: event.target.value }))} className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2.5 text-sm text-white">
+              <FinanceSelect value={form.iconKey} onChange={(event) => setForm((current) => ({ ...current, iconKey: event.target.value }))} className="mt-1.5 w-full">
                 {ICON_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </select>
+              </FinanceSelect>
             </label>
           </div>
           <div>
