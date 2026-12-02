@@ -88,8 +88,8 @@ export default async function handler(req, res) {
   if (handleCors(req, res)) return
   const method = req.method
   const isTransfersResource = req.query?.resource === 'transfers'
-  if (!['GET', 'POST', 'PATCH'].includes(req.method) && !(isTransfersResource && ['GET', 'POST', 'DELETE'].includes(req.method))) {
-    res.setHeader('Allow', 'GET, POST, PATCH')
+  if (!['GET', 'POST', 'PATCH', 'DELETE'].includes(req.method) && !(isTransfersResource && ['GET', 'POST', 'DELETE'].includes(req.method))) {
+    res.setHeader('Allow', 'GET, POST, PATCH, DELETE')
     return res.status(405).json({ error: 'Método no permitido. Las cuentas se desactivan para conservar su historial.' })
   }
 
@@ -212,6 +212,29 @@ export default async function handler(req, res) {
 
     const account = await getOwnedAccount(supabase, user.id, accountId)
     if (!account) return res.status(404).json({ error: 'No se encontró esa cuenta en tu espacio financiero.' })
+
+    if (req.method === 'DELETE') {
+      if (money(account.opening_balance) !== 0) {
+        return res.status(409).json({ error: 'No se puede eliminar una cuenta que conserva un saldo inicial distinto de cero. Ajusta primero su saldo a cero o desactívala.' })
+      }
+
+      const { data: deleted, error: deleteError } = await supabase.from('accounts')
+        .delete()
+        .eq('user_id', user.id)
+        .eq('id', account.id)
+        .select('id')
+        .maybeSingle()
+
+      if (deleteError?.code === '23503') {
+        return res.status(409).json({
+          error: 'No se puede eliminar esta cuenta porque tiene movimientos o registros asociados (transferencias, reservas, pagos, deudas o capturas bancarias). Desactívala para conservar todo su historial.',
+        })
+      }
+      if (deleteError) throw deleteError
+      if (!deleted) return res.status(404).json({ error: 'La cuenta ya no existe o no se pudo eliminar.' })
+      return res.status(200).json({ success: true, id: deleted.id })
+    }
+
 
     const patch = {}
     if (body.name !== undefined) {

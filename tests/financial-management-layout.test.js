@@ -44,3 +44,16 @@ test('Gestión financiera agrupa sus tres áreas con accesos directos', () => {
     'El botón debe mostrar la etiqueta «Nuevo presupuesto»'
   )
 })
+
+test('Mis cuentas permite eliminar solo cuentas sin registros asociados', () => {
+  const page = read('src/pages/Cuentas.jsx')
+  const api = read('api/cuentas.js')
+
+  assert.match(page, /method: 'DELETE'/)
+  assert.ok(page.includes('onDelete={deleteAccount}'))
+  assert.match(page, /Solo se podrá borrar si no tiene movimientos ni registros asociados/)
+  assert.match(api, /req\.method === 'DELETE'/)
+  assert.match(api, /\.delete\(\)/)
+  assert.ok(api.includes("deleteError?.code === '23503'"))
+  assert.match(api, /Desactívala para conservar todo su historial/)
+})
