@@ -1,4 +1,5 @@
 import { Children, Fragment, isValidElement, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   ArrowLeftRight, Banknote, BookOpen, Briefcase, Calendar, Car, Check, ChevronDown,
   CreditCard, Film, Gift, Heart, Home, Landmark, Laptop, MoreHorizontal, Receipt,
@@ -100,6 +101,7 @@ export default function FinanceSelect({
     return selected?.value ?? flatOptions.find((option) => !option.disabled)?.value ?? ''
   })
   const [open, setOpen] = useState(false)
+  const [menuPosition, setMenuPosition] = useState(null)
   const rootRef = useRef(null)
   const menuRef = useRef(null)
   const triggerRef = useRef(null)
@@ -110,18 +112,40 @@ export default function FinanceSelect({
   const SelectedIcon = selectedIcon.Icon
 
   useEffect(() => {
-    if (!open) return undefined
-    const closeWhenOutside = (event) => {
-      if (rootRef.current && !rootRef.current.contains(event.target)) setOpen(false)
+    if (!open) { setMenuPosition(null); return undefined }
+    const updatePosition = () => {
+      const rect = triggerRef.current?.getBoundingClientRect()
+      if (!rect) return
+      const gap = 8
+      const safeTop = 76
+      const safeBottom = 16
+      const below = window.innerHeight - rect.bottom - safeBottom - gap
+      const above = rect.top - safeTop - gap
+      const openAbove = below < 220 && above > below
+      const maxHeight = Math.max(112, Math.min(288, openAbove ? above : below))
+      const width = Math.min(rect.width, window.innerWidth - 24)
+      const left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12))
+      setMenuPosition(openAbove
+        ? { left, width, bottom: window.innerHeight - rect.top + gap, maxHeight }
+        : { left, width, top: rect.bottom + gap, maxHeight })
     }
+    const closeWhenOutside = (event) => {
+      if (rootRef.current?.contains(event.target) || menuRef.current?.contains(event.target)) return
+      setOpen(false)
+    }
+    updatePosition()
     document.addEventListener('pointerdown', closeWhenOutside)
     document.addEventListener('focusin', closeWhenOutside)
+    window.addEventListener('resize', updatePosition)
+    window.addEventListener('scroll', updatePosition, true)
     const activeOption = menuRef.current?.querySelector('[aria-selected="true"]:not(:disabled)')
       || menuRef.current?.querySelector('[role="option"]:not(:disabled)')
     activeOption?.focus()
     return () => {
       document.removeEventListener('pointerdown', closeWhenOutside)
       document.removeEventListener('focusin', closeWhenOutside)
+      window.removeEventListener('resize', updatePosition)
+      window.removeEventListener('scroll', updatePosition, true)
     }
   }, [open])
 
@@ -216,30 +240,28 @@ export default function FinanceSelect({
         </span>
         <ChevronDown size={17} className={`shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
-      {open && (
+      {open && menuPosition && createPortal(
         <div
           ref={menuRef}
           id={`${id || name || 'finance-select'}-listbox`}
           role="listbox"
           aria-label={ariaLabel || 'Opciones'}
           aria-labelledby={ariaLabelledBy}
-          className="finance-select-menu absolute left-0 right-0 z-[80] mt-2 max-h-72 overflow-y-auto rounded-2xl p-2 shadow-2xl"
+          className="finance-select-menu overflow-y-auto rounded-2xl p-2 shadow-2xl"
+          style={{
+            position: 'fixed',
+            left: menuPosition.left,
+            width: menuPosition.width,
+            top: menuPosition.top,
+            bottom: menuPosition.bottom,
+            maxHeight: menuPosition.maxHeight,
+          }}
         >
           {renderMenuItems(options)}
-        </div>
+        </div>,
+        document.body
       )}
-      <select
-        className="finance-select-native"
-        tabIndex={-1}
-        aria-hidden="true"
-        name={name}
-        value={currentValue}
-        required={required}
-        disabled={disabled}
-        onChange={() => {}}
-      >
-        {children}
-      </select>
+      {name && <input type="hidden" name={name} value={currentValue} disabled={disabled} />}
     </div>
   )
 }
