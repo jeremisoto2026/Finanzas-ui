@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const files = [
   'src/components/NativeReminderSettings.jsx',
@@ -40,13 +42,14 @@ test('el selector ofrece un menú oscuro con iconos y estado seleccionado', () =
 })
 
 test('ningún componente de la app declara selectores HTML nativos', () => {
-  const walk = (directory) => readdirSync(directory).flatMap((name) => {
-    const path = new URL(name, directory)
-    return statSync(path).isDirectory() ? walk(path) : [path]
+  const walk = (directory) => readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(directory, entry.name)
+    return entry.isDirectory() ? walk(path) : [path]
   })
-  const sourceFiles = walk(new URL('../src/', import.meta.url)).filter((path) => ['.jsx', '.tsx', '.js', '.ts'].some((extension) => path.pathname.endsWith(extension)))
+  const sourceFiles = walk(fileURLToPath(new URL('../src/', import.meta.url)))
+    .filter((path) => ['.jsx', '.tsx', '.js', '.ts'].some((extension) => path.endsWith(extension)))
   for (const path of sourceFiles) {
     const source = readFileSync(path, 'utf8')
-    assert.equal(source.includes('<select'), false, `${path.pathname} contiene un selector nativo`)
+    assert.equal(source.includes('<select'), false, `${path} contiene un selector nativo`)
   }
 })
