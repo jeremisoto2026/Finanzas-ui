@@ -146,7 +146,8 @@ async function createAndroidTransaction(parsedUrl, input, init, sourceRequest) {
     if (authError || !authData?.user) return jsonResponse({ error: 'Tu sesión ha caducado. Inicia sesión de nuevo.' }, 401)
     const userId = authData.user.id
     const idempotencyKey = String(body.idempotencyKey || crypto.randomUUID())
-    const categoryName = String(body.categoria || 'Otros').normalize('NFKC').trim().replace(/\s+/g, ' ') || 'Otros'
+    const fallbackCategory = kind === 'income' ? 'Otros ingresos' : 'Otros gastos'
+    const categoryName = String(body.categoria || fallbackCategory).normalize('NFKC').trim().replace(/\s+/g, ' ') || fallbackCategory
     const accountId = String(body.cuentaId || '').trim()
     if (!accountId) return jsonResponse({ error: 'Selecciona la cuenta del movimiento.' }, 400)
 

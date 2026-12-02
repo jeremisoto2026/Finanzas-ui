@@ -67,7 +67,7 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: 'Indica concepto, importe positivo y fecha válida.' })
       }
 
-      const categoryId = await findOrCreateCategory(supabase, user.id, body.categoria || 'Otros', 'expense')
+      const categoryId = await findOrCreateCategory(supabase, user.id, body.categoria || 'Otros gastos', 'expense')
       const accountId = await findOwnedAccountId(supabase, user.id, body.cuentaId)
       const { data, error } = await supabase.from('transactions').insert({
         user_id: user.id,
