@@ -117,7 +117,7 @@ export function classifyOsmTags(tags = {}, categories = []) {
   const available = findAvailableCategory(match.category, categories)
   if (!available) {
     return {
-      category: findAvailableCategory('Otros', categories) || null,
+      category: findAvailableCategory('Otros gastos', categories) || findAvailableCategory('Otros', categories) || null,
       confidence: 0.35,
       requiresConfirmation: true,
       reason: `La actividad sugiere «${match.category}», pero esa categoría no existe en tu lista. No se creará una categoría nueva automáticamente.`,
