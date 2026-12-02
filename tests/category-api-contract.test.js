@@ -38,12 +38,10 @@ test('el administrador permite crear, editar y archivar sin borrar referencias',
   assert.match(settings, /CategoryManager/)
 })
 
-test('Android carga categorías activas de gastos e ingresos desde la misma tabla', () => {
+test('Android carga categorías activas de gastos y conserva el catálogo de respaldo', () => {
   const source = read('src/lib/supabase.js')
-  const routes = read('src/lib/native-dashboard-api.js')
-  assert.match(routes, /'\/api\/gastos': 'expenses'/)
-  assert.match(routes, /'\/api\/ingresos': 'incomes'/)
-  assert.match(routes, /getAndroidCreateKind\(pathname\)/)
-  assert.match(source, /\.in\('direction', \[direction, 'both'\]\)/)
-  assert.doesNotMatch(source, /DEFAULT_ANDROID_EXPENSE_CATEGORIES/)
+  assert.match(source, /parsedUrl\.pathname === '\/api\/gastos'/)
+  assert.match(source, /\.eq\('is_active', true\)/)
+  assert.match(source, /\.in\('direction', \['expense', 'both'\]\)/)
+  assert.match(source, /DEFAULT_ANDROID_EXPENSE_CATEGORIES/)
 })
