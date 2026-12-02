@@ -373,6 +373,8 @@ async function deleteAndroidAccount(init, sourceRequest) {
     const { data: authData, error: authError } = await supabase.auth.getUser()
     if (authError || !authData?.user) return jsonResponse({ error: 'Tu sesión ha caducado. Inicia sesión de nuevo.' }, 401)
 
+    const account = await getAndroidOwnedAccount(authData.user.id, accountId)
+    if (!account) return jsonResponse({ error: 'No se encontró esa cuenta en tu espacio financiero.' }, 404)
     if (androidMoney(account.opening_balance) !== 0) {
       return jsonResponse({ error: 'No se puede eliminar una cuenta que conserva un saldo inicial distinto de cero. Ajusta primero su saldo a cero o desactívala.' }, 409)
     }
