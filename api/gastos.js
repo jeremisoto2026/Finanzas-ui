@@ -3,6 +3,7 @@ import { createAuthenticatedClient, findOrCreateCategory, findOwnedAccountId, se
 import { transactionForUi } from '../server/finance.js'
 import { handleMerchantResource } from '../server/merchant-capture.js'
 import { uniqueCategoryNames } from '../src/lib/category-utils.js'
+import { fetchAllSupabaseRows } from '../server/supabase-pagination.js'
 
 function isDateOnly(value) {
   const text = String(value || '').slice(0, 10)
@@ -46,16 +47,16 @@ export default async function handler(req, res) {
         return res.status(200).json(uniqueCategoryNames((data || []).map((row) => row.name)))
       }
 
-      const { data, error } = await supabase
+      const data = await fetchAllSupabaseRows(() => supabase
         .from('transactions')
         .select('id, account_id, amount, occurred_on, description, payment_method, categories(name), accounts(name)')
         .eq('user_id', user.id)
         .eq('kind', 'expense')
         .eq('status', 'posted')
         .order('occurred_on', { ascending: false })
+        .order('id', { ascending: true }))
 
-      if (error) throw error
-      return res.status(200).json((data || []).map(transactionForUi))
+      return res.status(200).json(data.map(transactionForUi))
     }
 
     if (req.method === 'POST') {
