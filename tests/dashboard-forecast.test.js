@@ -45,3 +45,17 @@ test('no vuelve a contar cuotas pagadas ni pagos fijos ya registrados en el peri
   })
   assert.equal(result.pendingTotal, 0)
 })
+
+test('las deudas no afectan la previsión mensual', () => {
+  const result = calculateMonthForecast({
+    month: '2026-12',
+    budgets: [{ month: '2026-12', category: 'Alimentación', amount: 200 }],
+    expenses: [{ fecha: '2026-12-01', categoria: 'Alimentación', monto: 80 }],
+    debts: [
+      { direction: 'payable', status: 'active', dueOn: '2026-12-10', outstandingAmount: 450 },
+      { direction: 'receivable', status: 'active', dueOn: '2026-12-12', outstandingAmount: 30 },
+    ],
+  })
+  assert.equal(result.pendingTotal, 120)
+  assert.equal(result.debtPending, undefined)
+})

@@ -38,3 +38,10 @@ test('La navegación principal conserva la apertura de movimientos desde sus pá
   assert.match(layout, /finanzas:open-new-expense/)
   assert.match(layout, /finanzas:open-new-income/)
 })
+
+test('el resumen mensual informa que las deudas quedan fuera de la previsión', () => {
+  const summary = read('src/components/dashboard/ResumenMensual.jsx')
+  assert.match(summary, /Información sobre las deudas:/)
+  assert.match(summary, /no están incluidas en esta previsión/)
+  assert.doesNotMatch(summary, /\/api\/deudas/)
+})
