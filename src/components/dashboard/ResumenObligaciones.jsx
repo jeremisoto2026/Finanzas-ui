@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { BanknotesIcon, CalendarDaysIcon, CreditCardIcon, ScaleIcon } from '@heroicons/react/24/outline'
+import { Banknote, CalendarDays, CreditCard, Scale } from 'lucide-react'
 import { sumMoney, sumMonthlyEquivalent } from '@/lib/finance-core'
 
 const euro = (value) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(value || 0))
@@ -101,7 +101,7 @@ export default function ResumenObligaciones() {
       detail: summary.pendingInstallments.length
         ? summary.pendingInstallments.length + ' cuotas pendientes en ese mes'
         : 'Sin cuotas pendientes en ese mes',
-      icon: CreditCardIcon,
+      icon: CreditCard,
       tone: 'violet',
       secondary: summary.unlinkedPaid.length > 0
         ? summary.unlinkedPaid.length + ' pagadas sin gasto vinculado'
@@ -111,7 +111,7 @@ export default function ResumenObligaciones() {
       title: 'Pagos fijos',
       value: euro(summary.fixedMonthly) + ' / mes',
       detail: summary.activeFixed.length + ' compromisos activos',
-      icon: CalendarDaysIcon,
+      icon: CalendarDays,
       tone: 'sky',
       secondary: 'Coste mensual equivalente previsto',
     },
@@ -121,7 +121,7 @@ export default function ResumenObligaciones() {
         { label: 'Te deben', value: euro(summary.receivable), amountClass: 'text-emerald-300', panelClass: 'border-emerald-500/25 bg-emerald-500/[0.07]' },
         { label: 'Debes', value: euro(summary.payable), amountClass: 'text-rose-300', panelClass: 'border-rose-500/25 bg-rose-500/[0.07]' },
       ],
-      icon: ScaleIcon,
+      icon: Scale,
       tone: 'emerald',
       secondary: 'Importes pendientes por cobrar y por pagar',
     },
@@ -129,7 +129,7 @@ export default function ResumenObligaciones() {
       title: 'Dinero por reponer',
       value: euro(summary.replenishmentTotal),
       detail: summary.replenishments.length + ' reposiciones abiertas',
-      icon: BanknotesIcon,
+      icon: Banknote,
       tone: 'amber',
       secondary: 'No se suma al saldo hasta registrar el ingreso',
     },
@@ -186,7 +186,7 @@ export default function ResumenObligaciones() {
       <div className="overflow-hidden rounded-[1.5rem] border border-slate-700/80 bg-gradient-to-br from-slate-900/95 to-slate-950/90 p-4 shadow-xl shadow-black/10 sm:p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/90 pb-4">
           <div className="flex items-center gap-2">
-            <CalendarDaysIcon className="h-4 w-4 text-emerald-400" />
+            <CalendarDays className="h-4 w-4 text-emerald-400" />
             <h3 className="text-sm font-semibold capitalize text-white">Cuotas de {monthLabel(summary.focusMonth)}</h3>
           </div>
           <span className="text-xs text-slate-500">Un mes prioritario cada vez</span>
