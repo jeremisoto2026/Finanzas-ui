@@ -102,6 +102,7 @@ export default function FinanceSelect({
   })
   const [open, setOpen] = useState(false)
   const [menuPosition, setMenuPosition] = useState(null)
+  const didFocusMenuRef = useRef(false)
   const rootRef = useRef(null)
   const menuRef = useRef(null)
   const triggerRef = useRef(null)
@@ -112,7 +113,8 @@ export default function FinanceSelect({
   const SelectedIcon = selectedIcon.Icon
 
   useEffect(() => {
-    if (!open) { setMenuPosition(null); return undefined }
+    if (!open) { didFocusMenuRef.current = false; setMenuPosition(null); return undefined }
+    didFocusMenuRef.current = false
     const updatePosition = () => {
       const rect = triggerRef.current?.getBoundingClientRect()
       if (!rect) return
@@ -147,10 +149,11 @@ export default function FinanceSelect({
   }, [open])
 
   useEffect(() => {
-    if (!open || !menuPosition) return
+    if (!open || !menuPosition || didFocusMenuRef.current) return
     const activeOption = menuRef.current?.querySelector('[aria-selected="true"]:not(:disabled)')
       || menuRef.current?.querySelector('[role="option"]:not(:disabled)')
     activeOption?.focus()
+    didFocusMenuRef.current = true
   }, [open, menuPosition])
 
   const chooseOption = (option) => {
