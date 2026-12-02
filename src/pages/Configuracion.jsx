@@ -1,3 +1,4 @@
+import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import { useState, useEffect, useRef } from 'react'
 import { addInstallmentDate, distributeInstallmentAmounts, localDateInputValue, sumMoney, sumMonthlyEquivalent } from '@/lib/finance-core'
@@ -783,7 +784,7 @@ export default function Configuracion() {
               </FinanceSelect>
             </label>
             <label className="block text-sm text-slate-300">Fecha real del pago
-              <input required type="date" value={pagoFijoDialog.paidOn} onChange={(event) => setPagoFijoDialog((current) => ({ ...current, paidOn: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-white" />
+              <FinanceDatePicker required value={pagoFijoDialog.paidOn} onChange={(event) => setPagoFijoDialog((current) => ({ ...current, paidOn: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-white"  type="date" />
             </label>
             <p className="text-xs leading-5 text-slate-500">Se registrará un gasto real por el importe del pago fijo. Puedes pagarlo antes del vencimiento. El mismo periodo no podrá descontarse dos veces.</p>
             <div className="flex justify-end gap-2 border-t border-slate-800 pt-4">
@@ -824,7 +825,7 @@ export default function Configuracion() {
                   </FinanceSelect>
                 </label>
                 <label className="block text-sm text-slate-300">Fecha del cargo
-                  <input required type="date" value={pagoCuotaDialog.paidOn} onChange={(event) => setPagoCuotaDialog((current) => ({ ...current, paidOn: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-white" />
+                  <FinanceDatePicker required value={pagoCuotaDialog.paidOn} onChange={(event) => setPagoCuotaDialog((current) => ({ ...current, paidOn: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-white"  type="date" />
                 </label>
                 <p className="text-xs leading-5 text-slate-500">Se creará un gasto por el importe exacto de la cuota y quedará vinculado al calendario. Volver a pulsar no creará un segundo cargo.</p>
               </>
@@ -1039,12 +1040,11 @@ export default function Configuracion() {
                   <Calendar className="h-4 w-4" />
                   Próximo pago
                 </label>
-                <input
-                  type="date"
+                <FinanceDatePicker
                   value={pagoFijo.fechaInicio}
                   onChange={(e) => setPagoFijo({...pagoFijo, fechaInicio: e.target.value})}
                   className="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition"
-                />
+                 type="date" />
               </div>
 
               <div className="md:col-span-2 flex items-center gap-3 rounded-lg border border-slate-700 bg-slate-800/50 p-3">
@@ -1256,12 +1256,11 @@ export default function Configuracion() {
                   <Calendar className="h-4 w-4" />
                   Fecha primera cuota
                 </label>
-                <input
-                  type="date"
+                <FinanceDatePicker
                   value={compraCuotas.fechaInicio}
                   onChange={(e) => setCompraCuotas({...compraCuotas, fechaInicio: e.target.value})}
                   className="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition"
-                />
+                 type="date" />
               </div>
 
               <div>
@@ -1443,7 +1442,7 @@ export default function Configuracion() {
         <form ref={presupuestoFormRef} onSubmit={guardarPresupuesto} className="mb-4 scroll-mt-24 space-y-3 rounded-xl border border-sky-800/40 bg-slate-900/70 p-5">
           <div className="flex items-center justify-between"><h3 className="font-semibold text-white">{editingPresupuestoId ? 'Editar presupuesto' : 'Nuevo presupuesto'}</h3><button type="button" onClick={() => { setMostrarFormPresupuesto(false); setEditingPresupuestoId(null); }} className="text-sm text-slate-400 hover:text-white">Cerrar</button></div>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <label className="text-sm text-slate-300">Mes<input type="month" required value={presupuestoForm.month} onChange={(e) => setPresupuestoForm({ ...presupuestoForm, month: e.target.value })} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white" /></label>
+            <label className="text-sm text-slate-300">Mes<FinanceDatePicker required value={presupuestoForm.month} onChange={(e) => setPresupuestoForm({ ...presupuestoForm, month: e.target.value })} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white"  type="month" /></label>
             <label className="text-sm text-slate-300">Categoría<FinanceSelect required value={presupuestoForm.category} onChange={(e) => setPresupuestoForm({ ...presupuestoForm, category: e.target.value })} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white"><option value="" disabled>Selecciona una categoría</option>{categoriasConfiguracion.map((category) => <option key={category} value={category}>{category}</option>)}</FinanceSelect></label>
             <label className="text-sm text-slate-300">Importe planificado (€)<input type="number" min="0" step="0.01" required value={presupuestoForm.amount} onChange={(e) => setPresupuestoForm({ ...presupuestoForm, amount: e.target.value })} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white" /></label>
             <label className="text-sm text-slate-300">Notas<input value={presupuestoForm.notes} onChange={(e) => setPresupuestoForm({ ...presupuestoForm, notes: e.target.value })} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white" /></label>
@@ -1646,13 +1645,12 @@ export default function Configuracion() {
                                       {editingCalendarioId === compra.id && (
                                         <label className="mt-2 block text-[11px] text-slate-500">
                                           Fecha de vencimiento
-                                          <input
-                                            type="date"
+                                          <FinanceDatePicker
                                             value={historialEditable.find((item) => item.numero === cuota.numero)?.fecha || cuota.fecha || ''}
                                             disabled={Boolean(cuota.pagada || cuota.transactionId)}
                                             onChange={(e) => actualizarCuotaEditable(cuota.numero, 'fecha', e.target.value)}
                                             className="mt-1 w-full rounded-md border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-white disabled:opacity-50"
-                                          />
+                                           type="date" />
                                         </label>
                                       )}
                                     </div>

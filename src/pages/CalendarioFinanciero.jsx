@@ -1,3 +1,4 @@
+import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import { useEffect, useMemo, useState } from 'react'
 import {
   AlertCircle,
@@ -572,13 +573,12 @@ export default function CalendarioFinanciero() {
                 </label>
                 <label className="block text-sm text-slate-300">
                   Fecha real del pago
-                  <input
+                  <FinanceDatePicker
                     required
-                    type="date"
                     value={paymentDialog.paidOn}
                     onChange={(event) => setPaymentDialog((current) => ({ ...current, paidOn: event.target.value }))}
                     className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
-                  />
+                   type="date" />
                 </label>
                 {data.accounts.length === 0 && (
                   <p className="rounded-lg border border-amber-700/40 bg-amber-950/20 p-3 text-xs leading-5 text-amber-200">

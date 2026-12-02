@@ -1,3 +1,4 @@
+import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import { useEffect, useMemo, useState } from 'react'
 import { BanknotesIcon, PlusIcon, CheckCircleIcon, ArrowPathIcon, PencilSquareIcon, TrashIcon, XMarkIcon } from '@heroicons/react/24/outline'
@@ -244,7 +245,7 @@ export default function Deudas() {
                 <input required type="number" min="0.01" max={settlement.debt.outstandingAmount} step="0.01" value={settlement.amount} onChange={(event) => setSettlement((current) => ({ ...current, amount: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-white" />
               </label>
               <label className="block text-sm text-slate-300">Fecha
-                <input required type="date" value={settlement.occurredOn} onChange={(event) => setSettlement((current) => ({ ...current, occurredOn: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-white" />
+                <FinanceDatePicker required value={settlement.occurredOn} onChange={(event) => setSettlement((current) => ({ ...current, occurredOn: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-white"  type="date" />
               </label>
             </div>
             <p className="rounded-lg border border-slate-700 bg-slate-950/50 p-3 text-xs leading-5 text-slate-400">
@@ -317,7 +318,7 @@ export default function Deudas() {
               <input type="number" min="0" step="0.01" value={form.outstandingAmount} onChange={(event) => setForm({ ...form, outstandingAmount: event.target.value })} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white" placeholder="Igual al importe original" />
             </label>
             <label className="text-sm text-slate-300">Fecha prevista (opcional)
-              <input type="date" value={form.dueOn} onChange={(event) => setForm({ ...form, dueOn: event.target.value })} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white" />
+              <FinanceDatePicker value={form.dueOn} onChange={(event) => setForm({ ...form, dueOn: event.target.value })} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white"  type="date" />
             </label>
             {!editingId && (
               <label className="text-sm text-slate-300">

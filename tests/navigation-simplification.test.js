@@ -82,7 +82,7 @@ test('la barra móvil fija Calendario y organiza las herramientas secundarias en
   assert.match(layout, /event\.key === 'Escape'/)
   assert.match(styles, /grid-template-columns: repeat\(5, minmax\(0, 1fr\)\)/)
   const moneySummary = read('src/components/dashboard/DineroDisponible.jsx')
-  assert.match(moneySummary, /Saldo en tus cuentas/)
+  assert.match(moneySummary, /Dinero total en tus cuentas/)
   assert.match(moneySummary, /Dinero reservado/)
   assert.match(moneySummary, /Margen de presupuesto/)
 })
