@@ -41,7 +41,8 @@ const OSM_CATEGORY_RULES = [
     matches: (tags) => tags.amenity === 'pharmacy' || ['chemist', 'medical_supply', 'hearing_aids', 'optician'].includes(tags.shop),
   },
   {
-    category: 'Salud e higiene',
+    category: 'Salud',
+    legacyCategories: ['Salud e higiene'],
     confidence: 0.86,
     reason: 'El establecimiento aparece registrado como centro o servicio sanitario.',
     matches: (tags) => ['clinic', 'hospital', 'doctors', 'dentist', 'veterinary'].includes(tags.amenity),
