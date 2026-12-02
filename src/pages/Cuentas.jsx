@@ -12,6 +12,7 @@ import {
   Plus,
   RefreshCw,
   Smartphone,
+  Trash2,
   Wallet,
   X,
 } from 'lucide-react'
@@ -50,7 +51,7 @@ const formatDate = (value) => value
   ? new Date(String(value).slice(0, 10) + 'T00:00:00').toLocaleDateString('es-ES')
   : 'Sin movimientos'
 
-function AccountCard({ account, onEdit, onToggleActive, busyId }) {
+function AccountCard({ account, onEdit, onToggleActive, onDelete, busyId }) {
   const type = ACCOUNT_TYPES.find((item) => item.value === account.accountType) || ACCOUNT_TYPES[6]
   const Icon = type.icon
   const isBusy = busyId === account.id
@@ -98,6 +99,10 @@ function AccountCard({ account, onEdit, onToggleActive, busyId }) {
         >
           {isBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
           {account.isActive ? 'Desactivar' : 'Reactivar'}
+        </button>
+        <button type="button" disabled={isBusy} onClick={() => onDelete(account)} className="inline-flex items-center gap-1.5 rounded-lg border border-rose-900/60 px-3 py-2 text-xs font-medium text-rose-300 hover:bg-rose-950/30 disabled:opacity-50">
+          {isBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+          Eliminar
         </button>
       </div>
     </article>
@@ -201,6 +206,35 @@ export default function Cuentas() {
       setFormError(error.message || 'No se pudo guardar la cuenta.')
     } finally {
       setSaving(false)
+    }
+  }
+
+  const deleteAccount = async (account) => {
+    const approved = await confirm({
+      title: '¿Eliminar esta cuenta definitivamente?',
+      description: `Se intentará eliminar «${account.name}». Solo se podrá borrar si no tiene movimientos ni registros asociados. Si tiene historial, se conservará y podrás desactivar la cuenta.`,
+      confirmLabel: 'Eliminar cuenta',
+      destructive: true,
+    })
+    if (!approved) return
+
+    try {
+      setBusyId(account.id)
+      setNotice('')
+      setLoadError('')
+      const response = await fetch('/api/cuentas', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ accountId: account.id }),
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error || 'No se pudo eliminar la cuenta.')
+      setAccounts((current) => current.filter((item) => item.id !== account.id))
+      setNotice('Cuenta eliminada correctamente.')
+    } catch (error) {
+      setLoadError(error.message || 'No se pudo eliminar la cuenta.')
+    } finally {
+      setBusyId(null)
     }
   }
 
@@ -325,7 +359,7 @@ export default function Cuentas() {
 
       {activeAccounts.length > 0 && (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {activeAccounts.map((account) => <AccountCard key={account.id} account={account} onEdit={openEdit} onToggleActive={toggleActive} busyId={busyId} />)}
+          {activeAccounts.map((account) => <AccountCard key={account.id} account={account} onEdit={openEdit} onToggleActive={toggleActive} onDelete={deleteAccount} busyId={busyId} />)}
         </div>
       )}
 
@@ -342,7 +376,7 @@ export default function Cuentas() {
       )}
 
       <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-4 text-xs leading-5 text-slate-400">
-        Las cuentas no se borran físicamente desde aquí: desactivarlas evita nuevos usos y mantiene intactos los movimientos, cuotas y compromisos anteriores.
+        Puedes eliminar definitivamente las cuentas que no tengan movimientos ni registros asociados. Si una cuenta tiene historial, Finanzas bloqueará su eliminación para proteger tus datos; en ese caso, desactívala.
       </div>
     </section>
   )
