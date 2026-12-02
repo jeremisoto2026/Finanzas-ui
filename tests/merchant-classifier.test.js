@@ -53,7 +53,7 @@ test('clasifica farmacias sin inventar categorías', () => {
 
 test('no asigna una categoría que no existe en la cuenta', () => {
   const result = classifyOsmTags({ amenity: 'fuel' }, categories)
-  assert.equal(result.category, 'Otros')
+  assert.equal(result.category, 'Otros gastos')
   assert.equal(result.requiresConfirmation, true)
 })
 
