@@ -1,5 +1,6 @@
 import { handleCors } from '../server/cors.js'
 import { createAuthenticatedClient, findOrCreateCategory, sendApiError } from '../server/supabase.js'
+import { fetchAllSupabaseRows } from '../server/supabase-pagination.js'
 
 const allowed = {
   replenishment: ['open', 'partially_settled', 'settled'],
@@ -79,20 +80,20 @@ async function handleReservations(req, res, supabase, user) {
   }
 
   if (req.method === 'GET') {
-    const [{ data: rows, error }, { data: accounts, error: accountsError }] = await Promise.all([
-      supabase.from('reservations')
+    const [rows, { data: accounts, error: accountsError }] = await Promise.all([
+      fetchAllSupabaseRows(() => supabase.from('reservations')
         .select('id, account_id, name, amount, status, reserved_on, notes')
         .eq('user_id', user.id)
         .order('reserved_on', { ascending: false })
-        .order('created_at', { ascending: false }),
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: true })),
       supabase.from('accounts')
         .select('id, name, currency_code, is_active')
         .eq('user_id', user.id),
     ])
-    if (error) throw error
     if (accountsError) throw accountsError
     const accountMap = new Map((accounts || []).map((account) => [account.id, account]))
-    return res.status(200).json((rows || []).map((row) => mapReservationRow(row, accountMap)))
+    return res.status(200).json(rows.map((row) => mapReservationRow(row, accountMap)))
   }
 
   if (req.method === 'POST' || req.method === 'PATCH') {
@@ -185,13 +186,13 @@ export default async function handler(req, res) {
     if (req.query?.resource === 'reservations') return await handleReservations(req, res, supabase, user)
 
     if (req.method === 'GET') {
-      const { data, error } = await supabase.from('financial_items')
+      const data = await fetchAllSupabaseRows(() => supabase.from('financial_items')
         .select('id, item_kind, title, amount, outstanding_amount, status, beneficiary, effective_on, due_on, notes')
         .eq('user_id', user.id)
         .eq('item_kind', 'replenishment')
         .order('title', { ascending: true })
-      if (error) throw error
-      return res.status(200).json((data || []).map(mapItem))
+        .order('id', { ascending: true }))
+      return res.status(200).json(data.map(mapItem))
     }
 
     if (req.method === 'POST' && req.body?.action === 'settle') {
