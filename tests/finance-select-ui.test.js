@@ -44,9 +44,9 @@ test('ningún componente de la app declara selectores HTML nativos', () => {
     const path = new URL(name, directory)
     return statSync(path).isDirectory() ? walk(path) : [path]
   })
-  const sourceFiles = walk(new URL('../src/', import.meta.url)).filter((path) => /\\.(jsx|tsx|js|ts)$/.test(path.pathname))
+  const sourceFiles = walk(new URL('../src/', import.meta.url)).filter((path) => ['.jsx', '.tsx', '.js', '.ts'].some((extension) => path.pathname.endsWith(extension)))
   for (const path of sourceFiles) {
     const source = readFileSync(path, 'utf8')
-    assert.doesNotMatch(source, /<select\\b/i, `${path.pathname} contiene un selector nativo`)
+    assert.equal(source.includes('<select'), false, `${path.pathname} contiene un selector nativo`)
   }
 })
