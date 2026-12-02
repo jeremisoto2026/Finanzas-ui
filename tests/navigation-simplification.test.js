@@ -34,6 +34,7 @@ test('presupuestos y reservas tienen efectos diferentes', () => {
   assert.doesNotMatch(monthlySummary, /Previsión de cierre|Presupuesto pendiente|Gasto adicional no cubierto/)
   assert.match(monthlySummary, /totals\.expenses \+ .*forecast\.pendingTotal/)
   assert.match(monthlySummary, /forecast\.accountsTotal - forecast\.pendingTotal/)
+  assert.match(monthlySummary, /forecast\.error \|\| \(forecast\.accountsTotal - forecast\.pendingTotal\) < 0 \? 'text-rose-300' : 'text-emerald-300'/)
   assert.match(monthlySummary, /Previsión informativa/)
   assert.match(monthlySummary, /No representa un saldo bancario garantizado/)
   assert.match(commitments, /Reposiciones y dinero adelantado/)
