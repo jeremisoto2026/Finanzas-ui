@@ -75,7 +75,7 @@ export default function ResumenMensual({ month, onMonthChange }) {
   const [pickerOpen, setPickerOpen] = useState(false)
   const [draftMonth, setDraftMonth] = useState(month)
   const [pickerYear, setPickerYear] = useState(monthParts(month).year)
-  const [forecast, setForecast] = useState({ loading: true, accountsTotal: 0, pendingTotal: 0, budgetPlanned: 0, budgetSpent: 0, budgetRemaining: 0, fixedPending: 0, installmentPending: 0, debtPending: 0, additionalObligations: 0, error: '' })
+  const [forecast, setForecast] = useState({ loading: true, accountsTotal: 0, pendingTotal: 0, budgetPlanned: 0, budgetSpent: 0, budgetRemaining: 0, fixedPending: 0, installmentPending: 0, additionalObligations: 0, error: '' })
 
   useEffect(() => {
     let cancelled = false
@@ -120,11 +120,11 @@ export default function ResumenMensual({ month, onMonthChange }) {
     async function loadForecast() {
       setForecast((current) => ({ ...current, loading: true, error: '' }))
       try {
-        const paths = ['/api/cuentas', '/api/presupuestos', '/api/gastos', '/api/pagos-fijos', '/api/compras-cuotas', '/api/deudas']
+        const paths = ['/api/cuentas', '/api/presupuestos', '/api/gastos', '/api/pagos-fijos', '/api/compras-cuotas']
         const responses = await Promise.all(paths.map((path) => fetch(path, { cache: 'no-store' })))
         if (responses.some((response) => !response.ok)) throw new Error('No se pudo calcular la previsión de cierre.')
-        const [accounts, budgets, expenses, fixedPayments, installmentPlans, debts] = await Promise.all(responses.map((response) => response.json()))
-        const result = calculateMonthForecast({ budgets, expenses, fixedPayments, installmentPlans, debts, month })
+        const [accounts, budgets, expenses, fixedPayments, installmentPlans] = await Promise.all(responses.map((response) => response.json()))
+        const result = calculateMonthForecast({ budgets, expenses, fixedPayments, installmentPlans, month })
         const accountsTotal = (Array.isArray(accounts) ? accounts : [])
           .filter((account) => account.isActive !== false && String(account.currencyCode || 'EUR').toUpperCase() === 'EUR')
           .reduce((sum, account) => sum + Number(account.balance || 0), 0)
@@ -250,6 +250,10 @@ export default function ResumenMensual({ month, onMonthChange }) {
               <p className="text-center text-[11px] leading-relaxed text-slate-400">
                 <span className="font-semibold text-slate-300">Previsión informativa:</span>{' '}
                 Estos importes son estimaciones calculadas según tus movimientos, presupuestos y pagos previstos. El dinero final puede variar si realizas nuevos gastos, recibes ingresos o modificas tus compromisos. No representa un saldo bancario garantizado.
+              </p>
+              <p className="flex items-start justify-center gap-2 text-center text-[11px] leading-relaxed text-slate-400">
+                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-400" />
+                <span><span className="font-semibold text-slate-300">Información sobre las deudas:</span>{' '}Las deudas que debes o que te deben no están incluidas en esta previsión ni en el cálculo del dinero estimado al final del mes.</span>
               </p>
               {forecast.loading && (
                 <p role="status" className="text-center text-[11px] text-slate-500">Calculando los gastos pendientes del mes…</p>
