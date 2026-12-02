@@ -130,23 +130,25 @@ export default function GraficoDistribucion({ kind, month, modo = 'mesActual' })
   const periodLabel = selectedMonth ? monthLabel(selectedMonth) : 'Todos los periodos'
 
   return (
-    <Card className="h-full border border-slate-800 bg-slate-900/80 shadow-lg shadow-black/10">
-      <CardHeader className="space-y-3">
-        <div className="flex items-center gap-3">
-          <div className={`rounded-xl p-2.5 ${accentBg}`}>
+    <Card className="h-full min-w-0 border border-slate-800 bg-slate-900/80 p-4 shadow-lg shadow-black/10 sm:p-6">
+      <CardHeader className="!flex !flex-col !items-stretch !justify-start space-y-3">
+        <div className="flex min-w-0 items-start gap-3">
+          <div className={`shrink-0 rounded-xl p-2.5 ${accentBg}`}>
             <AccentIcon className={`h-5 w-5 ${accentText}`} />
           </div>
           <div className="min-w-0 flex-1">
             <CardTitle className="text-base font-semibold text-white">{title}</CardTitle>
-            <p className="mt-0.5 text-xs text-slate-400">Distribución por categoría · {periodLabel}</p>
+            <p className="mt-0.5 break-words text-xs leading-5 text-slate-400">Distribución por categoría · {periodLabel}</p>
           </div>
-          <span className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold ${accentBorder} ${accentText}`}>
+        </div>
+        <div className="flex">
+          <span className={`inline-flex max-w-full rounded-full border px-2.5 py-1 text-[10px] font-semibold ${accentBorder} ${accentText}`}>
             {chart.data.length} {chart.data.length === 1 ? 'categoría' : 'categorías'}
           </span>
         </div>
-        <div className="flex items-end justify-between border-t border-slate-800 pt-3">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-slate-800 pt-3">
           <span className="text-xs text-slate-400">Total del periodo</span>
-          <span className={`text-2xl font-semibold tracking-tight tabular-nums ${accentText}`}>{euro.format(chart.total)}</span>
+          <span className={`ml-auto whitespace-nowrap text-xl font-semibold tracking-tight tabular-nums sm:text-2xl ${accentText}`}>{euro.format(chart.total)}</span>
         </div>
       </CardHeader>
 
