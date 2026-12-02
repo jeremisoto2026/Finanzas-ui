@@ -10,7 +10,7 @@ const formatMoney = (amount, currency = 'EUR') => new Intl.NumberFormat('es-ES',
   currency,
 }).format(Number(amount || 0))
 
-export default function DineroDisponible() {
+export default function DineroDisponible({ selectedMonth }) {
   const [accounts, setAccounts] = useState([])
   const [reservations, setReservations] = useState([])
   const [reservationsLoading, setReservationsLoading] = useState(true)
@@ -94,28 +94,27 @@ export default function DineroDisponible() {
         ])
         if (!budgetsResponse.ok || !expensesResponse.ok) throw new Error('No se pudo calcular el presupuesto.')
         const [budgets, expenses] = await Promise.all([budgetsResponse.json(), expensesResponse.json()])
-        const currentMonth = new Intl.DateTimeFormat('sv-SE', {
+        const targetMonth = selectedMonth || new Intl.DateTimeFormat('sv-SE', {
           timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit',
         }).format(new Date()).slice(0, 7)
-        const eligibleBudgets = (Array.isArray(budgets) ? budgets : [])
-          .filter((item) => item.month >= currentMonth)
-        const availableMonths = [...new Set(eligibleBudgets.map((item) => item.month))].sort()
-        const spendForBudget = (budget, month) => sumMoney(
+        const monthBudgets = (Array.isArray(budgets) ? budgets : [])
+          .filter((item) => item.month === targetMonth)
+        const spendForBudget = (budget) => sumMoney(
           (Array.isArray(expenses) ? expenses : []).filter((expense) =>
-            expense.categoria === budget.category && String(expense.fecha || '').slice(0, 7) === month
+            expense.categoria === budget.category && String(expense.fecha || '').slice(0, 7) === targetMonth
           ),
           (expense) => expense.monto || 0
         )
-        const monthRemaining = (month) => sumMoney(
-          eligibleBudgets.filter((item) => item.month === month),
-          (item) => Math.max(0, Number(item.amount || 0) - spendForBudget(item, month))
-        )
-        const targetMonth = availableMonths.find((month) => monthRemaining(month) > 0) || ''
-        const monthBudgets = eligibleBudgets.filter((item) => item.month === targetMonth)
         const planned = sumMoney(monthBudgets, (item) => item.amount || 0)
-        const spent = sumMoney(monthBudgets, (item) => spendForBudget(item, targetMonth))
-        const remaining = sumMoney(monthBudgets, (item) => Math.max(0, Number(item.amount || 0) - spendForBudget(item, targetMonth)))
-        if (!cancelled) setBudgetSummary({ loading: false, month: targetMonth, planned, spent, remaining })
+        const spent = sumMoney(monthBudgets, (item) => spendForBudget(item))
+        const remaining = sumMoney(monthBudgets, (item) => Math.max(0, Number(item.amount || 0) - spendForBudget(item)))
+        if (!cancelled) setBudgetSummary({
+          loading: false,
+          month: monthBudgets.length ? targetMonth : '',
+          planned,
+          spent,
+          remaining,
+        })
       } catch (reserveError) {
         if (!cancelled) setBudgetSummary({ loading: false, month: '', planned: 0, spent: 0, remaining: 0 })
         console.error('No se pudo calcular el estado del presupuesto:', reserveError)
@@ -123,7 +122,7 @@ export default function DineroDisponible() {
     }
     loadBudgetSummary()
     return () => { cancelled = true }
-  }, [])
+  }, [selectedMonth])
 
   useEffect(() => {
     let cancelled = false
