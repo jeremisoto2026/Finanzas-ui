@@ -87,6 +87,7 @@ export default function DineroDisponible({ selectedMonth }) {
   useEffect(() => {
     let cancelled = false
     const loadBudgetSummary = async () => {
+      setBudgetSummary({ loading: true, month: '', planned: 0, spent: 0, remaining: 0 })
       try {
         const [budgetsResponse, expensesResponse] = await Promise.all([
           fetch('/api/presupuestos', { cache: 'no-store' }),
@@ -293,7 +294,7 @@ export default function DineroDisponible({ selectedMonth }) {
             <div className="flex items-start gap-2 rounded-xl border border-slate-800/80 bg-slate-950/35 px-4 py-3 text-xs leading-5 text-slate-400">
               <Landmark className="mt-0.5 h-4 w-4 shrink-0 text-slate-600" />
               <p>
-                Incluye los saldos iniciales y los movimientos contabilizados. Las deudas por cobrar y el dinero pendiente de reponer no se suman al saldo bancario.
+                El disponible se calcula con los saldos actuales menos las reservas activas. Los gastos contabilizados ya están reflejados en las cuentas y no se restan otra vez. Los compromisos futuros se muestran aparte para evitar descontarlos también si ya están cubiertos por una reserva.
               </p>
             </div>
           </>
