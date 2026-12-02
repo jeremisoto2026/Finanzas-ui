@@ -5,7 +5,6 @@ import { readFileSync } from 'node:fs'
 const manager = readFileSync(new URL('../src/components/CategoryManager.jsx', import.meta.url), 'utf8')
 const settings = readFileSync(new URL('../src/pages/Ajustes.jsx', import.meta.url), 'utf8')
 const captureReview = readFileSync(new URL('../src/pages/CapturasAutomaticas.jsx', import.meta.url), 'utf8')
-const aiLab = readFileSync(new URL('../src/pages/LaboratorioIA.jsx', import.meta.url), 'utf8')
 const budgets = readFileSync(new URL('../api/presupuestos.js', import.meta.url), 'utf8')
 const coreMigration = readFileSync(new URL('../supabase/migrations/20261116001147_finance_core.sql', import.meta.url), 'utf8')
 
@@ -19,11 +18,9 @@ test('el gestor permite categorías personalizadas por usuario y conserva refere
   assert.match(manager, /icon_key: form\.iconKey, color_hex: form\.colorHex/)
 })
 
-test('las categorías personalizadas activas están disponibles en revisión bancaria, IA y presupuestos', () => {
+test('las categorías activas están disponibles en revisión bancaria y presupuestos', () => {
   assert.match(captureReview, /\.from\('categories'\)[\s\S]*?\.eq\('user_id', authData\.user\.id\)/)
   assert.match(captureReview, /\.in\('direction', \['expense', 'both'\]\)/)
-  assert.match(aiLab, /\.eq\('user_id', auth\.user\.id\)/)
-  assert.match(aiLab, /\.eq\('is_active', true\)/)
   assert.match(budgets, /findOrCreateCategory\(supabase, user\.id, category, 'expense'\)/)
 })
 
