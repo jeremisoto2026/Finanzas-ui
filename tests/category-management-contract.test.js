@@ -33,3 +33,11 @@ test('la base de datos aísla categorías y presupuestos por propietario', () =>
   assert.match(coreMigration, /'create policy %I on public\.%I for select to authenticated using \(\(select auth\.uid\(\)\) = user_id\)'/)
   assert.match(coreMigration, /foreign key \(category_id, user_id\) references public\.categories\(id, user_id\) on delete restrict/)
 })
+
+test('el catálogo compacto permite filtrar por tipo y buscar sin usar tarjetas grandes', () => {
+  assert.match(manager, /directionFilter/)
+  assert.match(manager, /setDirectionFilter\(value\)/)
+  assert.match(manager, /Buscar categoría/)
+  assert.match(manager, /min-h-11/)
+  assert.doesNotMatch(manager, /rounded-xl border border-slate-800 bg-slate-900\/70 p-3/)
+})
