@@ -72,7 +72,7 @@ Objetivo: builds reproducibles, repo limpio y menos superficie de mantenimiento.
 - Se migraron los cinco archivos que importaban Heroicons a `lucide-react`, se actualizó Lucide a 1.86.0 y se simplificó el chunk `ui` de Vite.
 - Actualizaciones compatibles aplicadas: Supabase JS 2.120.0, React/React DOM/react-is 18.3.1 y Recharts 3.11.3. La revisión de npm detectó nuevas versiones mayores de Capacitor 9 y React 19; se mantienen Capacitor 8 y React 18 para evitar saltos mayores sin una fase específica de compatibilidad.
 - Se reescribió el README con la arquitectura real (React, Vercel API, Supabase, Edge Functions y Android), configuración, variables, pruebas y flujo Preview/Production; se retiraron las referencias históricas a Notion y a `feat/finance-core-hardening`.
-- La validación CI con el lockfile anterior a las últimas actualizaciones pasó `npm ci`, `npm test` y `npm run build`. La validación final de esta revisión debe confirmarse en los checks del Pull Request antes de considerar la fase cerrada.
+- La validación final de GitHub Actions (run `46998450631`) pasó `npm ci`, `npm ls --depth=0`, `npm test`, `npm run build` y la comprobación de árbol de trabajo limpio. El workflow de Android Preview se ejecuta también en el Pull Request porque se actualizaron dependencias y workflows.
 
 ---
 
