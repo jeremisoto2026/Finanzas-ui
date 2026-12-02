@@ -57,6 +57,12 @@ test('no asigna una categoría que no existe en la cuenta', () => {
   assert.equal(result.requiresConfirmation, true)
 })
 
+test('usa Otros gastos cuando una categoría sugerida no existe en el catálogo universal', () => {
+  const result = classifyOsmTags({ amenity: 'pharmacy' }, ['Otros gastos'])
+  assert.equal(result.category, 'Otros gastos')
+  assert.equal(result.requiresConfirmation, true)
+})
+
 test('un comercio de restauración requiere revisión', () => {
   const result = classifyOsmTags({ amenity: 'restaurant' }, categories)
   assert.equal(result.category, 'Ocio')
