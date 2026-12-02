@@ -2,6 +2,7 @@ import { handleCors } from '../server/cors.js'
 import { createAuthenticatedClient, findOrCreateCategory, findOwnedAccountId, sendApiError } from '../server/supabase.js'
 import { transactionForUi } from '../server/finance.js'
 import { uniqueCategoryNames } from '../src/lib/category-utils.js'
+import { fetchAllSupabaseRows } from '../server/supabase-pagination.js'
 
 function isDateOnly(value) {
   const text = String(value || '').slice(0, 10)
@@ -30,15 +31,15 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'GET') {
-      const { data, error } = await supabase
+      const data = await fetchAllSupabaseRows(() => supabase
         .from('transactions')
         .select('id, account_id, amount, occurred_on, description, payment_method, categories(name), accounts(name)')
         .eq('user_id', user.id)
         .eq('kind', 'income')
         .eq('status', 'posted')
         .order('occurred_on', { ascending: false })
-      if (error) throw error
-      return res.status(200).json((data || []).map(transactionForUi))
+        .order('id', { ascending: true }))
+      return res.status(200).json(data.map(transactionForUi))
     }
 
     if (req.method === 'POST') {
