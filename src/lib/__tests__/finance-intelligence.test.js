@@ -6,15 +6,13 @@ const categories = [
   { id: "food", name: "Alimentación" },
   { id: "health", name: "Salud" },
   { id: "transport", name: "Transporte" },
-  { id: "phone", name: "Telefonía" },
+  { id: "phone", name: "Telefonía e Internet" },
   { id: "subs", name: "Suscripciones" },
   { id: "salary", name: "Nómina" },
-  { id: "refund", name: "Reembolsos" },
-  { id: "loan-refund", name: "Devolución de préstamo" },
+  { id: "refund", name: "Reembolsos y devoluciones" },
   { id: "loan-collections", name: "Cobros de préstamos" },
-  { id: "home", name: "Hogar" },
+  { id: "home", name: "Suministros" },
   { id: "housing", name: "Vivienda" },
-  { id: "services", name: "Servicios" },
 ];
 
 test("classifies known supermarkets with high confidence", () => {
@@ -55,13 +53,13 @@ test("suggests refund category without changing the movement direction", () => {
 
 test("recognizes repayments of loans without assigning payroll", () => {
   const result = classifyIncomeNotice("Juan te ha devuelto 85 EUR de un préstamo anterior", categories);
-  assert.equal(result.category?.name, "Devolución de préstamo");
+  assert.equal(result.category?.name, "Cobros de préstamos");
   assert.equal(result.requiresReview, false);
 });
 
 test("classifies electricity receipts as household supplies", () => {
   const result = classifyExpenseMerchant("Recibo de electricidad", categories);
-  assert.equal(result.category?.name, "Hogar");
+  assert.equal(result.category?.name, "Suministros");
   assert.ok(result.confidence >= 0.9);
 });
 
