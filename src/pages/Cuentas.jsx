@@ -214,7 +214,6 @@ export default function Cuentas() {
       title: '¿Eliminar esta cuenta definitivamente?',
       description: `Se intentará eliminar «${account.name}». Solo se podrá borrar si no tiene movimientos ni registros asociados. Si tiene historial, se conservará y podrás desactivar la cuenta.`,
       confirmLabel: 'Eliminar cuenta',
-      destructive: true,
     })
     if (!approved) return
 
