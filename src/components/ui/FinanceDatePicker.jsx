@@ -33,7 +33,7 @@ export default function FinanceDatePicker({ value = '', onChange, type = 'date',
   const show = () => { if (!disabled) { setView(selected || new Date()); setYearsOpen(false); setOpen(true) } }
   const shown = label(selected, mode)
   return <>
-    <div className="relative mt-1">
+    <div className="relative">
       <input id={id} type="text" value={shown} required={required} disabled={disabled} autoComplete="off" inputMode="none"
         placeholder={placeholder || (mode === 'month' ? 'Seleccionar mes' : 'Seleccionar fecha')}
         onChange={() => {}} onClick={show}
