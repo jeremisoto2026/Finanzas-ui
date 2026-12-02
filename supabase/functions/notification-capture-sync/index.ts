@@ -349,9 +349,22 @@ function validateCapture(value: unknown): ValidCapture {
     throw new Error("Una captura contiene una fecha no válida.")
   }
 
-  const rawSources = Array.isArray(item.sources) ? item.sources : []
+  const rawSources = Array.isArray(item.sources) ? [...item.sources] : []
+  // Older Android queues can contain a capture whose source array was stripped
+  // when Google Wallet was removed. Recover only the two explicitly supported
+  // bank labels; never infer or restore Google Wallet as a source.
+  if (rawSources.length === 0) {
+    const legacyAccountLabel = String(item.accountName || item.accountLabel || "").trim()
+    const normalizedLegacyLabel = legacyAccountLabel.toLocaleLowerCase("es")
+    const legacySourceKey = LEGACY_SOURCE_KEYS[legacyAccountLabel] ||
+      LEGACY_SOURCE_KEYS[normalizedLegacyLabel] ||
+      (KNOWN_SOURCES[normalizedLegacyLabel] ? normalizedLegacyLabel : "")
+    if (legacySourceKey && KNOWN_SOURCES[legacySourceKey] && !KNOWN_SOURCES[legacySourceKey].isWallet) {
+      rawSources.push(legacySourceKey)
+    }
+  }
   if (rawSources.length < 1 || rawSources.length > 2) {
-    throw new Error("Una captura debe proceder de una app bancaria o de Google Wallet.")
+    throw new Error("Una captura debe proceder de una app bancaria autorizada.")
   }
 
   const sourceMap = new Map<string, CaptureSource>()
@@ -460,7 +473,22 @@ Deno.serve(async (req: Request) => {
       return json({ ok: true, syncedCaptures: 0, syncedEvents: 0, syncedIncomeCandidates: 0 }, 200, origin)
     }
 
-    const captures = rawCaptures.map(validateCapture)
+    // Validate captures independently. One stale/legacy local item (for example,
+    // a Wallet capture left on-device after Wallet was disabled) must not reject
+    // every valid BBVA/Revolut movement in the same synchronization batch.
+    const captures: ValidCapture[] = []
+    let rejectedCaptures = 0
+    for (const rawCapture of rawCaptures) {
+      try {
+        captures.push(validateCapture(rawCapture))
+      } catch (captureError) {
+        rejectedCaptures++
+        console.warn(
+          "Se omitió una captura local no válida; el resto del lote seguirá sincronizándose.",
+          captureError instanceof Error ? captureError.message : "Error de validación",
+        )
+      }
+    }
     const incomeCandidates = rawIncomeCandidates.map(validateIncomeCandidate)
     const userId = authData.user.id
 
@@ -894,6 +922,7 @@ Deno.serve(async (req: Request) => {
     return json({
       ok: true,
       syncedCaptures: captures.length,
+      skippedCaptures: rejectedCaptures,
       syncedEvents: savedRows?.length || rows.length,
       syncedIncomeCandidates,
       autoPosted,
