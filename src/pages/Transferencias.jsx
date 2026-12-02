@@ -3,6 +3,7 @@ import FinanceSelect from '@/components/ui/FinanceSelect'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ArrowLeftRight, Banknote, Loader2, RefreshCw, XCircle } from 'lucide-react'
 import { useConfirmationDialog } from '@/components/ui/ConfirmationDialog'
+import { isCashAccount, normalizeAccountType } from '@/lib/account-types'
 
 function todayKey() {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
@@ -19,7 +20,7 @@ const ACCOUNT_TYPE_LABELS = {
 
 function accountOptionLabel(account) {
   const name = String(account.name || 'Cuenta').trim()
-  const typeLabel = ACCOUNT_TYPE_LABELS[account.accountType] || 'Cuenta'
+  const typeLabel = ACCOUNT_TYPE_LABELS[normalizeAccountType(account.accountType)] || 'Cuenta'
   const currency = String(account.currencyCode || 'EUR').trim()
   const repeatedCashName = typeLabel === 'Efectivo' && name.toLocaleLowerCase('es-ES') === 'efectivo'
   return repeatedCashName ? `${name} · ${currency}` : `${name} · ${typeLabel} · ${currency}`
@@ -67,7 +68,7 @@ export default function Transferencias() {
   useEffect(() => { void load() }, [load])
 
   const fromAccount = accounts.find((account) => account.id === fromAccountId)
-  const hasActiveCashAccount = accounts.some((account) => account.accountType === 'cash')
+  const hasActiveCashAccount = accounts.some(isCashAccount)
   const compatibleDestinations = useMemo(() => accounts.filter((account) =>
     account.id !== fromAccountId && String(account.currencyCode || 'EUR').trim() === String(fromAccount?.currencyCode || 'EUR').trim()
   ), [accounts, fromAccountId, fromAccount?.currencyCode])
