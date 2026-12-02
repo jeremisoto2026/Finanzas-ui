@@ -328,7 +328,7 @@ export default function DineroDisponible({ selectedMonth }) {
                       <div>
                         <p className="text-[10px] uppercase tracking-wide text-slate-500">Pagos y cuotas</p>
                         <p className="mt-1 text-sm font-semibold tabular-nums text-white">{formatMoney(monthForecast.fixedPending + monthForecast.installmentPending + monthForecast.debtPending)}</p>
-                        <p className="text-[10px] text-slate-500">Pendiente total identificado</p>
+                        <p className="text-[10px] text-slate-500">Puede estar cubierto por el presupuesto</p>
                       </div>
                       <div>
                         <p className="text-[10px] uppercase tracking-wide text-slate-500">Gasto futuro adicional</p>
@@ -336,7 +336,7 @@ export default function DineroDisponible({ selectedMonth }) {
                         <p className="text-[10px] text-slate-500">Solo lo que no cubre un presupuesto</p>
                       </div>
                     </div>
-                    <p className="mt-3 text-[10px] leading-4 text-slate-500">Los gastos ya registrados no se descuentan otra vez. Si un pago fijo o una cuota pertenece a una categoría presupuestada, queda cubierto por el presupuesto y no se duplica. No incluye ingresos futuros ni gastos imprevistos.</p>
+                    <p className="mt-3 text-[10px] leading-4 text-slate-500">Los gastos ya registrados no se descuentan otra vez. Si un pago fijo o una cuota pertenece a una categoría presupuestada, queda cubierto por el presupuesto y no se duplica. No incluye ingresos futuros ni gastos imprevistos. Las reposiciones pendientes no se descuentan porque son dinero por recibir.</p>
                   </>
                 )}
               </div>
