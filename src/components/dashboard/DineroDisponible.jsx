@@ -125,6 +125,7 @@ export default function DineroDisponible({ selectedMonth }) {
     return () => { cancelled = true }
   }, [selectedMonth])
 
+
   useEffect(() => {
     let cancelled = false
     const loadReservations = async () => {
@@ -275,9 +276,10 @@ export default function DineroDisponible({ selectedMonth }) {
                 <div className="rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/[0.09] to-slate-950/50 p-4 shadow-lg shadow-black/10">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.13em] text-amber-300/80">Margen de presupuesto · {new Date(budgetSummary.month + '-01T00:00:00').toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}</p>
                   <p className="mt-2 text-2xl font-semibold tabular-nums text-white">{formatMoney(budgetSummary.remaining)}</p>
-                  <p className="mt-1 text-xs text-slate-400">Límite {formatMoney(budgetSummary.planned)} · Gastado {formatMoney(budgetSummary.spent)}. Es una guía de gasto; no aparta dinero ni reduce tu saldo libre.</p>
+                  <p className="mt-1 text-xs text-slate-400">Límite {formatMoney(budgetSummary.planned)} · Gastado {formatMoney(budgetSummary.spent)}.</p>
                 </div>
               )}
+
               <div className="rounded-xl border border-amber-500/20 bg-amber-500/[0.06] p-4">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.13em] text-amber-300/80">Dinero reservado</p>
                 {reservationsLoading ? (
@@ -294,7 +296,7 @@ export default function DineroDisponible({ selectedMonth }) {
             <div className="flex items-start gap-2 rounded-xl border border-slate-800/80 bg-slate-950/35 px-4 py-3 text-xs leading-5 text-slate-400">
               <Landmark className="mt-0.5 h-4 w-4 shrink-0 text-slate-600" />
               <p>
-                El disponible se calcula con los saldos actuales menos las reservas activas. Los gastos contabilizados ya están reflejados en las cuentas y no se restan otra vez. Los compromisos futuros se muestran aparte para evitar descontarlos también si ya están cubiertos por una reserva.
+                El disponible se calcula con los saldos actuales menos las reservas activas. Los gastos contabilizados ya están reflejados en las cuentas y no se restan otra vez. La previsión descuenta solo presupuestos pendientes y obligaciones futuras no cubiertas por esos presupuestos.
               </p>
             </div>
           </>
