@@ -247,6 +247,10 @@ export default function ResumenMensual({ month, onMonthChange }) {
                   amountClass={forecast.error ? 'text-rose-300' : 'text-emerald-300'}
                 />
               </div>
+              <p className="text-center text-[11px] leading-relaxed text-slate-400">
+                <span className="font-semibold text-slate-300">Previsión informativa:</span>{' '}
+                Estos importes son estimaciones calculadas según tus movimientos, presupuestos y pagos previstos. El dinero final puede variar si realizas nuevos gastos, recibes ingresos o modificas tus compromisos. No representa un saldo bancario garantizado.
+              </p>
               {forecast.loading && (
                 <p role="status" className="text-center text-[11px] text-slate-500">Calculando los gastos pendientes del mes…</p>
               )}
