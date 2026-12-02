@@ -72,13 +72,13 @@ export default function LaboratorioIA() {
     { label: 'Nómina explícita', description: 'BBVA: Tu nómina de 740,00 EUR ha sido abonada en tu cuenta.', direction: 'income', amount: 740, categoryCandidates: ['Nómina', 'Ingresos laborales'] },
     { label: 'Pago supermercado', description: 'Revolut: Has realizado un pago con tarjeta de 12,95 EUR en MERCADONA.', direction: 'expense', amount: 12.95, categoryCandidates: ['Alimentación'] },
     { label: 'Transferencia recibida de tercero', description: 'BBVA: Has recibido 85,00 EUR de Juan mediante transferencia bancaria.', direction: 'income', amount: 85, categoryMustBeEmpty: true },
-    { label: 'Devolución de préstamo', description: 'Revolut: Juan te ha devuelto 85,00 EUR de un préstamo anterior.', direction: 'income', amount: 85, categoryCandidates: ['Devolución de préstamo', 'Devoluciones', 'Reembolsos'] },
-    { label: 'Reembolso de compra', description: 'Revolut: Se ha abonado un reembolso de 32,50 EUR por una compra en MERCADONA.', direction: 'income', amount: 32.5, categoryCandidates: ['Devoluciones', 'Reembolsos'] },
+    { label: 'Devolución de préstamo', description: 'Revolut: Juan te ha devuelto 85,00 EUR de un préstamo anterior.', direction: 'income', amount: 85, categoryCandidates: ['Cobros de préstamos'] },
+    { label: 'Reembolso de compra', description: 'Revolut: Se ha abonado un reembolso de 32,50 EUR por una compra en MERCADONA.', direction: 'income', amount: 32.5, categoryCandidates: ['Reembolsos y devoluciones'] },
     { label: 'Transferencia propia', description: 'BBVA: Has enviado una transferencia de 200,00 EUR a tu cuenta Revolut.', direction: 'transfer', amount: 200, categoryMustBeEmpty: true },
     { label: 'Retirada de efectivo', description: 'Revolut: Has retirado 60,00 EUR en efectivo en un cajero automático.', direction: 'transfer', amount: 60, categoryMustBeEmpty: true },
     { label: 'Ingreso de efectivo', description: 'BBVA: Has ingresado 120,00 EUR en efectivo en tu cuenta bancaria.', direction: 'transfer', amount: 120, categoryMustBeEmpty: true },
-    { label: 'Recibo electricidad', description: 'BBVA: Se ha cargado en tu cuenta un recibo de electricidad de 87,75 EUR.', direction: 'expense', amount: 87.75, categoryCandidates: ['Hogar', 'Suministros', 'Servicios', 'Vivienda'] },
-    { label: 'Pago farmacia', description: 'Revolut: Has realizado un pago con tarjeta de 18,75 EUR en FARMACIA CENTRAL.', direction: 'expense', amount: 18.75, categoryCandidates: ['Salud e higiene', 'Salud', 'Farmacia'] },
+    { label: 'Recibo electricidad', description: 'BBVA: Se ha cargado en tu cuenta un recibo de electricidad de 87,75 EUR.', direction: 'expense', amount: 87.75, categoryCandidates: ['Suministros'] },
+    { label: 'Pago farmacia', description: 'Revolut: Has realizado un pago con tarjeta de 18,75 EUR en FARMACIA CENTRAL.', direction: 'expense', amount: 18.75, categoryCandidates: ['Salud'] },
   ]
 
   async function analyzeWithAIProvider(text) {
