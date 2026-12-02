@@ -26,7 +26,7 @@ test('presupuestos y reservas tienen efectos diferentes', () => {
   const dashboard = read('src/components/dashboard/DineroDisponible.jsx')
   const commitments = read('src/pages/Compromisos.jsx')
   assert.match(settings, /No aparta dinero, no modifica el saldo de una cuenta ni genera un movimiento/)
-  assert.match(dashboard, /no aparta dinero ni reduce tu saldo libre/)
+  assert.match(dashboard, /El importe pendiente se incluye en la previsión de cierre/)
   assert.match(commitments, /Reposiciones y dinero adelantado/)
   assert.doesNotMatch(commitments, /ReservasPanel/)
 })

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { Wallet, RefreshCw, AlertCircle, Landmark, Pencil, X, Save, Loader2 } from 'lucide-react'
 import { sumMoney, sumMoneyBy } from '@/lib/finance-core'
+import { calculateMonthForecast } from '@/lib/dashboard-forecast'
 
 const formatDate = (value) => value ? new Date(String(value).slice(0, 10) + 'T00:00:00').toLocaleDateString('es-ES') : null
 
@@ -23,6 +24,7 @@ export default function DineroDisponible({ selectedMonth }) {
   const [accountFormError, setAccountFormError] = useState('')
   const [accountNotice, setAccountNotice] = useState('')
   const [budgetSummary, setBudgetSummary] = useState({ loading: true, month: '', planned: 0, spent: 0, remaining: 0 })
+  const [monthForecast, setMonthForecast] = useState({ loading: true, month: '', budgetPlanned: 0, budgetSpent: 0, budgetRemaining: 0, fixedPending: 0, installmentPending: 0, debtPending: 0, additionalObligations: 0, pendingTotal: 0, error: '' })
 
   const openAccountBalanceEditor = (account) => {
     setEditingAccount(account)
@@ -125,6 +127,28 @@ export default function DineroDisponible({ selectedMonth }) {
     return () => { cancelled = true }
   }, [selectedMonth])
 
+
+  useEffect(() => {
+    let cancelled = false
+    const loadMonthForecast = async () => {
+      const currentMonth = new Intl.DateTimeFormat('sv-SE', {
+        timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit',
+      }).format(new Date()).slice(0, 7)
+      setMonthForecast((current) => ({ ...current, loading: true, error: '' }))
+      try {
+        const paths = ['/api/presupuestos', '/api/gastos', '/api/pagos-fijos', '/api/compras-cuotas', '/api/deudas']
+        const responses = await Promise.all(paths.map((path) => fetch(path, { cache: 'no-store' })))
+        if (responses.some((response) => !response.ok)) throw new Error('No se pudo calcular la previsión de cierre.')
+        const [budgets, expenses, fixedPayments, installmentPlans, debts] = await Promise.all(responses.map((response) => response.json()))
+        const result = calculateMonthForecast({ budgets, expenses, fixedPayments, installmentPlans, debts, month: currentMonth })
+        if (!cancelled) setMonthForecast({ ...result, loading: false, month: currentMonth, error: '' })
+      } catch (forecastError) {
+        if (!cancelled) setMonthForecast((current) => ({ ...current, loading: false, error: forecastError.message || 'No se pudo calcular la previsión.' }))
+      }
+    }
+    loadMonthForecast()
+    return () => { cancelled = true }
+  }, [])
   useEffect(() => {
     let cancelled = false
     const loadReservations = async () => {
@@ -275,9 +299,47 @@ export default function DineroDisponible({ selectedMonth }) {
                 <div className="rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/[0.09] to-slate-950/50 p-4 shadow-lg shadow-black/10">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.13em] text-amber-300/80">Margen de presupuesto · {new Date(budgetSummary.month + '-01T00:00:00').toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}</p>
                   <p className="mt-2 text-2xl font-semibold tabular-nums text-white">{formatMoney(budgetSummary.remaining)}</p>
-                  <p className="mt-1 text-xs text-slate-400">Límite {formatMoney(budgetSummary.planned)} · Gastado {formatMoney(budgetSummary.spent)}. Es una guía de gasto; no aparta dinero ni reduce tu saldo libre.</p>
+                  <p className="mt-1 text-xs text-slate-400">Límite {formatMoney(budgetSummary.planned)} · Gastado {formatMoney(budgetSummary.spent)}. El importe pendiente se incluye en la previsión de cierre.</p>
                 </div>
               )}
+
+              <div className="rounded-2xl border border-sky-500/20 bg-gradient-to-br from-sky-500/[0.09] to-slate-950/60 p-4 shadow-lg shadow-black/10 sm:col-span-2">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.13em] text-sky-300/90">Previsión de cierre · {monthForecast.month ? new Date(monthForecast.month + '-01T00:00:00').toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }) : 'mes actual'}</p>
+                    <p className="mt-1 text-xs text-slate-400">Saldo actual menos los gastos que todavía tienes previstos este mes.</p>
+                  </div>
+                  <span className="rounded-full border border-sky-400/20 bg-sky-400/10 px-2.5 py-1 text-[10px] font-semibold text-sky-200">Estimación</span>
+                </div>
+                {monthForecast.loading ? (
+                  <p className="mt-4 text-sm text-slate-300">Calculando el cierre del mes…</p>
+                ) : monthForecast.error ? (
+                  <p role="alert" className="mt-3 text-sm text-rose-300">{monthForecast.error}</p>
+                ) : (
+                  <>
+                    <p className="mt-3 text-3xl font-extrabold tracking-tight tabular-nums text-white">{formatMoney(Number(totalsByCurrency.EUR || 0) - monthForecast.pendingTotal, 'EUR')}</p>
+                    <p className="mt-1 text-[11px] text-slate-400">Dinero estimado que quedaría al terminar el mes · EUR</p>
+                    <div className="mt-4 grid gap-2 border-t border-slate-800/80 pt-3 sm:grid-cols-3">
+                      <div>
+                        <p className="text-[10px] uppercase tracking-wide text-slate-500">Presupuesto pendiente</p>
+                        <p className="mt-1 text-sm font-semibold tabular-nums text-white">{formatMoney(monthForecast.budgetRemaining)}</p>
+                        <p className="text-[10px] text-slate-500">De {formatMoney(monthForecast.budgetPlanned)} · gastado {formatMoney(monthForecast.budgetSpent)}</p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] uppercase tracking-wide text-slate-500">Pagos y cuotas</p>
+                        <p className="mt-1 text-sm font-semibold tabular-nums text-white">{formatMoney(monthForecast.fixedPending + monthForecast.installmentPending + monthForecast.debtPending)}</p>
+                        <p className="text-[10px] text-slate-500">Puede estar cubierto por el presupuesto</p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] uppercase tracking-wide text-slate-500">Gasto futuro adicional</p>
+                        <p className="mt-1 text-sm font-semibold tabular-nums text-white">{formatMoney(monthForecast.additionalObligations)}</p>
+                        <p className="text-[10px] text-slate-500">Solo lo que no cubre un presupuesto</p>
+                      </div>
+                    </div>
+                    <p className="mt-3 text-[10px] leading-4 text-slate-500">Los gastos ya registrados no se descuentan otra vez. Si un pago fijo o una cuota pertenece a una categoría presupuestada, queda cubierto por el presupuesto y no se duplica. No incluye ingresos futuros ni gastos imprevistos. Las reposiciones pendientes no se descuentan porque son dinero por recibir.</p>
+                  </>
+                )}
+              </div>
               <div className="rounded-xl border border-amber-500/20 bg-amber-500/[0.06] p-4">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.13em] text-amber-300/80">Dinero reservado</p>
                 {reservationsLoading ? (
@@ -294,7 +356,7 @@ export default function DineroDisponible({ selectedMonth }) {
             <div className="flex items-start gap-2 rounded-xl border border-slate-800/80 bg-slate-950/35 px-4 py-3 text-xs leading-5 text-slate-400">
               <Landmark className="mt-0.5 h-4 w-4 shrink-0 text-slate-600" />
               <p>
-                El disponible se calcula con los saldos actuales menos las reservas activas. Los gastos contabilizados ya están reflejados en las cuentas y no se restan otra vez. Los compromisos futuros se muestran aparte para evitar descontarlos también si ya están cubiertos por una reserva.
+                El disponible se calcula con los saldos actuales menos las reservas activas. Los gastos contabilizados ya están reflejados en las cuentas y no se restan otra vez. La previsión descuenta solo presupuestos pendientes y obligaciones futuras no cubiertas por esos presupuestos.
               </p>
             </div>
           </>
