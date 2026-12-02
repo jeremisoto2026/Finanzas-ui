@@ -92,7 +92,7 @@ object IncomeNotificationClassifier {
                 amountCents = amount,
                 reason = if (loanReturn) "Devolución de préstamo recibida: confirmar origen"
                     else "Reembolso o devolución recibida: confirmar movimiento",
-                suggestedCategory = if (loanReturn) "Devolución de préstamo" else "Devoluciones",
+                suggestedCategory = if (loanReturn) "Cobros de préstamos" else "Reembolsos y devoluciones",
                 classificationConfidence = if (amount != null) 0.94 else 0.0
             )
         }
