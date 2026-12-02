@@ -18,12 +18,17 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: 24
-      - name: Generate package lock
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-      - name: Upload generated lockfile
+      - name: Generate lockfile and refresh lucide-react
+        run: npm install lucide-react@latest --save --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Review available dependency updates
+        run: npm outdated --json > dependency-audit.json || true
+      - name: Upload generated package metadata
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: fase-1-package-lock
-          path: package-lock.json
+          name: fase-1-package-metadata
+          path: |
+            package.json
+            package-lock.json
+            dependency-audit.json
           if-no-files-found: error
           retention-days: 1
