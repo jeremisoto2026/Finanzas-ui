@@ -7,7 +7,6 @@ import { fileURLToPath } from 'node:url'
 const files = [
   'src/components/NativeReminderSettings.jsx',
   'src/components/NotificationSettings.jsx',
-  'src/components/dashboard/GraficoIngresos.jsx',
   'src/components/gastos/TablaGastos.jsx',
   'src/components/ingresos/TablaIngresos.jsx',
   'src/pages/Automatizaciones.jsx',
