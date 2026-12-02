@@ -1,0 +1,178 @@
+# Plan de mejoras de Finanzas-ui
+
+Este documento es una lista de trabajo para un agente de código (ChatGPT/Codex, Claude Code u otro) o para una persona. Resume el análisis del repositorio hecho el 2026-12-03 y lo convierte en tareas concretas, con los archivos afectados y criterios de aceptación verificables.
+
+## Cómo usar este documento
+
+1. Lee primero las **Reglas de trabajo**.
+2. Trabaja **una fase cada vez**, en este orden: 1 → 2 → 3 → 4 → 5 → 6. Las fases 1 y 2 aportan más valor por esfuerzo.
+3. Cada fase va en **su propia rama y su propio PR** hacia `main` (`mejoras/fase-1-higiene`, etc.).
+4. Marca las casillas `[ ]` → `[x]` en este mismo archivo dentro del PR de cada fase.
+5. Al terminar cada fase, rellena la sección **Informe de la fase** del final de la misma.
+6. Si un punto resulta ser distinto de lo descrito aquí (el código pudo cambiar), **verifica antes de actuar** y anota la discrepancia en el PR.
+
+## Contexto del proyecto
+
+- App de finanzas personales, en español, moneda por defecto EUR, zona horaria `Europe/Madrid`.
+- **Frontend:** React 18 + Vite 5 + Tailwind 3.4 + Recharts 3.11 (`src/`). Rutas y páginas en `src/pages/`, carga diferida en `src/components/layout/Layout.jsx`.
+- **API web:** funciones de Vercel en `api/*.js` (`gastos`, `ingresos`, `cuentas`, `deudas`, `compromisos`, `pagos-fijos`, `compras-cuotas`, `presupuestos`, `cerrar-mes`, `health`), con utilidades en `server/` (`supabase.js`, `finance.js`, `cors.js`, `merchant-capture.js`, `notion.js`).
+- **Backend:** Supabase (Postgres + RLS + Auth). Migraciones en `supabase/migrations/`. Edge Functions en `supabase/functions/` (`finance-ai-lab`, `send-reminders`, `notification-capture-sync`, `finance-dashboard-read`, `finance-management-write`).
+- **Android:** Capacitor 8 + código nativo Kotlin en `android/` (captura de notificaciones bancarias, bloqueo biométrico, FCM). Identificador `com.finanzas.mobile`.
+- **CI:** `.github/workflows/` (`ci.yml`, `finance-ci.yml`, `android-production.yml`, `android-companion.yml`).
+- **Tests:** `npm test` (= `node --test`) sobre `tests/`, `src/lib/*.test.js` y `src/lib/__tests__/`. Tests Kotlin en `android/app/src/test/`.
+
+### Lo que ya está bien y NO debe empeorar
+
+- RLS activado en las 23 tablas de `public`, con políticas por `auth.uid()`.
+- Las APIs exigen Bearer token y además filtran por `user_id` (defensa en profundidad). Mantén ambas capas.
+- El dinero se guarda como `numeric(14,2)` en base de datos y se calcula en **céntimos enteros** en `src/lib/finance-core.js` (`toCents`, `fromCents`, `sumMoney`). No uses `number` con decimales para sumar importes.
+- `android:allowBackup="false"` y `usesCleartextTraffic="false"` en el manifiesto.
+- Las claves publishable de Supabase son públicas por diseño; el acceso real lo restringen Auth y RLS.
+
+## Reglas de trabajo
+
+- Antes de empezar una fase y al terminarla ejecuta:
+  - `npm ci` (o `npm install` si aún no existe lockfile)
+  - `npm test`
+  - `npm run build`
+  - Si tocas Android: `cd android && gradle --no-daemon :app:testDebugUnitTest`
+- **No des una fase por terminada si alguno de esos comandos falla.** Si ya fallaba antes de tus cambios, anótalo en el PR.
+- **No edites migraciones existentes** en `supabase/migrations/`. Cualquier cambio de esquema es una migración nueva con marca de tiempo posterior a la última.
+- No ejecutes nada contra la base de datos de producción. Valida primero en un proyecto Supabase aislado.
+- **Nunca** pongas `service_role`, claves privadas VAPID, `CRON_SECRET` ni tokens de Cloudflare/Gemini en el código, en variables `VITE_*` ni en los workflows.
+- No cambies el comportamiento visible para el usuario salvo que la tarea lo pida. Si un refactor altera algo visible, dilo en el PR.
+- Antes de **borrar** código o dependencias, comprueba con búsqueda (`grep`/`rg`) que no se usan, incluidos `tests/`, `android/`, `supabase/functions/` y los workflows.
+- Los textos de la interfaz y los mensajes de error siguen en español.
+- Mantén los mensajes de commit claros y en imperativo. Un PR no debe mezclar fases.
+- **Cambios grandes (fase 2, tarea 2.4):** propón el diseño por escrito en el PR o en un archivo `docs/` y espera aprobación antes de implementar.
+- Si algo es ambiguo, destructivo o requiere un secreto o un paso manual, **no lo inventes**: déjalo documentado en "Pasos manuales para el propietario".
+
+---
+
+## Fase 1 · Higiene del repositorio
+
+Objetivo: builds reproducibles, repo limpio y menos superficie de mantenimiento. Riesgo bajo.
+
+- [ ] **1.1 Crear `.gitignore`.** Hoy no existe. Debe cubrir como mínimo: `node_modules/`, `dist/`, `.env`, `.env.*` (excepto `.env.example`), `.vercel/`, `android/build/`, `android/app/build/`, `android/.gradle/`, `android/local.properties`, `*.jks`, `*.keystore`, `.DS_Store`, `coverage/`. Comprueba con `git status` que no deja fuera nada rastreado que deba seguir rastreado (por ejemplo `android/app/google-services.json` ya está en el repo; decide y documenta si se mantiene).
+- [ ] **1.2 Lockfile y `npm ci`.** No existe `package-lock.json`. Genéralo con la versión de Node que use el CI, commitealo y cambia `npm install` por `npm ci` en todos los workflows. `android-production.yml` ya lista `package-lock.json` en sus `paths`; compruébalo.
+- [ ] **1.3 Unificar el CI.** Hay dos workflows de pruebas: `ci.yml` (Node 24, actions v7) y `finance-ci.yml` (Node 20, actions v4, disparado en la rama obsoleta `feat/finance-core-hardening`). Deja uno solo, con una versión de Node y de actions, caché de npm y `permissions: contents: read`. Elimina el otro. En `android-production.yml` y `android-companion.yml` usa las mismas versiones.
+- [ ] **1.4 Eliminar dependencias sin uso.** Una búsqueda no encontró ningún `import` de: `@mui/icons-material`, `react-icons`, `framer-motion`, `tailwindcss-animate`, `class-variance-authority`, `clsx`, `tailwind-merge`. Además `server/notion.js` y `@notionhq/client` no se importan desde ningún sitio. **Verifica de nuevo** (incluido `tailwind.config.js` y `src/lib/utils.js`) y elimina lo que siga sin uso. Si `tailwindcss-animate` se usa como plugin en `tailwind.config.js`, consérvalo.
+- [ ] **1.5 Una sola librería de iconos.** `lucide-react` se usa en ~32 archivos y `@heroicons/react` en 5. Migra esos 5 a `lucide-react`, elimina `@heroicons/react` y quita la referencia en `manualChunks` de `vite.config.js`. Actualiza `lucide-react` (la versión `^0.309.0` es muy antigua) y comprueba que los iconos usados siguen existiendo.
+- [ ] **1.6 Revisar versiones desactualizadas** (Vite 5, `framer-motion` si sigue, etc.): lista en el PR qué dependencias tienen versiones mayores nuevas y cuáles actualizas. No hagas saltos de versión mayor sin tests en verde.
+- [ ] **1.7 Reescribir `README.md`.** Debe reflejar la realidad: arquitectura (web, API Vercel, Edge Functions, Android), variables de entorno, cómo ejecutar tests web y Android, cómo desplegar y cómo funciona el flujo Preview/Production. Quita las referencias a Notion como fuente temporal y a la rama `feat/finance-core-hardening`. Añade un diagrama de arquitectura (Mermaid está bien).
+
+**Criterios de aceptación:** `git status` limpio tras `npm ci && npm run build`; un solo workflow de pruebas; `npm ls` sin paquetes extraños; `npm test` y `npm run build` en verde; README sin referencias obsoletas.
+
+### Informe de la fase 1
+_(rellenar al terminar: qué se hizo, qué no, decisiones tomadas)_
+
+---
+
+## Fase 2 · Backend y seguridad
+
+Objetivo: corregir errores de datos, endurecer la API y reducir la duplicación de lógica. Riesgo medio.
+
+- [ ] **2.1 Paginación.** `GET /api/gastos` (`api/gastos.js`) no tiene `.range()` ni `.limit()`; PostgREST devuelve como máximo 1000 filas por defecto, así que un usuario con más movimientos vería el histórico **truncado sin aviso**. `src/contexts/GastosContext.jsx` carga todo al iniciar sesión y filtra en el cliente. Comprueba los endpoints equivalentes (`ingresos`, `deudas`, reservas, etc.) y los accesos directos en `src/lib/supabase.js`. Implementa paginación por cursor o carga por mes, adapta el frontend (incluidos los selectores de mes y los totales del dashboard, que no deben calcularse con datos parciales) y añade tests con más de 1000 filas simuladas.
+- [ ] **2.2 Validación en las APIs (`api/*.js`).** Ejemplos en `api/gastos.js`: `payment_method: body.metodo || null` e `idempotency_key: body.idempotencyKey || null` se guardan sin comprobar tipo ni longitud; no hay longitud máxima de `concepto` ni importe máximo (la columna es `numeric(14,2)`). Valida tipos y longitudes en todos los endpoints, rechaza importes fuera de rango y devuelve **400** con mensaje en español. Mapea errores de Postgres a códigos HTTP adecuados (`23514` check → 400, `22003` desbordamiento numérico → 400, `23505` único → 409) en `sendApiError` (`server/supabase.js`) en lugar de caer en 500. Extrae los validadores a un módulo común.
+- [ ] **2.3 Búsqueda de categorías y cuentas en SQL.** `findOrCreateCategory` (`server/supabase.js`) descarga **todas** las categorías del usuario en cada POST/PATCH y compara en JavaScript. `findOrCreateAccount` busca por nombre exacto. Sustitúyelo por una búsqueda en base de datos (índice único sobre el nombre normalizado, que ya existe en parte según la migración `20261117020000_unique_category_names_case_insensitive.sql`, o un RPC `get_or_create_category`). Mantén el comportamiento de reconciliar `direction` a `both`.
+- [ ] **2.4 Reducir la lógica triplicada. (Requiere aprobación del diseño antes de implementar).** La misma lógica de negocio vive en tres sitios: `api/*.js` + `server/`, las Edge Functions (`supabase/functions/finance-management-write`, con su propia copia de `categoryId`/`accountId`) y la reimplementación para Android en `src/lib/supabase.js` (`forwardAndroidManagementWrite`, `handleAndroidReservations`…). Además `installAuthenticatedApiFetch` (≈ línea 945 de `src/lib/supabase.js`) **sobrescribe `window.fetch`** para añadir el token y redirigir `/api/*` en Android. Pasos:
+  1. Documenta el inventario: qué operaciones existen en cada capa y en qué se diferencian.
+  2. Propón una única fuente de verdad (RPC de Postgres o Edge Functions) y un cliente API único en `src/lib/api.js` que añada el token explícitamente, sin monkeypatch global.
+  3. **Espera aprobación.** Después migra endpoint a endpoint con tests de contrato que comparen respuestas antiguas y nuevas.
+- [ ] **2.5 CORS coherente.** `server/cors.js` y `finance-ai-lab` usan lista blanca; `finance-dashboard-read` y `finance-management-write` responden `Access-Control-Allow-Origin: *`; `notification-capture-sync` usa `origin || "*"`. Crea un módulo común (en `server/` y una copia mínima para Deno) con orígenes permitidos leídos de variable de entorno. Quita las URLs de Vercel/Supabase fijadas en el código (`server/cors.js`, `finance-ai-lab`). Mantén `capacitor://localhost` y `https://localhost` para la app móvil. Ajusta `tests/cors.test.js`.
+- [ ] **2.6 Límites de uso y IA.** No hay limitación de peticiones en ningún sitio. `finance-ai-lab` llama a Cloudflare Workers AI en cada petición, así que cualquier usuario autenticado puede agotar la cuota. Añade límites por usuario (por minuto y diario), por ejemplo con una tabla en Supabase y una función SQL, en `finance-ai-lab` y en los endpoints de escritura. En `finance-ai-lab`: `forceCloudflarePreviewTest = true` está fijo en el código y deja inalcanzable la ruta de Gemini; hazlo configurable por variable de entorno y elimina el código muerto que quede. No devuelvas al usuario detalles de infraestructura (los mensajes mencionan "plan gratuito" y proveedores).
+- [ ] **2.7 Alta de usuario en base de datos.** `AuthenticatedFinanceApp` (`src/contexts/AuthContext.jsx`) hace en cada inicio de sesión un `upsert` en `profiles`, siembra las categorías por defecto con varias consultas y corrige direcciones, con parches para carreras (`23505`). Muévelo a un trigger sobre `auth.users` o a un RPC idempotente (migración nueva) y deja en el cliente solo una comprobación ligera. Cubre a usuarios existentes con una migración de relleno idempotente.
+- [ ] **2.8 `supabase/config.toml`.** No existe. Añádelo para versionar la configuración de las funciones (incluido `verify_jwt`) y permitir desarrollo local con `supabase start`. Documenta en el README cómo arrancar.
+- [ ] **2.9 Revisar `DELETE` con cuerpo.** `api/gastos.js` lee `req.body` en `DELETE`; algunos proxies descartan el cuerpo. Acepta también el identificador por query string manteniendo compatibilidad.
+
+**Criterios de aceptación:** tests nuevos de paginación, validación y errores; ninguna función con `*` ni reflejo de origen arbitrario; `finance-ai-lab` rechaza con 429 al superar el límite; migraciones nuevas aplicables en una base vacía y en una existente; la app sigue funcionando en web y Android.
+
+### Informe de la fase 2
+_(rellenar al terminar)_
+
+---
+
+## Fase 3 · Frontend
+
+Objetivo: menos re-renderizados, menos código muerto y archivos manejables. Riesgo medio-bajo. No cambies el aspecto salvo lo indicado.
+
+- [ ] **3.1 Capa de datos con TanStack Query.** Hoy se usa `fetch` manual y un bus de eventos de ventana (`finanzas:transactions-updated`) para refrescar. Introduce TanStack Query (cache, reintentos, cancelación de peticiones obsoletas, invalidación tras mutaciones) empezando por gastos e ingresos, y retira el evento global cuando ya nada lo use.
+- [ ] **3.2 `GastosContext`.** El objeto `value` se recrea en cada render, así que todos los consumidores se re-renderizan. Memoízalo (`useMemo`/`useCallback`) o divide el contexto. Elimina el código muerto: `transformarPagosFijosAGastos = []`, `transformarCuotasAGastos = []` y las entradas `pago_fijo`/`cuota` a cero en `estadisticasPorTipo*`, tras comprobar que ningún componente las lee.
+- [ ] **3.3 Dividir archivos grandes sin cambiar su comportamiento:** `src/pages/Configuracion.jsx` (~1743 líneas), `src/components/ingresos/TablaIngresos.jsx` (~1036), `src/lib/supabase.js` (~990; separar cliente, autenticación, caché del dashboard y lógica específica de Android), `src/pages/CapturasAutomaticas.jsx`, `src/components/gastos/TablaGastos.jsx`. Un PR por archivo grande, con los tests en verde entre uno y otro.
+- [ ] **3.4 Sustituir `alert()`.** `src/pages/Configuracion.jsx` usa `alert(...)` (≈ líneas 226, 252, 303) mientras el resto de la app usa `ConfirmationDialog`. Unifica con un componente de avisos (toast) accesible.
+- [ ] **3.5 ESLint y Prettier.** No hay configuración. Añade ESLint con `eslint-plugin-react-hooks` y `eslint-plugin-react`, Prettier, scripts `lint` y `format:check`, y ejecútalos en CI. Corrige los errores; para los no triviales, deja `// eslint-disable-next-line` con motivo y una lista en el PR.
+- [ ] **3.6 Comprobación de tipos ligera.** Añade `jsconfig.json` con `checkJs` o JSDoc en `src/lib/` (lógica financiera) como primer paso hacia TypeScript. No migres todo el proyecto.
+- [ ] **3.7 Service worker.** `public/sw.js` solo gestiona notificaciones push, así que no hay modo sin conexión aunque exista `manifest.webmanifest`. Elige: (a) añadir caché del *app shell* con estrategia segura que **nunca** cachee `/api/*` ni respuestas con datos financieros, o (b) documentar que solo se usa para push. Si el payload de push puede traer una URL absoluta, restringe `notificationclick` a rutas del mismo origen.
+- [ ] **3.8 Accesibilidad básica.** Revisa formularios de `LandingPage.jsx` y tablas: etiquetas asociadas a los campos (no solo `placeholder`), foco visible, roles ARIA en diálogos y selectores propios (`FinanceSelect`, `FinanceDatePicker`), contraste en tema oscuro.
+
+**Criterios de aceptación:** `npm run lint` sin errores; sin `alert()` en `src/`; `GastosContext` no recrea `value` si no cambian sus datos (demuéstralo con un test o con el perfilador de React); tamaño de los archivos grandes reducido sin diferencias funcionales.
+
+### Informe de la fase 3
+_(rellenar al terminar)_
+
+---
+
+## Fase 4 · Pruebas
+
+Objetivo: que los tests detecten fallos reales y no solo cambios de texto. Riesgo bajo.
+
+- [ ] **4.1 Sustituir los tests de "regex sobre el código fuente".** 19 de los 40 archivos de `tests/` usan `readFileSync` + `assert.match` sobre JSX/XML (por ejemplo comprobando que aparece el texto "Aplicar mes"). Eso se rompe al renombrar y no prueba comportamiento. Para cada uno: conviértelo en test de comportamiento con **Vitest + Testing Library** o elimínalo si solo fijaba estilos. Conserva los tests de lógica pura (`finance-core`, `cuotas`, `notification-parser`, `merchant-classifier`, `reminder-schedule`, etc.), que ya son buenos.
+- [ ] **4.2 Tests de API.** Cubre validación, paginación, errores de Postgres mapeados y autorización (sin token → 401; recurso de otro usuario → 404/400), con el cliente de Supabase simulado.
+- [ ] **4.3 E2E con Playwright.** Flujo mínimo: iniciar sesión (con usuario de prueba en un proyecto de Preview), crear un gasto, editarlo, anularlo, filtrar por mes y comprobar que el dashboard cambia. Ejecútalo en CI solo en PR hacia `main` y con secretos de Preview.
+- [ ] **4.4 Cobertura mínima** en CI para `src/lib/` y `server/` y un umbral que no baje.
+- [ ] **4.5 Pruebas de migraciones.** Script que aplique todas las migraciones sobre una base vacía (por ejemplo con la CLI de Supabase en CI) y compruebe que **todas las tablas de `public` tienen RLS activado**.
+
+**Criterios de aceptación:** ningún test depende de leer código fuente como texto salvo justificación documentada; E2E verde en CI; el chequeo de RLS falla si alguien añade una tabla sin RLS.
+
+### Informe de la fase 4
+_(rellenar al terminar)_
+
+---
+
+## Fase 5 · Android
+
+Objetivo: build de release más seguro y configuración sin valores fijados. Riesgo medio: **prueba el APK de release en un dispositivo real**.
+
+- [ ] **5.1 Activar R8.** En `android/app/build.gradle.kts` el tipo `release` tiene `isMinifyEnabled = false`. Actívalo (`true`, con `isShrinkResources = true` si procede) y añade reglas ProGuard para Capacitor, Firebase Messaging, androidx.credentials y los plugins propios (`LocalCapturesPlugin`, `AppLockPlugin`, `BankAppAuthorizationPlugin`). Verifica inicio de sesión con Google, captura de notificaciones, bloqueo biométrico y notificaciones push en el APK de release.
+- [ ] **5.2 Versionado único.** `versionCode = 36` y `versionName = "1.0.35"` están escritos a mano. Muévelos a `gradle.properties` o derívalos del CI (por ejemplo `github.run_number`) y documenta cómo subir versión.
+- [ ] **5.3 Configuración sin literales.** URL y clave publishable de Supabase de producción y de Preview, y el `GOOGLE_WEB_CLIENT_ID`, están escritos en `build.gradle.kts`; las mismas claves aparecen en `android-production.yml` y `android-companion.yml`. Pásalos a variables de Actions (`vars.*`) y a `buildConfigField` leyendo propiedades de Gradle. Son valores públicos, así que esto es por mantenimiento y para evitar mezclar entornos, no por secreto.
+- [ ] **5.4 Clave de Firebase.** `android/app/google-services.json` está commiteado y `MainActivity.kt` incluye el API key de Firebase en el código. Una clave de Firebase para Android no es secreta, pero debe estar **restringida** en Google Cloud (nombre de paquete + huella SHA-1 de los keystores de Preview y Producción). Documenta los pasos exactos en `docs/` y, si es posible, lee la configuración de `google-services.json` en lugar de repetirla en `MainActivity.kt`.
+- [ ] **5.5 Tests Kotlin** (`IncomeNotificationClassifierTest`, `NotificationParserTest`) siguen en verde; añade casos para OTP/códigos de verificación (el parser ya los excluye) y para importes en formatos europeos (`1.234,56 €`).
+- [ ] **5.6 Revisar la superficie nativa.** Confirma que `NotificationCaptureService` solo procesa las apps autorizadas por el usuario, que `EncryptedPreferences` cifra lo que guarda y que ningún log escribe contenido de notificaciones. Anota hallazgos en el PR.
+
+**Criterios de aceptación:** APK de release firmado y minificado funcional en dispositivo; ningún valor de entorno literal en `build.gradle.kts` ni `MainActivity.kt`; documentación de restricción de la clave.
+
+### Informe de la fase 5
+_(rellenar al terminar)_
+
+---
+
+## Fase 6 · Privacidad y documentación
+
+Objetivo: transparencia sobre qué datos salen del dispositivo. Riesgo bajo.
+
+- [ ] **6.1 Consentimiento para la IA.** `finance-ai-lab` envía descripciones de movimientos (hasta 180 caracteres) y la lista de categorías a proveedores externos (Cloudflare Workers AI / Gemini). Añade un consentimiento explícito y desactivable en Ajustes **antes** del primer envío, que muestre qué datos se envían y a quién, y que sea respetado por la captura de notificaciones y por el laboratorio de IA.
+- [ ] **6.2 Borrador de política de privacidad** (en `docs/`) que cubra: captura de notificaciones bancarias en Android, procesamiento con IA de terceros, almacenamiento en Supabase, notificaciones push (FCM / Web Push), retención y borrado de datos. Marca claramente lo que debe revisar un profesional jurídico.
+- [ ] **6.3 Borrado de cuenta y exportación.** Comprueba si existe; si no, propón el diseño (RPC que borre datos del usuario y exportación en CSV/JSON).
+- [ ] **6.4 Documentación operativa.** Un `docs/OPERACIONES.md` con: entornos (Preview/Production), variables y secretos necesarios y dónde se configuran, cómo rotar claves, cómo desplegar migraciones y Edge Functions y cómo revertir.
+- [ ] **6.5 Recomendaciones para el propietario (no ejecutar):** valorar si el repositorio debe ser privado (hoy es público y contiene los identificadores de los proyectos de Supabase de producción y Preview), y qué claves conviene rotar tras cualquier exposición.
+
+### Informe de la fase 6
+_(rellenar al terminar)_
+
+---
+
+## Pasos manuales para el propietario
+
+Un agente no puede ni debe hacer esto: apúntalos aquí según vayan apareciendo.
+
+- Restringir la API key de Firebase en Google Cloud Console (paquete + SHA-1).
+- Crear o actualizar variables y secretos en GitHub Actions, Vercel y Supabase.
+- Aplicar las migraciones nuevas en Preview, validar y después en Producción.
+- Configurar `supabase/config.toml`/secretos de las Edge Functions en cada entorno.
+- Decidir la visibilidad del repositorio y la rotación de claves.
+- Revisión legal de la política de privacidad.
+
+## Entregable final
+
+Al terminar todas las fases (o las que se hayan acordado), añade al final de este archivo una tabla con cada tarea: **hecha / parcial / no hecha**, enlace al PR o commit y notas, más la lista de riesgos pendientes.
