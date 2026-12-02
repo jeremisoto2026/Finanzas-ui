@@ -267,7 +267,7 @@ export default function DineroDisponible({ selectedMonth }) {
 
             <div className="grid gap-3 border-t border-slate-800/90 pt-5 sm:grid-cols-2">
               <div className="rounded-2xl border border-slate-700/80 bg-slate-900/55 p-4">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.13em] text-slate-400">Saldo en tus cuentas</p>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.13em] text-slate-400">Dinero total en tus cuentas</p>
                 {Object.entries(totalsByCurrency).map(([currency, amount]) => <p key={currency} className="mt-2 text-2xl font-bold tabular-nums text-white">{formatMoney(amount, currency)}</p>)}
                 <p className="mt-1 text-xs text-slate-500">Dinero registrado en tus bancos, antes de restar reservas.</p>
               </div>
