@@ -268,7 +268,19 @@ export default function FinanceSelect({
         </div>,
         document.body
       )}
-      {name && <input type="hidden" name={name} value={currentValue} disabled={disabled} />}
+      {name && (
+        <input
+          type="text"
+          className="finance-select-validation"
+          tabIndex={-1}
+          aria-hidden="true"
+          readOnly
+          name={name}
+          value={currentValue}
+          required={required}
+          disabled={disabled}
+        />
+      )}
     </div>
   )
 }
