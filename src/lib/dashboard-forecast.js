@@ -157,7 +157,8 @@ export function calculateMonthForecast({
       const covered = budget ? Math.max(0, budget.planned - budget.spent) : 0
       return sum + Math.max(0, amount - covered)
     }, 0)
-  additionalObligationsCents = categorizedAdditional + uncategorizedObligations
+  const uncategorizedObligations = obligationByCategory.get('') || 0
+  const additionalObligationsCents = categorizedAdditional + uncategorizedObligations
 
   return {
     budgetPlanned: euros(budgetPlannedCents),
