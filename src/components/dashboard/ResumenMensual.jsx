@@ -244,7 +244,7 @@ export default function ResumenMensual({ month, onMonthChange }) {
                   description={forecast.error || 'Saldo actual de tus cuentas menos los gastos que quedan por cubrir'}
                   icon={Scale}
                   tone="balance"
-                  amountClass={forecast.error ? 'text-rose-300' : 'text-emerald-300'}
+                  amountClass={forecast.error || (forecast.accountsTotal - forecast.pendingTotal) < 0 ? 'text-rose-300' : 'text-emerald-300'}
                 />
               </div>
               <p className="text-center text-[11px] leading-relaxed text-slate-400">
