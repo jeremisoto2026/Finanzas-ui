@@ -223,72 +223,36 @@ export default function ResumenMensual({ month, onMonthChange }) {
             <>
               <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-3">
                 <MetricCard
-                  label="Gastos del mes"
-                  amount={euro(totals.expenses)}
-                  description={'Gastos contabilizados · ' + monthLabel(month)}
+                  label="Gastos totales del mes"
+                  amount={euro(totals.expenses + (forecast.loading || forecast.error ? 0 : forecast.pendingTotal))}
+                  description={'Registrados y pendientes previstos · ' + monthLabel(month)}
                   icon={ArrowDownLeft}
                   tone="expense"
                   amountClass="text-white"
                 />
                 <MetricCard
-                  label="Ingresos del mes"
+                  label="Ingresos totales del mes"
                   amount={euro(totals.incomes)}
-                  description={'Ingresos contabilizados · ' + monthLabel(month)}
+                  description={'Ingresos registrados en todas las cuentas · ' + monthLabel(month)}
                   icon={ArrowUpRight}
                   tone="income"
                   amountClass="text-white"
                 />
                 <MetricCard
-                  label="Balance del mes"
-                  amount={(totals.net > 0 ? '+' : '') + euro(totals.net)}
-                  description="Ingresos menos gastos"
+                  label="Dinero estimado al final del mes"
+                  amount={forecast.loading ? 'Calculando…' : forecast.error ? 'No disponible' : euro(forecast.accountsTotal - forecast.pendingTotal)}
+                  description={forecast.error || 'Saldo actual de tus cuentas menos los gastos que quedan por cubrir'}
                   icon={Scale}
                   tone="balance"
-                  amountClass={totals.net >= 0 ? 'text-emerald-300' : 'text-rose-300'}
+                  amountClass={forecast.error ? 'text-rose-300' : 'text-emerald-300'}
                 />
               </div>
-
-              <div className="flex items-start gap-2.5 rounded-xl border border-slate-800/90 bg-slate-950/45 px-3.5 py-3 text-[11px] leading-5 text-slate-400">
-                <span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
-                <p>Los gastos contabilizados ya están reflejados en los saldos actuales y no se vuelven a restar. La previsión de cierre sí descuenta únicamente el gasto pendiente previsto para el mes seleccionado.</p>
-              </div>
-              <section className="overflow-hidden rounded-2xl border border-sky-400/20 bg-gradient-to-br from-sky-500/[0.09] via-slate-900/80 to-slate-950/90 p-4 sm:p-5" aria-label="Previsión de cierre del mes">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-sky-300/90">Previsión de cierre</p>
-                    <p className="mt-1 text-xs leading-5 text-slate-400">Estimación para {monthLabel(month)}: saldo actual de tus cuentas menos el gasto que queda previsto para este mes.</p>
-                  </div>
-                  <span className="rounded-full border border-sky-400/20 bg-sky-400/10 px-2.5 py-1 text-[10px] font-semibold text-sky-200">Estimación</span>
-                </div>
-                {forecast.loading ? (
-                  <div role="status" className="mt-4 flex items-center gap-2 text-sm text-slate-300"><RefreshCw className="h-4 w-4 animate-spin text-sky-300" /> Calculando el cierre del mes…</div>
-                ) : forecast.error ? (
-                  <p role="alert" className="mt-3 text-sm text-rose-300">{forecast.error}</p>
-                ) : (
-                  <>
-                    <p className="mt-3 text-3xl font-extrabold tracking-tight tabular-nums text-white">{euro(forecast.accountsTotal - forecast.pendingTotal)}</p>
-                    <p className="mt-1 text-[11px] text-slate-400">Dinero estimado que quedaría al terminar el mes · EUR</p>
-                    <div className="mt-4 grid gap-3 border-t border-slate-800/80 pt-3 sm:grid-cols-3">
-                      <div>
-                        <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Presupuesto pendiente</p>
-                        <p className="mt-1 text-sm font-semibold tabular-nums text-white">{euro(forecast.budgetRemaining)}</p>
-                        <p className="text-[10px] text-slate-500">De {euro(forecast.budgetPlanned)} · gastado {euro(forecast.budgetSpent)}</p>
-                      </div>
-                      <div>
-                        <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Pagos fijos, cuotas y deudas</p>
-                        <p className="mt-1 text-sm font-semibold tabular-nums text-white">{euro(forecast.fixedPending + forecast.installmentPending + forecast.debtPending)}</p>
-                        <p className="text-[10px] text-slate-500">Solo vencimientos de este mes</p>
-                      </div>
-                      <div>
-                        <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Gasto adicional no cubierto</p>
-                        <p className="mt-1 text-sm font-semibold tabular-nums text-white">{euro(forecast.additionalObligations)}</p>
-                        <p className="text-[10px] text-slate-500">Sin duplicar lo presupuestado</p>
-                      </div>
-                    </div>
-                    <p className="mt-3 text-[10px] leading-4 text-slate-500">Los gastos registrados ya están reflejados en tus saldos y no se descuentan otra vez. Las cuotas se cuentan únicamente si vencen en el mes seleccionado y siguen pendientes. No incluye ingresos futuros ni gastos imprevistos.</p>
-                  </>
-                )}
-              </section>
+              {forecast.loading && (
+                <p role="status" className="text-center text-[11px] text-slate-500">Calculando los gastos pendientes del mes…</p>
+              )}
+              {forecast.error && (
+                <p role="alert" className="text-center text-[11px] text-rose-300">{forecast.error}</p>
+              )}
             </>
           )}
         </CardContent>
