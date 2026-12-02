@@ -68,6 +68,7 @@ test('reconoce cadenas habituales solo cuando existe la categoría correspondien
   assert.equal(result.category, 'Alimentación')
   assert.equal(result.matchedBy, 'known-merchant')
   assert.equal(classifyKnownMerchant('LIDL 1234', ['Otros']), null)
+  assert.equal(classifyOsmTags({ amenity: 'fuel' }, ['Otros']).category, 'Otros')
 })
 
 test('normaliza los datos útiles devueltos por OpenStreetMap', () => {
