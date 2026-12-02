@@ -268,19 +268,18 @@ export default function FinanceSelect({
         </div>,
         document.body
       )}
-      (
-        <input
-          type="text"
-          className="finance-select-validation"
-          tabIndex={-1}
-          aria-hidden="true"
-          readOnly
-          name={name}
-          value={currentValue}
-          required={required}
-          disabled={disabled}
-        />
-      )
+      <input
+        type="text"
+        className="finance-select-validation"
+        tabIndex={-1}
+        aria-hidden="true"
+        inputMode="none"
+        onChange={() => {}}
+        name={name}
+        value={currentValue}
+        required={required}
+        disabled={disabled}
+      />
     </div>
   )
 }
