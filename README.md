@@ -1,80 +1,106 @@
-# Finanzas-ui
+# Finanzas
 
-Aplicación web de finanzas personales construida con React 18, Vite 5, Tailwind CSS y funciones de servidor de Vercel.
+Aplicación de finanzas personales en español, construida con React 18, Vite, Tailwind CSS, Recharts, Supabase y Capacitor para Android.
 
-## Estado actual
+## Arquitectura
 
-- Supabase/PostgreSQL es el almacenamiento principal de la aplicación.
-- La autenticación se realiza con Supabase Auth (correo y contraseña).
-- Las API de la aplicación validan el JWT del usuario y consultan PostgreSQL con políticas RLS.
-- Notion se conserva como fuente histórica temporal para preparar una importación controlada; las páginas originales no se modifican.
-- La integración de Vercel se mantiene separada de otros proyectos. Las variables de Supabase se configuran por separado para Preview y Production; las variables VITE_* deben estar presentes en el entorno que se despliega.
-- No se importan saldos bancarios ni movimientos de conversaciones sin conciliación. No hay datos financieros personales sembrados en la base nueva.
+```mermaid
+flowchart TD
+  U[Usuario] --> W[Frontend React + Vite]
+  U --> A[Aplicación Android Capacitor]
+  A --> N[Plugins nativos Kotlin]
+  W --> V[API serverless de Vercel]
+  A --> V
+  W --> S[Supabase Auth]
+  V --> S
+  V --> DB[(PostgreSQL + RLS)]
+  S --> DB
+  N -->|cola cifrada de capturas| E[Edge Function notification-capture-sync]
+  E --> DB
+  DB --> R[Edge Functions de recordatorios y lectura]
+```
 
-## Seguridad y fiabilidad
+- **Frontend:** páginas y componentes React en `src/`; Vite genera los recursos web en `dist/`.
+- **API:** funciones serverless en `api/`, con utilidades compartidas en `server/`. Las peticiones autenticadas usan el JWT de Supabase.
+- **Datos y autenticación:** Supabase Auth y PostgreSQL. Las políticas RLS y la comprobación de propiedad en las API protegen los datos de cada usuario.
+- **Funciones Edge:** procesos específicos de Supabase en `supabase/functions/`, entre ellos sincronización de capturas Android, recordatorios y operaciones auxiliares.
+- **Android:** Capacitor empaqueta el frontend y los plugins Kotlin de `android/` proporcionan las integraciones nativas, como captura de notificaciones, bloqueo y notificaciones push.
 
-- Las claves usadas en el navegador son únicamente la publishable key de Supabase. Nunca se utiliza la service_role ni una secret key en el frontend.
-- Todas las tablas financieras expuestas tienen RLS y políticas de propiedad por auth.uid().
-- Cada API protegida exige un token Bearer válido antes de leer o modificar datos.
-- Los balances bancarios se calculan a partir de movimientos publicados; compromisos, cuotas futuras, reservas y deudas por cobrar permanecen separados.
-- Las importaciones deben preservar el ID de origen y ser idempotentes para evitar duplicados.
-- Un error de conexión no se sustituye por datos ficticios.
+## Requisitos
 
-## Desarrollo
+- Node.js 24 y npm.
+- Para Android: JDK 21, Android SDK y Gradle 8.13 (las versiones usadas por GitHub Actions).
 
-Ejecuta `npm install` y crea `.env.local` a partir de `.env.example` con las credenciales públicas del proyecto Supabase de Preview. No subas `.env.local` al repositorio.
+## Configuración local
 
-Arranque local:
-1. En la carpeta raíz del proyecto ejecuta `npm run dev`.
-2. Mantén abierta esa terminal mientras pruebas la web.
-3. Abre `http://localhost:5173/` en el mismo ordenador.
-4. Para detener el servidor, pulsa `Ctrl+C` en esa terminal.
+1. Instala las dependencias con `npm ci`.
+2. Copia `.env.example` a `.env.local`.
+3. Configura las variables públicas del proyecto Supabase de **Preview** en `.env.local`.
+4. Inicia el servidor de desarrollo con `npm run dev` y abre `http://localhost:5173`.
 
-Vite queda fijado al puerto 5173 (`strictPort`): si el puerto está ocupado, el comando muestra el error en vez de arrancar silenciosamente en otro puerto. Para abrir la web desde un móvil conectado a la misma Wi-Fi, utiliza la IP LAN del ordenador y el puerto 5173; `localhost` en el móvil apunta al propio móvil, no al ordenador.
+Variables del cliente:
 
-Si Google OAuth termina en `localhost:5173` y el servidor local no está activo, aparecerá `ERR_CONNECTION_REFUSED`. En ese caso inicia el servidor o vuelve a abrir la dirección Preview. Para permitir OAuth local, añade `http://localhost:5173/**` a la lista de Redirect URLs del proyecto Supabase de Preview. No cambies el callback OAuth autorizado en Google: debe seguir siendo el callback HTTPS de Supabase.
+| Variable | Uso |
+|---|---|
+| `VITE_SUPABASE_URL` | URL del proyecto Supabase del entorno |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Clave publishable del proyecto |
+| `VITE_WEB_PUSH_PUBLIC_KEY` | Clave pública VAPID para notificaciones web, cuando estén habilitadas |
+| `VITE_FINANCE_AI_LAB_ENABLED` | Habilitación del laboratorio IA en builds de Preview |
 
-Después valida con `npm test` y `npm run build`.
+Variables de las API de Vercel:
 
-## Variables de entorno
+| Variable | Uso |
+|---|---|
+| `SUPABASE_URL` | URL del proyecto Supabase del entorno |
+| `SUPABASE_PUBLISHABLE_KEY` | Clave publishable usada junto al JWT del usuario |
 
-Cliente web:
-- VITE_SUPABASE_URL
-- VITE_SUPABASE_PUBLISHABLE_KEY
+Configura los valores de Preview y Production en sus respectivos entornos, sin mezclarlos. Las variables `VITE_*` se incorporan al cliente y no deben contener secretos. No guardes claves `service_role`, claves privadas VAPID, tokens de IA ni secretos de cron en el repositorio o en variables `VITE_*`; los secretos de servidor y de Edge Functions deben configurarse en sus gestores de secretos correspondientes.
 
-Funciones de servidor:
-- SUPABASE_URL
-- SUPABASE_PUBLISHABLE_KEY
+## Comprobaciones
 
-La publishable key está diseñada para clientes públicos; el acceso real a cada fila lo restringen Auth y RLS. Nunca añadas service_role o una secret key a variables con prefijo VITE_.
+Desde la raíz del repositorio:
 
-## Recordatorios automáticos
+```bash
+npm ci
+npm test
+npm run build
+```
 
-- La migración `20261117015500_create_notification_system.sql` crea las preferencias de recordatorios, las suscripciones push por dispositivo y el historial de avisos.
-- La Edge Function `send-reminders` consulta los pagos fijos activos con `notification_enabled = true` y las cuotas que siguen en estado `scheduled` dentro de planes activos.
-- `pg_cron` ejecuta el comprobador cada hora. El envío se realiza a la hora local configurada, por defecto 09:00 en `Europe/Madrid`.
-- La clave pública VAPID se expone al navegador únicamente mediante `VITE_WEB_PUSH_PUBLIC_KEY`. La clave privada VAPID y el secreto del cron se guardan en `private.push_service_config`, nunca en variables `VITE_*` ni en el repositorio.
-- El navegador registra `public/sw.js` solo después de que el usuario pulse Activar y conceda permiso. En Android se recomienda abrir Finanzas en Chrome y añadirla a la pantalla de inicio.
-- El historial es idempotente mediante `notifications.user_id + reminder_key`; un aviso no se crea dos veces para el mismo vencimiento. Las cuotas pagadas/canceladas, los planes inactivos y los pagos fijos pausados/cancelados no generan avisos.
+Pruebas unitarias Android:
 
-Configuración de Vercel:
-- Preview: `VITE_WEB_PUSH_PUBLIC_KEY` (clave pública).
-- Production: la misma variable pública, después de validar Preview.
-- Nunca configurar ni publicar `VAPID_PRIVATE_KEY`, `CRON_SECRET` o una clave Supabase secreta en el frontend.
+```bash
+cd android
+gradle --no-daemon :app:testDebugUnitTest
+```
 
-La migración y la Edge Function deben validarse primero en una base aislada. No ejecutar esta migración contra la base de datos financiera de producción como prueba.
+Compilación local de recursos web y sincronización Capacitor:
 
-## Datos históricos de Notion
+```bash
+npm run build
+npx cap sync android
+```
 
-Las bases originales de Notion se mantienen intactas. La importación debe hacerse con el usuario autenticado y debe guardar el ID original de cada registro en external_source y external_reference. Los saldos de la página resumen de Notion son una instantánea histórica y no deben tratarse como saldo bancario actual.
+## CI, Preview y Production
 
-## Arquitectura de destino
+- **CI web:** `.github/workflows/ci.yml` ejecuta `npm ci`, `npm test` y `npm run build` con Node 24. Se ejecuta en pushes de ramas de trabajo y en Pull Requests hacia `main`.
+- **APK Preview:** `.github/workflows/android-companion.yml` compila y publica el APK de pruebas con la configuración de Supabase Preview.
+- **APK Production:** `.github/workflows/android-production.yml` compila, firma y verifica el APK de Producción cuando hay cambios relevantes en `main`, o mediante ejecución manual autorizada.
+- **Vercel:** los Pull Requests y ramas de trabajo se validan en Preview; el despliegue de Producción corresponde a la rama configurada como producción. Comprueba siempre las variables de entorno del despliegue antes de publicar.
+- Trabaja una fase por rama y PR. Revisa los checks y el diff antes de fusionar. No promociones cambios de Preview a Production ni apliques migraciones en la base de datos de Production sin autorización expresa.
 
-- accounts y transactions: cuentas, ingresos, gastos y transferencias.
-- fixed_payments: compromisos recurrentes.
-- installment_plans e installments: financiación y estado de cada cuota.
-- debts: importes por cobrar o pagar, separados de la liquidez.
-- reservations: dinero reservado sin alterar el saldo bancario.
-- budgets y monthly_closings: planificación y cierres mensuales.
+## Configuración Android de Firebase
 
-La rama feat/finance-core-hardening no se integra a main ni se promociona a producción hasta verificar Auth, build, pruebas y la importación.
+`android/app/google-services.json` se mantiene actualmente versionado como configuración de cliente Android de Firebase. No contiene una clave de servidor ni sustituye los secretos de firma de APK. Las claves de firma se suministran exclusivamente mediante GitHub Actions Secrets y no deben añadirse al repositorio.
+
+## Estructura principal
+
+| Ruta | Responsabilidad |
+|---|---|
+| `src/` | Interfaz React, contextos y lógica del cliente |
+| `api/` | Endpoints serverless de Vercel |
+| `server/` | Autenticación y utilidades compartidas por las API |
+| `supabase/migrations/` | Migraciones nuevas de PostgreSQL |
+| `supabase/functions/` | Supabase Edge Functions |
+| `android/` | Proyecto Capacitor y código nativo Kotlin |
+| `tests/` | Pruebas JavaScript |
+| `.github/workflows/` | CI y compilaciones Android |
