@@ -1,5 +1,6 @@
 import { handleCors } from '../server/cors.js'
 import { createAuthenticatedClient, findOrCreateCategory, sendApiError } from '../server/supabase.js'
+import { fetchAllSupabaseRows } from '../server/supabase-pagination.js'
 
 function debtForUi(row) {
   return {
@@ -22,11 +23,10 @@ export default async function handler(req, res) {
     const { supabase, user } = await createAuthenticatedClient(req)
 
     if (req.method === 'GET') {
-      const { data, error } = await supabase.from('debts')
+      const data = await fetchAllSupabaseRows(() => supabase.from('debts')
         .select('id, direction, person_name, description, original_amount, outstanding_amount, due_on, status, account_id')
-        .eq('user_id', user.id).order('created_at', { ascending: false })
-      if (error) throw error
-      return res.status(200).json((data || []).map(debtForUi))
+        .eq('user_id', user.id).order('created_at', { ascending: false }).order('id', { ascending: true }))
+      return res.status(200).json(data.map(debtForUi))
     }
 
     if (req.method === 'POST' && req.body?.action === 'settle') {
