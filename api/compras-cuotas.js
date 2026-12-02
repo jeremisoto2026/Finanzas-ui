@@ -2,6 +2,7 @@ import { handleCors } from '../server/cors.js'
 import { createAuthenticatedClient, findOrCreateCategory, sendApiError } from '../server/supabase.js'
 import { frequencyToDb, installmentPlanForUi } from '../server/finance.js'
 import { toCents } from '../src/lib/finance-core.js'
+import { fetchAllSupabaseRows } from '../server/supabase-pagination.js'
 
 function validDateOnly(value) {
   const date = String(value || '').slice(0, 10)
@@ -34,26 +35,26 @@ function normalizeInstallment(item, userId, planId, fallbackNumber) {
 }
 
 async function readPlans(supabase, userId) {
-  const { data: plans, error } = await supabase
+  const plans = await fetchAllSupabaseRows(() => supabase
     .from('installment_plans')
     .select('id, name, total_amount, installments_total, start_on, frequency, status, payment_method, notes, start_date_precision, categories(name)')
     .eq('user_id', userId)
     .neq('status', 'cancelled')
     .order('start_on', { ascending: true })
-  if (error) throw error
+    .order('id', { ascending: true }))
 
-  if (!plans?.length) return []
+  if (!plans.length) return []
   const ids = plans.map((plan) => plan.id)
-  const { data: items, error: itemsError } = await supabase
+  const items = await fetchAllSupabaseRows(() => supabase
     .from('installments')
     .select('id, user_id, plan_id, installment_number, amount, due_on, paid_on, status, transaction_id, notes, due_date_precision')
     .eq('user_id', userId)
     .in('plan_id', ids)
     .order('installment_number', { ascending: true })
-  if (itemsError) throw itemsError
+    .order('id', { ascending: true }))
 
   const grouped = new Map()
-  for (const item of items || []) {
+  for (const item of items) {
     if (!grouped.has(item.plan_id)) grouped.set(item.plan_id, [])
     grouped.get(item.plan_id).push(item)
   }
