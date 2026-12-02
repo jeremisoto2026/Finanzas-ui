@@ -10,6 +10,12 @@ import {
 
 const categories = [
   'Alimentación',
+  'Finanzas y deudas',
+  'Mascotas',
+  'Otros gastos',
+  'Salud',
+  'Telefonía e Internet',
+  'Vivienda',
   'Hogar',
   'Ocio',
   'Otros',
@@ -47,12 +53,26 @@ test('utiliza la clasificación principal class/type de Nominatim aunque falten 
 
 test('clasifica farmacias sin inventar categorías', () => {
   const result = classifyOsmTags({ amenity: 'pharmacy' }, categories)
-  assert.equal(result.category, 'Salud e higiene')
+  assert.equal(result.category, 'Salud')
+})
+
+test('prioriza el catálogo universal y conserva categorías antiguas como compatibilidad', () => {
+  assert.equal(classifyOsmTags({ shop: 'mobile_phone' }, categories).category, 'Telefonía e Internet')
+  assert.equal(classifyOsmTags({ shop: 'hardware' }, categories).category, 'Vivienda')
+  assert.equal(classifyOsmTags({ shop: 'pet' }, categories).category, 'Mascotas')
+  assert.equal(classifyOsmTags({ shop: 'electronics' }, categories).category, 'Otros gastos')
+  assert.equal(classifyOsmTags({ amenity: 'pharmacy' }, ['Salud e higiene', 'Otros']).category, 'Salud e higiene')
 })
 
 test('no asigna una categoría que no existe en la cuenta', () => {
   const result = classifyOsmTags({ amenity: 'fuel' }, categories)
-  assert.equal(result.category, 'Otros')
+  assert.equal(result.category, 'Otros gastos')
+  assert.equal(result.requiresConfirmation, true)
+})
+
+test('usa Otros gastos cuando una categoría sugerida no existe en el catálogo universal', () => {
+  const result = classifyOsmTags({ amenity: 'pharmacy' }, ['Otros gastos'])
+  assert.equal(result.category, 'Otros gastos')
   assert.equal(result.requiresConfirmation, true)
 })
 
@@ -66,7 +86,10 @@ test('reconoce cadenas habituales solo cuando existe la categoría correspondien
   const result = classifyKnownMerchant('LIDL 1234', categories)
   assert.equal(result.category, 'Alimentación')
   assert.equal(result.matchedBy, 'known-merchant')
+  assert.equal(classifyKnownMerchant('FARMACIA CENTRAL', categories).category, 'Salud')
+  assert.equal(classifyKnownMerchant('ORANGE', categories).category, 'Telefonía e Internet')
   assert.equal(classifyKnownMerchant('LIDL 1234', ['Otros']), null)
+  assert.equal(classifyOsmTags({ amenity: 'fuel' }, ['Otros']).category, 'Otros')
 })
 
 test('normaliza los datos útiles devueltos por OpenStreetMap', () => {
