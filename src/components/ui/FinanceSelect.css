@@ -16,6 +16,10 @@
 }
 .finance-select-trigger:disabled { cursor: not-allowed; opacity: 0.58; }
 .finance-select-menu {
+  z-index: 1000;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 116, 139, 0.65) transparent;
   border: 1px solid rgba(71, 85, 105, 0.78);
   background: rgba(7, 13, 25, 0.98);
   color: #e2e8f0;
@@ -34,7 +38,16 @@
   padding: 0.45rem 0.75rem 0.35rem; color: #94a3b8; font-size: 0.68rem;
   font-weight: 700; letter-spacing: 0.075em; text-transform: uppercase;
 }
-.finance-select-native {
-  position: absolute; width: 1px; height: 1px; overflow: hidden;
-  clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%);
+
+.finance-select-validation {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+  border: 0;
 }

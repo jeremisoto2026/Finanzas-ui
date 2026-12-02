@@ -1,7 +1,6 @@
 import { handleCors } from '../server/cors.js'
 import { createAuthenticatedClient, findOrCreateCategory, findOwnedAccountId, sendApiError } from '../server/supabase.js'
 import { transactionForUi } from '../server/finance.js'
-import { DEFAULT_INCOME_CATEGORIES } from '../src/lib/category-catalog.js'
 import { uniqueCategoryNames } from '../src/lib/category-utils.js'
 
 function isDateOnly(value) {
@@ -27,10 +26,7 @@ export default async function handler(req, res) {
         .in('direction', ['income', 'both'])
         .order('name', { ascending: true })
       if (error) throw error
-      return res.status(200).json(uniqueCategoryNames([
-        ...DEFAULT_INCOME_CATEGORIES,
-        ...(data || []).map((row) => row.name),
-      ]))
+      return res.status(200).json(uniqueCategoryNames((data || []).map((row) => row.name)))
     }
 
     if (req.method === 'GET') {
@@ -54,7 +50,7 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: 'Indica concepto, importe positivo y fecha válida.' })
       }
 
-      const categoryId = await findOrCreateCategory(supabase, user.id, body.categoria || 'Otros', 'income')
+      const categoryId = await findOrCreateCategory(supabase, user.id, body.categoria || 'Otros ingresos', 'income')
       const accountId = await findOwnedAccountId(supabase, user.id, body.cuentaId)
       const { data, error } = await supabase.from('transactions').insert({
         user_id: user.id,

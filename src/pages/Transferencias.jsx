@@ -1,4 +1,5 @@
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
+import FinanceSelect from '@/components/ui/FinanceSelect'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ArrowLeftRight, Banknote, Loader2, RefreshCw, XCircle } from 'lucide-react'
 import { useConfirmationDialog } from '@/components/ui/ConfirmationDialog'
@@ -147,14 +148,14 @@ export default function Transferencias() {
           <>
             <div className="grid gap-4 md:grid-cols-2">
               <label className="text-sm text-slate-300">Cuenta de origen
-                <select required value={fromAccountId} onChange={(event) => setFromAccountId(event.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-3 text-white">
+                <FinanceSelect required value={fromAccountId} onChange={(event) => setFromAccountId(event.target.value)} className="mt-1.5 w-full">
                   {accounts.map((account) => <option key={account.id} value={account.id}>{accountOptionLabel(account)}</option>)}
-                </select>
+                </FinanceSelect>
               </label>
               <label className="text-sm text-slate-300">Cuenta de destino
-                <select required value={toAccountId} onChange={(event) => setToAccountId(event.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-3 text-white">
+                <FinanceSelect required value={toAccountId} onChange={(event) => setToAccountId(event.target.value)} className="mt-1.5 w-full">
                   {compatibleDestinations.map((account) => <option key={account.id} value={account.id}>{accountOptionLabel(account)}</option>)}
-                </select>
+                </FinanceSelect>
               </label>
               <label className="text-sm text-slate-300">Importe
                 <input required type="number" min="0.01" step="0.01" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0,00" className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-3 text-white"/>

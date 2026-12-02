@@ -4,29 +4,43 @@ import { readFileSync } from 'node:fs'
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
 
-test('los endpoints exponen catálogos separados por dirección y categorías activas', () => {
+test('las APIs web exponen solo categorías activas propias y compatibles con su dirección', () => {
   const expenses = read('api/gastos.js')
   const incomes = read('api/ingresos.js')
-  assert.match(expenses, /DEFAULT_EXPENSE_CATEGORIES/)
+  for (const source of [expenses, incomes]) {
+    assert.match(source, /\.eq\('user_id', user\.id\)/)
+    assert.match(source, /\.eq\('is_active', true\)/)
+    assert.match(source, /uniqueCategoryNames\(\(data \|\| \[\]\)\.map\(\(row\) => row\.name\)\)/)
+  }
   assert.match(expenses, /in\('direction', \['expense', 'both'\]\)/)
   assert.match(incomes, /req\.query\?\.resource === 'categories'/)
-  assert.match(incomes, /DEFAULT_INCOME_CATEGORIES/)
   assert.match(incomes, /in\('direction', \['income', 'both'\]\)/)
+  assert.doesNotMatch(expenses, /DEFAULT_EXPENSE_CATEGORIES/)
+  assert.doesNotMatch(incomes, /DEFAULT_INCOME_CATEGORIES/)
 })
 
-test('el formulario de ingresos y sus filtros usan el mismo catálogo dinámico', () => {
+test('los formularios utilizan el catálogo dinámico', () => {
   const source = read('src/components/ingresos/TablaIngresos.jsx')
   assert.match(source, /fetch\('\/api\/ingresos\?resource=categories'/)
-  assert.match(source, /uniqueCategoryNames\(\[/)
   assert.match(source, /categoriasDisponibles\.map\(\(categoria\)/)
   assert.doesNotMatch(source, /<optgroup label="Ingresos habituales">/)
 })
 
-test('al reutilizar una categoría en ingresos y gastos se amplía a ambas direcciones', () => {
-  const api = read('server/supabase.js')
-  const edge = read('supabase/functions/finance-management-write/index.ts')
-  assert.match(api, /update\(\{ direction: 'both' \}\)/)
-  assert.match(edge, /update\(\{ direction: "both" \}\)/)
-  assert.match(api, /select\('id, name, direction'\)/)
-  assert.match(edge, /select\("id, name, direction"\)/)
+test('el administrador permite crear, editar y archivar sin borrar referencias', () => {
+  const manager = read('src/components/CategoryManager.jsx')
+  const settings = read('src/pages/Ajustes.jsx')
+  assert.match(manager, /from\('categories'\)/)
+  assert.match(manager, /\.insert\(/)
+  assert.match(manager, /\.update\(/)
+  assert.match(manager, /is_active: active/)
+  assert.match(manager, /is_default: false/)
+  assert.doesNotMatch(manager, /\.delete\(/)
+  assert.match(settings, /CategoryManager/)
+})
+
+test('Android carga categorías activas de gastos e ingresos desde la misma tabla', () => {
+  const source = read('src/lib/supabase.js')
+  assert.match(source, /\['\/api\/gastos', '\/api\/ingresos'\]/)
+  assert.match(source, /\.in\('direction', \[direction, 'both'\]\)/)
+  assert.doesNotMatch(source, /DEFAULT_ANDROID_EXPENSE_CATEGORIES/)
 })

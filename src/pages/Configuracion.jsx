@@ -96,7 +96,7 @@ export default function Configuracion() {
     nombre: '',
     monto: '',
     metodo: 'Tarjeta',
-    categoria: 'Servicios',
+    categoria: 'Otros gastos',
     frecuencia: 'mensual',
     fechaInicio: localDateInputValue(),
     notificacion: true
@@ -115,7 +115,7 @@ export default function Configuracion() {
     montoUltimaCuota: '',
     fechaInicio: localDateInputValue(),
     metodo: 'Tarjeta',
-    categoria: 'Tecnología',
+    categoria: 'Otros gastos',
     frecuenciaPago: 'mensual'
   })
 
@@ -199,7 +199,7 @@ export default function Configuracion() {
   const abrirNuevoPagoFijo = () => {
     setEditingPagoFijoId(null)
     setPagoFijo({
-      nombre: '', monto: '', metodo: 'Tarjeta', categoria: 'Servicios',
+      nombre: '', monto: '', metodo: 'Tarjeta', categoria: 'Otros gastos',
       frecuencia: 'mensual', fechaInicio: localDateInputValue(), notificacion: true, notas: '',
     })
     setMostrarFormPagoFijo(true)
@@ -243,7 +243,7 @@ export default function Configuracion() {
         ? current.map((item) => item.id === editingPagoFijoId ? result : item)
         : [...current, result])
       setPagoFijo({
-        nombre: '', monto: '', metodo: 'Tarjeta', categoria: 'Servicios',
+        nombre: '', monto: '', metodo: 'Tarjeta', categoria: 'Otros gastos',
         frecuencia: 'mensual', fechaInicio: localDateInputValue(), notificacion: true, notas: '',
       })
       setEditingPagoFijoId(null)
@@ -506,7 +506,7 @@ export default function Configuracion() {
         concepto: '', montoTotal: '', cuotasTotales: '12', cuotasPagadas: '0',
         montoPrimeraCuota: '', montoUltimaCuota: '',
         fechaInicio: localDateInputValue(),
-        metodo: 'Tarjeta', categoria: 'Tecnología', frecuenciaPago: 'mensual',
+        metodo: 'Tarjeta', categoria: 'Otros gastos', frecuenciaPago: 'mensual',
       })
       setMostrarFormCuotas(false)
       setEditingCompraCuotasId(null)
@@ -932,7 +932,7 @@ export default function Configuracion() {
             <span><span className="block text-sm font-semibold text-amber-100">Nuevo pago fijo</span><span className="mt-0.5 block text-xs text-slate-400">Añade un gasto recurrente</span></span>
             <Plus className="h-5 w-5 shrink-0 text-amber-300 transition-transform group-hover:scale-110" />
           </button>
-          <button type="button" onClick={() => { setEditingCompraCuotasId(null); setCompraCuotas({ concepto: '', montoTotal: '', cuotasTotales: '12', cuotasPagadas: '0', montoPrimeraCuota: '', montoUltimaCuota: '', fechaInicio: localDateInputValue(), metodo: 'Tarjeta', categoria: 'Tecnología', frecuenciaPago: 'mensual', notas: '' }); setMostrarFormCuotas(true); }} className="group flex items-center justify-between gap-3 rounded-2xl border border-purple-500/20 bg-purple-500/[0.07] px-4 py-3 text-left transition hover:border-purple-400/40 hover:bg-purple-500/10">
+          <button type="button" onClick={() => { setEditingCompraCuotasId(null); setCompraCuotas({ concepto: '', montoTotal: '', cuotasTotales: '12', cuotasPagadas: '0', montoPrimeraCuota: '', montoUltimaCuota: '', fechaInicio: localDateInputValue(), metodo: 'Tarjeta', categoria: 'Otros gastos', frecuenciaPago: 'mensual', notas: '' }); setMostrarFormCuotas(true); }} className="group flex items-center justify-between gap-3 rounded-2xl border border-purple-500/20 bg-purple-500/[0.07] px-4 py-3 text-left transition hover:border-purple-400/40 hover:bg-purple-500/10">
             <span><span className="block text-sm font-semibold text-purple-100">Nueva compra a cuotas</span><span className="mt-0.5 block text-xs text-slate-400">Organiza importes y vencimientos</span></span>
             <Plus className="h-5 w-5 shrink-0 text-purple-300 transition-transform group-hover:scale-110" />
           </button>

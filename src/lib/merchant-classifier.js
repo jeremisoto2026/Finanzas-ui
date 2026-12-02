@@ -20,6 +20,12 @@ function findAvailableCategory(name, categories = []) {
   return categories.find((category) => removeAccents(category).toLocaleLowerCase('es').trim() === wanted) || null
 }
 
+function findPreferredCategory(name, legacyNames = [], categories = []) {
+  return findAvailableCategory(name, categories)
+    || legacyNames.map((legacyName) => findAvailableCategory(legacyName, categories)).find(Boolean)
+    || null
+}
+
 const OSM_CATEGORY_RULES = [
   {
     category: 'Alimentación',
@@ -28,43 +34,50 @@ const OSM_CATEGORY_RULES = [
     matches: (tags) => ['supermarket', 'convenience', 'grocery', 'greengrocer', 'butcher', 'bakery', 'deli', 'seafood', 'farm'].includes(tags.shop),
   },
   {
-    category: 'Salud e higiene',
+    category: 'Salud',
+    legacyCategories: ['Salud e higiene'],
     confidence: 0.93,
     reason: 'La actividad registrada corresponde a farmacia o comercio sanitario.',
     matches: (tags) => tags.amenity === 'pharmacy' || ['chemist', 'medical_supply', 'hearing_aids', 'optician'].includes(tags.shop),
   },
   {
-    category: 'Salud e higiene',
+    category: 'Salud',
+    legacyCategories: ['Salud e higiene'],
     confidence: 0.86,
     reason: 'El establecimiento aparece registrado como centro o servicio sanitario.',
     matches: (tags) => ['clinic', 'hospital', 'doctors', 'dentist', 'veterinary'].includes(tags.amenity),
   },
   {
-    category: 'Telefonía',
+    category: 'Telefonía e Internet',
+    legacyCategories: ['Telefonía'],
     confidence: 0.94,
     reason: 'La ficha identifica una tienda de telefonía o telecomunicaciones.',
     matches: (tags) => ['mobile_phone', 'telecommunication'].includes(tags.shop) || tags.shop === 'mobile_phone',
   },
   {
-    category: 'Tecnología',
+    category: 'Otros gastos',
+    legacyCategories: ['Tecnología'],
     confidence: 0.91,
     reason: 'La actividad corresponde a electrónica o informática.',
     matches: (tags) => ['electronics', 'computer', 'hifi', 'computer_parts', 'video_games'].includes(tags.shop),
   },
   {
-    category: 'Hogar',
+    category: 'Vivienda',
+    legacyCategories: ['Hogar'],
     confidence: 0.86,
     reason: 'La actividad corresponde a muebles, ferretería o artículos para el hogar.',
     matches: (tags) => ['furniture', 'hardware', 'houseware', 'interior_decoration', 'doityourself', 'kitchen'].includes(tags.shop),
   },
   {
-    category: 'Perro',
+    category: 'Mascotas',
+    legacyCategories: ['Perro'],
     confidence: 0.92,
     reason: 'La ficha corresponde a una tienda de animales o productos para mascotas.',
     matches: (tags) => tags.shop === 'pet',
   },
   {
-    category: 'Servicios legales',
+    category: 'Otros gastos',
+    legacyCategories: ['Servicios legales'],
     confidence: 0.94,
     reason: 'La actividad aparece registrada como despacho jurídico.',
     matches: (tags) => tags.office === 'lawyer' || tags['office:lawyer'] === 'yes',
@@ -82,7 +95,8 @@ const OSM_CATEGORY_RULES = [
     matches: (tags) => ['restaurant', 'cafe', 'bar', 'pub', 'fast_food', 'food_court'].includes(tags.amenity),
   },
   {
-    category: 'Servicios',
+    category: 'Otros gastos',
+    legacyCategories: ['Servicios'],
     confidence: 0.78,
     reason: 'La ficha corresponde a un servicio financiero, de seguros o de servicios profesionales.',
     matches: (tags) => ['bank', 'bureau_de_change', 'insurance'].includes(tags.amenity) || ['insurance', 'financial'].includes(tags.office),
@@ -106,7 +120,7 @@ export function classifyOsmTags(tags = {}, categories = []) {
   const match = OSM_CATEGORY_RULES.find((rule) => rule.matches(normalizedTags))
   if (!match) {
     return {
-      category: findAvailableCategory('Otros', categories) || null,
+      category: findAvailableCategory('Otros gastos', categories) || findAvailableCategory('Otros', categories) || null,
       confidence: 0.25,
       requiresConfirmation: true,
       reason: 'No se ha podido identificar con suficiente certeza la actividad del establecimiento.',
@@ -114,10 +128,10 @@ export function classifyOsmTags(tags = {}, categories = []) {
     }
   }
 
-  const available = findAvailableCategory(match.category, categories)
+  const available = findPreferredCategory(match.category, match.legacyCategories, categories)
   if (!available) {
     return {
-      category: findAvailableCategory('Otros', categories) || null,
+      category: findAvailableCategory('Otros gastos', categories) || findAvailableCategory('Otros', categories) || null,
       confidence: 0.35,
       requiresConfirmation: true,
       reason: `La actividad sugiere «${match.category}», pero esa categoría no existe en tu lista. No se creará una categoría nueva automáticamente.`,
@@ -136,15 +150,15 @@ export function classifyOsmTags(tags = {}, categories = []) {
 
 const KNOWN_MERCHANTS = [
   { pattern: /\b(MERCADONA|LIDL|ALDI|CONSUM|CARREFOUR|EROSKI|ALCAMPO|DIA|SPAR|MAS Y MAS|MASymas|SUPERCOR|AHORRAMAS)\b/i, category: 'Alimentación' },
-  { pattern: /\b(FARMACIA|FARMACIAS|DRUNI|PRIMOR)\b/i, category: 'Salud e higiene' },
-  { pattern: /\b(MEDIA MARKT|MEDIAMARKT|FNAC|PC COMPONENTES|PCBOX)\b/i, category: 'Tecnología' },
-  { pattern: /\b(ORANGE|VODAFONE|MOVISTAR|DIGI|YOIGO)\b/i, category: 'Telefonía' },
+  { pattern: /\b(FARMACIA|FARMACIAS|DRUNI|PRIMOR)\b/i, category: 'Salud', legacyCategories: ['Salud e higiene'] },
+  { pattern: /\b(MEDIA MARKT|MEDIAMARKT|FNAC|PC COMPONENTES|PCBOX)\b/i, category: 'Otros gastos', legacyCategories: ['Tecnología'] },
+  { pattern: /\b(ORANGE|VODAFONE|MOVISTAR|DIGI|YOIGO)\b/i, category: 'Telefonía e Internet', legacyCategories: ['Telefonía'] },
 ]
 
 export function classifyKnownMerchant(name, categories = []) {
   const match = KNOWN_MERCHANTS.find((entry) => entry.pattern.test(String(name || '')))
   if (!match) return null
-  const category = findAvailableCategory(match.category, categories)
+  const category = findPreferredCategory(match.category, match.legacyCategories, categories)
   if (!category) return null
   return {
     category,
@@ -169,7 +183,7 @@ export function normalizeOsmResult(result = {}, categories = []) {
   return {
     name: displayName,
     displayName: String(result.display_name || displayName),
-    category: classification.category || 'Otros',
+    category: classification.category || 'Otros gastos',
     confidence: classification.confidence,
     requiresConfirmation: classification.requiresConfirmation,
     reason: classification.reason,
