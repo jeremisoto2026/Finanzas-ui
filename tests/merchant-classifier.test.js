@@ -19,7 +19,6 @@ const categories = [
   'Hogar',
   'Ocio',
   'Otros',
-  'Otros gastos',
   'Perro',
   'Salud e higiene',
   'Servicios',
