@@ -1,4 +1,5 @@
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
+import FinanceSelect from '@/components/ui/FinanceSelect'
 import { useEffect, useMemo, useState } from 'react'
 import {
   AlertCircle,
@@ -546,14 +547,14 @@ export default function CalendarioFinanciero() {
             {paymentDialog.event.type === 'installment' && (
               <label className="block text-sm text-slate-300">
                 Cómo quieres registrar el pago
-                <select
+                <FinanceSelect
                   value={paymentDialog.mode}
                   onChange={(event) => setPaymentDialog((current) => ({ ...current, mode: event.target.value, existingTransactionId: '' }))}
                   className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
                 >
                   <option value="nuevo">Crear un gasto nuevo</option>
                   <option value="existente">Vincular un gasto ya registrado</option>
-                </select>
+                </FinanceSelect>
               </label>
             )}
 
@@ -561,7 +562,7 @@ export default function CalendarioFinanciero() {
               <>
                 <label className="block text-sm text-slate-300">
                   Cuenta desde la que se pagó
-                  <select
+                  <FinanceSelect
                     required
                     value={paymentDialog.accountId}
                     onChange={(event) => setPaymentDialog((current) => ({ ...current, accountId: event.target.value }))}
@@ -569,7 +570,7 @@ export default function CalendarioFinanciero() {
                   >
                     <option value="">Seleccionar cuenta</option>
                     {data.accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
-                  </select>
+                  </FinanceSelect>
                 </label>
                 <label className="block text-sm text-slate-300">
                   Fecha real del pago
@@ -592,7 +593,7 @@ export default function CalendarioFinanciero() {
             ) : (
               <label className="block text-sm text-slate-300">
                 Gasto ya registrado por el mismo importe
-                <select
+                <FinanceSelect
                   required
                   value={paymentDialog.existingTransactionId}
                   onChange={(event) => setPaymentDialog((current) => ({ ...current, existingTransactionId: event.target.value }))}
@@ -604,7 +605,7 @@ export default function CalendarioFinanciero() {
                       {expense.fecha} · {expense.concepto || expense.descripcion || 'Gasto'} · {expense.cuenta || 'Cuenta'} · {money(expense.monto)}
                     </option>
                   ))}
-                </select>
+                </FinanceSelect>
                 {availableExistingExpenses.length === 0 && (
                   <span className="mt-1.5 block text-xs text-amber-300">
                     No hay gastos libres por este importe. Cambia a «Crear un gasto nuevo» solo si todavía no lo registraste.
