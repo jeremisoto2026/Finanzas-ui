@@ -31,7 +31,15 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Check dependency tree
+        run: npm ls --depth=0
       - name: Run tests
         run: npm test
       - name: Build application
         run: npm run build
+      - name: Verify clean working tree
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --short
+            exit 1
+          fi
