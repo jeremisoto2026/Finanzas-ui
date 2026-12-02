@@ -8,6 +8,15 @@ import { classifyIncomeNotice, classifyExplicitBankNotificationDirection } from 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const read = (path) => readFileSync(resolve(root, path), 'utf8')
 
+test('una captura local antigua sin sources no bloquea el lote y solo recupera etiquetas BBVA/Revolut', () => {
+  const edge = read('supabase/functions/notification-capture-sync/index.ts')
+  assert.match(edge, /rawCaptures\.forEach|for \(const rawCapture of rawCaptures\)/)
+  assert.match(edge, /rejectedCaptures\+\+/)
+  assert.match(edge, /legacyAccountLabel/)
+  assert.match(edge, /!KNOWN_SOURCES\[legacySourceKey\]\.isWallet/)
+  assert.match(edge, /skippedCaptures: rejectedCaptures/)
+})
+
 test('cada app bancaria se asigna a una cuenta y Google Wallet se rechaza', () => {
   const source = read('supabase/functions/notification-capture-sync/index.ts')
   assert.ok(source.includes('function resolveMappedAccount'))
