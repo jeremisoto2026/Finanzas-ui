@@ -105,18 +105,19 @@ export default function GraficoDistribucion({ kind, month, modo = 'mesActual' })
       const amount = Number(movement.monto)
       if (!Number.isFinite(amount) || amount <= 0) return
       const category = String(movement.categoria || (isIncome ? 'Otros ingresos' : 'Otros gastos')).trim()
-      grouped.set(category, (grouped.get(category) || 0) + amount)
+      grouped.set(category, (grouped.get(category) || 0) + Math.round(amount * 100))
     })
 
     const data = [...grouped.entries()]
       .map(([name, rawValue]) => ({
         name,
-        value: Math.round((rawValue + Number.EPSILON) * 100) / 100,
+        value: rawValue / 100,
         color: colorForCategory(name),
       }))
       .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name, 'es'))
 
-    const total = Math.round((data.reduce((sum, item) => sum + item.value, 0) + Number.EPSILON) * 100) / 100
+    const totalCents = data.reduce((sum, item) => sum + Math.round(item.value * 100), 0)
+    const total = totalCents / 100
     return {
       total,
       data: data.map((item) => ({
