@@ -1,3 +1,4 @@
+import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import { useEffect, useMemo, useState } from 'react'
 import { BanknotesIcon, PlusIcon, PencilSquareIcon, LockOpenIcon, TrashIcon, XMarkIcon, ArrowPathIcon } from '@heroicons/react/24/outline'
 import FinanceSelect from '@/components/ui/FinanceSelect'
@@ -208,7 +209,7 @@ export default function ReservasPanel() {
               <input required type="number" min="0.01" step="0.01" value={form.amount} onChange={(event) => setForm((current) => ({ ...current, amount: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-white" />
             </label>
             <label className="text-sm text-slate-300">Fecha
-              <input required type="date" value={form.reservedOn} onChange={(event) => setForm((current) => ({ ...current, reservedOn: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-white" />
+              <FinanceDatePicker required value={form.reservedOn} onChange={(event) => setForm((current) => ({ ...current, reservedOn: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-white"  type="date" />
             </label>
             <label className="text-sm text-slate-300 sm:col-span-2">Notas (opcional)
               <textarea rows={2} maxLength={500} value={form.notes} onChange={(event) => setForm((current) => ({ ...current, notes: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-white" />

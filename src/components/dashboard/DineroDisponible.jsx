@@ -10,7 +10,7 @@ const formatMoney = (amount, currency = 'EUR') => new Intl.NumberFormat('es-ES',
   currency,
 }).format(Number(amount || 0))
 
-export default function DineroDisponible() {
+export default function DineroDisponible({ selectedMonth }) {
   const [accounts, setAccounts] = useState([])
   const [reservations, setReservations] = useState([])
   const [reservationsLoading, setReservationsLoading] = useState(true)
@@ -87,6 +87,7 @@ export default function DineroDisponible() {
   useEffect(() => {
     let cancelled = false
     const loadBudgetSummary = async () => {
+      setBudgetSummary({ loading: true, month: '', planned: 0, spent: 0, remaining: 0 })
       try {
         const [budgetsResponse, expensesResponse] = await Promise.all([
           fetch('/api/presupuestos', { cache: 'no-store' }),
@@ -94,28 +95,27 @@ export default function DineroDisponible() {
         ])
         if (!budgetsResponse.ok || !expensesResponse.ok) throw new Error('No se pudo calcular el presupuesto.')
         const [budgets, expenses] = await Promise.all([budgetsResponse.json(), expensesResponse.json()])
-        const currentMonth = new Intl.DateTimeFormat('sv-SE', {
+        const targetMonth = selectedMonth || new Intl.DateTimeFormat('sv-SE', {
           timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit',
         }).format(new Date()).slice(0, 7)
-        const eligibleBudgets = (Array.isArray(budgets) ? budgets : [])
-          .filter((item) => item.month >= currentMonth)
-        const availableMonths = [...new Set(eligibleBudgets.map((item) => item.month))].sort()
-        const spendForBudget = (budget, month) => sumMoney(
+        const monthBudgets = (Array.isArray(budgets) ? budgets : [])
+          .filter((item) => item.month === targetMonth)
+        const spendForBudget = (budget) => sumMoney(
           (Array.isArray(expenses) ? expenses : []).filter((expense) =>
-            expense.categoria === budget.category && String(expense.fecha || '').slice(0, 7) === month
+            expense.categoria === budget.category && String(expense.fecha || '').slice(0, 7) === targetMonth
           ),
           (expense) => expense.monto || 0
         )
-        const monthRemaining = (month) => sumMoney(
-          eligibleBudgets.filter((item) => item.month === month),
-          (item) => Math.max(0, Number(item.amount || 0) - spendForBudget(item, month))
-        )
-        const targetMonth = availableMonths.find((month) => monthRemaining(month) > 0) || ''
-        const monthBudgets = eligibleBudgets.filter((item) => item.month === targetMonth)
         const planned = sumMoney(monthBudgets, (item) => item.amount || 0)
-        const spent = sumMoney(monthBudgets, (item) => spendForBudget(item, targetMonth))
-        const remaining = sumMoney(monthBudgets, (item) => Math.max(0, Number(item.amount || 0) - spendForBudget(item, targetMonth)))
-        if (!cancelled) setBudgetSummary({ loading: false, month: targetMonth, planned, spent, remaining })
+        const spent = sumMoney(monthBudgets, (item) => spendForBudget(item))
+        const remaining = sumMoney(monthBudgets, (item) => Math.max(0, Number(item.amount || 0) - spendForBudget(item)))
+        if (!cancelled) setBudgetSummary({
+          loading: false,
+          month: monthBudgets.length ? targetMonth : '',
+          planned,
+          spent,
+          remaining,
+        })
       } catch (reserveError) {
         if (!cancelled) setBudgetSummary({ loading: false, month: '', planned: 0, spent: 0, remaining: 0 })
         console.error('No se pudo calcular el estado del presupuesto:', reserveError)
@@ -123,7 +123,7 @@ export default function DineroDisponible() {
     }
     loadBudgetSummary()
     return () => { cancelled = true }
-  }, [])
+  }, [selectedMonth])
 
   useEffect(() => {
     let cancelled = false
@@ -267,7 +267,7 @@ export default function DineroDisponible() {
 
             <div className="grid gap-3 border-t border-slate-800/90 pt-5 sm:grid-cols-2">
               <div className="rounded-2xl border border-slate-700/80 bg-slate-900/55 p-4">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.13em] text-slate-400">Saldo en tus cuentas</p>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.13em] text-slate-400">Dinero total en tus cuentas</p>
                 {Object.entries(totalsByCurrency).map(([currency, amount]) => <p key={currency} className="mt-2 text-2xl font-bold tabular-nums text-white">{formatMoney(amount, currency)}</p>)}
                 <p className="mt-1 text-xs text-slate-500">Dinero registrado en tus bancos, antes de restar reservas.</p>
               </div>
@@ -294,7 +294,7 @@ export default function DineroDisponible() {
             <div className="flex items-start gap-2 rounded-xl border border-slate-800/80 bg-slate-950/35 px-4 py-3 text-xs leading-5 text-slate-400">
               <Landmark className="mt-0.5 h-4 w-4 shrink-0 text-slate-600" />
               <p>
-                Incluye los saldos iniciales y los movimientos contabilizados. Las deudas por cobrar y el dinero pendiente de reponer no se suman al saldo bancario.
+                El disponible se calcula con los saldos actuales menos las reservas activas. Los gastos contabilizados ya están reflejados en las cuentas y no se restan otra vez. Los compromisos futuros se muestran aparte para evitar descontarlos también si ya están cubiertos por una reserva.
               </p>
             </div>
           </>
