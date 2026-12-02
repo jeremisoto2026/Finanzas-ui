@@ -33,11 +33,15 @@ export default function FinanceDatePicker({ value = '', onChange, type = 'date',
   const show = () => { if (!disabled) { setView(selected || new Date()); setYearsOpen(false); setOpen(true) } }
   const shown = label(selected, mode)
   return <>
-    <button id={id} type="button" disabled={disabled} onClick={show} aria-haspopup="dialog" aria-expanded={open} aria-required={required}
-      className={'mt-1 flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-left text-sm text-white hover:border-emerald-500/70 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 disabled:opacity-50 ' + className}>
-      <span className={shown ? 'capitalize' : 'text-slate-500'}>{shown || placeholder || (mode === 'month' ? 'Seleccionar mes' : 'Seleccionar fecha')}</span>
-      <CalendarDays className="h-4 w-4 shrink-0 text-emerald-400" />
-    </button>
+    <div className="relative mt-1">
+      <input id={id} type="text" value={shown} required={required} disabled={disabled} autoComplete="off" inputMode="none"
+        placeholder={placeholder || (mode === 'month' ? 'Seleccionar mes' : 'Seleccionar fecha')}
+        onChange={() => {}} onClick={show}
+        onKeyDown={(event) => { event.preventDefault(); if (event.key === 'Enter' || event.key === ' ') show() }}
+        aria-haspopup="dialog" aria-expanded={open}
+        className={'flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 pr-10 text-left text-sm text-white placeholder:text-slate-500 hover:border-emerald-500/70 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 disabled:opacity-50 ' + className} />
+      <CalendarDays className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-400" />
+    </div>
     {open && <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/70 p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) setOpen(false) }}>
       <section role="dialog" aria-modal="true" aria-label="Seleccionar fecha" className="w-full max-w-sm rounded-2xl border border-slate-700 bg-slate-900 p-4 shadow-2xl">
         <header className="mb-4 flex items-center justify-between">
