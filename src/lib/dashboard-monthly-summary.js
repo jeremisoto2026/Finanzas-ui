@@ -7,7 +7,7 @@ export function getMadridMonth(date = new Date()) {
 }
 
 export function sumMovementsForMonth(movements, month) {
-  if (!/^\\d{4}-\\d{2}$/.test(String(month || ''))) return 0
+  if (!/^\d{4}-\d{2}$/.test(String(month || ''))) return 0
 
   const cents = (Array.isArray(movements) ? movements : []).reduce((total, movement) => {
     if (String(movement?.fecha || '').slice(0, 7) !== month) return total
