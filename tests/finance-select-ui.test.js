@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
 
 const files = [
   'src/components/NativeReminderSettings.jsx',
@@ -14,6 +14,9 @@ const files = [
   'src/pages/Configuracion.jsx',
   'src/pages/Cuentas.jsx',
   'src/pages/Deudas.jsx',
+  'src/pages/Transferencias.jsx',
+  'src/pages/CalendarioFinanciero.jsx',
+  'src/components/CategoryManager.jsx',
 ]
 
 test('todos los desplegables de la interfaz financiera usan el selector reutilizable', () => {
@@ -31,4 +34,19 @@ test('el selector ofrece un menú oscuro con iconos y estado seleccionado', () =
   assert.ok(source.includes('aria-selected={selected}'))
   assert.ok(source.includes('finance-select-option-icon'))
   assert.ok(source.includes('finance-select-trigger'))
+  assert.ok(source.includes('createPortal'))
+  assert.ok(source.includes("position: 'fixed'"))
+  assert.equal(source.includes('<select'), false, 'FinanceSelect no debe contener ningún select nativo')
+})
+
+test('ningún componente de la app declara selectores HTML nativos', () => {
+  const walk = (directory) => readdirSync(directory).flatMap((name) => {
+    const path = new URL(name, directory)
+    return statSync(path).isDirectory() ? walk(path) : [path]
+  })
+  const sourceFiles = walk(new URL('../src/', import.meta.url)).filter((path) => /\\.(jsx|tsx|js|ts)$/.test(path.pathname))
+  for (const path of sourceFiles) {
+    const source = readFileSync(path, 'utf8')
+    assert.doesNotMatch(source, /<select\\b/i, `${path.pathname} contiene un selector nativo`)
+  }
 })
