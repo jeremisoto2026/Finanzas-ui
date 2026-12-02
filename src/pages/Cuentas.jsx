@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import { useScrollToForm } from '@/lib/useScrollToForm'
 import { useConfirmationDialog } from '@/components/ui/ConfirmationDialog'
+import { normalizeAccountType } from '@/lib/account-types'
 
 const ACCOUNT_TYPES = [
   { value: 'bank', label: 'Cuenta bancaria', icon: Landmark },
@@ -52,7 +53,8 @@ const formatDate = (value) => value
   : 'Sin movimientos'
 
 function AccountCard({ account, onEdit, onToggleActive, onDelete, busyId }) {
-  const type = ACCOUNT_TYPES.find((item) => item.value === account.accountType) || ACCOUNT_TYPES[6]
+  const normalizedType = normalizeAccountType(account.accountType)
+  const type = ACCOUNT_TYPES.find((item) => item.value === normalizedType) || ACCOUNT_TYPES[6]
   const Icon = type.icon
   const isBusy = busyId === account.id
 
@@ -160,7 +162,7 @@ export default function Cuentas() {
     setForm({
       name: account.name || '',
       institution: account.institution || '',
-      accountType: account.accountType || 'bank',
+      accountType: normalizeAccountType(account.accountType || 'bank'),
       currencyCode: account.currencyCode || 'EUR',
       openingBalance: String(account.openingBalance ?? account.balance ?? 0),
       openingBalanceDate: account.openingBalanceDate || todayInSpain(),
