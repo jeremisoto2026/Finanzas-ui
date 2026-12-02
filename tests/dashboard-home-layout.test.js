@@ -19,7 +19,8 @@ test('Inicio presenta una cabecera profesional centrada en el resumen financiero
 
 test('Inicio conserva saldos, reservas, obligaciones y gráficos sin duplicar tarjetas exteriores', () => {
   const dashboard = read('src/pages/Dashboard.jsx')
-  assert.match(dashboard, /<DineroDisponible \/>/)
+  assert.match(dashboard, /<DineroDisponible selectedMonth=\{selectedMonth\} \/>/)
+  assert.match(dashboard, /<ResumenMensual month=\{selectedMonth\} onMonthChange=\{setSelectedMonth\} \/>/)
   assert.match(dashboard, /<ResumenObligaciones \/>/)
   assert.match(dashboard, /<GraficoIngresos \/>/)
   assert.match(dashboard, /<GraficoGastos \/>/)
