@@ -1,5 +1,6 @@
 import { handleCors } from '../server/cors.js'
 import { createAuthenticatedClient, findOrCreateCategory, sendApiError } from '../server/supabase.js'
+import { fetchAllSupabaseRows } from '../server/supabase-pagination.js'
 
 function monthStart(value) {
   const match = /^\d{4}-(0[1-9]|1[0-2])$/.exec(String(value || '').trim())
@@ -29,14 +30,14 @@ export default async function handler(req, res) {
     const { supabase, user } = await createAuthenticatedClient(req)
 
     if (req.method === 'GET') {
-      const { data, error } = await supabase
+      const data = await fetchAllSupabaseRows(() => supabase
         .from('budgets')
         .select('id, period_start, planned_amount, notes, categories(name)')
         .eq('user_id', user.id)
         .order('period_start', { ascending: false })
         .order('created_at', { ascending: true })
-      if (error) throw error
-      return res.status(200).json((data || []).map(mapBudget))
+        .order('id', { ascending: true }))
+      return res.status(200).json(data.map(mapBudget))
     }
 
     if (req.method === 'POST' || req.method === 'PATCH') {
