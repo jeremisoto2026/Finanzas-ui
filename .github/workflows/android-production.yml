@@ -1,4 +1,5 @@
 name: Finanzas Android Production APK
+# APK-first release workflow: validate and package the signed Android app; web deployment is secondary.
 
 on:
   push:
