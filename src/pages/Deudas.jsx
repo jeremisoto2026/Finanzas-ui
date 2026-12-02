@@ -1,7 +1,7 @@
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import { useEffect, useMemo, useState } from 'react'
-import { BanknotesIcon, PlusIcon, CheckCircleIcon, ArrowPathIcon, PencilSquareIcon, TrashIcon, XMarkIcon } from '@heroicons/react/24/outline'
+import { Banknote, Plus, CircleCheck, RefreshCw, SquarePen, Trash2, X } from 'lucide-react'
 import { sumMoney } from '@/lib/finance-core'
 import { useConfirmationDialog } from '@/components/ui/ConfirmationDialog'
 
@@ -232,7 +232,7 @@ export default function Deudas() {
                 <h2 className="mt-1 text-lg font-bold text-white">{settlement.debt.direction === 'receivable' ? 'Registrar cobro' : 'Registrar pago'}</h2>
                 <p className="mt-1 text-sm text-slate-400">{settlement.debt.personName} · Pendiente {euro(settlement.debt.outstandingAmount)}</p>
               </div>
-              <button type="button" onClick={() => setSettlement(null)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-800" aria-label="Cerrar"><XMarkIcon className="h-5 w-5" /></button>
+              <button type="button" onClick={() => setSettlement(null)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-800" aria-label="Cerrar"><X className="h-5 w-5" /></button>
             </div>
             <label className="block text-sm text-slate-300">{settlement.debt.direction === 'receivable' ? 'Cuenta donde recibiste el dinero' : 'Cuenta desde la que realizaste el pago'}
               <FinanceSelect required value={settlement.accountId} onChange={(event) => setSettlement((current) => ({ ...current, accountId: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-white">
@@ -267,13 +267,13 @@ export default function Deudas() {
       <header className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
           <div className="mb-2 flex items-center gap-3">
-            <BanknotesIcon className="h-7 w-7 text-emerald-400" />
+            <Banknote className="h-7 w-7 text-emerald-400" />
             <h1 className="text-2xl font-bold text-white">Préstamos y deudas</h1>
           </div>
           <p className="text-sm text-slate-400">Al registrar un cobro o pago, elige la cuenta. El movimiento actualiza el saldo bancario y el pendiente de la deuda, sin duplicarlo.</p>
         </div>
         <button onClick={openNew} className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500">
-          <PlusIcon className="h-4 w-4" /> Registrar deuda
+          <Plus className="h-4 w-4" /> Registrar deuda
         </button>
       </header>
 
@@ -346,7 +346,7 @@ export default function Deudas() {
       )}
 
       {loading ? (
-        <div className="flex items-center gap-2 py-10 text-slate-400"><ArrowPathIcon className="h-5 w-5 animate-spin" /> Cargando deudas…</div>
+        <div className="flex items-center gap-2 py-10 text-slate-400"><RefreshCw className="h-5 w-5 animate-spin" /> Cargando deudas…</div>
       ) : debts.length === 0 ? (
         <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-8 text-center text-slate-400">Todavía no tienes préstamos o deudas registrados.</div>
       ) : (
@@ -368,9 +368,9 @@ export default function Deudas() {
                     <p className="font-bold text-white">{euro(debt.outstandingAmount)}</p>
                     <p className="text-xs text-slate-500">Pendiente de {euro(debt.originalAmount)}</p>
                   </div>
-                  <button onClick={() => openEdit(debt)} className="inline-flex items-center gap-1 rounded-lg bg-slate-800 px-3 py-2 text-xs text-slate-200 hover:bg-slate-700"><PencilSquareIcon className="h-4 w-4" /> Editar</button>
-                  {!['settled', 'written_off'].includes(debt.status) && <button onClick={() => openSettlement(debt)} className="inline-flex items-center gap-1 rounded-lg bg-emerald-900/30 px-3 py-2 text-xs text-emerald-300 hover:bg-emerald-900/50"><CheckCircleIcon className="h-4 w-4" /> {debt.direction === 'receivable' ? 'Registrar cobro' : 'Registrar pago'}</button>}
-                  <button onClick={() => deleteDebt(debt)} className="inline-flex items-center gap-1 rounded-lg bg-rose-950/30 px-3 py-2 text-xs text-rose-300 hover:bg-rose-900/40"><TrashIcon className="h-4 w-4" /> Eliminar</button>
+                  <button onClick={() => openEdit(debt)} className="inline-flex items-center gap-1 rounded-lg bg-slate-800 px-3 py-2 text-xs text-slate-200 hover:bg-slate-700"><SquarePen className="h-4 w-4" /> Editar</button>
+                  {!['settled', 'written_off'].includes(debt.status) && <button onClick={() => openSettlement(debt)} className="inline-flex items-center gap-1 rounded-lg bg-emerald-900/30 px-3 py-2 text-xs text-emerald-300 hover:bg-emerald-900/50"><CircleCheck className="h-4 w-4" /> {debt.direction === 'receivable' ? 'Registrar cobro' : 'Registrar pago'}</button>}
+                  <button onClick={() => deleteDebt(debt)} className="inline-flex items-center gap-1 rounded-lg bg-rose-950/30 px-3 py-2 text-xs text-rose-300 hover:bg-rose-900/40"><Trash2 className="h-4 w-4" /> Eliminar</button>
                 </div>
               </div>
             ))}
