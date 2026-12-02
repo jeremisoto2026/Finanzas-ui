@@ -19,7 +19,7 @@ test('los formularios de Finanzas usan el selector personalizado de fecha y mes'
   for (const path of dateFields) {
     const source = read(path)
     assert.match(source, /<FinanceDatePicker/, path + ' debe usar FinanceDatePicker')
-    assert.doesNotMatch(source, /type\\s*=\\s*["'](?:date|month)["']/, path + ' conserva un selector nativo')
+    assert.doesNotMatch(source, /type\s*=\s*["'](?:date|month)["']/, path + ' conserva un selector nativo')
   }
 })
 
@@ -43,12 +43,12 @@ test('Preview y Producción comparten el pack de iconos actualizado', () => {
   const notification = read('android/app/src/main/res/drawable/ic_stat_finanzas.xml')
   const pwa = read('public/manifest.webmanifest')
 
-  assert.match(gradle, /getByName\("debug"\)[\\s\\S]*applicationIdSuffix = "\.preview"/)
+  assert.match(gradle, /getByName\("debug"\)[\s\S]*applicationIdSuffix = "\.preview"/)
   assert.match(gradle, /getByName\("release"\)/)
-  assert.match(manifest, /android:icon="@mipmap\\/ic_launcher"/)
-  assert.match(adaptive, /@drawable\\/ic_launcher_finanzas_foreground/)
-  assert.match(round, /@drawable\\/ic_launcher_finanzas_foreground/)
-  for (const resource of legacy) assert.match(resource, /@drawable\\/ic_launcher_finanzas_foreground/)
+  assert.match(manifest, /android:icon="@mipmap\/ic_launcher"/)
+  assert.match(adaptive, /@drawable\/ic_launcher_finanzas_foreground/)
+  assert.match(round, /@drawable\/ic_launcher_finanzas_foreground/)
+  for (const resource of legacy) assert.match(resource, /@drawable\/ic_launcher_finanzas_foreground/)
   assert.match(foreground, /strokeColor="#10B981"/)
   assert.match(foreground, /strokeColor="#FBBF24"/)
   assert.match(notification, /strokeColor="#FFFFFFFF"/)
