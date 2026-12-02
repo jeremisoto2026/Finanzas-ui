@@ -117,11 +117,13 @@ export default function ResumenObligaciones() {
     },
     {
       title: 'Deudas y préstamos',
-      value: euro(summary.receivable + summary.payable),
-      detail: 'Te deben: ' + euro(summary.receivable),
+      splitValues: [
+        { label: 'Te deben', value: euro(summary.receivable), amountClass: 'text-emerald-300', panelClass: 'border-emerald-500/25 bg-emerald-500/[0.07]' },
+        { label: 'Debes', value: euro(summary.payable), amountClass: 'text-rose-300', panelClass: 'border-rose-500/25 bg-rose-500/[0.07]' },
+      ],
       icon: ScaleIcon,
       tone: 'emerald',
-      secondary: 'Debes: ' + euro(summary.payable),
+      secondary: 'Importes pendientes por cobrar y por pagar',
     },
     {
       title: 'Dinero por reponer',
@@ -160,8 +162,21 @@ export default function ResumenObligaciones() {
                   <Icon className="h-4 w-4" />
                 </span>
               </div>
-              <p className="mt-5 text-2xl font-bold tracking-tight tabular-nums text-white sm:text-[1.7rem]">{card.value}</p>
-              <p className="mt-1 text-xs text-slate-400">{card.detail}</p>
+              {card.splitValues ? (
+                <div className="mt-4 grid grid-cols-2 gap-2">
+                  {card.splitValues.map((item) => (
+                    <div key={item.label} className={'min-w-0 rounded-xl border p-3 ' + item.panelClass}>
+                      <p className="text-[11px] font-semibold text-slate-300">{item.label}</p>
+                      <p className={'mt-2 break-words text-base font-bold tracking-tight tabular-nums sm:text-lg ' + item.amountClass}>{item.value}</p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <>
+                  <p className="mt-5 text-2xl font-bold tracking-tight tabular-nums text-white sm:text-[1.7rem]">{card.value}</p>
+                  <p className="mt-1 text-xs text-slate-400">{card.detail}</p>
+                </>
+              )}
               <p className="mt-4 border-t border-slate-800/90 pt-3 text-[11px] leading-5 text-slate-400">{card.secondary}</p>
             </article>
           )
