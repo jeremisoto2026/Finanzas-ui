@@ -795,7 +795,7 @@ Deno.serve(async (req: Request) => {
     const path = String(request?.path || "");
     const method = String(request?.method || "").toUpperCase();
     const body = request?.body && typeof request.body === "object" ? request.body : {};
-    if (!["/api/presupuestos", "/api/pagos-fijos", "/api/compras-cuotas", "/api/compromisos", "/api/deudas"].includes(path)) {
+    if (!["/api/presupuestos", "/api/pagos-fijos", "/api/compras-cuotas", "/api/compromisos", "/api/deudas", "/api/gastos", "/api/ingresos"].includes(path)) {
       throw new HttpError("Operación no disponible en Finanzas Mobile.", 404);
     }
     if (!["POST", "PATCH", "DELETE"].includes(method)) throw new HttpError("Método no permitido.", 405);
