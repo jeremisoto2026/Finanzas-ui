@@ -1,0 +1,31 @@
+name: Temporary Prettier formatting
+
+on:
+  push:
+    branches:
+      - mejoras/fase-3-frontend
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Format newly introduced modules
+        run: npx prettier --write eslint.config.js jsconfig.json .prettierrc.json src/App.jsx src/lib/api.js src/lib/query-client.js src/lib/transaction-queries.js src/lib/useDialogFocus.js src/components/ui/Toast.jsx src/components/configuracion/PagosFijosSection.jsx
+      - name: Commit formatting
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add eslint.config.js jsconfig.json .prettierrc.json src/App.jsx src/lib/api.js src/lib/query-client.js src/lib/transaction-queries.js src/lib/useDialogFocus.js src/components/ui/Toast.jsx src/components/configuracion/PagosFijosSection.jsx
+          if ! git diff --cached --quiet; then
+            git commit -m 'Aplica Prettier a los módulos nuevos'
+            git push
+          fi
