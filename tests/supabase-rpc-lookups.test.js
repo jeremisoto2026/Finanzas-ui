@@ -19,7 +19,7 @@ test('category and account lookup use authenticated SQL RPCs instead of download
 })
 
 test('category RPC preserves direction reconciliation and account RPC serializes concurrent creates', async () => {
-  const migration = await read('../supabase/migrations/20261203010000_rpc_category_account_lookup.sql')
+  const migration = await read('../supabase/migrations/20261203005835_rpc_category_account_lookup.sql')
   assert.match(migration, /security invoker/)
   assert.match(migration, /auth\.uid\(\)/)
   assert.match(migration, /on conflict[\s\S]*do nothing/)
