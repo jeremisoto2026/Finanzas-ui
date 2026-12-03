@@ -198,6 +198,27 @@ class LocalCapturesPlugin : Plugin() {
     }
 
     @PluginMethod
+    fun getNotificationPrivacySettings(call: PluginCall) {
+        try {
+            val enabled = NotificationPrivacySettingsStore(getContext().applicationContext).shouldRedactPeople()
+            call.resolve(JSObject().apply { put("redactTransferNames", enabled) })
+        } catch (error: Exception) {
+            call.reject("No se pudieron leer los ajustes de privacidad de notificaciones.", error)
+        }
+    }
+
+    @PluginMethod
+    fun setRedactTransferNames(call: PluginCall) {
+        try {
+            NotificationPrivacySettingsStore(getContext().applicationContext)
+                .setRedactPeople(call.getBoolean("enabled") != false)
+            call.resolve(JSObject().apply { put("success", true) })
+        } catch (error: Exception) {
+            call.reject("No se pudo actualizar la anonimización de nombres.", error)
+        }
+    }
+
+    @PluginMethod
     fun updateAuthSession(call: PluginCall) {
         try {
             authRepository.persistSession(
