@@ -11,7 +11,6 @@ if (evalEnvironment !== 'preview' || !allowExternalEval) {
 }
 
 const defaultModels = [
-  '@cf/google/gemma-4-26b-a4b-it',
   '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
 ]
 const models = [...new Set((process.env.FINANCE_AI_EVAL_MODELS || defaultModels.join(','))
@@ -59,7 +58,11 @@ const mapLimit = async (items, limit, fn) => {
   }))
   return results
 }
+let consecutiveRateLimits = 0
 async function classify(model, item) {
+  if (consecutiveRateLimits >= 3) {
+    return { error: 'Circuit breaker: 3 casos consecutivos limitados por HTTP 429; evaluación detenida para evitar más llamadas inútiles.', latencyMs: 0, output: null, usage: null }
+  }
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), 30000)
   const messages = [
@@ -103,7 +106,7 @@ async function classify(model, item) {
       },
     })
     let response
-    for (let attempt = 0; attempt < 4; attempt++) {
+    for (let attempt = 0; attempt < 3; attempt++) {
       response = await fetch(
         `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/${model}`,
         {
@@ -116,16 +119,22 @@ async function classify(model, item) {
           body: requestBody,
         },
       )
-      if (response.status !== 429 || attempt === 3) break
-      const delayMs = 1000 * (2 ** attempt)
-      console.log(`HTTP 429 en ${model}; reintento ${attempt + 1}/3 en ${delayMs} ms`)
+      if (response.status !== 429 || attempt === 2) break
+      const retryAfter = Number(response.headers.get('retry-after'))
+      const delayMs = Number.isFinite(retryAfter) && retryAfter > 0
+        ? Math.min(15000, retryAfter * 1000)
+        : [2000, 5000][attempt]
+      console.log(`HTTP 429 en ${model}; reintento ${attempt + 1}/2 en ${delayMs} ms`)
       await new Promise((resolve) => setTimeout(resolve, delayMs))
     }
     const latencyMs = Math.round(performance.now() - started)
     if (!response.ok) {
+      if (response.status === 429) consecutiveRateLimits++
+      else consecutiveRateLimits = 0
       const errorBody = (await response.text().catch(() => '')).slice(0, 500)
       return { error: `HTTP ${response.status}: ${errorBody}`, latencyMs, output: null, usage: null }
     }
+    consecutiveRateLimits = 0
     const payload = await response.json()
     const output = parseResponse(payload)
     const rawDirection = output?.direction
