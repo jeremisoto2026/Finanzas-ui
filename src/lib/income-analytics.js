@@ -4,7 +4,7 @@ import {
   parseDateOnlyLocal,
   sumMoney,
   sumMoneyBy,
-} from '@/lib/finance-core'
+} from './finance-core.js'
 
 const normalizeIncomeCategory = (value) => String(value || '')
   .trim()
