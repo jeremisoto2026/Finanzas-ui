@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AlertCircle, BrainCircuit, CheckCircle2, Loader2, ShieldCheck } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
+import { setNativeAiProcessingConsent } from '@/lib/native-captures'
 
 export default function AiProcessingConsentSettings() {
   const [userId, setUserId] = useState(null)
@@ -32,6 +33,7 @@ export default function AiProcessingConsentSettings() {
           setUserId(authData.user.id)
           setConsent(data.ai_processing_consent === true)
           setConsentAt(data.ai_processing_consent_at || null)
+          await setNativeAiProcessingConsent(data.ai_processing_consent === true)
         }
       } catch (loadError) {
         if (active) setError(loadError?.message || 'No se pudo leer el consentimiento de IA.')
@@ -63,6 +65,7 @@ export default function AiProcessingConsentSettings() {
         .single()
 
       if (updateError) throw updateError
+      await setNativeAiProcessingConsent(data.ai_processing_consent === true)
       setConsent(data.ai_processing_consent === true)
       setConsentAt(data.ai_processing_consent_at || null)
       setMessage(nextValue
