@@ -256,17 +256,20 @@ object NotificationParser {
     }
 
     fun normalizeMerchantKey(value: String): String {
-        return value
+        val withoutAccents = java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "")
+        return withoutAccents
             .uppercase(Locale.ROOT)
+            .replace(Regex("(?<=\\p{L})-(?=\\p{L})"), "")
             .replace(
-                Regex("""\b(?:COMPRA|TARJETA|PAGO|PAGADO|PAYMENT|CONTACTLESS|TPV|POS|REVOLUT|GOOGLE|WALLET)\b"""),
+                Regex("""\\b(?:COMPRA|TARJETA|PAGO|PAGADO|PAYMENT|CONTACTLESS|TPV|POS|REVOLUT|GOOGLE|WALLET)\\b"""),
                 " "
             )
-            .replace(Regex("(?<=\\p{L})-(?=\\p{L})"), "")
+            .replace(Regex("""\\b\\d{2,}\\b"""), " ")
             .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
-            .replace(Regex("""\b\d{2,}\b"""), " ")
             .trim()
-            .replace(Regex("\\s+"), " ")
+            .replace(Regex("\\s+"), "-")
+            .take(120)
     }
 
     private fun extractMerchant(
