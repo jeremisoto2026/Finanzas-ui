@@ -12,14 +12,8 @@ import { uniqueCategoryNames } from '@/lib/category-utils';
 import { DEFAULT_EXPENSE_CATEGORIES } from '@/lib/category-catalog';
 import { 
   Download, 
-  Filter,
-  Calendar,
-  CreditCard,
-  Database,
-  Tag,
   TrendingDown,
   Bell,
-  ChevronDown,
   FileText,
   Wallet,
   AlertCircle,
