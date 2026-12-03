@@ -1,14 +1,15 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { corsHeaders, handleCors } from "../_shared/cors.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Content-Type": "application/json; charset=utf-8",
-};
-
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: corsHeaders });
+const jsonForOrigin = (origin: string) => (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      ...corsHeaders(origin, "POST, OPTIONS"),
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+    },
+  });
 
 const dateOnly = (value: unknown) => value ? String(value).slice(0, 10) : null;
 const PAGE_SIZE = 1000;
@@ -93,7 +94,10 @@ function fixedPaymentForUi(row: any) {
 }
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  const origin = req.headers.get("origin") || "";
+  const corsResponse = handleCors(req, "POST, OPTIONS");
+  if (corsResponse) return corsResponse;
+  const json = jsonForOrigin(origin);
   if (req.method !== "POST") return json({ error: "Método no permitido." }, 405);
 
   const authorization = req.headers.get("Authorization");
