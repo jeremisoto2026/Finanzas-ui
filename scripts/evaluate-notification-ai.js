@@ -26,7 +26,6 @@ const corpus = JSON.parse(readFileSync(
   resolve('android/app/src/test/resources/notification-evaluation-corpus.json'),
   'utf8',
 ))
-const categories = [...new Set(corpus.map((item) => item.expected.category).filter(Boolean))]
 const expenseCategories = [...new Set(corpus.filter((item) => item.expected.direction === 'expense').map((item) => item.expected.category).filter(Boolean))]
 const incomeCategories = [...new Set(corpus.filter((item) => item.expected.direction === 'income').map((item) => item.expected.category).filter(Boolean))]
 const pricing = {
@@ -180,7 +179,8 @@ function evaluate(model, results) {
     const result = results[index]
     if (result?.error) metrics.errors.push({ id: item.id, error: result.error })
     const actual = result?.output
-    if (actual?.direction === item.expected.direction) metrics.direction.correct++
+    const expectedDirection = item.expected.direction || 'unknown'
+    if (actual?.direction === expectedDirection) metrics.direction.correct++
     if (item.expected.amountCents != null) {
       metrics.amount.total++
       if (actual?.amount != null && Math.round(actual.amount * 100) === item.expected.amountCents) metrics.amount.correct++
