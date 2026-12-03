@@ -50,12 +50,16 @@ export default function AccountDataPrivacySettings() {
       if (format === 'csv') {
         const result = await downloadAccountExport(buildAccountExportCsv(payload), exportFileName('csv'), 'text/csv;charset=utf-8')
         setMessage(result.native
-          ? `CSV guardado en Descargas/Finanzas: ${result.fileName}`
+          ? result.notificationShown
+            ? `CSV guardado en Descargas/Finanzas: ${result.fileName}`
+            : `CSV guardado en Descargas/Finanzas, pero Android no pudo mostrar el aviso. Revisa las notificaciones de Finanzas.`
           : `Descarga del CSV iniciada: ${result.fileName}`)
       } else {
         const result = await downloadAccountExport(JSON.stringify(payload, null, 2), exportFileName('json'), 'application/json;charset=utf-8')
         setMessage(result.native
-          ? `JSON guardado en Descargas/Finanzas: ${result.fileName}`
+          ? result.notificationShown
+            ? `JSON guardado en Descargas/Finanzas: ${result.fileName}`
+            : `JSON guardado en Descargas/Finanzas, pero Android no pudo mostrar el aviso. Revisa las notificaciones de Finanzas.`
           : `Descarga del JSON iniciada: ${result.fileName}`)
       }
     } catch (exportError) {
