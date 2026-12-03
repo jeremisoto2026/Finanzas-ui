@@ -135,7 +135,10 @@ class NotificationCaptureService : NotificationListenerService() {
         // Only cash withdrawals are excluded; transfers between accounts are now captured.
         if (IncomeNotificationClassifier.shouldSkipExpense(title, combinedText)) return
 
-        val rawNotificationText = NotificationRedactor.redact(title.orEmpty() + "\n" + combinedText)
+        val rawNotificationText = NotificationRedactor.redact(
+            title.orEmpty() + "\n" + combinedText,
+            NotificationPrivacySettingsStore(applicationContext).shouldRedactPeople()
+        )
         val parsed = NotificationParser.parse(
             source = source,
             title = title,
