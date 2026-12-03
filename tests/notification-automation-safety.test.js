@@ -60,7 +60,8 @@ test('la configuración bancaria unificada crea o reutiliza cuentas sin vinculac
   assert.match(provisioning, /authorizedPackages\.map\(bankSourceKeyForPackage\)/)
   assert.match(provisioning, /onConflict: 'user_id,source_app'/)
   assert.match(provisioning, /authorizedPackages\.map\(bankSourceKeyForPackage\)/)
-  assert.match(reviewUi, /No se envía el texto completo del aviso ni se solicitan o almacenan datos de tarjetas bancarias/)
+  assert.match(reviewUi, /El texto del aviso solo se envía a Cloudflare cuando has dado consentimiento para IA/)
+  assert.match(reviewUi, /sin consentimiento, el texto no se envía/)
   assert.match(reviewUi, /Finanzas asocia cada app autorizada a su cuenta correspondiente/)
   assert.doesNotMatch([screen, setup, provisioning].join('\\n'), /mappingCardLast4|cardLast4|card_last4|Últimos 4 dígitos|últimos cuatro dígitos/)
 })
@@ -443,6 +444,11 @@ test('el gasto de una notificación puede conciliarse con un pago fijo sin inser
   assert.match(screen, /fixed_payment_records\(period_key\)/)
   assert.match(repairMigration, /fr\.period_key = fp\.next_due_on/)
   assert.match(repairMigration, /when 'monthly' then \(fp\.next_due_on \+ interval '1 month'\)/i)
+})
+
+test('el clasificador de notificaciones no conserva rutas OpenAI inactivas', () => {
+  const ai = read('supabase/functions/notification-capture-sync/finance-ai.js')
+  assert.doesNotMatch(ai, /OPENAI|openai|classifyUnknownWithOpenAI/i)
 })
 
 test('AI-only amounts remain suggestions and both review forms require explicit user input', () => {
