@@ -868,6 +868,138 @@ async function transfers(db: any, userId: string, method: string, body: any) {
   throw new HttpError("Método no permitido.", 405);
 }
 
+
+async function fetchAllRows(queryFactory: () => any) {
+  const rows: any[] = [];
+  const pageSize = 1000;
+  for (let page = 0; page < 1000; page += 1) {
+    const from = page * pageSize;
+    const { data, error } = await queryFactory().range(from, from + pageSize - 1);
+    if (error) throw error;
+    const batch = data || [];
+    rows.push(...batch);
+    if (batch.length < pageSize) return rows;
+  }
+  throw new HttpError("La consulta supera el límite de seguridad. Reduce el volumen de datos.", 413);
+}
+function mapAccount(account: any, ledger: any[], today: string) {
+  const openingDate = account.opening_balance_date || "0001-01-01";
+  const movements = (ledger || []).filter((item) => item.occurred_on >= openingDate && item.occurred_on <= today);
+  let balance = Number(account.opening_balance || 0);
+  for (const transaction of movements) {
+    const amount = Number(transaction.amount || 0);
+    if (transaction.kind === "income" || transaction.kind === "transfer_in") balance += amount;
+    if (transaction.kind === "expense" || transaction.kind === "transfer_out") balance -= amount;
+  }
+  return {
+    id: account.id, name: account.name, institution: account.institution || "",
+    accountType: account.account_type || "bank", currencyCode: String(account.currency_code || "EUR").trim(),
+    balance: Math.round((balance + Number.EPSILON) * 100) / 100,
+    openingBalance: Math.round((Number(account.opening_balance || 0) + Number.EPSILON) * 100) / 100,
+    openingBalanceDate: account.opening_balance_date || null,
+    lastMovementOn: movements.reduce((latest, item) => !latest || item.occurred_on > latest ? item.occurred_on : latest, null),
+    isActive: account.is_active !== false,
+  };
+}
+async function accountOperations(db: any, userId: string, method: string, body: any) {
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const types = ["bank", "cash", "debit_card", "credit_card", "digital_wallet", "savings", "other"];
+  const select = "id, name, institution, account_type, currency_code, opening_balance, opening_balance_date, is_active";
+  if (method === "POST") {
+    const name = String(body.name || "").trim();
+    const institution = String(body.institution || "").trim() || null;
+    const accountType = String(body.accountType || "bank");
+    const currencyCode = String(body.currencyCode || "EUR").trim().toUpperCase();
+    const openingBalance = Number(body.openingBalance ?? 0);
+    const openingBalanceDate = String(body.openingBalanceDate || today).slice(0, 10);
+    if (!name || name.length > 120) throw new HttpError("Escribe un nombre válido para la cuenta.");
+    if (!types.includes(accountType)) throw new HttpError("Selecciona un tipo de cuenta válido.");
+    if (!/^[A-Z]{3}$/.test(currencyCode)) throw new HttpError("La moneda debe ser un código de tres letras, por ejemplo EUR.");
+    if (!Number.isFinite(openingBalance) || Math.abs(openingBalance) > 999999999999.99 || !dateIsValid(openingBalanceDate)) {
+      throw new HttpError("El saldo o la fecha inicial de la cuenta no son válidos.");
+    }
+    const { data, error } = await db.from("accounts").insert({
+      user_id: userId, name, institution, account_type: accountType, currency_code: currencyCode,
+      opening_balance: openingBalance, opening_balance_date: openingBalanceDate, is_active: true,
+    }).select(select).single();
+    if (error?.code === "23505") throw new HttpError("Ya tienes una cuenta con ese nombre. Usa otro nombre para distinguirla.", 409);
+    if (error) throw error;
+    return { status: 201, body: mapAccount(data, [], today) };
+  }
+  const accountIdValue = String(body.accountId || body.id || "").trim();
+  if (!accountIdValue) throw new HttpError("Falta seleccionar la cuenta.");
+  const { data: account, error: accountError } = await db.from("accounts").select(select)
+    .eq("user_id", userId).eq("id", accountIdValue).maybeSingle();
+  if (accountError) throw accountError;
+  if (!account) throw new HttpError("No se encontró esa cuenta en tu espacio financiero.", 404);
+  if (method === "DELETE") {
+    if (Math.round((Number(account.opening_balance || 0) + Number.EPSILON) * 100) !== 0) {
+      throw new HttpError("No se puede eliminar una cuenta que conserva un saldo inicial distinto de cero. Ajusta primero su saldo a cero o desactívala.", 409);
+    }
+    const { data, error } = await db.from("accounts").delete().eq("user_id", userId).eq("id", account.id).select("id").maybeSingle();
+    if (error?.code === "23503") throw new HttpError("No se puede eliminar esta cuenta porque tiene movimientos o registros asociados. Desactívala para conservar todo su historial.", 409);
+    if (error) throw error;
+    if (!data) throw new HttpError("La cuenta ya no existe o no se pudo eliminar.", 404);
+    return { status: 200, body: { success: true, id: data.id } };
+  }
+  const patch: any = {};
+  if (body.name !== undefined) {
+    const value = String(body.name || "").trim();
+    if (!value || value.length > 120) throw new HttpError("El nombre de la cuenta no puede quedar vacío.");
+    patch.name = value;
+  }
+  if (body.institution !== undefined) {
+    const value = String(body.institution || "").trim();
+    if (value.length > 120) throw new HttpError("La entidad bancaria no es válida.");
+    patch.institution = value || null;
+  }
+  if (body.accountType !== undefined) {
+    if (!types.includes(body.accountType)) throw new HttpError("Selecciona un tipo de cuenta válido.");
+    patch.account_type = body.accountType;
+  }
+  if (body.currencyCode !== undefined) {
+    const currencyCode = String(body.currencyCode || "").trim().toUpperCase();
+    if (!/^[A-Z]{3}$/.test(currencyCode)) throw new HttpError("La moneda debe ser un código de tres letras, por ejemplo EUR.");
+    if (currencyCode !== String(account.currency_code || "EUR").trim().toUpperCase()) {
+      const { count, error } = await db.from("transactions").select("id", { count: "exact", head: true })
+        .eq("user_id", userId).eq("account_id", account.id);
+      if (error) throw error;
+      if ((count || 0) > 0) throw new HttpError("No puedes cambiar la moneda de una cuenta con movimientos. Crea otra cuenta con la moneda correcta y conserva esta como histórica.", 409);
+      patch.currency_code = currencyCode;
+    }
+  }
+  if (body.isActive !== undefined) {
+    if (typeof body.isActive !== "boolean") throw new HttpError("El estado activo debe ser verdadero o falso.");
+    patch.is_active = body.isActive;
+  }
+  let ledger: any[] = [];
+  if (body.balance !== undefined) {
+    const targetBalance = Number(body.balance);
+    if (!Number.isFinite(targetBalance) || Math.abs(targetBalance) > 999999999999.99) throw new HttpError("El saldo de la cuenta no es válido.");
+    ledger = await fetchAllRows(() => db.from("transactions").select("account_id, occurred_on, kind, amount")
+      .eq("user_id", userId).eq("account_id", account.id).eq("status", "posted")
+      .gte("occurred_on", account.opening_balance_date || "0001-01-01").lte("occurred_on", today)
+      .order("occurred_on", { ascending: false }).order("id", { ascending: true }));
+    const net = ledger.reduce((total, item) => {
+      const amount = Number(item.amount || 0);
+      if (item.kind === "income" || item.kind === "transfer_in") return total + amount;
+      if (item.kind === "expense" || item.kind === "transfer_out") return total - amount;
+      return total;
+    }, 0);
+    patch.opening_balance = Math.round((targetBalance - net + Number.EPSILON) * 100) / 100;
+  }
+  if (!Object.keys(patch).length) throw new HttpError("No se han indicado cambios para guardar.");
+  patch.updated_at = new Date().toISOString();
+  const { data, error } = await db.from("accounts").update(patch).eq("user_id", userId).eq("id", account.id).select(select).single();
+  if (error?.code === "23505") throw new HttpError("Ya existe una cuenta con ese nombre.", 409);
+  if (error) throw error;
+  if (!ledger.length) ledger = await fetchAllRows(() => db.from("transactions").select("account_id, occurred_on, kind, amount")
+    .eq("user_id", userId).eq("account_id", account.id).eq("status", "posted")
+    .gte("occurred_on", data.opening_balance_date || "0001-01-01").lte("occurred_on", today)
+    .order("occurred_on", { ascending: false }).order("id", { ascending: true }));
+  return { status: 200, body: mapAccount(data, ledger, today) };
+}
+
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin") || "";
   const corsResponse = handleCors(req, "POST, OPTIONS");
@@ -904,7 +1036,9 @@ Deno.serve(async (req: Request) => {
     const userId = userData.user.id;
     const result = path === "/api/cuentas" && body.resource === "transfers"
       ? await transfers(db, userId, method, body)
-      : path === "/api/compromisos" && body.resource === "reservations"
+      : path === "/api/cuentas"
+        ? await accountOperations(db, userId, method, body)
+        : path === "/api/compromisos" && body.resource === "reservations"
       ? await reservations(db, userId, method, body)
       : path === "/api/gastos" || path === "/api/ingresos"
       ? await transactions(db, userId, method, body, path === "/api/ingresos" ? "income" : "expense")
