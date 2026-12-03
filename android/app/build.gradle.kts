@@ -78,6 +78,10 @@ if (previewBuildRequested) {
 }
 
 android {
+    sourceSets {
+        getByName("test").resources.srcDir("../../tests/fixtures")
+    }
+
     namespace = "com.finanzas.companion"
     compileSdk = 36
 
