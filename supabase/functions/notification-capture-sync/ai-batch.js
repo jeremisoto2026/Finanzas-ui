@@ -1,0 +1,83 @@
+export function createAiBudget({
+  budgetMs = 12_000,
+  maxCalls = 20,
+  now = () => Date.now(),
+} = {}) {
+  const deadline = now() + Math.max(0, budgetMs)
+  let used = 0
+
+  return {
+    claim() {
+      if (used >= maxCalls) return 0
+      const remaining = deadline - now()
+      if (remaining <= 0) return 0
+      used += 1
+      return Math.min(8_000, Math.max(1, Math.floor(remaining)))
+    },
+    get used() {
+      return used
+    },
+    get remainingCalls() {
+      return Math.max(0, maxCalls - used)
+    },
+    get remainingMs() {
+      return Math.max(0, deadline - now())
+    },
+  }
+}
+
+export async function runBoundedAiBatch(items, classify, {
+  budget,
+  concurrency = 3,
+} = {}) {
+  const results = new Array(items.length).fill(null)
+  let nextIndex = 0
+
+  async function worker() {
+    while (nextIndex < items.length) {
+      const index = nextIndex++
+      const timeoutMs = budget?.claim?.() || 0
+      if (timeoutMs <= 0) return
+
+      let timeoutId
+      try {
+        results[index] = await Promise.race([
+          Promise.resolve(classify(items[index], { timeoutMs })),
+          new Promise((resolve) => {
+            timeoutId = setTimeout(() => resolve(null), timeoutMs)
+          }),
+        ])
+      } catch {
+        results[index] = null
+      } finally {
+        if (timeoutId) clearTimeout(timeoutId)
+      }
+    }
+  }
+
+  const workerCount = Math.max(0, Math.min(
+    Number.isInteger(concurrency) && concurrency > 0 ? concurrency : 3,
+    items.length,
+  ))
+  await Promise.all(Array.from({ length: workerCount }, () => worker()))
+  return results
+}
+
+export function shouldRequestMerchantSuggestion({
+  hasConsent,
+  direction,
+  notificationCategoryId,
+  savedRuleCategoryId,
+  deviceCategoryId,
+  deterministicCategoryId,
+  cachedSuggestionCategoryId,
+}) {
+  return hasConsent === true &&
+    direction !== 'income' &&
+    direction !== 'unknown' &&
+    !notificationCategoryId &&
+    !savedRuleCategoryId &&
+    !deviceCategoryId &&
+    !deterministicCategoryId &&
+    !cachedSuggestionCategoryId
+}
