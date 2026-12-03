@@ -1,4 +1,5 @@
 import { handleCors } from '../server/cors.js'
+import { enforceUserRateLimit } from '../server/rate-limit.js'
 import { createAuthenticatedClient, findOrCreateCategory, sendApiError } from '../server/supabase.js'
 import { fetchAllSupabaseRows } from '../server/supabase-pagination.js'
 import { validateMoney, validateText } from '../server/validation.js'
@@ -23,6 +24,7 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store')
   try {
     const { supabase, user } = await createAuthenticatedClient(req)
+    if (req.method !== 'GET') await enforceUserRateLimit(supabase)
 
     if (req.method === 'GET') {
       const data = await fetchAllSupabaseRows(() => supabase
