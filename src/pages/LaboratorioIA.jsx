@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
-import { AlertCircle, ArrowDownCircle, ArrowUpCircle, CircleHelp, BrainCircuit, CheckCircle2, Loader2, RotateCcw, ShieldCheck, Sparkles } from 'lucide-react'
-import { supabase } from '@/lib/supabase'
+import { useEffect, useMemo, useState } from 'react';
+import { AlertCircle, ArrowDownCircle, ArrowUpCircle, BrainCircuit, CheckCircle2, CircleHelp, Loader2, RotateCcw, ShieldCheck, Sparkles } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
 
 const EXAMPLES = [
   { label: 'Nómina recibida', value: 'BBVA: Tu nómina de 740,00 EUR ha sido abonada en tu cuenta.' },
