@@ -1,8 +1,6 @@
 import PendingMovementsReview from '@/components/notifications/PendingMovementsReview'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
-} from 'lucide-react'
-import {
   isFinanzasAndroid,
   listenForCaptureChanges,
 } from '@/lib/native-captures'
