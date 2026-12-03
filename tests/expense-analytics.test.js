@@ -24,7 +24,10 @@ test('agrupa los gastos por categoría y ordena las cuatro principales', () => {
 
 test('normaliza gastos sin categoría y mantiene un resultado vacío estable', () => {
   const empty = calculateExpenseSummary()
-  const uncategorized = calculateExpenseSummary([{ monto: 0.1 }, { categoria: '', monto: 0.2 }])
+  const uncategorized = calculateExpenseSummary([
+    { monto: 0.1 },
+    { categoria: '', monto: 0.2 },
+  ])
 
   assert.equal(empty.total, 0)
   assert.deepEqual(empty.resumenCategorias, [])
