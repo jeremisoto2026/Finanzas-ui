@@ -282,6 +282,7 @@ test('User account management is available from the main navigation and uses aut
   const sidebar = read('src/components/layout/Sidebar.jsx')
   const layout = read('src/components/layout/Layout.jsx')
   const native = read('src/lib/supabase.js')
+  const writer = read('supabase/functions/finance-management-write/index.ts')
 
   assert.match(sidebar, /name: 'Cuentas'/)
   assert.match(layout, /const Cuentas = lazy\(\(\) => import\('@\/pages\/Cuentas'\)\)/)
@@ -290,10 +291,11 @@ test('User account management is available from the main navigation and uses aut
   assert.match(page, /method: editingId \? 'PATCH' : 'POST'/)
   assert.match(page, /isActive: nextState/)
   assert.match(page, /Cuentas desactivadas/)
-  assert.match(native, /async function createAndroidAccount/)
-  assert.match(native, /async function updateAndroidAccount/)
-  assert.match(native, /account\.is_active === false/)
-  assert.match(native, /\.eq\('user_id', userId\)/)
+  assert.match(native, /ANDROID_MANAGEMENT_WRITE_PATHS/)
+  assert.match(native, /forwardManagementWrite\(parsedUrl, method, init, sourceRequest\)/)
+  assert.match(writer, /async function accountOperations/)
+  assert.match(writer, /account\.is_active === false/)
+  assert.match(writer, /\.eq\("user_id", userId\)/)
 })
 
 test('Inactive accounts remain in history but cannot receive new movements', () => {
@@ -301,12 +303,13 @@ test('Inactive accounts remain in history but cannot receive new movements', () 
   const income = read('src/components/ingresos/TablaIngresos.jsx')
   const api = read('api/cuentas.js')
   const native = read('src/lib/supabase.js')
+  const writer = read('supabase/functions/finance-management-write/index.ts')
 
   assert.match(expense, /account\.isActive === false \? ' · Desactivada'/)
   assert.match(income, /account\.isActive === false \? ' · Desactivada'/)
   assert.match(api, /typeof body\.isActive !== 'boolean'/)
   assert.match(api, /patch\.is_active = body\.isActive/)
-  assert.match(native, /if \(account\.is_active === false\)/)
+  assert.match(writer, /if \(account\.is_active === false\)/)
   assert.match(api, /Las cuentas se desactivan para conservar su historial/)
 })
 
