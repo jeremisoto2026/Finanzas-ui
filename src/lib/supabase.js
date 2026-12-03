@@ -15,7 +15,6 @@ export const supabase = createClient(supabaseUrl, supabasePublishableKey, {
   },
 })
 
-let apiFetchInstalled = false
 let dashboardSnapshotPromise = null
 let dashboardSnapshotExpiresAt = 0
 
@@ -892,55 +891,47 @@ async function fetchAndroidApi(parsedUrl, method, input, init, sourceRequest) {
   return jsonResponse({ error: 'Esta operación no está habilitada en Finanzas Mobile.' }, 405)
 }
 
-// On the web, the API remains same-origin and uses the user's JWT.
-// On Android, the same /api paths are mapped to a read-only, authenticated
-// Supabase Edge Function. Database RLS continues to enforce user ownership.
-export function installAuthenticatedApiFetch() {
-  if (apiFetchInstalled || typeof window === 'undefined') return
+/**
+ * Explicit authenticated API transport. Call this for /api/* requests instead
+ * of replacing window.fetch globally. Web requests retain the same-origin
+ * Vercel API; Android requests use the authenticated native/Edge adapters.
+ */
+export async function apiFetch(input, init = {}) {
+  if (typeof window === 'undefined') return fetch(input, init)
 
-  const originalFetch = window.fetch.bind(window)
-  const isAndroid = Capacitor.getPlatform() === 'android'
+  const requestUrl = typeof input === 'string'
+    ? input
+    : input instanceof URL
+      ? input.toString()
+      : input?.url
 
-  window.fetch = async (input, init = {}) => {
-    const requestUrl = typeof input === 'string'
-      ? input
-      : input instanceof URL
-        ? input.toString()
-        : input?.url
+  if (typeof requestUrl !== 'string') return fetch(input, init)
 
-    if (typeof requestUrl !== 'string') return originalFetch(input, init)
-
-    let parsedUrl
-    try {
-      parsedUrl = new URL(requestUrl, window.location.origin)
-    } catch {
-      return originalFetch(input, init)
-    }
-
-    const isSameOriginApi = parsedUrl.origin === window.location.origin &&
-      (parsedUrl.pathname === '/api' || parsedUrl.pathname.startsWith('/api/'))
-
-    if (!isSameOriginApi) return originalFetch(input, init)
-
-    const sourceRequest = input instanceof Request ? input : null
-    const method = String(init.method || sourceRequest?.method || 'GET').toUpperCase()
-
-    if (isAndroid) {
-      return fetchAndroidApi(parsedUrl, method, input, init, sourceRequest)
-    }
-
-    const headers = new Headers(init.headers || sourceRequest?.headers)
-    const { data: { session } } = await supabase.auth.getSession()
-    if (session?.access_token) {
-      headers.set('Authorization', `Bearer ${session.access_token}`)
-    }
-
-    if (sourceRequest) {
-      return originalFetch(new Request(requestUrl, { ...init, headers }))
-    }
-
-    return originalFetch(input, { ...init, headers })
+  let parsedUrl
+  try {
+    parsedUrl = new URL(requestUrl, window.location.origin)
+  } catch {
+    return fetch(input, init)
   }
 
-  apiFetchInstalled = true
+  const isSameOriginApi = parsedUrl.origin === window.location.origin &&
+    (parsedUrl.pathname === '/api' || parsedUrl.pathname.startsWith('/api/'))
+
+  if (!isSameOriginApi) return fetch(input, init)
+
+  const sourceRequest = typeof Request !== 'undefined' && input instanceof Request ? input : null
+  const method = String(init.method || sourceRequest?.method || 'GET').toUpperCase()
+
+  if (Capacitor.getPlatform() === 'android') {
+    return fetchAndroidApi(parsedUrl, method, input, init, sourceRequest)
+  }
+
+  const headers = new Headers(init.headers || sourceRequest?.headers)
+  const { data: { session } } = await supabase.auth.getSession()
+  if (session?.access_token) headers.set('Authorization', `Bearer ${session.access_token}`)
+
+  if (sourceRequest) {
+    return fetch(new Request(requestUrl, { ...init, headers }))
+  }
+  return fetch(input, { ...init, headers })
 }
