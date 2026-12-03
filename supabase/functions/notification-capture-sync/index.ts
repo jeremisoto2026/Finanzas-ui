@@ -613,7 +613,7 @@ Deno.serve(async (req: Request) => {
       },
     )
     aiClassificationsUsed += merchantBatch.started
-    const merchantSuggestionsByKey = new Map<string, { categoryId: string; confidence: number; source: string; requiresReview: true }>()
+    const merchantSuggestionsByKey = new Map<string, { categoryId: string; category: string; confidence: number; source: string; requiresReview: true }>()
     const cacheWrites: Record<string, unknown>[] = []
     merchantTasks.forEach((item, index) => {
       const suggestion = merchantBatch.results[index]
@@ -621,6 +621,7 @@ Deno.serve(async (req: Request) => {
       if (!suggestion || !categoryId || suggestion.confidence >= 0.9) return
       const value = {
         categoryId,
+        category: suggestion.category,
         confidence: suggestion.confidence,
         source: "cloudflare-workers-ai",
         requiresReview: true as const,
