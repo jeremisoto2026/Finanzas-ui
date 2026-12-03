@@ -82,7 +82,7 @@ android {
     compileSdk = 36
 
     sourceSets {
-        getByName("test").resources.srcDir("../../tests/fixtures")
+        getByName("test").resources.srcDir(rootProject.projectDir.parentFile.resolve("tests/fixtures"))
     }
 
     defaultConfig {
