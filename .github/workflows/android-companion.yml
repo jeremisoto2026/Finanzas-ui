@@ -10,6 +10,7 @@ on:
       - feat/finanzas-cuentas-dinamicas-edicion
       - feat/fase5-alertas-inteligentes
       - feat/migracion-recharts-3
+      - "mejoras/**"
     paths:
       - "android/**"
       - "src/**"
