@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { ACCOUNT_EXPORT_TABLES, buildAccountExportPayload } from '../src/lib/account-data-export.js'
+import { ACCOUNT_EXPORT_TABLES, buildAccountExportCsv, buildAccountExportPayload } from '../src/lib/account-data-export.js'
 import { fetchAllSupabaseRows } from '../src/lib/supabase-pagination.js'
 import {
   getTokenAuthTime,
@@ -52,3 +52,22 @@ test('la eliminación exige frase exacta y correo de la cuenta sin distinguir ma
   assert.equal(hasValidDeletionConfirmation({ ...valid, confirmationEmail: '' }), false)
 })
 
+
+test('el CSV exporta todos los registros con BOM UTF-8 y escapa comas, comillas y saltos de línea', () => {
+  const csv = buildAccountExportCsv({
+    data: {
+      transactions: [{
+        id: 'tx-1',
+        description: 'Café, "Central"\nValencia',
+        amount: 12.5,
+        currency_code: 'EUR',
+        occurred_on: '2026-12-03',
+        status: 'posted',
+      }],
+    },
+  })
+  assert.ok(csv.startsWith('\uFEFF'))
+  assert.match(csv, /tabla,id,fecha,importe,moneda/)
+  assert.match(csv, /"Café, ""Central""\nValencia"/)
+  assert.match(csv, /"\{""id"":""tx-1""/)
+})
