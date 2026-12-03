@@ -167,13 +167,14 @@ test('Account balance adjustment updates the opening baseline without inserting 
   const page = read('src/components/dashboard/DineroDisponible.jsx')
   const api = read('api/cuentas.js')
   const native = read('src/lib/supabase.js')
+  const writer = read('supabase/functions/finance-management-write/index.ts')
 
   assert.match(page, /method: 'PATCH'/)
   assert.match(page, /accountId: editingAccount\.id, balance/)
   assert.match(api, /includes\(req\.method\)/)
   assert.match(api, /patch\.opening_balance = money\(targetBalance - ledgerNet\)/)
-  assert.match(native, /async function updateAndroidAccount/)
-  assert.match(native, /patch\.opening_balance = androidMoney\(targetBalance - ledgerNet\)/)
+  assert.match(native, /ANDROID_MANAGEMENT_WRITE_PATHS/)
+  assert.match(writer, /patch\.opening_balance = Math\.round\(\(targetBalance - net \+ Number\.EPSILON\) \* 100\) \/ 100/)
   assert.doesNotMatch(api, /from\('transactions'\)\.insert/)
 })
 
@@ -181,16 +182,16 @@ test('Android expense and income history exposes edit and void actions', () => {
   const expenses = read('src/components/gastos/TablaGastos.jsx')
   const incomes = read('src/components/ingresos/TablaIngresos.jsx')
   const native = read('src/lib/supabase.js')
+  const writer = read('supabase/functions/finance-management-write/index.ts')
 
   assert.doesNotMatch(expenses, /isAndroidApp/)
   assert.doesNotMatch(incomes, /isAndroidApp/)
   assert.match(expenses, /Editar gasto/)
   assert.match(incomes, /Editar ingreso/)
-  assert.match(native, /async function updateAndroidTransaction/)
-  assert.match(native, /readAndroidJsonBody\(init, sourceRequest\)/)
-  assert.doesNotMatch(native, /readAndroidJsonBody\(input, init, sourceRequest\)/)
-  assert.match(native, /\.update\(\{ status: 'void' \}\)/)
-  assert.match(native, /method === 'PATCH' \|\| method === 'DELETE'/)
+  assert.match(native, /ANDROID_MANAGEMENT_WRITE_PATHS/)
+  assert.match(writer, /async function transactions/)
+  assert.match(writer, /update\(\{ status: "void" \}\)/)
+  assert.match(native, /forwardManagementWrite\(parsedUrl, method, init, sourceRequest\)/)
 })
 
 test('Web Push VAPID key, subscription, storage, and service worker are wired', () => {
@@ -447,13 +448,15 @@ test('Android app lock uses biometric authentication with secure device-credenti
   assert.match(ajustes, /<AppLockSettings \/>/)
 })
 
-test('Android permite eliminar cuentas vacías y respeta las referencias del historial', () => {
+test('Android delega la eliminación de cuentas a la API común y conserva la protección del historial', () => {
   const native = read('src/lib/supabase.js')
+  const writer = read('supabase/functions/finance-management-write/index.ts')
   const api = read('api/cuentas.js')
 
-  assert.match(native, /async function deleteAndroidAccount\(init, sourceRequest\)/)
-  assert.ok(native.includes("method === 'DELETE' && parsedUrl.pathname === '/api/cuentas'"))
-  assert.ok(native.includes(".eq('user_id', authData.user.id)"))
-  assert.ok(native.includes("error?.code === '23503'"))
+  assert.match(native, /ANDROID_MANAGEMENT_WRITE_PATHS/)
+  assert.match(native, /forwardManagementWrite\(parsedUrl, method, init, sourceRequest\)/)
+  assert.match(writer, /async function accountOperations/)
+  assert.match(writer, /error\?\.code === "23503"/)
+  assert.match(writer, /Desactívala para conservar todo su historial/)
   assert.match(api, /req\.method === 'DELETE'/)
 })
