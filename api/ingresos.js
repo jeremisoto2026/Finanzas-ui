@@ -86,7 +86,7 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'DELETE') {
-      const id = validateText(req.body?.id, { field: 'El identificador del ingreso', required: true, maxLength: 128 })
+      const id = validateText(req.body?.id ?? req.query?.id, { field: 'El identificador del ingreso', required: true, maxLength: 128 })
       const { data, error } = await supabase.from('transactions')
         .update({ status: 'void' }).eq('id', id).eq('user_id', user.id).eq('kind', 'income').eq('status', 'posted')
         .select('id').maybeSingle()
