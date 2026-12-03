@@ -12,7 +12,6 @@ El servicio Android comprueba el paquete de origen antes de leer el aviso:
 
 - Revolut: `com.revolut.revolut`
 - BBVA: `com.bbva.bbvacontigo`
-- Google Wallet: `com.google.android.apps.walletnfcrel`
 
 Otras aplicaciones bancarias pueden detectarse como candidatas, pero solo se procesan después de que el usuario las autorice expresamente. El parser comprueba señales de pago y descarta avisos que no parecen compras. Antes de capturar el importe, también excluye operaciones rechazadas, denegadas, fallidas, canceladas o con fondos/saldo insuficientes; esos avisos nunca se convierten en gastos. Google Wallet no participa en la captura ni en el emparejamiento.
 
@@ -24,10 +23,8 @@ El comportamiento de asignación es:
 
 1. Aviso bancario de Revolut o BBVA: se registra directamente en la cuenta vinculada a esa aplicación.
 2. Aviso de banco y Google Wallet: se agrupan como una compra y se usa la cuenta de la aplicación bancaria.
-3. Aviso de Wallet sin aviso bancario: se usa el emisor explícito si Wallet lo identifica; si no, solo se asigna automáticamente cuando existe una única aplicación bancaria vinculada.
-4. Si hay varias cuentas bancarias vinculadas y Wallet no permite identificar el banco, la compra queda pendiente de revisión para evitar asignaciones incorrectas.
 
-La creación del gasto requiere una cuenta activa y una categoría válida. Se usa la categoría sugerida cuando existe; en caso contrario se utiliza una categoría de gastos disponible, como «Otros». La clave idempotente impide que una repetición del mismo aviso cree otro gasto.
+La captura se mantiene pendiente de revisión y nunca se contabiliza automáticamente. La clave idempotente impide que una repetición del mismo aviso cree otra captura.
 
 ## Privacidad y seguridad
 
