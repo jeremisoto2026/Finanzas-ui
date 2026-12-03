@@ -2,7 +2,7 @@ import { handleCors } from '../server/cors.js'
 import { enforceUserRateLimit } from '../server/rate-limit.js'
 import { createAuthenticatedClient, findOrCreateCategory, findOrCreateAccount, sendApiError } from '../server/supabase.js'
 import { fixedPaymentForUi, frequencyToDb } from '../server/finance.js'
-import { validateDateOnly, validateEnum, validateMoney, validateText } from '../server/validation.js'
+import { validateDateOnly, validateFrequency, validateMoney, validateText } from '../server/validation.js'
 import { fetchAllSupabaseRows } from '../server/supabase-pagination.js'
 
 const allowedFrequencies = new Set(['weekly', 'biweekly', 'monthly', 'quarterly', 'yearly', 'custom'])
@@ -16,8 +16,7 @@ function validateFixedPayment(body, partial = false) {
     patch.amount = validateMoney(body.monto, { field: 'El importe del pago fijo' })
   }
   if (!partial || body.frecuencia !== undefined) {
-    const frequency = frequencyToDb(body.frecuencia)
-    patch.frequency = validateEnum(frequency, [...allowedFrequencies], { field: 'La frecuencia del pago' })
+    patch.frequency = validateFrequency(body.frecuencia, { field: 'La frecuencia del pago', allowed: [...allowedFrequencies] })
   }
   if (body.fechaInicio !== undefined) {
     patch.next_due_on = validateDateOnly(body.fechaInicio, { field: 'La fecha del próximo pago', required: false })
