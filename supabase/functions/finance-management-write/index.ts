@@ -24,11 +24,17 @@ const dateIsValid = (value: unknown) => {
 const cents = (value: unknown) => Math.round((Number(value || 0) + Number.EPSILON) * 100);
 const normalize = (value: unknown) => String(value || "").normalize("NFKC")
   .trim().replace(/\s+/g, " ").toLocaleLowerCase("es");
-const frequencyToDb = (value: unknown) => ({
-  mensual: "monthly", mensualidad: "monthly", quincenal: "biweekly", semanal: "weekly",
-  trimestral: "quarterly", anual: "yearly", annual: "yearly", monthly: "monthly",
-  biweekly: "biweekly", weekly: "weekly", quarterly: "quarterly", yearly: "yearly", custom: "custom",
-}[String(value || "").toLowerCase()] || "monthly");
+const frequencyToDb = (value: unknown) => {
+  const normalized = String(value ?? "mensual").trim().toLowerCase();
+  const frequency = ({
+    mensual: "monthly", mensualidad: "monthly", quincenal: "biweekly", semanal: "weekly",
+    trimestral: "quarterly", anual: "yearly", annual: "yearly", monthly: "monthly",
+    biweekly: "biweekly", weekly: "weekly", quarterly: "quarterly", yearly: "yearly",
+    personalizado: "custom", custom: "custom",
+  } as Record<string, string>)[normalized];
+  if (!frequency) throw new HttpError("La frecuencia indicada no es válida.");
+  return frequency;
+};
 const frequencyFromDb = (value: string) => ({
   monthly: "mensual", biweekly: "quincenal", weekly: "semanal",
   quarterly: "trimestral", yearly: "anual", custom: "personalizado",
