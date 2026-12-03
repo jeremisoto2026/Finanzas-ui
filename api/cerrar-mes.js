@@ -38,7 +38,8 @@ export default async function handler(req, res) {
     const expenses = roundMoney((movements || []).filter(x => x.kind === 'expense').reduce((sum, x) => sum + Number(x.amount || 0), 0))
 
     const balances = await fetchAllSupabaseRows(() => supabase
-      .from('account_balances').select('current_balance')
+      .from('account_balances').select('user_id, account_id, current_balance')
+      .eq('user_id', user.id)
       .order('account_id', { ascending: true }))
     const closing = roundMoney(balances.reduce((sum, item) => sum + Number(item.current_balance || 0), 0))
     const opening = roundMoney(closing - income + expenses)
