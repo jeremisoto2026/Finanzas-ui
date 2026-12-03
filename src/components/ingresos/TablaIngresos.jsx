@@ -346,7 +346,7 @@ export default function TablaIngresos() {
         <div className="text-center">
           <RefreshCw className="h-12 w-12 text-emerald-400 animate-spin mx-auto mb-4" />
           <p className="text-slate-400 text-lg">Cargando ingresos desde Supabase...</p>
-          <p className="text-slate-500 text-sm mt-2">Conectando con tu base de datos</p>
+          <p className="text-slate-400 text-sm mt-2">Conectando con tu base de datos</p>
         </div>
       </div>
     );
@@ -397,16 +397,16 @@ export default function TablaIngresos() {
             <p className="mt-1.5 max-w-xl text-sm text-slate-400">Una visión clara de cada entrada de dinero y de cómo se compone.</p>
             <div className="mt-6 flex flex-wrap items-end gap-x-8 gap-y-4">
               <div>
-                <p className="mb-1 text-xs font-medium uppercase tracking-wider text-slate-500">{filtroMes ? formatearMesTexto(filtroMes) : 'Total histórico filtrado'}</p>
+                <p className="mb-1 text-xs font-medium uppercase tracking-wider text-slate-400">{filtroMes ? formatearMesTexto(filtroMes) : 'Total histórico filtrado'}</p>
                 <p className="text-4xl font-bold tracking-tight tabular-nums text-emerald-300 sm:text-5xl">+€{total.toFixed(2)}</p>
               </div>
               <div className="hidden h-12 w-px bg-slate-700 sm:block" />
               <div className="pb-1">
-                <p className="text-xs font-medium uppercase tracking-wider text-slate-500">Movimientos</p>
+                <p className="text-xs font-medium uppercase tracking-wider text-slate-400">Movimientos</p>
                 <p className="mt-1 text-2xl font-semibold tabular-nums text-white">{ingresosFiltrados.length}</p>
               </div>
               <div className="pb-1">
-                <p className="text-xs font-medium uppercase tracking-wider text-slate-500">Promedio por ingreso</p>
+                <p className="text-xs font-medium uppercase tracking-wider text-slate-400">Promedio por ingreso</p>
                 <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-200">€{(ingresosFiltrados.length ? total / ingresosFiltrados.length : 0).toFixed(2)}</p>
               </div>
             </div>
@@ -534,19 +534,19 @@ export default function TablaIngresos() {
 
             {ingresosFiltrados.length === 0 ? (
               <div className="px-5 py-12 text-center">
-                <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-800 text-slate-500">
+                <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-800 text-slate-400">
                   <Wallet className="h-5 w-5" />
                 </span>
                 <p className="mt-3 text-sm font-semibold text-slate-200">No hay ingresos para mostrar</p>
                 <p className="mt-1 text-xs text-slate-400">Prueba a cambiar los filtros o registra un nuevo ingreso.</p>
               </div>
             ) : (
-              <div className="divide-y divide-slate-800/80">
+              <div role="list" aria-label="Movimientos de ingresos" className="divide-y divide-slate-800/80">
                 {ingresosFiltrados.map((ingreso) => {
                   const cuentaNombre = String(ingreso.cuenta || '').trim();
                   const tipo = estadisticasCategorias[ingreso.categoria]?.tipo || 'variable';
                   return (
-                    <article key={ingreso.id} className="flex min-w-0 items-center gap-3 px-4 py-3.5 transition-colors hover:bg-slate-800/30 sm:px-5">
+                    <article role="listitem" key={ingreso.id} className="flex min-w-0 items-center gap-3 px-4 py-3.5 transition-colors hover:bg-slate-800/30 sm:px-5">
                       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-400/15 bg-emerald-500/10 text-emerald-300">
                         <Wallet className="h-[18px] w-[18px]" />
                       </span>
