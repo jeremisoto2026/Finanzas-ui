@@ -234,8 +234,8 @@ test('Google sign-in keeps the encrypted Android bank-notification session in sy
 test('Preview APK version is incremented and uses a persistent signing identity', () => {
   const gradle = read('android/app/build.gradle.kts')
   const workflow = read('.github/workflows/android-companion.yml')
-  assert.match(gradle, /finanzas\.versionCode=36/)
-  assert.match(gradle, /finanzas\.versionName=1\.0\.35/)
+  assert.match(read('android/gradle.properties'), /finanzas\.versionCode=36/)
+  assert.match(read('android/gradle.properties'), /finanzas\.versionName=1\.0\.35/)
   assert.match(gradle, /isMinifyEnabled = true/)
   assert.match(gradle, /isShrinkResources = true/)
   assert.match(gradle, /proguard-rules\.pro/)
