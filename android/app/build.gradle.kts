@@ -157,6 +157,13 @@ android {
 }
 
 
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    testLogging {
+        events("failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
+}
+
 dependencies {
     implementation(project(":capacitor-android"))
     implementation(project(":capacitor-local-notifications"))
