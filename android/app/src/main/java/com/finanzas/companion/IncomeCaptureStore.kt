@@ -19,6 +19,7 @@ data class LocalIncomeCandidate(
 )
 
 class IncomeCaptureStore(context: Context) {
+    private val redactPeople = NotificationPrivacySettingsStore(context).shouldRedactPeople()
     private val encrypted = EncryptedPreferences(
         context = context,
         namespace = "finanzas_local_income_candidates",
@@ -53,7 +54,7 @@ class IncomeCaptureStore(context: Context) {
             notificationKey = notificationKey,
             suggestedCategory = classification.suggestedCategory,
             classificationConfidence = classification.classificationConfidence.coerceIn(0.0, 1.0),
-            rawNotificationText = rawNotificationText.take(4_000)
+            rawNotificationText = NotificationRedactor.redact(rawNotificationText, redactPeople)
         ))
         persist(items)
         return true
@@ -82,7 +83,7 @@ class IncomeCaptureStore(context: Context) {
                         notificationKey = item.optString("notificationKey").takeIf { it.isNotBlank() && it != "null" },
                         suggestedCategory = item.optString("suggestedCategory").takeIf { it.isNotBlank() && it != "null" },
                         classificationConfidence = item.optDouble("classificationConfidence", 0.0).coerceIn(0.0, 1.0),
-                        rawNotificationText = item.optString("rawNotificationText").take(4_000)
+                        rawNotificationText = NotificationRedactor.redact(item.optString("rawNotificationText"), redactPeople)
                     ))
                 }
             }.sortedByDescending { it.occurredAtMillis }
