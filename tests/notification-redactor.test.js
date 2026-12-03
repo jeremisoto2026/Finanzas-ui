@@ -25,6 +25,14 @@ test('removes balance-only lines and masks clear transfer counterparties without
   assert.match(outgoing, /10,00 EUR/)
 })
 
+test('supports the explicit opt-out for name masking without disabling identifier redaction', () => {
+  const output = redactNotificationText('Ana te ha enviado 25,00 EUR por Bizum. IBAN ES9121000418450200051332', { redactPeople: false })
+  assert.match(output, /Ana/)
+  assert.match(output, /te ha enviado/)
+  assert.match(output, /25,00 EUR/)
+  assert.equal(output.includes('ES9121000418450200051332'), false)
+})
+
 test('handles empty and oversized input safely', () => {
   assert.equal(redactNotificationText(null), '')
   assert.ok(redactNotificationText('x'.repeat(5000)).length <= 4000)
