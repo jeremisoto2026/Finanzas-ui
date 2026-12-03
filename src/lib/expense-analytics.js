@@ -9,7 +9,8 @@ export function calculateExpenseSummary(expenses = []) {
   const total = sumMoney(expenses, (expense) => expense.monto || 0)
   const groupedAmounts = sumMoneyBy(
     expenses,
-    (expense) => String(expense.categoria || 'Sin categoría').trim() || 'Sin categoría',
+    (expense) =>
+      String(expense.categoria || 'Sin categoría').trim() || 'Sin categoría',
     (expense) => expense.monto || 0,
   )
   const resumenCategorias = Object.entries(groupedAmounts)
