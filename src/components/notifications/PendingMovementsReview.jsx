@@ -128,7 +128,7 @@ export default function PendingMovementsReview({
           </div>
         ) : reviewItems.length === 0 ? (
           <div className="py-12 text-center">
-            <Smartphone className="mx-auto h-8 w-8 text-slate-600" />
+            <Smartphone className="mx-auto h-8 w-8 text-slate-400" />
             <p className="mt-3 text-sm text-slate-300">No hay gastos pendientes de revisión.</p>
             <p className="mt-1 text-xs text-slate-400">Los cargos que necesitan confirmación aparecerán aquí.</p>
           </div>
