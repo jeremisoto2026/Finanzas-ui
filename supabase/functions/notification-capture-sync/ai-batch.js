@@ -1,16 +1,20 @@
 export function createAiBudget({
   budgetMs = 12_000,
   maxCalls = 20,
+  minCallWindowMs = 250,
   now = () => Date.now(),
 } = {}) {
   const deadline = now() + Math.max(0, budgetMs)
+  const minimumWindow = Number.isFinite(minCallWindowMs)
+    ? Math.max(0, minCallWindowMs)
+    : 250
   let used = 0
 
   return {
     claim() {
       if (used >= maxCalls) return 0
       const remaining = deadline - now()
-      if (remaining <= 0) return 0
+      if (remaining <= minimumWindow) return 0
       used += 1
       return Math.min(8_000, Math.max(1, Math.floor(remaining)))
     },
