@@ -7,6 +7,9 @@ const BALANCE_LINE = /\b(saldo|balance|disponible|available|l[ií]mite|limit|sal
 const PERSON_AFTER_TRANSFER = /(\b(?:bizum\s+(?:de|a)|te\s+ha[n]?\s+(?:enviado|transferido)|has\s+(?:enviado|transferido)|from|to)\s+)([A-ZÁÉÍÓÚÑ][\p{L}'’.-]+(?:\s+[A-ZÁÉÍÓÚÑ][\p{L}'’.-]+){0,2})/giu
 const PERSON_AFTER_RECEIVED = /(\b(?:recibido\s+de|received\s+from|enviado\s+a)\s+)([A-ZÁÉÍÓÚÑ][\p{L}'’.-]+(?:\s+[A-ZÁÉÍÓÚÑ][\p{L}'’.-]+){0,2})/giu
 
+const PERSON_BEFORE_INCOMING = /([A-ZÁÉÍÓÚÑ][\p{L}'’.-]+(?:\s+[A-ZÁÉÍÓÚÑ][\p{L}'’.-]+){0,2})(\s+te\s+ha[n]?\s+(?:enviado|transferido))/giu
+const PERSON_AFTER_BIZUM = /(\bbizum\s+a\s+)([A-ZÁÉÍÓÚÑ][\p{L}'’.-]+(?:\s+[A-ZÁÉÍÓÚÑ][\p{L}'’.-]+){0,2})/giu
+
 export function redactNotificationText(value, { redactPeople = true } = {}) {
   const lines = String(value ?? "").slice(0, 4_000).split(/\r?\n/).filter((line) => !BALANCE_LINE.test(line))
   let result = lines.join("\n")
@@ -18,6 +21,8 @@ export function redactNotificationText(value, { redactPeople = true } = {}) {
   if (redactPeople) {
     result = result.replace(PERSON_AFTER_TRANSFER, "$1[PERSONA]")
       .replace(PERSON_AFTER_RECEIVED, "$1[PERSONA]")
+      .replace(PERSON_BEFORE_INCOMING, "[PERSONA]$2")
+      .replace(PERSON_AFTER_BIZUM, "$1[PERSONA]")
   }
   return result.replace(/[ \t]{2,}/g, " ").trim().slice(0, 4_000)
 }
