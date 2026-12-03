@@ -1,4 +1,5 @@
 import AppLockSettings from '@/components/AppLockSettings'
+import AiProcessingConsentSettings from '@/components/AiProcessingConsentSettings'
 import CategoryManager from '@/components/CategoryManager'
 import CapturasAutomaticas from '@/pages/CapturasAutomaticas'
 import { LockKeyhole, ShieldCheck } from 'lucide-react'
@@ -25,6 +26,8 @@ export default function Ajustes() {
       <section aria-label="Aplicaciones bancarias" className="overflow-hidden rounded-[20px] border border-slate-800/90 bg-slate-900/55 p-3 shadow-[0_8px_30px_-20px_rgba(0,0,0,0.65)] sm:p-5">
         <CapturasAutomaticas mode="settings" />
       </section>
+
+      <AiProcessingConsentSettings />
 
       <section aria-label="Seguridad y privacidad" className="overflow-hidden rounded-[20px] border border-slate-800/90 bg-slate-900/55 shadow-[0_8px_30px_-20px_rgba(0,0,0,0.65)]">
         <header className="flex items-start gap-3.5 border-b border-slate-800/70 px-4 py-5 sm:px-5">

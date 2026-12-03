@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.119.0"
 import { corsHeaders, handleCors } from "../_shared/cors.ts"
+import { hasAiProcessingConsent } from "../_shared/ai-consent.js"
 
 function response(body: unknown, status: number, origin: string) {
   return new Response(JSON.stringify(body), {
@@ -35,6 +36,19 @@ Deno.serve(async (req: Request) => {
     })
     const { data: authData, error: authError } = await supabase.auth.getUser(token)
     if (authError || !authData?.user) return response({ error: "Tu sesión no es válida. Vuelve a iniciar sesión." }, 401, origin)
+
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("ai_processing_consent")
+      .eq("id", authData.user.id)
+      .maybeSingle()
+    if (profileError) {
+      console.error("finance-ai-lab could not verify AI consent:", profileError.message)
+      return response({ error: "No se pudo verificar tu consentimiento. Inténtalo de nuevo." }, 503, origin)
+    }
+    if (!hasAiProcessingConsent(profile)) {
+      return response({ error: "Activa el consentimiento para el uso de IA en Ajustes antes de analizar descripciones." }, 403, origin)
+    }
 
     const { data: rateAllowed, error: rateError } = await supabase.rpc("consume_user_rate_limit", {
       p_scope: "finance-ai-lab",
