@@ -73,12 +73,8 @@ root.render(
 
 // Load the app dynamically so startup/import errors are also displayed instead
 // of leaving the user with an empty page background.
-Promise.all([
-  import('./App'),
-  import('./lib/supabase'),
-])
-  .then(([{ default: App }, { installAuthenticatedApiFetch }]) => {
-    installAuthenticatedApiFetch()
+import('./App')
+  .then(({ default: App }) => {
     root.render(
       <React.StrictMode>
         <AppErrorBoundary>
