@@ -163,6 +163,10 @@ android {
     }
 }
 
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    workingDir = rootProject.projectDir.parentFile
+}
+
 dependencies {
     implementation(project(":capacitor-android"))
     implementation(project(":capacitor-local-notifications"))
