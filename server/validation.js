@@ -84,3 +84,38 @@ export function validateIdempotencyKey(value, options = {}) {
   }
   return key
 }
+
+const FREQUENCY_ALIASES = {
+  mensual: 'monthly',
+  mensualidad: 'monthly',
+  monthly: 'monthly',
+  quincenal: 'biweekly',
+  biweekly: 'biweekly',
+  semanal: 'weekly',
+  weekly: 'weekly',
+  trimestral: 'quarterly',
+  quarterly: 'quarterly',
+  anual: 'yearly',
+  annual: 'yearly',
+  yearly: 'yearly',
+  personalizado: 'custom',
+  custom: 'custom',
+}
+
+export function validateFrequency(value, options = {}) {
+  const {
+    field = 'La frecuencia',
+    allowed = ['monthly', 'biweekly', 'weekly', 'quarterly', 'yearly', 'custom'],
+    defaultValue = 'monthly',
+  } = options
+  const raw = value === undefined || value === null || value === ''
+    ? defaultValue
+    : typeof value === 'string'
+      ? value.trim().toLowerCase()
+      : null
+  const frequency = raw ? FREQUENCY_ALIASES[raw] : null
+  if (!frequency || !allowed.includes(frequency)) {
+    throw new ApiValidationError(`${field} no es válida.`)
+  }
+  return frequency
+}
