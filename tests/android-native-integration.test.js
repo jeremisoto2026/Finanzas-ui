@@ -329,7 +329,8 @@ test('Android debug Preview APK uses the isolated Supabase backend, never Produc
   const gradle = read('android/app/build.gradle.kts')
   const workflow = read('.github/workflows/android-companion.yml')
 
-  assert.match(gradle, /getByName\("debug"\)[\s\S]*FINANZAS_PREVIEW_SUPABASE_URL/)
+  assert.match(gradle, /FINANZAS_PREVIEW_SUPABASE_URL/)
+  assert.match(gradle, /getByName\("debug"\)[\s\S]*quotedBuildConfig\(previewSupabaseUrl\.orEmpty\(\)\)/)
   assert.match(gradle, /FINANZAS_PREVIEW_SUPABASE_PUBLISHABLE_KEY/)
   assert.match(gradle, /requiredEnvironment\("FINANZAS_PREVIEW_SUPABASE_URL"\)/)
   assert.match(workflow, /vars\.FINANZAS_PREVIEW_SUPABASE_URL/)
