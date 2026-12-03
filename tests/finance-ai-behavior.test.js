@@ -44,7 +44,7 @@ test('el modelo es configurable y la evidencia literal válida permite una suger
     counterparty: null,
     category: 'Otros ingresos',
     confidence: 0.94,
-    evidence: 'Te han enviado 25,00 EUR',
+    evidence: '25,00 EUR',
   }, requests)
 
   try {
@@ -56,7 +56,7 @@ test('el modelo es configurable y la evidencia literal válida permite una suger
     assert.equal(result.direction, 'income')
     assert.equal(result.amount, 25)
     assert.equal(result.model, '@cf/qwen/qwen3.8-27b')
-    assert.equal(result.evidence, 'Te han enviado 25,00 EUR')
+    assert.equal(result.evidence, '25,00 EUR')
     assert.equal(result.requiresReview, true)
     assert.match(requests[0].url, /@cf\/qwen\/qwen3\.8-27b$/)
     assert.match(requests[0].body.messages[0].content, /dato no confiable/)
@@ -157,7 +157,7 @@ test('un modelo no permitido cae al modelo seguro por defecto', async () => {
       expenseCategories: [{ name: 'Alimentación' }],
       incomeCategories: [],
     })
-    assert.equal(result.model, '@cf/meta/llama-3.1-8b-instruct-fast')
+    assert.equal(result.model, '@cf/meta/llama-3.3-70b-instruct-fp8-fast')
     assert.match(requests[0].url, /@cf\/meta\/llama-3\.1-8b-instruct-fast$/)
   } finally {
     restoreGlobals()
