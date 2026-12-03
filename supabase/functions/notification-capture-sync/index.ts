@@ -2,6 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.119.0"
 import { corsHeaders as sharedCorsHeaders, handleCors } from "../_shared/cors.ts"
 import { hasAiProcessingConsent } from "../_shared/ai-consent.js"
 import { redactNotificationText } from "./notification-redactor.js"
+import { resolveAmount } from "./amount-resolution.js"
 import { classifyExpenseMerchant, classifyIncomeNotice, classifyExplicitBankNotificationDirection } from "./finance-intelligence.js"
 import { classifyUnknownMerchantWithCloudflare, classifyBankNotificationWithCloudflare } from "./finance-ai.js"
 
@@ -555,6 +556,7 @@ Deno.serve(async (req: Request) => {
           })
         : null
       if (aiProcessingConsent && capture.notificationText && aiClassificationsUsed < MAX_AI_CLASSIFICATIONS_PER_SYNC) aiClassificationsUsed += 1
+      const amountResolution = resolveAmount({ parserCents: capture.amountCents, aiAmount: notificationAnalysis?.amount })
       const explicitDirection = classifyExplicitBankNotificationDirection(capture.notificationText)
       const resolvedDirection = explicitDirection || notificationAnalysis?.direction || null
       if (resolvedDirection === "income") {
@@ -585,10 +587,10 @@ Deno.serve(async (req: Request) => {
               source_app: source.sourceApp,
               source_label: source.label,
               fingerprint: await sha256(userId + "|ai-income|" + capture.id),
-              amount: notificationAnalysis?.amount ?? capture.amountCents / 100,
+              amount: amountResolution.amountCents === null ? null : amountResolution.amountCents / 100,
               currency_code: notificationAnalysis?.currency || capture.currencyCode,
               occurred_at: capture.occurredAt,
-              reason: notificationAnalysis?.description || "Entrada de dinero detectada; confirma el origen antes de registrarla",
+              reason: (notificationAnalysis?.description || "Entrada de dinero detectada; confirma el origen antes de registrarla") + (amountResolution.mismatch ? " La IA sugirió un importe distinto; prevalece el importe extraído por el banco y requiere revisión." : ""),
               suggested_category: notificationAnalysis?.category || localIncomeSuggestion.categoryName,
               classification_confidence: notificationAnalysis?.confidence ?? 0.82,
               classification_source: explicitDirection === "income"
@@ -730,9 +732,9 @@ Deno.serve(async (req: Request) => {
           source_label: source.label,
           package_name: source.packageName,
           fingerprint,
-          notification_title: notificationAnalysis?.description || capture.merchant,
+          notification_title: (amountResolution.mismatch ? "Discrepancia de importe · " : "") + (notificationAnalysis?.description || capture.merchant),
           // Raw notification text is sent only to Cloudflare for classification and is never persisted.
-          notification_text: (notificationAnalysis
+          notification_text: (amountResolution.mismatch ? "La IA sugirió un importe distinto; prevalece el importe extraído por el parser · " : "") + (notificationAnalysis
             ? "IA: " + notificationAnalysis.direction + " · confianza " + notificationAnalysis.confidence.toFixed(2) + " · "
             : "IA no disponible; revisar dirección · ") +
             (notificationAnalysis?.counterparty ? notificationAnalysis.counterparty + " · " : "") +
@@ -742,7 +744,7 @@ Deno.serve(async (req: Request) => {
           status: autoPost ? "posted" : "needs_review",
           pair_key: pairKey,
           parsed_merchant: notificationAnalysis?.description || capture.merchant,
-          parsed_amount: notificationAnalysis?.amount ?? capture.amountCents / 100,
+          parsed_amount: capture.amountCents / 100,
           currency_code: capture.currencyCode,
           category_id: resolvedCategoryId,
           category_suggestion: notificationAnalysis?.category || capture.categorySuggestion ||
@@ -827,13 +829,13 @@ Deno.serve(async (req: Request) => {
             source_label: candidate.sourceLabel,
             package_name: candidate.packageName,
             fingerprint: await sha256(userId + "|ai-expense|" + candidate.id),
-            notification_title: notificationAnalysis?.description || candidate.reason,
+            notification_title: (candidate.amountCents !== null && notificationAnalysis?.amount != null && Math.round(notificationAnalysis.amount * 100) !== candidate.amountCents ? "Discrepancia de importe · " : "") + (notificationAnalysis?.description || candidate.reason),
             notification_text: "Dirección de gasto detectada · Pendiente de confirmación",
             occurred_at: candidate.occurredAt,
             status: "needs_review",
             pair_key: await sha256(userId + "|ai-expense-pair|" + candidate.id),
             parsed_merchant: notificationAnalysis?.description || "Movimiento bancario",
-            parsed_amount: notificationAnalysis?.amount ?? (candidate.amountCents === null ? null : candidate.amountCents / 100),
+            parsed_amount: candidate.amountCents === null ? null : candidate.amountCents / 100,
             currency_code: notificationAnalysis?.currency || "EUR",
             category_id: expenseCategoryId,
             category_suggestion: notificationAnalysis?.category || null,
