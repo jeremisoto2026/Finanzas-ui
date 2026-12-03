@@ -286,7 +286,7 @@ test('User account management is available from the main navigation and uses aut
   assert.match(sidebar, /name: 'Cuentas'/)
   assert.match(layout, /const Cuentas = lazy\(\(\) => import\('@\/pages\/Cuentas'\)\)/)
   assert.match(layout, /activePage === 'Cuentas'/)
-  assert.match(page, /fetch\('\/api\/cuentas'/)
+  assert.match(page, /apiFetch\('\/api\/cuentas'/)
   assert.match(page, /method: editingId \? 'PATCH' : 'POST'/)
   assert.match(page, /isActive: nextState/)
   assert.match(page, /Cuentas desactivadas/)
