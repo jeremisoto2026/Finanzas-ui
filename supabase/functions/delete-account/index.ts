@@ -109,12 +109,6 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    const { error: profileError } = await admin.from("profiles").delete().eq("id", userId)
-    if (profileError) {
-      console.error("delete-account could not remove profile:", profileError.code || "unknown")
-      return reply({ error: "No se pudo completar la eliminación del perfil. Tu cuenta sigue activa; vuelve a intentarlo o contacta con soporte." }, 500, origin)
-    }
-
     const { error: deleteError } = await admin.auth.admin.deleteUser(userId)
     if (deleteError) {
       console.error("delete-account auth deletion failed:", deleteError.message)
