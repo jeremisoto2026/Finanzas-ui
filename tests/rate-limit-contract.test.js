@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises'
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8')
 
 test('database rate limiter has fixed per-user limits and private counters', async () => {
-  const sql = await read('../supabase/migrations/20261203020000_user_rate_limits.sql')
+  const sql = await read('../supabase/migrations/20261203005843_user_rate_limits.sql')
   assert.match(sql, /primary key \(user_id, scope\)/)
   assert.match(sql, /enable row level security/)
   assert.match(sql, /revoke all on table public\.user_api_rate_limits/)
