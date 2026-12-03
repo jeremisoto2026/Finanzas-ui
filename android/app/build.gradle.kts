@@ -122,6 +122,8 @@ android {
         }
         create("preview") {
             initWith(getByName("release"))
+            // Capacitor subprojects publish debug/release variants, not a custom preview variant.
+            matchingFallbacks += listOf("release")
             applicationIdSuffix = ".preview"
             versionNameSuffix = "-preview"
             isDebuggable = false
