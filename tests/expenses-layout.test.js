@@ -19,6 +19,8 @@ test('Gastos presenta un resumen visual, filtros compactos e historial simplific
   assert.match(expenses, /resumenCategorias\.map/)
   assert.match(expenses, /style=\{\{ width: porcentaje \+ '%' \}\}/)
   assert.match(expenses, /aria-label="Todos los gastos"/)
+  assert.match(expenses, /role="list" aria-label="Movimientos de gastos"/)
+  assert.match(expenses, /role="listitem"/)
   assert.match(expenses, /gastosFiltrados\.map\(\(gasto\) =>/)
   assert.match(expenses, /aria-label="Cuenta de salida"/)
   assert.doesNotMatch(expenses, /min-w-\[1040px\]/)
