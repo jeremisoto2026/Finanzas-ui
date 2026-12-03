@@ -353,7 +353,7 @@ test('la IA analiza el aviso bancario original para decidir ingreso, gasto o amb
   assert.match(edge, /resolvedDirection === "expense"/)
   assert.match(edge, /classifyExplicitBankNotificationDirection/)
   assert.match(ai, /enum: \["income", "expense", "unknown"\]/)
-  assert.match(ai, /Bizum recibido es income y uno enviado es expense/)
+  assert.match(ai, /Bizum recibido=income; Bizum enviado=expense/)
   assert.match(ai, /requiresReview: true/)
   assert.match(ai, /CLOUDFLARE_ACCOUNT_ID/)
   assert.doesNotMatch(ai, /OPENAI_ENABLED = true/)
