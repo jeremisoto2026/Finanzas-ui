@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.0"
 import { corsHeaders, handleCors } from "../_shared/cors.ts"
-import { ACCOUNT_DELETION_ORDER, getTokenAuthTime, hasRecentAuthentication, hasValidDeletionConfirmation } from "./guards.js"
+import { getTokenAuthTime, hasRecentAuthentication, hasValidDeletionConfirmation } from "./guards.js"
 
 function reply(body: Record<string, unknown>, status: number, origin: string) {
   return new Response(JSON.stringify(body), {
@@ -63,14 +63,13 @@ Deno.serve(async (req: Request) => {
     })
     const userId = authData.user.id
 
-    // Remove dependent rows first: several finance tables deliberately use RESTRICT
-    // references to protect the ledger from accidental account/category deletion.
-    for (const table of ACCOUNT_DELETION_ORDER) {
-      const { error } = await admin.from(table).delete().eq("user_id", userId)
-      if (error) {
-        console.error("delete-account could not remove owned records from table:", table, error.code || "unknown")
-        return reply({ error: "No se pudo completar la eliminación de todos los datos. Tu cuenta sigue activa; vuelve a intentarlo o contacta con soporte." }, 500, origin)
-      }
+    // The private RPC removes all dependent financial rows in one database transaction.
+    const { error: cleanupError } = await admin.rpc("delete_user_finance_data", {
+      p_user_id: userId,
+    })
+    if (cleanupError) {
+      console.error("delete-account atomic data cleanup failed:", cleanupError.code || "unknown")
+      return reply({ error: "No se pudo completar la eliminación de tus datos. Tu cuenta sigue activa y no se ha aplicado una limpieza parcial." }, 500, origin)
     }
 
     const { error: deleteError } = await admin.auth.admin.deleteUser(userId)
