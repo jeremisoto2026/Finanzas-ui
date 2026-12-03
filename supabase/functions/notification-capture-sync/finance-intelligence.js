@@ -82,6 +82,67 @@ export function classifyExpenseMerchant(merchant, categories = []) {
   };
 }
 
+export function extractBankAmount(value) {
+  const pattern = /(?<![\p{L}\d])((?:EUR|USD|GBP|US\$|€|£)\s*)?(\d[\d.,\s]*\d|\d)(?:\s*(EUR|USD|GBP|US\$|€|£))(?![\p{L}])/giu
+  const matches = [...String(value ?? '').matchAll(pattern)]
+  if (matches.length !== 1) return null
+
+  const [, prefix = '', rawNumber, suffix = ''] = matches[0]
+  let normalized = rawNumber.replace(/\s+/g, '')
+  const comma = normalized.lastIndexOf(',')
+  const dot = normalized.lastIndexOf('.')
+  if (comma >= 0 && dot >= 0) {
+    const decimal = comma > dot ? ',' : '.'
+    const grouping = decimal === ',' ? /\./g : /,/g
+    normalized = normalized.replace(grouping, '').replace(decimal, '.')
+  } else if (comma >= 0 || dot >= 0) {
+    const separator = comma >= 0 ? ',' : '.'
+    const last = normalized.lastIndexOf(separator)
+    const decimals = normalized.length - last - 1
+    if (decimals === 1 || decimals === 2) {
+      normalized = normalized.slice(0, last).replace(/[,.]/g, '') + '.' + normalized.slice(last + 1)
+    } else {
+      normalized = normalized.replace(/[,.]/g, '')
+    }
+  }
+
+  const [whole = '', fraction = ''] = normalized.split('.')
+  const cents = Number(whole) * 100 + Number(fraction.padEnd(2, '0').slice(0, 2))
+  const currencyToken = (suffix || prefix).trim().toUpperCase()
+  const currencyCode = currencyToken === '€' ? 'EUR' :
+    currencyToken === '£' ? 'GBP' :
+      currencyToken === 'US(reason, categories = []) {
+  const value = normalizeFinanceText(reason);
+  let wanted = null;
+  let confidence = 0;
+  if (/\b(nomina|salario|salary|payroll)\b/.test(value)) {
+    wanted = "Nómina"; confidence = 0.97;
+  } else if (/\b(te ha devuelto|ha devuelto|devuelve|devolvio|devolucion (?:del )?prestamo|prestamo anterior|dinero prestado|prestamo que (?:le )?hiciste)\b/.test(value) && /\bprestamo\b/.test(value)) {
+    wanted = "Devolución de préstamo"; confidence = 0.94;
+  } else if (/\b(cashback|reembolso|reembolsad[oa]|devolucion|refund|reintegro|devuelto)\b/.test(value)) {
+    wanted = "Devoluciones"; confidence = 0.94;
+  } else if (/\b(interes(?:es)?|interest(?:s)?)\b/.test(value)) {
+    wanted = "Ingresos financieros"; confidence = 0.94;
+  } else if (/\b(pension|prestacion|subsidio|beneficio)\b/.test(value)) {
+    wanted = "Prestaciones"; confidence = 0.9;
+  } else if (/\b(abono confirmado|ingreso confirmado)\b/.test(value)) {
+    wanted = "Otros ingresos"; confidence = 0.72;
+  }
+  const category = wanted ? resolveCategory(wanted, categories) : null;
+  return {
+    category,
+    categoryName: category?.name || null,
+    confidence: category ? confidence : 0,
+    requiresReview: !category || confidence < 0.9,
+    source: category ? "notification-signal" : "none",
+    ...(extractBankAmount(reason) || {}),
+  };
+}
+ ? 'USD' : currencyToken
+  if (!Number.isSafeInteger(cents) || cents <= 0 || !/^[A-Z]{3}$/.test(currencyCode)) return null
+  return { amountCents: cents, currencyCode }
+}
+
 export function classifyIncomeNotice(reason, categories = []) {
   const value = normalizeFinanceText(reason);
   let wanted = null;
