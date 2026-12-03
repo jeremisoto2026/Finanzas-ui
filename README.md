@@ -37,6 +37,7 @@ flowchart TD
 2. Copia `.env.example` a `.env.local`.
 3. Configura las variables públicas del proyecto Supabase de **Preview** en `.env.local`.
 4. Inicia el servidor de desarrollo con `npm run dev` y abre `http://localhost:5173`.
+5. Para desarrollo local con Supabase, instala la [Supabase CLI](https://supabase.com/docs/guides/cli), ejecuta `supabase start` y consulta las claves locales con `supabase status`. `supabase db reset` recrea la base local y aplica las migraciones versionadas. Para ejecutar las Edge Functions localmente, usa `supabase functions serve --env-file .env.local` después de completar las variables locales.
 
 Variables del cliente:
 
@@ -53,8 +54,20 @@ Variables de las API de Vercel:
 |---|---|
 | `SUPABASE_URL` | URL del proyecto Supabase del entorno |
 | `SUPABASE_PUBLISHABLE_KEY` | Clave publishable usada junto al JWT del usuario |
+| `CORS_ALLOWED_ORIGINS` | Lista separada por comas de orígenes permitidos; se configura tanto en Vercel como en los secretos de Edge Functions |
 
 Configura los valores de Preview y Production en sus respectivos entornos, sin mezclarlos. Las variables `VITE_*` se incorporan al cliente y no deben contener secretos. No guardes claves `service_role`, claves privadas VAPID, tokens de IA ni secretos de cron en el repositorio o en variables `VITE_*`; los secretos de servidor y de Edge Functions deben configurarse en sus gestores de secretos correspondientes.
+
+`CORS_ALLOWED_ORIGINS` acepta orígenes exactos separados por comas y patrones limitados con `*` para los despliegues de Preview del proyecto. Configúralo en Vercel (Preview y Production) y en los secretos de Supabase Edge Functions de cada proyecto antes de desplegar cambios de CORS. Mantén `capacitor://localhost` y `https://localhost`; añade los dominios web reales de Preview y Production. No uses `*` como origen. Para Edge Functions, configura también `FINANCE_AI_PROVIDER` como `cloudflare` o `gemini` (por defecto `cloudflare`).
+
+## Configuración de Supabase local
+
+- `supabase start`: inicia PostgreSQL, Auth, API y Studio en contenedores locales.
+- `supabase status`: muestra las URLs y claves locales para rellenar `.env.local`.
+- `supabase db reset`: recrea la base local y aplica todas las migraciones del repositorio.
+- `supabase functions serve --env-file .env.local`: sirve las Edge Functions localmente con las variables configuradas.
+
+Las migraciones nuevas se revisan y prueban primero en una base local o en Preview. No ejecutes `supabase db push` contra Production sin autorización expresa.
 
 ## Comprobaciones
 
