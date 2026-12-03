@@ -1,3 +1,4 @@
+import { apiFetch } from '@/lib/api'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   PieChart,
@@ -65,7 +66,7 @@ export default function GraficoDistribucion({ kind, month, modo = 'mesActual' })
     setLoading(true)
     setError('')
     try {
-      const response = await fetch(endpoint, { cache: 'no-store' })
+      const response = await apiFetch(endpoint, { cache: 'no-store' })
       if (!response.ok) throw new Error(`No se pudieron cargar los ${title.toLowerCase()}.`)
       const result = await response.json()
       if (!Array.isArray(result)) throw new Error('La respuesta recibida no tiene un formato válido.')
