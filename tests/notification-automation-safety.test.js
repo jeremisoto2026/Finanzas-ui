@@ -189,7 +189,6 @@ test('el módulo de capturas no figura como apartado principal y centraliza perm
   const automation = read('src/pages/Automatizaciones.jsx')
   const captures = read('src/pages/CapturasAutomaticas.jsx')
   const review = read('src/components/notifications/PendingMovementsReview.jsx')
-  const review = read('src/components/notifications/PendingMovementsReview.jsx')
   assert.doesNotMatch(settings, /Capturas automáticas/)
   assert.match(layout, /Movimientos pendientes/)
   assert.match(automation, /reglas de los comercios/i)

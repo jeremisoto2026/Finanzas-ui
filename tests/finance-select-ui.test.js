@@ -10,7 +10,7 @@ const files = [
   'src/components/gastos/TablaGastos.jsx',
   'src/components/ingresos/TablaIngresos.jsx',
   'src/pages/Automatizaciones.jsx',
-  'src/pages/CapturasAutomaticas.jsx',
+  'src/components/notifications/PendingMovementsReview.jsx',
   'src/pages/Compromisos.jsx',
   'src/pages/Configuracion.jsx',
   'src/pages/Cuentas.jsx',
