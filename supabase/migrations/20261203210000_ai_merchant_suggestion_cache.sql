@@ -1,13 +1,14 @@
 -- Short-lived, per-user cache for advisory AI merchant suggestions.
 -- Confidence is intentionally capped below 0.9 so this can never become a confirmed rule.
 create table if not exists public.ai_merchant_suggestion_cache (
+  id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   merchant_key text not null check (length(merchant_key) between 2 and 120),
   category_id uuid not null,
   confidence numeric(4,3) not null check (confidence >= 0 and confidence < 0.900),
   expires_at timestamptz not null default (now() + interval '30 days'),
   updated_at timestamptz not null default now(),
-  primary key (user_id, merchant_key),
+  unique (user_id, merchant_key),
   foreign key (category_id, user_id)
     references public.categories(id, user_id) on delete cascade
 );
