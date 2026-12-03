@@ -1,6 +1,7 @@
 import { handleCors } from '../server/cors.js'
 import { createAuthenticatedClient, sendApiError } from '../server/supabase.js'
 import { fetchAllSupabaseRows } from '../server/supabase-pagination.js'
+import { validateDateOnly, validateEnum, validateIdempotencyKey, validateMoney, validateText } from '../server/validation.js'
 
 const ACCOUNT_TYPES = new Set([
   'bank',
@@ -19,13 +20,6 @@ function localTodayKey() {
     month: '2-digit',
     day: '2-digit',
   }).format(new Date())
-}
-
-function isDateOnly(value) {
-  const text = String(value || '').slice(0, 10)
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false
-  const parsed = new Date(`${text}T00:00:00.000Z`)
-  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === text
 }
 
 function money(value) {
@@ -127,25 +121,25 @@ export default async function handler(req, res) {
       }
       if (req.method === 'POST') {
         const body = req.body || {}
-        const fromAccountId = String(body.fromAccountId || '')
-        const toAccountId = String(body.toAccountId || '')
-        const amount = Number(body.amount)
-        const date = String(body.date || '').slice(0, 10)
-        if (!fromAccountId || !toAccountId || fromAccountId === toAccountId || !Number.isFinite(amount) || amount <= 0 || !isDateOnly(date) || date > today) {
-          return res.status(400).json({ error: 'Indica dos cuentas distintas, un importe positivo y una fecha válida.' })
-        }
+        const fromAccountId = validateText(body.fromAccountId, { field: 'La cuenta de origen', required: true, maxLength: 128 })
+        const toAccountId = validateText(body.toAccountId, { field: 'La cuenta de destino', required: true, maxLength: 128 })
+        if (fromAccountId === toAccountId) throw new Error('Selecciona dos cuentas distintas.')
+        const amount = validateMoney(body.amount, { field: 'El importe de la transferencia' })
+        const date = validateDateOnly(body.date, { field: 'La fecha de la transferencia' })
+        if (date > today) throw new Error('La fecha de la transferencia no puede estar en el futuro.')
+        const description = validateText(body.description, { field: 'La descripción', maxLength: 180 })
+        const idempotencyKey = validateIdempotencyKey(body.idempotencyKey, { required: true })
         const { data, error } = await supabase.rpc('create_account_transfer', {
           p_from_account_id: fromAccountId, p_to_account_id: toAccountId,
-          p_amount: money(amount), p_occurred_on: date,
-          p_description: String(body.description || '').trim() || null,
-          p_idempotency_key: String(body.idempotencyKey || ''),
+          p_amount: amount, p_occurred_on: date,
+          p_description: description,
+          p_idempotency_key: idempotencyKey,
         })
         if (error) throw error
         return res.status(201).json(data)
       }
       if (method === 'DELETE') {
-        const id = String(req.body?.id || '')
-        if (!id) return res.status(400).json({ error: 'Falta el identificador de la transferencia.' })
+        const id = validateText(req.body?.id, { field: 'El identificador de la transferencia', required: true, maxLength: 128 })
         const { data, error } = await supabase.rpc('cancel_account_transfer', { p_transfer_id: id })
         if (error) throw error
         return res.status(200).json({ success: true, transfer: data })
@@ -172,20 +166,13 @@ export default async function handler(req, res) {
 
     if (req.method === 'POST') {
       const body = req.body || {}
-      const name = String(body.name || '').trim()
-      const institution = String(body.institution || '').trim() || null
-      const accountType = String(body.accountType || 'bank')
-      const currencyCode = String(body.currencyCode || 'EUR').trim().toUpperCase()
-      const openingBalance = Number(body.openingBalance ?? 0)
-      const openingBalanceDate = String(body.openingBalanceDate || today).slice(0, 10)
-
-      if (!name) return res.status(400).json({ error: 'Escribe un nombre para la cuenta.' })
-      if (!ACCOUNT_TYPES.has(accountType)) return res.status(400).json({ error: 'Selecciona un tipo de cuenta válido.' })
-      if (!/^[A-Z]{3}$/.test(currencyCode)) return res.status(400).json({ error: 'La moneda debe ser un código de tres letras, por ejemplo EUR.' })
-      if (!Number.isFinite(openingBalance) || Math.abs(openingBalance) > 999999999999) {
-        return res.status(400).json({ error: 'El saldo inicial no es válido.' })
-      }
-      if (!isDateOnly(openingBalanceDate)) return res.status(400).json({ error: 'La fecha del saldo inicial no es válida.' })
+      const name = validateText(body.name, { field: 'El nombre de la cuenta', required: true, maxLength: 120 })
+      const institution = validateText(body.institution, { field: 'La entidad bancaria', maxLength: 120 })
+      const accountType = validateEnum(body.accountType || 'bank', [...ACCOUNT_TYPES], { field: 'El tipo de cuenta' })
+      const currencyCode = validateText(String(body.currencyCode || 'EUR').trim().toUpperCase(), { field: 'La moneda', required: true, maxLength: 3 })
+      if (!/^[A-Z]{3}$/.test(currencyCode)) throw new Error('La moneda debe ser un código de tres letras, por ejemplo EUR.')
+      const openingBalance = validateMoney(body.openingBalance ?? 0, { field: 'El saldo inicial', allowZero: true, allowNegative: true })
+      const openingBalanceDate = validateDateOnly(String(body.openingBalanceDate || today), { field: 'La fecha del saldo inicial' })
 
       const { data, error } = await supabase.from('accounts').insert({
         user_id: user.id,
@@ -204,8 +191,7 @@ export default async function handler(req, res) {
     }
 
     const body = req.body || {}
-    const accountId = String(body.accountId || body.id || '').trim()
-    if (!accountId) return res.status(400).json({ error: 'Falta seleccionar la cuenta que quieres actualizar.' })
+    const accountId = validateText(body.accountId || body.id, { field: 'El identificador de la cuenta', required: true, maxLength: 128 })
 
     const account = await getOwnedAccount(supabase, user.id, accountId)
     if (!account) return res.status(404).json({ error: 'No se encontró esa cuenta en tu espacio financiero.' })
@@ -235,19 +221,15 @@ export default async function handler(req, res) {
 
     const patch = {}
     if (body.name !== undefined) {
-      const name = String(body.name || '').trim()
-      if (!name) return res.status(400).json({ error: 'El nombre de la cuenta no puede quedar vacío.' })
-      patch.name = name
+      patch.name = validateText(body.name, { field: 'El nombre de la cuenta', required: true, maxLength: 120 })
     }
-    if (body.institution !== undefined) patch.institution = String(body.institution || '').trim() || null
+    if (body.institution !== undefined) patch.institution = validateText(body.institution, { field: 'La entidad bancaria', maxLength: 120 })
     if (body.accountType !== undefined) {
-      const accountType = String(body.accountType)
-      if (!ACCOUNT_TYPES.has(accountType)) return res.status(400).json({ error: 'Selecciona un tipo de cuenta válido.' })
-      patch.account_type = accountType
+      patch.account_type = validateEnum(body.accountType, [...ACCOUNT_TYPES], { field: 'El tipo de cuenta' })
     }
     if (body.currencyCode !== undefined) {
-      const currencyCode = String(body.currencyCode || '').trim().toUpperCase()
-      if (!/^[A-Z]{3}$/.test(currencyCode)) return res.status(400).json({ error: 'La moneda debe ser un código de tres letras, por ejemplo EUR.' })
+      const currencyCode = validateText(String(body.currencyCode || '').trim().toUpperCase(), { field: 'La moneda', required: true, maxLength: 3 })
+      if (!/^[A-Z]{3}$/.test(currencyCode)) throw new Error('La moneda debe ser un código de tres letras, por ejemplo EUR.')
       if (currencyCode !== String(account.currency_code || 'EUR').trim().toUpperCase()) {
         const { count, error: movementCountError } = await supabase.from('transactions')
           .select('id', { count: 'exact', head: true })
@@ -260,14 +242,14 @@ export default async function handler(req, res) {
         patch.currency_code = currencyCode
       }
     }
-    if (body.isActive !== undefined) patch.is_active = Boolean(body.isActive)
+    if (body.isActive !== undefined) {
+      if (typeof body.isActive !== 'boolean') throw new Error('El estado activo debe ser verdadero o falso.')
+      patch.is_active = body.isActive
+    }
 
     let ledger = []
     if (body.balance !== undefined) {
-      const targetBalance = Number(body.balance)
-      if (!Number.isFinite(targetBalance) || Math.abs(targetBalance) > 999999999999) {
-        return res.status(400).json({ error: 'Introduce un saldo real numérico válido.' })
-      }
+      const targetBalance = validateMoney(body.balance, { field: 'El saldo de la cuenta', allowZero: true, allowNegative: true })
 
       ledger = await getAccountLedger(supabase, user.id, account.id, account.opening_balance_date, today)
       const ledgerNet = ledger.reduce((total, transaction) => {
