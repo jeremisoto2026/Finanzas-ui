@@ -580,6 +580,8 @@ async function updateAndroidTransaction(parsedUrl, method, init, sourceRequest) 
 const DEFAULT_ANDROID_EXPENSE_CATEGORIES = ['Alimentación', 'Vivienda', 'Transporte', 'Salud', 'Ocio', 'Suscripciones', 'Servicios', 'Ropa', 'Educación', 'Familia', 'Otros']
 
 const ANDROID_MANAGEMENT_WRITE_PATHS = new Set([
+  '/api/gastos',
+  '/api/ingresos',
   '/api/presupuestos',
   '/api/pagos-fijos',
   '/api/compras-cuotas',
@@ -593,6 +595,7 @@ async function forwardManagementWrite(parsedUrl, method, init, sourceRequest) {
   let body
   try {
     body = typeof bodyValue === 'string' ? JSON.parse(bodyValue || '{}') : (bodyValue || {})
+    body = { ...Object.fromEntries(parsedUrl.searchParams.entries()), ...body }
   } catch {
     return jsonResponse({ error: 'No se pudo leer el formulario. Vuelve a intentarlo.' }, 400)
   }
