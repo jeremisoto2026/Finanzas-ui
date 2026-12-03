@@ -1,0 +1,82 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { ACCOUNT_EXPORT_TABLES, buildAccountExportCsv, buildAccountExportPayload } from '../src/lib/account-data-export.js'
+import { fetchAllSupabaseRows } from '../src/lib/supabase-pagination.js'
+import {
+  getTokenAuthTime,
+  hasRecentAuthentication,
+  hasValidDeletionConfirmation,
+} from '../supabase/functions/delete-account/guards.js'
+
+test('la exportación incluye los conjuntos financieros y notificaciones propios', () => {
+  for (const table of [
+    'accounts', 'transactions', 'transfers', 'budgets', 'debts', 'reservations',
+    'fixed_payments', 'installments', 'financial_items', 'notification_capture_events',
+    'notification_income_candidates', 'merchant_category_rules',
+  ]) {
+    assert.ok(ACCOUNT_EXPORT_TABLES.includes(table), `Falta la tabla ${table}`)
+  }
+  assert.equal(new Set(ACCOUNT_EXPORT_TABLES).size, ACCOUNT_EXPORT_TABLES.length)
+})
+
+test('el paquete de exportación contiene la cuenta y excluye credenciales y tokens técnicos', () => {
+  const payload = buildAccountExportPayload({
+    user: { id: 'user-1', email: 'persona@example.com', created_at: '2026-01-01T00:00:00Z' },
+    profile: { display_name: 'Persona', currency_code: 'EUR' },
+    data: { accounts: [{ id: 'account-1' }] },
+    exportedAt: '2026-12-03T12:00:00.000Z',
+  })
+  assert.equal(payload.format, 'finanzas-account-export')
+  assert.equal(payload.account.id, 'user-1')
+  assert.equal(payload.profile.currency_code, 'EUR')
+  assert.equal(payload.data.accounts.length, 1)
+  assert.ok(payload.excluded.includes('credenciales'))
+  assert.ok(payload.excluded.includes('tokens de notificaciones push'))
+  assert.equal(JSON.stringify(payload).includes('service_role'), false)
+})
+
+test('la autenticación reciente solo acepta sesiones de hasta 15 minutos', () => {
+  const now = 1_800_000_000
+  assert.equal(hasRecentAuthentication(now - 60, now), true)
+  assert.equal(hasRecentAuthentication(now - 900, now), true)
+  assert.equal(hasRecentAuthentication(now - 901, now), false)
+  assert.equal(hasRecentAuthentication(now + 61, now), false)
+  assert.equal(hasRecentAuthentication(null, now), false)
+})
+
+test('la eliminación exige frase exacta y correo de la cuenta sin distinguir mayúsculas', () => {
+  const valid = { confirmationPhrase: 'ELIMINAR MI CUENTA', confirmationEmail: ' Persona@Example.com ', userEmail: 'persona@example.com' }
+  assert.equal(hasValidDeletionConfirmation(valid), true)
+  assert.equal(hasValidDeletionConfirmation({ ...valid, confirmationPhrase: 'ELIMINAR CUENTA' }), false)
+  assert.equal(hasValidDeletionConfirmation({ ...valid, confirmationEmail: 'otra@example.com' }), false)
+  assert.equal(hasValidDeletionConfirmation({ ...valid, confirmationEmail: '' }), false)
+})
+
+
+test('el CSV exporta todos los registros con BOM UTF-8 y escapa comas, comillas y saltos de línea', () => {
+  const csv = buildAccountExportCsv({
+    data: {
+      transactions: [{
+        id: 'tx-1',
+        description: 'Café, "Central"\nValencia',
+        amount: 12.5,
+        currency_code: 'EUR',
+        occurred_on: '2026-12-03',
+        status: 'posted',
+      }],
+    },
+  })
+  assert.ok(csv.startsWith('\uFEFF'))
+  assert.match(csv, /tabla,id,fecha,importe,moneda/)
+  assert.match(csv, /"Café, ""Central""\nValencia"/)
+  assert.match(csv, /"\{""id"":""tx-1""/)
+})
+
+test('el CSV neutraliza celdas que Excel podría interpretar como fórmulas', () => {
+  const csv = buildAccountExportCsv({
+    data: {
+      transactions: [{ id: 'tx-2', description: '=HYPERLINK("https://example.com","abrir")' }],
+    },
+  })
+  assert.match(csv, /"'=HYPERLINK\(/)
+})

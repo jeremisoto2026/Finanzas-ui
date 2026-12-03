@@ -189,22 +189,24 @@ Objetivo: transparencia sobre qué datos salen del dispositivo. Riesgo bajo.
 
 - [x] **6.1 Consentimiento para la IA.** Consentimiento explícito y revocable en Ajustes, inicialmente desactivado. La interfaz informa qué texto y categorías pueden enviarse y a qué proveedores. La Edge Function del Laboratorio IA rechaza peticiones sin consentimiento; la captura bancaria omite todas las llamadas a Cloudflare si el consentimiento no está activo o no puede verificarse. No se modifica `autoPost = false`.
 - [x] **6.2 Borrador de política de privacidad.** `docs/POLITICA-PRIVACIDAD-BORRADOR.md` documenta captura Android, Supabase, IA externa, FCM/Web Push, conservación, derechos y puntos pendientes de revisión jurídica.
-- [ ] **6.3 Borrado de cuenta y exportación.** Se comprobó que solo hay exportaciones CSV parciales por pantalla y no existe un flujo completo de exportación JSON/CSV ni borrado de cuenta de autoservicio. Diseño propuesto en `docs/propuestas/ELIMINACION-CUENTA-EXPORTACION.md`; **no implementar hasta aprobación del propietario**.
+- [x] **6.3 Borrado de cuenta y exportación.** Diseño aprobado expresamente por el propietario el 03/12/2026. Se añaden descargas JSON versionado y CSV UTF-8 consolidado desde Ajustes, consultando únicamente datos propios mediante RLS y paginación completa, sin incluir credenciales, sesiones ni tokens push. La eliminación se ejecuta en una Edge Function de servidor, exige JWT válido con autenticación reciente (15 minutos), correo exacto y frase `ELIMINAR MI CUENTA`; un RPC `SECURITY INVOKER` restringido a `service_role` limpia los datos en una única transacción y la identidad se elimina después mediante Auth Admin API. No hay borrado automático ni se ejecutan eliminaciones reales en pruebas.
 - [x] **6.4 Documentación operativa.** `docs/OPERACIONES.md` recoge Preview/Producción, variables, secretos, CI, despliegues, migraciones, rotación y reversión.
 - [x] **6.5 Recomendaciones para el propietario.** `docs/RECOMENDACIONES-SEGURIDAD.md` analiza repositorio público y credenciales. Solo recomendaciones: no se cambió visibilidad ni se rotó ninguna clave.
 
 ### Informe de la fase 6
 
-Fase implementada en la rama `mejoras/fase-6-privacidad`, PR #75 abierto hacia `main` y pendiente de revisión/fusión.
+Fase 6.1, 6.2, 6.4 y 6.5 integradas en `main` mediante PR #75 (merge `6c86bcafc323ebf72857d87dd9cdb626dd57ae01`). La ampliación 6.3 está implementada en PR #77 y desplegada en Supabase Preview; queda la verificación manual de exportación en el dispositivo y la revisión del propietario antes de fusionar.
 
 - Se añadió `profiles.ai_processing_consent` con valor por defecto `false` y marca de tiempo de autorización. Los usuarios existentes quedan sin consentimiento hasta que lo activen expresamente en Ajustes.
 - `finance-ai-lab` exige consentimiento antes de consumir cuota o llamar a un proveedor. `notification-capture-sync` solo usa sus dos clasificadores externos cuando consulta el perfil y confirma `ai_processing_consent = true`; ante error de lectura, continúa con reglas/regex sin IA.
 - Se añadió una prueba de comportamiento de la función común que acepta únicamente el booleano `true`.
 - Se documentaron las limitaciones actuales: la redacción de texto sensible de las notificaciones está planificada en 7A; el texto original aún puede recibirse transitoriamente por el endpoint de sincronización, pero no se envía al proveedor de IA sin consentimiento.
-- 6.3 queda como diseño, sin cambios de backend, exportación ni borrado.
-- CI del PR #75: checks web, Android APK, migraciones/RLS y Preview E2E completados correctamente. El único estado externo es Vercel `Deployment rate limited`, que no afecta a los workflows de GitHub Actions.
+- 6.3 fue aprobado por el propietario el 03/12/2026 y se implementa en la rama `mejoras/fase-6-3-exportacion-eliminacion`: exportación JSON/CSV de datos propios y eliminación protegida en servidor con limpieza SQL transaccional. La eliminación requiere autenticación reciente, correo coincidente y frase exacta; nunca se ejecuta automáticamente.
+- La migración de consentimiento `ai_processing_consent` y las Edge Functions `finance-ai-lab` y `notification-capture-sync` ya se aplicaron/desplegaron en Supabase Preview (verificación técnica: migración registrada y funciones activas). No se tocó Supabase Producción.
 - Las casillas 5.1, 5.3 y 5.4 permanecen sin marcar por instrucción del propietario: son pasos manuales, ya confirmados por él y descritos en el informe de la Fase 5.
-- No se aplicó la migración ni se desplegaron Edge Functions en Supabase. El paso manual posterior a la revisión es aplicar primero la migración en Preview, desplegar las dos funciones en Preview y probar ambos estados de consentimiento. Producción permanece intacta.
+- La migración `account_data_deletion` está registrada en Supabase Preview (versión `20261203192503`); `delete_user_finance_data` usa `SECURITY INVOKER`, solo `service_role` puede ejecutarla, y se verificó que `anon` y `authenticated` no tienen permiso.
+- `delete-account` está desplegada en Supabase Preview como versión 2 (`verify_jwt=false` porque valida el JWT y la autenticación reciente en el propio código). No se ha ejecutado ningún borrado real.
+- La CI web y de migraciones/RLS está en verde; Android Preview APK se ha ensamblado y firmado. La verificación manual de JSON/CSV en el dispositivo queda para el propietario. Producción permanece intacta.
 
 ---
 
@@ -339,7 +341,9 @@ Un agente no puede ni debe hacer esto: apúntalos aquí según vayan apareciendo
 - **5.1 — APK Preview minificada:** instalarla y probar Google Sign-In, captura bancaria, bloqueo biométrico y push con la app cerrada. El propietario confirmó estas pruebas; la casilla 5.1 se mantiene sin marcar por su instrucción.
 - **5.4 — Firebase:** restringir la API key de Firebase en Google Cloud Console (paquetes `com.finanzas.mobile` y `com.finanzas.mobile.preview` + SHA-1 de ambos keystores). El propietario confirmó que lo hizo; la casilla 5.4 se mantiene sin marcar por su instrucción.
 - **5.3 — Variables GitHub Actions:** configurar `FINANZAS_PREVIEW_SUPABASE_URL`, `FINANZAS_PREVIEW_SUPABASE_PUBLISHABLE_KEY`, `FINANZAS_PROD_SUPABASE_URL`, `FINANZAS_PROD_SUPABASE_PUBLISHABLE_KEY` y `FINANZAS_GOOGLE_WEB_CLIENT_ID`, además de los secretos de firma existentes. El propietario confirmó que están configuradas; la casilla 5.3 se mantiene sin marcar por su instrucción.
-- Aplicar la migración de consentimiento de IA `20261203183000_ai_processing_consent.sql` en Preview después de revisar y fusionar el PR de Fase 6; desplegar `finance-ai-lab` y `notification-capture-sync` en Preview y probar consentimiento activado/desactivado. No aplicar en Producción sin autorización expresa.
+- La migración de consentimiento de IA y las funciones `finance-ai-lab` / `notification-capture-sync` ya están desplegadas en Preview. No volver a aplicarlas. Producción permanece intacta.
+- **6.3 — Exportación:** instalar la APK Preview del PR #77, abrir Ajustes → Privacidad y datos y descargar JSON y CSV. Comprobar que ambos archivos se abren y que el CSV contiene registros de cuentas, movimientos y demás tablas; no se debe probar el borrado sobre la cuenta real.
+- **6.3 — Eliminación:** no ejecutar la acción con la cuenta real. Si se desea validar el borrado end-to-end, crear una cuenta de prueba desechable en Preview y obtener autorización expresa antes de eliminarla.
 - Aplicar las migraciones nuevas de Fase 7 en Preview, validarlas y solo después decidir si corresponde Producción.
 - Configurar `supabase/config.toml`/secretos de las Edge Functions en cada entorno.
 - Decidir la visibilidad del repositorio y la rotación de claves.

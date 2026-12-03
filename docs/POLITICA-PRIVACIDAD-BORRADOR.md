@@ -61,16 +61,16 @@ Plazos que el responsable debe definir y documentar:
 - Cuenta y datos financieros mientras la cuenta esté activa y durante los plazos legales que resulten aplicables: **[REVISIÓN JURÍDICA]**.
 - Capturas pendientes y metadatos de clasificación: **[DEFINIR]**.
 - Tokens FCM y suscripciones Web Push: hasta su revocación, cierre de sesión o eliminación según el flujo efectivo: **[VERIFICAR Y DEFINIR]**.
-- Logs operativos y copias de seguridad: **[DEFINIR CON LOS PROVEEDORES]**.
+- Logs operativos y copias de seguridad: **[DEFINIR CON LOS PROVEEDORES]**. La eliminación de la cuenta borra los datos activos de la aplicación, pero no debe prometerse la desaparición inmediata de copias de seguridad retenidas por los proveedores.
 - Solicitudes de exportación y borrado: **[DEFINIR]**.
 
 No debe prometerse una eliminación inmediata de todas las copias sin confirmar los ciclos de backup y retención de los proveedores.
 
 ## 7. Derechos, exportación y eliminación
 
-La aplicación tiene exportaciones CSV parciales en algunas pantallas de movimientos, pero el análisis del repositorio no ha identificado una exportación completa de todos los datos personales en CSV/JSON ni un flujo de autoservicio que elimine íntegramente la cuenta de Auth y sus datos asociados.
+El PR #77 incorpora en Ajustes una exportación unificada en JSON y CSV UTF-8, con datos de la cuenta y tablas personales filtradas por RLS. También incorpora un flujo de eliminación de autoservicio: exige sesión reciente, correo coincidente y confirmación textual; el servidor limpia los datos asociados y elimina la identidad mediante Supabase Auth Admin API. La implementación está desplegada en Supabase Preview y pendiente de verificación manual en el dispositivo; la eliminación no debe presentarse como borrado inmediato de copias de seguridad externas.
 
-La propuesta técnica está separada en `docs/propuestas/ELIMINACION-CUENTA-EXPORTACION.md`. Hasta que se apruebe e implemente, las solicitudes de acceso, portabilidad, rectificación o supresión deben gestionarse mediante un procedimiento manual que el responsable debe definir: **[COMPLETAR CONTACTO Y PROCEDIMIENTO]**.
+La implementación técnica está documentada en `docs/propuestas/ELIMINACION-CUENTA-EXPORTACION.md`. El responsable debe completar el contacto y el procedimiento para otras solicitudes de derechos: **[COMPLETAR CONTACTO Y PROCEDIMIENTO]**.
 
 ## 8. Seguridad
 
