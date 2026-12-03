@@ -55,7 +55,7 @@ Implementación aprobada: la Edge Function valida el JWT y la autenticación rec
 - Si el borrado es inmediato o incluye una solicitud y periodo de gracia.
 - Política de conservación legal, copias de seguridad y datos que deban mantenerse por obligación.
 
-**No desarrollar ni desplegar nada de esta propuesta hasta recibir aprobación explícita.**
+**Aprobado por el propietario el 03/12/2026.** Decisiones aplicadas: descargas JSON y CSV separadas; autenticación reciente de 15 minutos; correo exacto y frase explícita; borrado inmediato tras la última confirmación. No se aplica periodo de gracia. Los plazos de retención de copias de seguridad quedan sujetos a la política del proveedor y a revisión jurídica. La implementación está en PR #77 y pendiente de activación en Preview.
 
 
 ## 6. Estado de implementación
