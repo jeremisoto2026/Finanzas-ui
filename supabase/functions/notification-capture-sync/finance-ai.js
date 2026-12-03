@@ -34,7 +34,7 @@ export async function classifyUnknownMerchantWithCloudflare({ merchant, categori
     const model = getConfiguredFinanceAiModel()
     const response = await fetch(
       "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(accountId) +
-        "/ai/run/" + encodeURIComponent(getConfiguredFinanceAiModel()),
+        "/ai/run/" + encodeURIComponent(model),
       {
         method: "POST",
         signal: controller.signal,
@@ -124,6 +124,7 @@ export async function classifyBankNotificationWithCloudflare({ notificationText,
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), Math.min(8_000, Math.max(1, Number(timeoutMs) || 8_000)))
   try {
+    const model = getConfiguredFinanceAiModel()
     const response = await fetch(
       "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(accountId) +
         "/ai/run/" + encodeURIComponent(getConfiguredFinanceAiModel()),
