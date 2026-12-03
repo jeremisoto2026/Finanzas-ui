@@ -30,6 +30,17 @@ class NotificationRedactorTest {
     }
 
     @Test
+    fun canPreserveNamesWhenUserDisablesNameRedaction() {
+        val output = NotificationRedactor.redact(
+            "Ana te ha enviado 25,00 EUR por Bizum",
+            redactPeople = false
+        )
+        assertTrue(output.contains("Ana"))
+        assertTrue(output.contains("te ha enviado"))
+        assertTrue(output.contains("25,00 EUR"))
+    }
+
+    @Test
     fun keepsDirectionVerbsWhenMaskingPeople() {
         val output = NotificationRedactor.redact("Has enviado un Bizum a Juan Pérez de 10,00 EUR")
         assertTrue(output.contains("Has enviado"))
