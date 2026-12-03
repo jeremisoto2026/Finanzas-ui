@@ -17,7 +17,7 @@ function configuredOrigins() {
 function matchesOrigin(origin: string, pattern: string) {
   if (!pattern.includes("*")) return origin === pattern;
   const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "[^/]+");
-  return new RegExp(`^${escaped}$`).test(origin);
+  return new RegExp("^" + escaped + "$").test(origin);
 }
 
 export function isAllowedOrigin(origin: string) {
@@ -44,7 +44,8 @@ export function handleCors(req: Request, methods: string) {
     });
   }
   if (req.method === "OPTIONS") {
-    return new Response("ok", {
+    // A 204 response must not include a body.
+    return new Response(null, {
       status: 204,
       headers: corsHeaders(origin, methods),
     });
