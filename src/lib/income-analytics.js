@@ -6,11 +6,12 @@ import {
   sumMoneyBy,
 } from './finance-core.js'
 
-const normalizeIncomeCategory = (value) => String(value || '')
-  .trim()
-  .normalize('NFD')
-  .replace(/\p{Diacritic}/gu, '')
-  .toLocaleLowerCase('es-ES')
+const normalizeIncomeCategory = (value) =>
+  String(value || '')
+    .trim()
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLocaleLowerCase('es-ES')
 
 const FIXED_INCOME_CATEGORIES = new Set([
   'sueldo',
@@ -52,7 +53,9 @@ export function calculateIncomeAnalytics({
       name,
       {
         total: value,
-        count: filteredIncomes.filter((income) => (income.categoria || 'Otros') === name).length,
+        count: filteredIncomes.filter(
+          (income) => (income.categoria || 'Otros') === name,
+        ).length,
         promedio: 0,
         porcentaje: 0,
         tipo: 'variable',
@@ -88,8 +91,10 @@ export function calculateIncomeAnalytics({
     fijos,
     variables,
     porcentajeFijos: totalCalculado > 0 ? (fijos / totalCalculado) * 100 : 0,
-    porcentajeVariables: totalCalculado > 0 ? (variables / totalCalculado) * 100 : 0,
-    estabilidad: totalCalculado > 0 && fijos >= 0.6 * totalCalculado ? 'Alta' : 'Media',
+    porcentajeVariables:
+      totalCalculado > 0 ? (variables / totalCalculado) * 100 : 0,
+    estabilidad:
+      totalCalculado > 0 && fijos >= 0.6 * totalCalculado ? 'Alta' : 'Media',
   }
 
   const categorias = Object.entries(estadisticasCategorias)
@@ -118,7 +123,11 @@ export function calculateIncomeAnalytics({
   const cuentaMasUsada = mostUsedAccount ? mostUsedAccount[0] : 'N/A'
   const metodoMasComun = mostUsedMethod ? mostUsedMethod[0] : 'N/A'
 
-  let analisisFrecuencia = { promedioDiario: 0, diasConIngresos: 0, ingresoPorDia: 0 }
+  let analisisFrecuencia = {
+    promedioDiario: 0,
+    diasConIngresos: 0,
+    ingresoPorDia: 0,
+  }
   if (filteredIncomes.length > 0) {
     const fechasUnicas = new Set()
     filteredIncomes.forEach((income) => {
@@ -136,23 +145,30 @@ export function calculateIncomeAnalytics({
       promedioDiario: diasConIngresos > 0 ? total / diasConIngresos : 0,
       diasConIngresos,
       ingresoPorDia,
-      porcentajeDiasConIngresos: totalDias > 0 ? (diasConIngresos / totalDias) * 100 : 0,
+      porcentajeDiasConIngresos:
+        totalDias > 0 ? (diasConIngresos / totalDias) * 100 : 0,
     }
   }
 
   const alertasIngresos = []
   if (filteredIncomes.length >= 3) {
     const amounts = filteredIncomes.map((income) => income.monto)
-    const average = amounts.reduce((sum, amount) => sum + amount, 0) / amounts.length
+    const average =
+      amounts.reduce((sum, amount) => sum + amount, 0) / amounts.length
     const deviation = Math.sqrt(
-      amounts.reduce((sum, amount) => sum + Math.pow(amount - average, 2), 0) / amounts.length,
+      amounts.reduce((sum, amount) => sum + Math.pow(amount - average, 2), 0) /
+        amounts.length,
     )
 
     filteredIncomes.forEach((income) => {
       if (income.monto > average + 2 * deviation) {
         alertasIngresos.push({
           tipo: 'alto',
-          mensaje: 'Ingreso inusualmente alto en ' + income.concepto + ': €' + income.monto.toFixed(2),
+          mensaje:
+            'Ingreso inusualmente alto en ' +
+            income.concepto +
+            ': €' +
+            income.monto.toFixed(2),
           categoria: income.categoria,
           monto: income.monto,
           fecha: income.fecha,
@@ -164,7 +180,11 @@ export function calculateIncomeAnalytics({
       if (stats.porcentaje > 80) {
         alertasIngresos.push({
           tipo: 'dependencia',
-          mensaje: 'Dependes en un ' + stats.porcentaje.toFixed(1) + '% de ' + categoria,
+          mensaje:
+            'Dependes en un ' +
+            stats.porcentaje.toFixed(1) +
+            '% de ' +
+            categoria,
           categoria,
           porcentaje: stats.porcentaje,
         })
@@ -192,18 +212,27 @@ export function calculateIncomeAnalytics({
       sugerenciaCrecimiento = {
         categoria: nombre,
         crecimientoPotencial,
-        mensaje: 'Duplica tu actividad en ' + nombre + ' para ganar ~€' + crecimientoPotencial.toFixed(0) + ' extra/mes',
+        mensaje:
+          'Duplica tu actividad en ' +
+          nombre +
+          ' para ganar ~€' +
+          crecimientoPotencial.toFixed(0) +
+          ' extra/mes',
         tipo: 'variable',
         porcentajeCrecimiento: 100,
       }
     } else {
-      const [nombre, stats] = Object.entries(estadisticasCategorias)
-        .sort((a, b) => b[1].total - a[1].total)[0]
+      const [nombre, stats] = Object.entries(estadisticasCategorias).sort(
+        (a, b) => b[1].total - a[1].total,
+      )[0]
       const crecimientoPotencial = stats.total * 0.1
       sugerenciaCrecimiento = {
         categoria: nombre,
         crecimientoPotencial,
-        mensaje: 'Diversifica añadiendo nuevas fuentes de ingreso, podrías ganar ~€' + crecimientoPotencial.toFixed(0) + ' más/mes',
+        mensaje:
+          'Diversifica añadiendo nuevas fuentes de ingreso, podrías ganar ~€' +
+          crecimientoPotencial.toFixed(0) +
+          ' más/mes',
         tipo: 'diversificacion',
         porcentajeCrecimiento: 10,
       }
@@ -211,7 +240,9 @@ export function calculateIncomeAnalytics({
   }
 
   const recentMonths = availableMonths.slice(0, 3)
-  const recentMovements = allIncomes.filter((income) => recentMonths.includes(monthKeyFromDate(income.fecha)))
+  const recentMovements = allIncomes.filter((income) =>
+    recentMonths.includes(monthKeyFromDate(income.fecha)),
+  )
   const monthlyTotals = sumMoneyBy(
     recentMovements,
     (income) => monthKeyFromDate(income.fecha),
@@ -220,7 +251,8 @@ export function calculateIncomeAnalytics({
   const recentValues = recentMonths
     .map((month) => monthlyTotals[month])
     .filter((value) => value !== undefined)
-  const recentAverage = recentValues.length > 0 ? sumMoney(recentValues) / recentValues.length : 0
+  const recentAverage =
+    recentValues.length > 0 ? sumMoney(recentValues) / recentValues.length : 0
   const meta = recentAverage * 1.1
   const progreso = meta > 0 ? (total / meta) * 100 : 0
   const metaIngresos = {
@@ -230,12 +262,13 @@ export function calculateIncomeAnalytics({
     diferencia: total - meta,
   }
 
-  const currentMonthIncomes = allIncomes.filter((income) => (
-    income.fecha && monthKeyFromDate(income.fecha) === currentMonth
-  ))
+  const currentMonthIncomes = allIncomes.filter(
+    (income) => income.fecha && monthKeyFromDate(income.fecha) === currentMonth,
+  )
   const recurrentConcepts = {}
   currentMonthIncomes.forEach((income) => {
-    const key = String(income.concepto || '') + '-' + String(income.categoria || '')
+    const key =
+      String(income.concepto || '') + '-' + String(income.categoria || '')
     if (!recurrentConcepts[key]) {
       recurrentConcepts[key] = {
         concepto: income.concepto,
@@ -245,7 +278,10 @@ export function calculateIncomeAnalytics({
         metodo: income.metodo,
         ultimaFecha: income.fecha,
       }
-    } else if (String(income.fecha).slice(0, 10) > String(recurrentConcepts[key].ultimaFecha).slice(0, 10)) {
+    } else if (
+      String(income.fecha).slice(0, 10) >
+      String(recurrentConcepts[key].ultimaFecha).slice(0, 10)
+    ) {
       recurrentConcepts[key].ultimaFecha = income.fecha
     }
     recurrentConcepts[key].montos.push(income.monto)
@@ -262,7 +298,10 @@ export function calculateIncomeAnalytics({
       const concept = String(item.concepto || '').toLowerCase()
       if (concept.includes('salario') || concept.includes('nómina')) {
         proximaFechaEstimada.setMonth(proximaFechaEstimada.getMonth() + 1, 1)
-      } else if (item.categoria === 'Freelance' || item.categoria === 'Consultoría') {
+      } else if (
+        item.categoria === 'Freelance' ||
+        item.categoria === 'Consultoría'
+      ) {
         proximaFechaEstimada.setDate(proximaFechaEstimada.getDate() + 15)
       } else {
         proximaFechaEstimada.setDate(proximaFechaEstimada.getDate() + 30)
@@ -287,7 +326,9 @@ export function calculateIncomeAnalytics({
     }
 
     const months = availableMonths.slice(0, 2)
-    const movements = allIncomes.filter((income) => months.includes(monthKeyFromDate(income.fecha)))
+    const movements = allIncomes.filter((income) =>
+      months.includes(monthKeyFromDate(income.fecha)),
+    )
     const totalsByMonth = sumMoneyBy(
       movements,
       (income) => monthKeyFromDate(income.fecha),
@@ -313,20 +354,41 @@ export function calculateIncomeAnalytics({
 
     const cambio = ((current - previous) / previous) * 100
     let categoryAnalysis = ''
-    if (categoriesByMonth[currentMonthKey] && categoriesByMonth[previousMonthKey]) {
+    if (
+      categoriesByMonth[currentMonthKey] &&
+      categoriesByMonth[previousMonthKey]
+    ) {
       const currentCategories = Object.keys(categoriesByMonth[currentMonthKey])
-      const previousCategories = Object.keys(categoriesByMonth[previousMonthKey])
-      const newCategories = currentCategories.filter((category) => !previousCategories.includes(category))
-      if (newCategories.length > 0) categoryAnalysis = ' Nuevas categorías: ' + newCategories.join(', ')
+      const previousCategories = Object.keys(
+        categoriesByMonth[previousMonthKey],
+      )
+      const newCategories = currentCategories.filter(
+        (category) => !previousCategories.includes(category),
+      )
+      if (newCategories.length > 0)
+        categoryAnalysis = ' Nuevas categorías: ' + newCategories.join(', ')
     }
 
     let mensaje
     if (cambio > 0) {
-      mensaje = '↑ Aumento del ' + Math.abs(cambio).toFixed(1) + '% vs ' + formatMonth(previousMonthKey) + categoryAnalysis
+      mensaje =
+        '↑ Aumento del ' +
+        Math.abs(cambio).toFixed(1) +
+        '% vs ' +
+        formatMonth(previousMonthKey) +
+        categoryAnalysis
     } else if (cambio < 0) {
-      mensaje = '↓ Disminución del ' + Math.abs(cambio).toFixed(1) + '% vs ' + formatMonth(previousMonthKey) + categoryAnalysis
+      mensaje =
+        '↓ Disminución del ' +
+        Math.abs(cambio).toFixed(1) +
+        '% vs ' +
+        formatMonth(previousMonthKey) +
+        categoryAnalysis
     } else {
-      mensaje = 'Sin cambios significativos vs ' + formatMonth(previousMonthKey) + categoryAnalysis
+      mensaje =
+        'Sin cambios significativos vs ' +
+        formatMonth(previousMonthKey) +
+        categoryAnalysis
     }
     return {
       cambio,
