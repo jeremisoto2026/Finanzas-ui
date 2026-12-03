@@ -5,9 +5,30 @@ import { calculateIncomeAnalytics } from '../src/lib/income-analytics.js'
 const formatMonth = (month) => month
 
 const incomes = [
-  { concepto: 'Salario', categoria: 'Nómina', monto: 1000, fecha: '2026-12-01', cuenta: 'Revolut', metodo: 'Transferencia' },
-  { concepto: 'Propinas', categoria: 'Propinas', monto: 200, fecha: '2026-12-15', cuenta: 'Efectivo', metodo: 'Efectivo' },
-  { concepto: 'Salario anterior', categoria: 'Nómina', monto: 950, fecha: '2026-11-01', cuenta: 'Revolut', metodo: 'Transferencia' },
+  {
+    concepto: 'Salario',
+    categoria: 'Nómina',
+    monto: 1000,
+    fecha: '2026-12-01',
+    cuenta: 'Revolut',
+    metodo: 'Transferencia',
+  },
+  {
+    concepto: 'Propinas',
+    categoria: 'Propinas',
+    monto: 200,
+    fecha: '2026-12-15',
+    cuenta: 'Efectivo',
+    metodo: 'Efectivo',
+  },
+  {
+    concepto: 'Salario anterior',
+    categoria: 'Nómina',
+    monto: 950,
+    fecha: '2026-11-01',
+    cuenta: 'Revolut',
+    metodo: 'Transferencia',
+  },
 ]
 
 test('clasifica ingresos fijos por categoría, sin confundir ingresos variables', () => {
@@ -41,10 +62,16 @@ test('calcula objetivo, tendencia y próxima fecha de nómina a partir de movimi
   assert.equal(result.metaIngresos.progreso, 100)
   assert.equal(result.metaIngresos.diferencia, 17.5)
   assert.equal(result.tendenciaMensual.tendencia, 'subiendo')
-  assert.ok(Math.abs(result.tendenciaMensual.cambio - 26.31578947368421) < 0.000001)
-  assert.equal(result.proximosIngresos.some((item) => (
-    item.concepto === 'Salario' && item.proximaFecha === '2027-01-01'
-  )), true)
+  assert.ok(
+    Math.abs(result.tendenciaMensual.cambio - 26.31578947368421) < 0.000001,
+  )
+  assert.equal(
+    result.proximosIngresos.some(
+      (item) =>
+        item.concepto === 'Salario' && item.proximaFecha === '2027-01-01',
+    ),
+    true,
+  )
 })
 
 test('devuelve métricas vacías estables cuando no hay ingresos', () => {
