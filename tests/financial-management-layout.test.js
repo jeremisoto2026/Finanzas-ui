@@ -24,15 +24,17 @@ test('Transferencias muestra el tipo de cada cuenta y reconoce Efectivo', () => 
 
 test('Gestión financiera agrupa sus tres áreas con accesos directos', () => {
   const settings = read('src/pages/Configuracion.jsx')
-  for (const id of ['pagos-fijos', 'presupuestos-mensuales', 'compras-cuotas']) {
+  const paymentsSection = read('src/components/configuracion/PagosFijosSection.jsx')
+  assert.match(paymentsSection, /id="pagos-fijos"/)
+  assert.match(settings, /href="#pagos-fijos"/)
+  for (const id of ['presupuestos-mensuales', 'compras-cuotas']) {
     assert.match(settings, new RegExp('id="' + id + '"'))
     assert.match(settings, new RegExp('href="#' + id + '"'))
   }
 
-  const payments = settings.indexOf('id="pagos-fijos"')
   const budgets = settings.indexOf('id="presupuestos-mensuales"')
   const installments = settings.indexOf('id="compras-cuotas"')
-  assert.ok(payments > 0 && payments < budgets && budgets < installments)
+  assert.ok(budgets > 0 && budgets < installments)
   assert.match(settings, /<h1[^>]*>Gestión financiera<\/h1>/)
   assert.match(settings, /Acciones rápidas/)
   assert.match(settings, /Próximo periodo/)
