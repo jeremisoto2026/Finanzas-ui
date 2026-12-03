@@ -1,7 +1,7 @@
 import { handleCors } from '../server/cors.js'
 import { createAuthenticatedClient, findOrCreateCategory, sendApiError } from '../server/supabase.js'
 import { fetchAllSupabaseRows } from '../server/supabase-pagination.js'
-import { validateDateOnly, validateEnum, validateIdempotencyKey, validateMoney, validateText } from '../server/validation.js'
+import { ApiValidationError, validateDateOnly, validateEnum, validateIdempotencyKey, validateMoney, validateText } from '../server/validation.js'
 
 function debtForUi(row) {
   return {
@@ -73,7 +73,7 @@ export default async function handler(req, res) {
       const idempotencyKey = validateIdempotencyKey(body.idempotencyKey, { required: true })
       const amount = validateMoney(body.amount ?? body.originalAmount, { field: 'El importe original' })
       const outstanding = validateMoney(body.outstandingAmount ?? amount, { field: 'El importe pendiente', allowZero: true })
-      if (outstanding > amount) throw new Error('El importe pendiente no puede superar el importe original.')
+      if (outstanding > amount) throw new ApiValidationError('El importe pendiente no puede superar el importe original.')
       const occurredOn = validateDateOnly(body.occurredOn, { field: 'La fecha del préstamo' })
       const dueOn = validateDateOnly(body.dueOn, { field: 'La fecha de vencimiento', required: false })
       const personName = validateText(body.personName, { field: 'La persona', required: true, maxLength: 120 })
