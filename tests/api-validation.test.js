@@ -7,6 +7,7 @@ import {
   validateEnum,
   validateIdempotencyKey,
   validateMoney,
+  validateFrequency,
   validateText,
 } from '../server/validation.js'
 
@@ -32,6 +33,13 @@ test('validateDateOnly rechaza fechas inexistentes', () => {
   assert.throws(() => validateDateOnly('2026-02-30'), ApiValidationError)
   assert.throws(() => validateDateOnly('03/12/2026'), ApiValidationError)
   assert.equal(validateDateOnly(null, { required: false }), null)
+})
+
+test('validateFrequency rejects unknown aliases instead of silently defaulting to monthly', () => {
+  assert.equal(validateFrequency('quincenal'), 'biweekly')
+  assert.equal(validateFrequency(undefined), 'monthly')
+  assert.throws(() => validateFrequency('cada dos meses'), ApiValidationError)
+  assert.throws(() => validateFrequency('anual', { allowed: ['monthly', 'weekly'] }), ApiValidationError)
 })
 
 test('validateEnum y validateIdempotencyKey restringen valores externos', () => {
