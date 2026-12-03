@@ -60,6 +60,11 @@ export function parsePaymentNotification({ sourceApp, title = '', text = '', occ
   const body = String(text || '').trim()
   const combined = [heading, body].filter(Boolean).join('\n')
 
+  if (/\\b(rechazad[oa]|denegad[oa]|declined|rejected|failed|cancelad[oa]|cancelled|canceled|sin realizar|no se ha realizado)\\b/i.test(combined) &&
+      !/\\b(reembolsad[oa]|reembolso abonado|refund(?:ed)? to your account)\\b/i.test(combined)) {
+    return { isPayment: false, reason: 'Operación fallida o cancelada.' }
+  }
+
   if (!['revolut', 'bbva'].includes(app)) {
     return { isPayment: false, reason: 'Aplicación no admitida.' }
   }
@@ -80,7 +85,7 @@ export function parsePaymentNotification({ sourceApp, title = '', text = '', occ
   }
 
   if (app === 'bbva') {
-    const signal = /\b(compra|compraste|pago con tarjeta|pago realizado|compra realizada|operaci[oó]n de tarjeta)\b/i.test(combined)
+    const signal = /\b(compra|compraste|pago con tarjeta|pago realizado|pago aceptado con bizum|compra aceptada|compra realizada|operaci[oó]n de tarjeta)\b/i.test(combined)
     const match = body.match(/([\d.,]+)\s*(?:€|EUR)/i)
     if (signal && match) amount = parseLocalizedAmount(match[1])
     const merchantMatch = body.match(/\b(?:en|a)\s+(.+?)(?=\r?\n|saldo|\s+tarjeta|$)/i)
