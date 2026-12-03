@@ -61,7 +61,7 @@ const mapLimit = async (items, limit, fn) => {
 }
 async function classify(model, item) {
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), 15000)
+  const timer = setTimeout(() => controller.abort(), 30000)
   const messages = [
     {
       role: 'system',
@@ -78,43 +78,54 @@ async function classify(model, item) {
   ]
   const started = performance.now()
   try {
-    const response = await fetch(
-      `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/${model}`,
-      {
-        method: 'POST',
-        signal: controller.signal,
-        headers: {
-          Authorization: `Bearer ${apiToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          messages,
-          max_tokens: 320,
-          temperature: 0.1,
-          response_format: {
-            type: 'json_schema',
-            json_schema: {
-              type: 'object',
-              properties: {
-                direction: { type: 'string', enum: ['income', 'expense', 'unknown'] },
-                amount: { type: ['number', 'null'] },
-                currency: { type: 'string' },
-                merchant: { type: ['string', 'null'] },
-                description: { type: 'string' },
-                counterparty: { type: ['string', 'null'] },
-                category: { type: ['string', 'null'] },
-                confidence: { type: 'number' },
-                evidence: { type: ['string', 'null'] },
-              },
-              required: ['direction', 'amount', 'currency', 'merchant', 'description', 'counterparty', 'category', 'confidence', 'evidence'],
-              additionalProperties: false,
-            },
+    const requestBody = JSON.stringify({
+      messages,
+      max_tokens: 320,
+      temperature: 0.1,
+      response_format: {
+        type: 'json_schema',
+        json_schema: {
+          type: 'object',
+          properties: {
+            direction: { type: 'string', enum: ['income', 'expense', 'unknown'] },
+            amount: { type: ['number', 'null'] },
+            currency: { type: 'string' },
+            merchant: { type: ['string', 'null'] },
+            description: { type: 'string' },
+            counterparty: { type: ['string', 'null'] },
+            category: { type: ['string', 'null'] },
+            confidence: { type: 'number' },
+            evidence: { type: ['string', 'null'] },
           },
-        }),
+          required: ['direction', 'amount', 'currency', 'merchant', 'description', 'counterparty', 'category', 'confidence', 'evidence'],
+          additionalProperties: false,
+        },
       },
-    )
+    })
+    let response
+    for (let attempt = 0; attempt < 4; attempt++) {
+      response = await fetch(
+        `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/${model}`,
+        {
+          method: 'POST',
+          signal: controller.signal,
+          headers: {
+            Authorization: `Bearer ${apiToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: requestBody,
+        },
+      )
+      if (response.status !== 429 || attempt === 3) break
+      const delayMs = 1000 * (2 ** attempt)
+      console.log(`HTTP 429 en ${model}; reintento ${attempt + 1}/3 en ${delayMs} ms`)
+      await new Promise((resolve) => setTimeout(resolve, delayMs))
+    }
     const latencyMs = Math.round(performance.now() - started)
-    if (!response.ok) return { error: `HTTP ${response.status}`, latencyMs, output: null, usage: null }
+    if (!response.ok) {
+      const errorBody = (await response.text().catch(() => '')).slice(0, 500)
+      return { error: `HTTP ${response.status}: ${errorBody}`, latencyMs, output: null, usage: null }
+    }
     const payload = await response.json()
     const output = parseResponse(payload)
     const rawDirection = output?.direction
@@ -231,7 +242,7 @@ const report = {
 }
 for (const model of models) {
   console.log(`Evaluando ${model} con ${corpus.length} casos...`)
-  const results = await mapLimit(corpus, 2, (item) => classify(model, item))
+  const results = await mapLimit(corpus, 1, (item) => classify(model, item))
   report.models[model] = evaluate(model, results)
   report.models[model].caseDiagnostics = corpus.map((item, index) => ({ id: item.id, text: item.text, expected: item.expected, actual: results[index]?.output ?? null, diagnostic: results[index]?.diagnostic ?? null, error: results[index]?.error ?? null }))
   const m = report.models[model]
