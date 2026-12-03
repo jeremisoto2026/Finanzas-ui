@@ -26,9 +26,6 @@ import {
   Trash2,
 } from 'lucide-react';
 
-const normalizeIncomeCategory = (value) => String(value || '').trim().normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('es-ES')
-const FIXED_INCOME_CATEGORIES = new Set(['sueldo', 'pension', 'alquiler recibido', 'subsidio', 'nomina'])
-
 export default function TablaIngresos() {
   const confirm = useConfirmationDialog();
   // Estados para los ingresos registrados en Supabase
