@@ -1,0 +1,20 @@
+[
+  {
+    "input": "Compra 12,50 EUR. IBAN ES9121000418450200051332. Tarjeta 4111 1111 1111 1111. Tel +34 612 345 678. user@example.com. Ref 1234567890",
+    "redactPeople": true,
+    "mustContain": ["12,50 EUR", "[CUENTA]", "[TARJETA]", "[TELÉFONO]", "[EMAIL]"],
+    "mustNotContain": ["ES9121000418450200051332", "4111 1111 1111 1111", "612 345 678", "user@example.com", "1234567890"]
+  },
+  {
+    "input": "Ana te ha enviado 25,00 EUR por Bizum\nSaldo disponible: 425,00 EUR",
+    "redactPeople": true,
+    "mustContain": ["[PERSONA]", "te ha enviado", "25,00 EUR"],
+    "mustNotContain": ["Ana", "Saldo disponible", "425,00"]
+  },
+  {
+    "input": "Has enviado un Bizum a Juan Pérez de 10,00 EUR",
+    "redactPeople": true,
+    "mustContain": ["Has enviado", "[PERSONA]", "10,00 EUR"],
+    "mustNotContain": ["Juan", "Pérez"]
+  }
+]
