@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { DEFAULT_CATEGORY_CATALOG } from '../src/lib/category-catalog.js'
 
 const auth = readFileSync(new URL('../src/contexts/AuthContext.jsx', import.meta.url), 'utf8')
 const catalog = readFileSync(new URL('../src/lib/category-catalog.js', import.meta.url), 'utf8')
 const migration = readFileSync(new URL('../supabase/migrations/20261203030000_auth_user_profile_category_trigger.sql', import.meta.url), 'utf8')
-const { DEFAULT_CATEGORY_CATALOG } = await import('../src/lib/category-catalog.js')
 
 test('el trigger crea perfiles y siembra el catálogo completo para usuarios nuevos y existentes', () => {
   assert.match(migration, /after insert on auth\.users/)
