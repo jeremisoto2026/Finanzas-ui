@@ -156,10 +156,11 @@ test('Quota editor scrolls into view and edit actions use a pencil icon', () => 
   const page = read('src/pages/Configuracion.jsx')
   const budgets = read('src/components/configuracion/PresupuestosSection.jsx')
   const installments = read('src/components/configuracion/ComprasCuotasSection.jsx')
+  const installmentForm = read('src/components/configuracion/CompraCuotasForm.jsx')
 
   assert.match(page, /useScrollToForm\(mostrarFormCuotas, editingCompraCuotasId\)/)
   assert.match(page, /useScrollToForm\(mostrarFormPresupuesto, editingPresupuestoId\)/)
-  assert.match(page, /ref=\{cuotasFormRef\}/)
+  assert.match(installmentForm, /ref=\{cuotasFormRef\}/)
   assert.match(budgets, /ref=\{presupuestoFormRef\}/)
   assert.match(read('src/lib/useScrollToForm.js'), /scrollIntoView\(\{/)
   assert.match(installments, /title="Editar plan"[^>]*><Pencil/)
