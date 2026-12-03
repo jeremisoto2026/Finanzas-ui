@@ -15,6 +15,9 @@ export function normalizeFinanceText(value) {
 export function classifyExplicitBankNotificationDirection(notificationText) {
   const value = normalizeFinanceText(notificationText);
   if (!value) return null;
+  const failedWithoutRefund = /\\b(rechazad[oa]|denegad[oa]|declined|rejected|failed|cancelad[oa]|cancelled|canceled|sin realizar|no se ha realizado)\\b/.test(value) &&
+    !/\\b(reembolsad[oa]|reembolso abonado|refund(?:ed)? to your account)\\b/.test(value)
+  if (failedWithoutRefund) return null
   const incoming = /\b(?:te ha[n]? enviado|te ha[n]? transferido|te ha[n]? mandado|has recibido|ha recibido|recibiste|recibimos|transferencia recibida|transferencia entrante|bizum recibido|ingreso recibido|abono recibido|te han ingresado|te han abonado|reembolsad[oa] a tu cuenta|reembolso abonado|devolucion abonada|refund(?:ed)? to your account|refund credited|received from|sent you|has sent you|you have received|you ve received|incoming transfer|transfer received|payment received|credited to your account)\b/.test(value);
   const outgoing = /\b(?:has enviado|has transferido|has mandado|enviaste|transferencia enviada|bizum enviado|has pagado|has gastado|compra realizada|compra aceptada|pago aceptado(?: con bizum)?|cargo realizado|transferencia enviada|outgoing transfer|money sent|you paid|you sent)\b/.test(value);
   if (incoming && outgoing) return null;
