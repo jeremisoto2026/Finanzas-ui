@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core'
 import { createClient } from '@supabase/supabase-js'
-import { getAndroidCreateKind, getReadOnlyFinanceResource } from '@/lib/native-dashboard-api'
+import { getReadOnlyFinanceResource } from '@/lib/native-dashboard-api'
 import { resolveSupabaseClientConfig } from '@/lib/supabase-config'
 import { fetchAllSupabaseRows } from '@/lib/supabase-pagination'
 
@@ -170,7 +170,7 @@ async function forwardManagementWrite(parsedUrl, method, init, sourceRequest) {
 
 // On Android, use the authenticated Supabase Edge Function rather than
 // calling Vercel's protected Preview deployment from the WebView.
-// Android reads use the authenticated dashboard snapshot; new expense/income writes use this user's RLS-protected session.
+// Android reads use authenticated read models; every management write is forwarded to the shared Edge Function.
 async function handleAndroidReservations() {
   try {
     const { data: authData, error: authError } = await supabase.auth.getUser()
