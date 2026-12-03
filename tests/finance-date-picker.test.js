@@ -9,7 +9,7 @@ const dateFields = [
   'src/pages/Transferencias.jsx',
   'src/pages/Deudas.jsx',
   'src/pages/Compromisos.jsx',
-  'src/pages/Configuracion.jsx',
+  'src/components/configuracion/PlanPaymentDialogs.jsx',
   'src/pages/CalendarioFinanciero.jsx',
   'src/components/ReservasPanel.jsx',
 ]
