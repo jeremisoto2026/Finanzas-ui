@@ -341,7 +341,7 @@ test('los avisos bancarios no entendidos localmente se envían a IA y generan un
   const fallback = read('android/app/src/main/java/com/finanzas/companion/BankNotificationAiFallback.kt')
   assert.match(service, /BankNotificationAiFallback\.shouldForward\(title, combinedText\)/)
   assert.match(service, /Movimiento bancario pendiente de clasificación por IA/)
-  assert.match(service, /rawNotificationText = rawNotificationText/)
+  assert.match(service, /rawNotificationText = sanitizedNotificationText/)
   assert.match(service, /BankNotificationAiFallback\.show\(applicationContext, candidateId, source\.label\)/)
   assert.match(fallback, /fun shouldForward\(title: String\?, text: String\?\)/)
   assert.match(fallback, /transactionSignal\.containsMatchIn\(combined\) \|\| moneySignal\.containsMatchIn\(combined\)/)
