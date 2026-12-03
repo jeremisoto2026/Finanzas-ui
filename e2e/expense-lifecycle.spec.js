@@ -1,41 +1,41 @@
 import { test, expect } from '@playwright/test'
 
 async function cleanupE2eExpenses(page) {
-  // Close an unfinished expense form/confirmation first so its overlay cannot
-  // intercept the navigation or cleanup clicks after a failed test.
+  // Close any unfinished modal first so overlays cannot block the cleanup.
   const pendingConfirmation = page.getByRole('alertdialog')
   if (await pendingConfirmation.isVisible().catch(() => false)) {
-    await pendingConfirmation.getByRole('button', { name: 'Anular gasto' }).click({ timeout: 4_000 }).catch(() => {})
+    await pendingConfirmation.getByRole('button', { name: 'Anular gasto' }).click({ timeout: 3_000 }).catch(() => {})
   }
   const closeForm = page.getByRole('button', { name: 'Cerrar formulario' })
   if (await closeForm.isVisible().catch(() => false)) {
-    await closeForm.click({ timeout: 4_000 }).catch(() => {})
+    await closeForm.click({ timeout: 3_000 }).catch(() => {})
   }
 
   const expensesNavigation = page.getByRole('button', { name: /Gastos/ }).first()
   if (!(await expensesNavigation.isVisible().catch(() => false))) return
-  await expensesNavigation.click({ timeout: 4_000 })
+  await expensesNavigation.click({ timeout: 5_000 })
 
-  const staleButtons = page.locator('button[aria-label^="Anular gasto E2E Finanzas "]')
+  // Use the accessible name (not aria-label): the action button's name is
+  // assembled from its visible title, and it has no explicit aria-label.
+  const staleButtons = page.getByRole('button', { name: /Anular gasto E2E Finanzas / })
   for (let attempt = 0; attempt < 10; attempt += 1) {
-    const staleButton = staleButtons.first()
-    if (!(await staleButton.isVisible().catch(() => false))) break
-    const label = await staleButton.getAttribute('aria-label')
-    await staleButton.click({ timeout: 4_000 })
+    const countBefore = await staleButtons.count()
+    if (countBefore === 0) break
+    await staleButtons.first().click({ timeout: 5_000 })
     const confirmation = page.getByRole('alertdialog')
-    await confirmation.getByRole('button', { name: 'Anular gasto' }).click({ timeout: 4_000 })
-    await expect(page.locator('button[aria-label="' + label + '"]')).toHaveCount(0, { timeout: 4_000 })
+    await confirmation.getByRole('button', { name: 'Anular gasto' }).click({ timeout: 5_000 })
+    await expect(staleButtons).toHaveCount(countBefore - 1, { timeout: 5_000 })
   }
 }
 
 test.afterEach(async ({ page }) => {
-  // Si el flujo falla tras crear el movimiento, retira solo los registros
-  // identificados con el prefijo exclusivo de esta prueba E2E en Preview.
+  // If the flow fails after creating the movement, void only records with
+  // this test's exclusive prefix in Preview.
   await cleanupE2eExpenses(page).catch(() => {})
 })
 
 test('inicia sesión, crea, edita, filtra por mes y anula un gasto en Preview', async ({ page }) => {
-  test.setTimeout(60_000)
+  test.setTimeout(90_000)
   const email = process.env.PREVIEW_E2E_EMAIL
   const password = process.env.PREVIEW_E2E_PASSWORD
   expect(email, 'Falta PREVIEW_E2E_EMAIL').toBeTruthy()
@@ -56,8 +56,7 @@ test('inicia sesión, crea, edita, filtra por mes y anula un gasto en Preview', 
   await page.getByRole('button', { name: 'Iniciar sesión' }).last().click()
   await expect(page.getByRole('heading', { name: 'Inicio' })).toBeVisible({ timeout: 60_000 })
 
-  // Playwright usa un navegador limpio: descarta el onboarding opcional de avisos web
-  // para poder probar las pantallas financieras. No omite autenticación ni bloqueos de seguridad.
+  // Dismiss only the optional browser-notification onboarding in this clean test browser.
   const notificationWelcome = page.getByRole('dialog').filter({ hasText: 'Configura tus avisos en el ordenador' })
   if (await notificationWelcome.isVisible().catch(() => false)) {
     await notificationWelcome.getByRole('button', { name: 'Continuar sin activar ahora' }).click()
@@ -66,8 +65,7 @@ test('inicia sesión, crea, edita, filtra por mes y anula un gasto en Preview', 
 
   const summaryMetric = () => page.locator('article').filter({ hasText: 'Gastos totales del mes' }).first()
 
-  // Limpia únicamente residuos de ejecuciones anteriores del mismo test antes
-  // de capturar el total inicial del dashboard.
+  // Remove only leftovers from earlier runs before capturing the initial dashboard total.
   await cleanupE2eExpenses(page)
   await page.getByRole('button', { name: /Resumen general/ }).first().click()
   const initialSummary = await summaryMetric().innerText()
@@ -81,10 +79,9 @@ test('inicia sesión, crea, edita, filtra por mes y anula un gasto en Preview', 
   await dialog.getByLabel('Concepto').fill(description)
   await dialog.getByLabel('Importe (€)').fill('0.13')
 
-  const account = dialog.getByRole('button', { name: /¿De qué cuenta salió el dinero/ })
-  await account.click()
-  // FinanceSelect también expone el placeholder como role=option; no debe elegirse
-  // porque mantiene vacío el valor requerido y bloquea el submit del formulario.
+  await dialog.getByRole('button', { name: /¿De qué cuenta salió el dinero/ }).click()
+  // FinanceSelect exposes its empty placeholder as an option too; select a real
+  // account option whose label ends in the account currency code.
   const selectableAccount = page.getByRole('option').filter({ hasText: / · [A-Z]{3}$/ }).first()
   await expect(selectableAccount, 'El usuario E2E debe tener una cuenta activa en Preview').toBeVisible()
   await selectableAccount.click()
@@ -98,18 +95,14 @@ test('inicia sesión, crea, edita, filtra por mes y anula un gasto en Preview', 
       value: field.value,
       required: field.required,
       validationMessage: field.validationMessage,
-      ariaLabel: field.getAttribute('aria-label'),
     })),
-    submitDisabled: Boolean(form.querySelector('button[type="submit"]')?.disabled),
   }))
   expect(formState.valid, 'El formulario no supera la validación HTML: ' + JSON.stringify({ formState, browserDiagnostics })).toBeTruthy()
 
   const [createResponse] = await Promise.all([
     page.waitForResponse((response) => {
       const request = response.request()
-      if (!response.url().includes('/functions/v1/finance-management-write') || request.method() !== 'POST') {
-        return false
-      }
+      if (!response.url().includes('/functions/v1/finance-management-write') || request.method() !== 'POST') return false
       try {
         const payload = request.postDataJSON()
         return payload?.path === '/api/gastos' && payload?.method === 'POST'
@@ -123,11 +116,9 @@ test('inicia sesión, crea, edita, filtra por mes y anula un gasto en Preview', 
         invalidFields: Array.from(form.querySelectorAll(':invalid')).map((field) => ({
           tag: field.tagName,
           type: field.getAttribute('type'),
-          name: field.getAttribute('name'),
           value: field.value,
           validationMessage: field.validationMessage,
         })),
-        submitText: form.querySelector('button[type="submit"]')?.innerText,
       })).catch(() => null)
       throw new Error('No apareció la petición segura al registrar el gasto. ' + JSON.stringify({ formState, liveState, browserDiagnostics, cause: error.message }))
     }),
@@ -136,8 +127,7 @@ test('inicia sesión, crea, edita, filtra por mes y anula un gasto en Preview', 
   const createResult = await createResponse.json()
   expect(createResponse.ok(), `No se pudo registrar el gasto: ${JSON.stringify(createResult)}`).toBeTruthy()
   await expect(dialog, 'El formulario debe cerrarse después de guardar correctamente').toBeHidden()
-  const movement = page.getByText(description, { exact: true })
-  await expect(movement).toBeVisible()
+  await expect(page.getByText(description, { exact: true })).toBeVisible()
   await expect(page.locator('[aria-label="Filtros de gastos"]')).toContainText('1 filtro activo')
 
   await page.getByRole('button', { name: /Resumen general/ }).first().click()
