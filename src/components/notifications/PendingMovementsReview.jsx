@@ -130,7 +130,7 @@ export default function PendingMovementsReview({
           <div className="py-12 text-center">
             <Smartphone className="mx-auto h-8 w-8 text-slate-600" />
             <p className="mt-3 text-sm text-slate-300">No hay gastos pendientes de revisión.</p>
-            <p className="mt-1 text-xs text-slate-500">Los cargos que necesitan confirmación aparecerán aquí.</p>
+            <p className="mt-1 text-xs text-slate-400">Los cargos que necesitan confirmación aparecerán aquí.</p>
           </div>
         ) : (
           <div className="mt-4 space-y-3">
@@ -139,7 +139,7 @@ export default function PendingMovementsReview({
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h3 className="font-semibold text-white">{item.merchant}</h3>
-                    <p className="mt-1 text-xs text-slate-500">{formatDate(item.occurredAt)}</p>
+                    <p className="mt-1 text-xs text-slate-400">{formatDate(item.occurredAt)}</p>
                   </div>
                   <span className={'rounded-full px-2.5 py-1 text-[11px] font-semibold ' + (item.isPaired ? 'bg-emerald-500/10 text-emerald-300' : 'bg-amber-500/10 text-amber-300')}>
                     {item.isPaired ? 'Avisos unidos' : 'Pendiente de revisión'}
@@ -158,7 +158,7 @@ export default function PendingMovementsReview({
                     </span>
                   )}
                 </div>
-                <p className="mt-2 text-xs text-slate-500">
+                <p className="mt-2 text-xs text-slate-400">
                   {item.accountLabel || 'Origen detectado automáticamente'}
                 </p>
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -210,7 +210,7 @@ export default function PendingMovementsReview({
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <h3 className="font-semibold text-white">{item.source_label} · Posible ingreso</h3>
-                    <p className="mt-1 text-xs text-slate-500">{formatDate(item.occurred_at)}</p>
+                    <p className="mt-1 text-xs text-slate-400">{formatDate(item.occurred_at)}</p>
                   </div>
                   <span className="rounded-full bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-amber-300">Confirmación manual</span>
                 </div>
