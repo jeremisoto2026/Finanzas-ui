@@ -47,3 +47,45 @@ test('conserva eventos independientes y los ordena por fecha descendente', () =>
   assert.equal(result[1].currencyCode, 'EUR')
   assert.equal(result[1].isPaired, false)
 })
+
+test('AI-only amount stays advisory and does not become the review amount', () => {
+  const [item] = groupRemoteEvents([{
+    id: 'event-ai-only',
+    pair_key: 'pair-ai-only',
+    source_app: 'android:com.example.bank',
+    parsed_merchant: 'Comercio',
+    parsed_amount: null,
+    suggested_amount: 15,
+    amount_source: 'ai',
+    amount_mismatch: false,
+    currency_code: 'EUR',
+    occurred_at: '2026-12-03T10:00:00.000Z',
+    status: 'needs_review',
+  }])
+
+  assert.equal(item.amount, 0)
+  assert.equal(item.suggestedAmount, 15)
+  assert.equal(item.amountSource, 'ai')
+  assert.equal(item.amountMismatch, false)
+})
+
+test('parser amount remains authoritative when AI suggests a different amount', () => {
+  const [item] = groupRemoteEvents([{
+    id: 'event-mismatch',
+    pair_key: 'pair-mismatch',
+    source_app: 'android:com.example.bank',
+    parsed_merchant: 'Comercio',
+    parsed_amount: 12.5,
+    suggested_amount: 15,
+    amount_source: 'parser',
+    amount_mismatch: true,
+    currency_code: 'EUR',
+    occurred_at: '2026-12-03T10:00:00.000Z',
+    status: 'needs_review',
+  }])
+
+  assert.equal(item.amount, 12.5)
+  assert.equal(item.suggestedAmount, 15)
+  assert.equal(item.amountSource, 'parser')
+  assert.equal(item.amountMismatch, true)
+})
