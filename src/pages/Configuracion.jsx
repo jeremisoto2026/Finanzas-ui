@@ -9,8 +9,9 @@ import PagoFijoForm from '@/components/configuracion/PagoFijoForm'
 import CompraCuotasForm from '@/components/configuracion/CompraCuotasForm'
 import { useDialogFocus } from '@/lib/useDialogFocus'
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { addInstallmentDate, distributeInstallmentAmounts, localDateInputValue, sumMoney, sumMonthlyEquivalent } from '@/lib/finance-core'
+import { addInstallmentDate, distributeInstallmentAmounts, localDateInputValue, sumMoney } from '@/lib/finance-core'
 import { uniqueCategoryNames } from '@/lib/category-utils'
+import { calculatePlanningSummary } from '@/lib/planning-summary'
 import { useScrollToForm } from '@/lib/useScrollToForm'
 import { useConfirmationDialog } from '@/components/ui/ConfirmationDialog'
 import { 
@@ -666,36 +667,27 @@ export default function Configuracion() {
     }
   }
 
-  // ========== CÁLCULOS FINANCIEROS ==========
-
-  const totalPagosMensuales = sumMonthlyEquivalent(
-    pagosFijos.filter((pago) => pago.activo),
-    (pago) => pago.monto,
-    (pago) => pago.frecuencia || 'mensual'
-  )
-
-  const totalCuotasActivas = comprasCuotas.filter(c => c.activo).length
-  const todasLasCuotas = comprasCuotas.flatMap(compra =>
-    (compra.historialCuotas || []).map(cuota => ({
-      ...cuota,
-      concepto: compra.concepto,
-    }))
-  )
-  const cuotasPendientes = todasLasCuotas.filter(cuota => !cuota.pagada)
-  const totalCuotasPendientes = sumMoney(cuotasPendientes, (cuota) => cuota.monto || 0)
-  const totalCuotasPagadas = todasLasCuotas.filter(cuota => cuota.pagada).length
-  const cuotasPagadasSinMovimiento = todasLasCuotas.filter(cuota => cuota.pagada && !cuota.transactionId).length
-  const totalCuotasTotales = todasLasCuotas.length
-  const porcentajeCuotasPagadas = totalCuotasTotales > 0 ? (totalCuotasPagadas / totalCuotasTotales) * 100 : 0
-
-  const fechaActual = new Date()
-  const fechaProximoMes = new Date(fechaActual.getFullYear(), fechaActual.getMonth() + 1, 1)
-  const mesProximo = `${fechaProximoMes.getFullYear()}-${String(fechaProximoMes.getMonth() + 1).padStart(2, '0')}`
-  const mesProximoTexto = fechaProximoMes.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })
-  const totalCuotasProximoMes = sumMoney(
-    cuotasPendientes.filter((cuota) => String(cuota.fecha || '').slice(0, 7) === mesProximo),
-    (cuota) => cuota.monto || 0
-  )
+  // Los indicadores de planificación se calculan en un módulo puro y probado.
+  const planningSummary = calculatePlanningSummary({
+    pagosFijos,
+    comprasCuotas,
+    presupuestos,
+  })
+  const {
+    totalPagosMensuales,
+    totalCuotasActivas,
+    todasLasCuotas,
+    cuotasPendientes,
+    totalCuotasPendientes,
+    totalCuotasPagadas,
+    cuotasPagadasSinMovimiento,
+    totalCuotasTotales,
+    porcentajeCuotasPagadas,
+    mesProximo,
+    mesProximoTexto,
+    totalCuotasProximoMes,
+    totalPresupuestoMesProximo,
+  } = planningSummary
 
   const categoriasConfiguracion = uniqueCategoryNames([
     ...categoriasDisponibles,
