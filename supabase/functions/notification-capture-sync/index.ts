@@ -2,6 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.119.0"
 import { corsHeaders as sharedCorsHeaders, handleCors } from "../_shared/cors.ts"
 import { hasAiProcessingConsent } from "../_shared/ai-consent.js"
 import { redactNotificationText } from "../_shared/redact-notification.js"
+import { resolveAmount } from "./amount-resolution.js"
 import { classifyExpenseMerchant, classifyIncomeNotice, classifyExplicitBankNotificationDirection } from "./finance-intelligence.js"
 import { classifyUnknownMerchantWithCloudflare, classifyBankNotificationWithCloudflare } from "./finance-ai.js"
 
@@ -556,6 +557,10 @@ Deno.serve(async (req: Request) => {
           })
         : null
       if (aiProcessingConsent && capture.notificationText && aiClassificationsUsed < MAX_AI_CLASSIFICATIONS_PER_SYNC) aiClassificationsUsed += 1
+      const captureAmount = resolveAmount({
+        parserCents: capture.amountCents,
+        aiAmount: notificationAnalysis?.amount,
+      })
       const explicitDirection = classifyExplicitBankNotificationDirection(capture.notificationText)
       const resolvedDirection = explicitDirection || notificationAnalysis?.direction || null
       if (resolvedDirection === "income") {
@@ -586,8 +591,10 @@ Deno.serve(async (req: Request) => {
               source_app: source.sourceApp,
               source_label: source.label,
               fingerprint: await sha256(userId + "|ai-income|" + capture.id),
-              amount: notificationAnalysis?.amount ?? capture.amountCents / 100,
-              currency_code: notificationAnalysis?.currency || capture.currencyCode,
+              amount: captureAmount.amountCents === null ? null : captureAmount.amountCents / 100,
+              amount_source: captureAmount.source,
+              amount_mismatch: captureAmount.mismatch,
+              currency_code: capture.currencyCode,
               occurred_at: capture.occurredAt,
               reason: notificationAnalysis?.description || "Entrada de dinero detectada; confirma el origen antes de registrarla",
               suggested_category: notificationAnalysis?.category || localIncomeSuggestion.categoryName,
@@ -743,7 +750,9 @@ Deno.serve(async (req: Request) => {
           status: autoPost ? "posted" : "needs_review",
           pair_key: pairKey,
           parsed_merchant: notificationAnalysis?.description || capture.merchant,
-          parsed_amount: notificationAnalysis?.amount ?? capture.amountCents / 100,
+          parsed_amount: captureAmount.amountCents === null ? null : captureAmount.amountCents / 100,
+          amount_source: captureAmount.source,
+          amount_mismatch: captureAmount.mismatch,
           currency_code: capture.currencyCode,
           category_id: resolvedCategoryId,
           category_suggestion: notificationAnalysis?.category || capture.categorySuggestion ||
@@ -790,6 +799,10 @@ Deno.serve(async (req: Request) => {
             })
           : null
         if (aiProcessingConsent && candidate.notificationText && aiClassificationsUsed < MAX_AI_CLASSIFICATIONS_PER_SYNC) aiClassificationsUsed += 1
+        const candidateAmount = resolveAmount({
+          parserCents: candidate.amountCents,
+          aiAmount: notificationAnalysis?.amount,
+        })
         const explicitDirection = classifyExplicitBankNotificationDirection(candidate.notificationText)
         const resolvedDirection = explicitDirection || notificationAnalysis?.direction || null
         if (resolvedDirection !== "expense" && candidate.amountCents !== null) {
@@ -834,8 +847,10 @@ Deno.serve(async (req: Request) => {
             status: "needs_review",
             pair_key: await sha256(userId + "|ai-expense-pair|" + candidate.id),
             parsed_merchant: notificationAnalysis?.description || "Movimiento bancario",
-            parsed_amount: notificationAnalysis?.amount ?? (candidate.amountCents === null ? null : candidate.amountCents / 100),
-            currency_code: notificationAnalysis?.currency || "EUR",
+            parsed_amount: candidateAmount.amountCents === null ? null : candidateAmount.amountCents / 100,
+            amount_source: candidateAmount.source === "unknown" ? "ai" : candidateAmount.source,
+            amount_mismatch: candidateAmount.mismatch,
+            currency_code: "EUR",
             category_id: expenseCategoryId,
             category_suggestion: notificationAnalysis?.category || null,
             account_label: candidate.sourceLabel,
@@ -884,7 +899,9 @@ Deno.serve(async (req: Request) => {
         source_app: candidate.sourceApp,
         source_label: candidate.sourceLabel,
         fingerprint: await sha256(userId + "|income|" + candidate.id),
-        amount: candidate.amountCents === null ? null : candidate.amountCents / 100,
+        amount: candidateAmount.amountCents === null ? null : candidateAmount.amountCents / 100,
+        amount_source: candidateAmount.source,
+        amount_mismatch: candidateAmount.mismatch,
         currency_code: "EUR",
         occurred_at: candidate.occurredAt,
         reason: !explicitDirection && notificationAnalysis?.direction === "unknown"
