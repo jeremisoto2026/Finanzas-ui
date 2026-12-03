@@ -299,12 +299,12 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
       if (linkedPayment) {
         setNotice(`Gasto de ${formatAmount(amount, item.currencyCode)} registrado en ${accountName} y vinculado a «${linkedPayment.name}». No se ha creado un segundo movimiento.`)
       } else {
-        setNotice(`Gasto de ${formatAmount(item.amount, item.currencyCode)} registrado en ${accountName}.`)
+        setNotice(`Gasto de ${formatAmount(amount, item.currencyCode)} registrado en ${accountName}.`)
         if (suggestions.length > 0) {
           setPendingFixedLink({
             transactionId: transaction.id,
             occurredOn: transaction.occurred_on || occurredOn,
-            amount: Number(transaction.amount ?? item.amount),
+            amount: Number(transaction.amount ?? amount),
             description: transaction.description || item.merchant,
             accountName,
             candidates: suggestions,
@@ -344,7 +344,7 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
   const registerPendingIncome = async (item) => {
     const accountId = incomeAccountSelections[item.id] || item.account_id || accountMappings.find((mapping) => mapping.source_app === item.source_app)?.account_id || ''
     const categoryName = incomeCategorySelections[item.id] || (incomeCategories.some((category) => category.name === item.suggested_category) ? item.suggested_category : '')
-    const rawAmount = incomeAmountSelections[item.id] ?? (item.amount_source === 'ai' ? '' : item.amount)
+    const rawAmount = incomeAmountSelections[item.id] ?? (item.amount == null || item.amount_source === 'ai' || item.amount_source === 'unknown' ? '' : item.amount)
     const amount = parsePositiveIncomeAmount(rawAmount)
     if (amount == null) {
       setError('Introduce un importe mayor que 0 € para registrar este ingreso.')
