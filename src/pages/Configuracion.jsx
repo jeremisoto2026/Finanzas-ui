@@ -1,3 +1,4 @@
+import { apiFetch } from '@/lib/api'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import { useState, useEffect, useRef } from 'react'
@@ -126,19 +127,19 @@ export default function Configuracion() {
         setLoading(true)
         
         // Cargar pagos fijos
-        const resPagos = await fetch('/api/pagos-fijos')
+        const resPagos = await apiFetch('/api/pagos-fijos')
         if (!resPagos.ok) throw new Error('Error cargando pagos fijos')
         const pagosData = await resPagos.json()
         setPagosFijos(pagosData)
 
         // Cargar compras a cuotas
-        const resCuotas = await fetch('/api/compras-cuotas')
+        const resCuotas = await apiFetch('/api/compras-cuotas')
         if (!resCuotas.ok) throw new Error('Error cargando compras a cuotas')
         const cuotasData = await resCuotas.json()
         setComprasCuotas(cuotasData)
 
         // Cargar presupuestos familiares y variables
-        const resPresupuestos = await fetch('/api/presupuestos')
+        const resPresupuestos = await apiFetch('/api/presupuestos')
         if (!resPresupuestos.ok) throw new Error('Error cargando presupuestos')
         const presupuestosData = await resPresupuestos.json()
         setPresupuestos(presupuestosData)
@@ -158,7 +159,7 @@ export default function Configuracion() {
 
   useEffect(() => {
     let activo = true
-    fetch('/api/gastos?resource=categories', { cache: 'no-store' })
+    apiFetch('/api/gastos?resource=categories', { cache: 'no-store' })
       .then((response) => {
         if (!response.ok) throw new Error('No se pudieron cargar las categorías.')
         return response.json()
@@ -175,8 +176,8 @@ export default function Configuracion() {
     const cargarCuentasYGastos = async () => {
       try {
         const [cuentasResponse, gastosResponse] = await Promise.all([
-          fetch('/api/cuentas', { cache: 'no-store' }),
-          fetch('/api/gastos', { cache: 'no-store' }),
+          apiFetch('/api/cuentas', { cache: 'no-store' }),
+          apiFetch('/api/gastos', { cache: 'no-store' }),
         ])
         if (cuentasResponse.ok) {
           const rows = await cuentasResponse.json()
@@ -228,7 +229,7 @@ export default function Configuracion() {
     }
 
     try {
-      const response = await fetch('/api/pagos-fijos', {
+      const response = await apiFetch('/api/pagos-fijos', {
         method: editingPagoFijoId ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -267,7 +268,7 @@ export default function Configuracion() {
     setGuardandoPagoFijo(true)
     try {
       setError(null)
-      const response = await fetch('/api/pagos-fijos', {
+      const response = await apiFetch('/api/pagos-fijos', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'mark_paid', id: pagoFijoDialog.pago.id,
           accountId: pagoFijoDialog.accountId, paidOn: pagoFijoDialog.paidOn,
@@ -275,7 +276,7 @@ export default function Configuracion() {
       })
       const result = await response.json()
       if (!response.ok) throw new Error(result.error || 'No se pudo registrar el pago fijo.')
-      const refreshed = await fetch('/api/pagos-fijos', { cache: 'no-store' })
+      const refreshed = await apiFetch('/api/pagos-fijos', { cache: 'no-store' })
       if (refreshed.ok) setPagosFijos(await refreshed.json())
       setPagoFijoDialog(null)
       setMensajeCuotas({ type: 'success', message: result.alreadyRecorded
@@ -287,7 +288,7 @@ export default function Configuracion() {
 
   const toggleActivoPagoFijo = async (id, activoActual) => {
     try {
-      const res = await fetch('/api/pagos-fijos', {
+      const res = await apiFetch('/api/pagos-fijos', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id, activo: !activoActual })
@@ -314,7 +315,7 @@ export default function Configuracion() {
 
     try {
       setError(null)
-      const res = await fetch('/api/pagos-fijos', {
+      const res = await apiFetch('/api/pagos-fijos', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id })
@@ -357,7 +358,7 @@ export default function Configuracion() {
     setGuardandoPresupuesto(true)
     try {
       setError(null)
-      const response = await fetch('/api/presupuestos', {
+      const response = await apiFetch('/api/presupuestos', {
         method: editingPresupuestoId ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...(editingPresupuestoId ? { id: editingPresupuestoId } : {}), ...presupuestoForm, amount }),
@@ -386,7 +387,7 @@ export default function Configuracion() {
     })
     if (!approved) return
     try {
-      const response = await fetch('/api/presupuestos', {
+      const response = await apiFetch('/api/presupuestos', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: item.id }),
@@ -480,7 +481,7 @@ export default function Configuracion() {
     setGuardandoCompraCuotas(true)
     try {
       setMensajeCuotas(null)
-      const res = await fetch('/api/compras-cuotas', {
+      const res = await apiFetch('/api/compras-cuotas', {
         method: editingCompraCuotasId ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -546,7 +547,7 @@ export default function Configuracion() {
     try {
       setGuardandoPagoCuota(true)
       setMensajeCuotas(null)
-      const response = await fetch('/api/compras-cuotas', {
+      const response = await apiFetch('/api/compras-cuotas', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -581,7 +582,7 @@ export default function Configuracion() {
 
   const toggleActivoCompraCuotas = async (id, activoActual) => {
     try {
-      const res = await fetch('/api/compras-cuotas', {
+      const res = await apiFetch('/api/compras-cuotas', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id, activo: !activoActual })
@@ -607,7 +608,7 @@ export default function Configuracion() {
     if (!approved) return
 
     try {
-      const res = await fetch('/api/compras-cuotas', {
+      const res = await apiFetch('/api/compras-cuotas', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id })
@@ -639,7 +640,7 @@ export default function Configuracion() {
       return
     }
     try {
-      const response = await fetch('/api/compras-cuotas', {
+      const response = await apiFetch('/api/compras-cuotas', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -1,14 +1,15 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { corsHeaders, handleCors } from "../_shared/cors.ts";
 
-const headers = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Content-Type": "application/json; charset=utf-8",
-  "Cache-Control": "no-store",
-};
-const reply = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers });
+const replyForOrigin = (origin: string) => (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      ...corsHeaders(origin, "POST, OPTIONS"),
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+    },
+  });
 
 class HttpError extends Error {
   status: number;
@@ -21,62 +22,63 @@ const dateIsValid = (value: unknown) => {
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
 };
 const cents = (value: unknown) => Math.round((Number(value || 0) + Number.EPSILON) * 100);
+
+function validateMoneyValue(value: unknown, options: { allowZero?: boolean; allowNegative?: boolean } = {}) {
+  const { allowZero = false, allowNegative = false } = options;
+  if (typeof value !== "number" && typeof value !== "string") throw new HttpError("El importe debe ser un número válido.");
+  if (typeof value === "string" && !value.trim()) throw new HttpError("El importe debe ser un número válido.");
+  const amount = Number(value);
+  const max = 999999999999.99;
+  if (!Number.isFinite(amount) || (allowNegative ? amount < -max : allowZero ? amount < 0 : amount <= 0) || amount > max) {
+    throw new HttpError("El importe está fuera del rango permitido.");
+  }
+  const valueCents = Math.round((amount + Number.EPSILON) * 100);
+  if (!Number.isSafeInteger(valueCents) || Math.abs(amount - valueCents / 100) > 0.000001) {
+    throw new HttpError("El importe no puede tener más de dos decimales.");
+  }
+  return valueCents / 100;
+}
+
 const normalize = (value: unknown) => String(value || "").normalize("NFKC")
   .trim().replace(/\s+/g, " ").toLocaleLowerCase("es");
-const frequencyToDb = (value: unknown) => ({
-  mensual: "monthly", mensualidad: "monthly", quincenal: "biweekly", semanal: "weekly",
-  trimestral: "quarterly", anual: "yearly", annual: "yearly", monthly: "monthly",
-  biweekly: "biweekly", weekly: "weekly", quarterly: "quarterly", yearly: "yearly", custom: "custom",
-}[String(value || "").toLowerCase()] || "monthly");
+const frequencyToDb = (value: unknown) => {
+  const normalized = String(value ?? "mensual").trim().toLowerCase();
+  const frequency = ({
+    mensual: "monthly", mensualidad: "monthly", quincenal: "biweekly", semanal: "weekly",
+    trimestral: "quarterly", anual: "yearly", annual: "yearly", monthly: "monthly",
+    biweekly: "biweekly", weekly: "weekly", quarterly: "quarterly", yearly: "yearly",
+    personalizado: "custom", custom: "custom",
+  } as Record<string, string>)[normalized];
+  if (!frequency) throw new HttpError("La frecuencia indicada no es válida.");
+  return frequency;
+};
 const frequencyFromDb = (value: string) => ({
   monthly: "mensual", biweekly: "quincenal", weekly: "semanal",
   quarterly: "trimestral", yearly: "anual", custom: "personalizado",
 }[value] || value || "mensual");
 const dateOnly = (value: unknown) => value ? String(value).slice(0, 10) : null;
 
-async function categoryId(db: any, userId: string, label: unknown) {
+async function categoryId(db: any, _userId: string, label: unknown, direction = "expense") {
   const name = String(label || "").normalize("NFKC").trim().replace(/\s+/g, " ");
   if (!name) return null;
-  const { data, error } = await db.from("categories").select("id, name, direction")
-    .eq("user_id", userId).order("created_at", { ascending: true });
+  const { data, error } = await db.rpc("get_or_create_category", {
+    p_name: name,
+    p_direction: direction,
+  });
   if (error) throw error;
-  const reconcileDirection = async (category: any) => {
-    if (!category) return null;
-    if (category.direction !== "expense" && category.direction !== "both") {
-      const { error: updateError } = await db.from("categories").update({ direction: "both" })
-        .eq("id", category.id).eq("user_id", userId);
-      if (updateError) throw updateError;
-    }
-    return category.id;
-  };
-  const found = (data || []).find((row: any) => normalize(row.name) === normalize(name));
-  if (found) return reconcileDirection(found);
-  const { data: inserted, error: insertError } = await db.from("categories")
-    .insert({ user_id: userId, name, direction: "expense" }).select("id").single();
-  if (insertError) {
-    if (insertError.code === "23505") {
-      const retry = await db.from("categories").select("id, name, direction").eq("user_id", userId);
-      if (retry.error) throw retry.error;
-      const existing = (retry.data || []).find((row: any) => normalize(row.name) === normalize(name));
-      if (existing) return reconcileDirection(existing);
-    }
-    throw insertError;
-  }
-  return inserted.id;
+  if (!data) throw new Error("No se pudo preparar la categoría del movimiento.");
+  return data;
 }
-async function accountId(db: any, userId: string, label: unknown) {
-  const name = String(label || "").trim();
+async function accountId(db: any, _userId: string, label: unknown) {
+  const name = String(label || "").normalize("NFKC").trim().replace(/\s+/g, " ");
   if (!name) return null;
-  const { data, error } = await db.from("accounts").select("id")
-    .eq("user_id", userId).eq("name", name).maybeSingle();
+  const { data, error } = await db.rpc("get_or_create_account", {
+    p_name: name,
+    p_opening_balance_date: new Date().toISOString().slice(0, 10),
+  });
   if (error) throw error;
-  if (data?.id) return data.id;
-  const { data: inserted, error: insertError } = await db.from("accounts").insert({
-    user_id: userId, name, opening_balance: 0,
-    opening_balance_date: new Date().toISOString().slice(0, 10),
-  }).select("id").single();
-  if (insertError) throw insertError;
-  return inserted.id;
+  if (!data) throw new Error("No se pudo preparar la cuenta del movimiento.");
+  return data;
 }
 function mapBudget(row: any) {
   return { id: row.id, month: String(row.period_start).slice(0, 7),
@@ -141,7 +143,7 @@ async function budgets(db: any, userId: string, method: string, body: any) {
       patch.period_start = match[0] + "-01";
     }
     if (method === "POST" || body.amount !== undefined) {
-      const amount = Number(body.amount);
+      const amount = validateMoneyValue(body.amount, { allowZero: true });
       if (!Number.isFinite(amount) || amount < 0) throw new HttpError("El presupuesto debe ser igual o mayor que cero.");
       patch.planned_amount = amount;
     }
@@ -209,7 +211,7 @@ async function fixedPayments(db: any, userId: string, method: string, body: any)
       patch.name = name;
     }
     if (!partial || body.monto !== undefined) {
-      const amount = Number(body.monto);
+      const amount = validateMoneyValue(body.monto);
       if (!Number.isFinite(amount) || amount <= 0) throw new HttpError("El importe debe ser mayor que cero.");
       patch.amount = amount;
     }
@@ -288,7 +290,7 @@ async function installmentPlans(db: any, userId: string, method: string, body: a
 
   if (method === "POST") {
     const name = String(body.concepto || "").trim();
-    const total = Number(body.montoTotal);
+    const total = validateMoneyValue(body.montoTotal);
     const count = Number(body.cuotasTotales);
     const start = body.fechaInicio;
     if (!name || !Number.isFinite(total) || total <= 0 || !Number.isInteger(count) || count < 1 || !dateIsValid(start)) {
@@ -348,7 +350,7 @@ async function installmentPlans(db: any, userId: string, method: string, body: a
       patch.name = name;
     }
     if (body.montoTotal !== undefined) {
-      const amount = Number(body.montoTotal);
+      const amount = validateMoneyValue(body.montoTotal);
       if (!Number.isFinite(amount) || amount <= 0) throw new HttpError("El importe total debe ser mayor que cero.");
       patch.total_amount = amount;
     }
@@ -432,32 +434,14 @@ function mapReplenishment(row: any) {
     beneficiary: row.beneficiary || "", effectiveOn: row.effective_on || null,
     dueOn: row.due_on || null, notes: row.notes || "" };
 }
-async function replenishmentCategoryId(db: any, userId: string) {
-  const name = "Reposiciones";
-  const { data, error } = await db.from("categories").select("id, name, direction")
-    .eq("user_id", userId).order("created_at", { ascending: true });
+async function replenishmentCategoryId(db: any, _userId: string) {
+  const { data, error } = await db.rpc("get_or_create_category", {
+    p_name: "Reposiciones",
+    p_direction: "income",
+  });
   if (error) throw error;
-  const found = (data || []).find((row: any) => normalize(row.name) === normalize(name));
-  if (found) {
-    if (found.direction !== "income" && found.direction !== "both") {
-      const { error: updateError } = await db.from("categories").update({ direction: "both" })
-        .eq("id", found.id).eq("user_id", userId);
-      if (updateError) throw updateError;
-    }
-    return found.id;
-  }
-  const { data: created, error: insertError } = await db.from("categories")
-    .insert({ user_id: userId, name, direction: "income" }).select("id").single();
-  if (insertError) {
-    if (insertError.code === "23505") {
-      const retry = await db.from("categories").select("id, name").eq("user_id", userId);
-      if (retry.error) throw retry.error;
-      const existing = (retry.data || []).find((row: any) => normalize(row.name) === normalize(name));
-      if (existing) return existing.id;
-    }
-    throw insertError;
-  }
-  return created.id;
+  if (!data) throw new Error("No se pudo preparar la categoría de reposiciones.");
+  return data;
 }
 async function replenishments(db: any, userId: string, method: string, body: any) {
   const select = "id, item_kind, title, amount, outstanding_amount, status, beneficiary, effective_on, due_on, notes";
@@ -465,7 +449,7 @@ async function replenishments(db: any, userId: string, method: string, body: any
     if (!body.id || !body.accountId || !body.idempotencyKey) {
       throw new HttpError("Selecciona la reposición, la cuenta y confirma la operación.");
     }
-    const amount = Number(body.amount);
+    const amount = validateMoneyValue(body.amount);
     const occurredOn = String(body.occurredOn || "").slice(0, 10);
     if (!Number.isFinite(amount) || amount <= 0 || !dateIsValid(occurredOn)) {
       throw new HttpError("Indica un importe válido y la fecha en que recibiste el dinero.");
@@ -493,7 +477,7 @@ async function replenishments(db: any, userId: string, method: string, body: any
       current = data;
     }
     const title = body.title !== undefined ? String(body.title || "").trim() : current?.title;
-    const amount = body.amount !== undefined ? Number(body.amount) : Number(current?.amount || 0);
+    const amount = body.amount !== undefined ? validateMoneyValue(body.amount) : Number(current?.amount || 0);
     const outstanding = body.outstandingAmount !== undefined ? Number(body.outstandingAmount)
       : method === "POST" ? amount : Number(current?.outstanding_amount || 0);
     if (!title) throw new HttpError("Indica un concepto para la reposición.");
@@ -535,69 +519,35 @@ function mapDebt(row: any) {
     description: row.description || "", originalAmount: Number(row.original_amount || 0),
     outstandingAmount: Number(row.outstanding_amount || 0), dueOn: row.due_on || null, status: row.status, accountId: row.account_id || null };
 }
-async function debtCreationCategoryId(db: any, userId: string, direction: string) {
+async function debtCreationCategoryId(db: any, _userId: string, direction: string) {
   const receivable = direction === "receivable";
   const name = receivable ? "Préstamos concedidos" : "Préstamos recibidos";
   const targetDirection = receivable ? "expense" : "income";
-  const { data, error } = await db.from("categories").select("id, name, direction")
-    .eq("user_id", userId).order("created_at", { ascending: true });
+  const { data, error } = await db.rpc("get_or_create_category", {
+    p_name: name,
+    p_direction: targetDirection,
+  });
   if (error) throw error;
-  const found = (data || []).find((row: any) => normalize(row.name) === normalize(name));
-  if (found) {
-    if (found.direction !== targetDirection && found.direction !== "both") {
-      const { error: updateError } = await db.from("categories").update({ direction: "both" })
-        .eq("id", found.id).eq("user_id", userId);
-      if (updateError) throw updateError;
-    }
-    return found.id;
-  }
-  const { data: created, error: insertError } = await db.from("categories")
-    .insert({ user_id: userId, name, direction: targetDirection }).select("id").single();
-  if (insertError) {
-    if (insertError.code === "23505") {
-      const retry = await db.from("categories").select("id, name").eq("user_id", userId);
-      if (retry.error) throw retry.error;
-      const existing = (retry.data || []).find((row: any) => normalize(row.name) === normalize(name));
-      if (existing) return existing.id;
-    }
-    throw insertError;
-  }
-  return created.id;
+  if (!data) throw new Error("No se pudo preparar la categoría de la deuda.");
+  return data;
 }
-async function debtCategoryId(db: any, userId: string, direction: string) {
+async function debtCategoryId(db: any, _userId: string, direction: string) {
   const income = direction === "receivable";
   const name = income ? "Cobros de préstamos" : "Pago de deudas";
   const targetDirection = income ? "income" : "expense";
-  const { data, error } = await db.from("categories").select("id, name, direction")
-    .eq("user_id", userId).order("created_at", { ascending: true });
+  const { data, error } = await db.rpc("get_or_create_category", {
+    p_name: name,
+    p_direction: targetDirection,
+  });
   if (error) throw error;
-  const found = (data || []).find((row: any) => normalize(row.name) === normalize(name));
-  if (found) {
-    if (found.direction !== targetDirection && found.direction !== "both") {
-      const { error: updateError } = await db.from("categories").update({ direction: "both" })
-        .eq("id", found.id).eq("user_id", userId);
-      if (updateError) throw updateError;
-    }
-    return found.id;
-  }
-  const { data: created, error: insertError } = await db.from("categories")
-    .insert({ user_id: userId, name, direction: targetDirection }).select("id").single();
-  if (insertError) {
-    if (insertError.code === "23505") {
-      const retry = await db.from("categories").select("id, name").eq("user_id", userId);
-      if (retry.error) throw retry.error;
-      const existing = (retry.data || []).find((row: any) => normalize(row.name) === normalize(name));
-      if (existing) return existing.id;
-    }
-    throw insertError;
-  }
-  return created.id;
+  if (!data) throw new Error("No se pudo preparar la categoría del movimiento de deuda.");
+  return data;
 }
 async function debts(db: any, userId: string, method: string, body: any) {
   const select = "id, direction, person_name, description, original_amount, outstanding_amount, due_on, status, account_id";
   if (method === "POST" && body.action === "settle") {
     if (!body.id || !body.accountId || !body.idempotencyKey) throw new HttpError("Selecciona deuda, cuenta y confirma la operación.");
-    const amount = Number(body.amount);
+    const amount = validateMoneyValue(body.amount);
     const occurredOn = String(body.occurredOn || "").slice(0, 10);
     if (!Number.isFinite(amount) || amount <= 0 || !dateIsValid(occurredOn)) throw new HttpError("Indica un importe válido y la fecha del movimiento.");
     const { data: current, error: readError } = await db.from("debts").select("id, direction")
@@ -624,7 +574,7 @@ async function debts(db: any, userId: string, method: string, body: any) {
         ? "Selecciona la cuenta desde la que prestaste el dinero."
         : "Selecciona la cuenta donde recibiste el dinero.");
     }
-    const amount = Number(body.amount ?? body.originalAmount);
+    const amount = validateMoneyValue(body.amount ?? body.originalAmount);
     const outstanding = Number(body.outstandingAmount ?? amount);
     const occurredOn = String(body.occurredOn || "").slice(0, 10);
     const dueOn = body.dueOn ? String(body.dueOn).slice(0, 10) : null;
@@ -675,7 +625,7 @@ async function debts(db: any, userId: string, method: string, body: any) {
       patch.due_on = dueOn;
     }
     if (method === "POST" || body.amount !== undefined || body.originalAmount !== undefined) {
-      const amount = Number(body.amount ?? body.originalAmount);
+      const amount = validateMoneyValue(body.amount ?? body.originalAmount);
       if (!Number.isFinite(amount) || amount <= 0) throw new HttpError("El importe original debe ser mayor que cero.");
       patch.original_amount = amount;
     }
@@ -711,8 +661,370 @@ async function debts(db: any, userId: string, method: string, body: any) {
   throw new HttpError("Método no permitido.", 405);
 }
 
+
+function mapTransaction(row: any) {
+  return {
+    id: row.id, concepto: row.description || "", monto: Number(row.amount || 0),
+    fecha: dateOnly(row.occurred_on), categoria: row.categories?.name || "",
+    metodo: row.payment_method || "", cuenta: row.accounts?.name || "",
+    cuentaId: row.account_id || null, origen: "normal",
+  };
+}
+async function transactions(db: any, userId: string, method: string, body: any, kind: "expense" | "income") {
+  const select = "id, account_id, amount, occurred_on, description, payment_method, categories(name), accounts(name)";
+  if (method === "POST") {
+    const description = String(body.concepto || "").trim();
+    const amount = validateMoneyValue(body.monto);
+    const occurredOn = String(body.fecha || "").slice(0, 10);
+    const categoryName = String(body.categoria || "").normalize("NFKC").trim().replace(/\\s+/g, " ") || (kind === "income" ? "Otros ingresos" : "Otros gastos");
+    const accountIdValue = String(body.cuentaId || "").trim();
+    const paymentMethod = String(body.metodo || "").trim() || null;
+    const idempotencyKey = String(body.idempotencyKey || "").trim() || null;
+    if (!description || description.length > 180 || !Number.isFinite(amount) || amount <= 0 ||
+        amount > 999999999999.99 || !dateIsValid(occurredOn) || !accountIdValue || accountIdValue.length > 128 ||
+        categoryName.length > 80 || paymentMethod && paymentMethod.length > 80 ||
+        idempotencyKey && (idempotencyKey.length > 128 || !/^[\p{L}\p{N}._:-]+$/u.test(idempotencyKey))) {
+      throw new HttpError("Revisa el concepto, el importe, la fecha, la categoría y la cuenta del movimiento.");
+    }
+    if (idempotencyKey) {
+      const { data: existing, error } = await db.from("transactions").select(select)
+        .eq("user_id", userId).eq("idempotency_key", idempotencyKey).eq("kind", kind)
+        .eq("status", "posted").maybeSingle();
+      if (error) throw error;
+      if (existing) return { status: 200, body: mapTransaction(existing) };
+    }
+    const { data: account, error: accountError } = await db.from("accounts")
+      .select("id, is_active").eq("user_id", userId).eq("id", accountIdValue).maybeSingle();
+    if (accountError) throw accountError;
+    if (!account) throw new HttpError("La cuenta seleccionada no existe o no pertenece a tu usuario.", 400);
+    if (account.is_active === false) throw new HttpError("La cuenta está desactivada. Selecciona una cuenta activa.", 409);
+    const resolvedCategoryId = await categoryId(db, userId, categoryName, kind);
+    const { data, error } = await db.from("transactions").insert({
+      user_id: userId, account_id: account.id, category_id: resolvedCategoryId,
+      kind, status: "posted", amount, occurred_on: occurredOn, description,
+      payment_method: paymentMethod, idempotency_key: idempotencyKey,
+    }).select(select).single();
+    if (error?.code === "23505" && idempotencyKey) {
+      const { data: replay, error: replayError } = await db.from("transactions").select(select)
+        .eq("user_id", userId).eq("idempotency_key", idempotencyKey).eq("kind", kind).single();
+      if (replayError) throw replayError;
+      return { status: 200, body: mapTransaction(replay) };
+    }
+    if (error) throw error;
+    return { status: 201, body: mapTransaction(data) };
+  }
+  if (method === "PATCH") {
+    const id = String(body.id || "").trim();
+    if (!id || id.length > 128) throw new HttpError("Falta un identificador válido del movimiento.");
+    if (kind === "expense") {
+      const { data: linked, error: linkedError } = await db.from("installments").select("id")
+        .eq("user_id", userId).eq("transaction_id", id).limit(1).maybeSingle();
+      if (linkedError) throw linkedError;
+      if (linked) throw new HttpError("Este gasto está vinculado a una cuota. Para mantener el saldo y el calendario sincronizados, edítalo desde Gestión financiera.", 409);
+    }
+    const patch: any = {};
+    if (body.concepto !== undefined) {
+      const value = String(body.concepto || "").trim();
+      if (!value || value.length > 180) throw new HttpError("El concepto no es válido.");
+      patch.description = value;
+    }
+    if (body.monto !== undefined) {
+      const value = validateMoneyValue(body.monto);
+      if (!Number.isFinite(value) || value <= 0 || value > 999999999999.99) throw new HttpError("El importe debe ser mayor que cero y válido.");
+      patch.amount = value;
+    }
+    if (body.fecha !== undefined) {
+      if (!dateIsValid(body.fecha)) throw new HttpError("La fecha del movimiento no es válida.");
+      patch.occurred_on = String(body.fecha).slice(0, 10);
+    }
+    if (body.categoria !== undefined) {
+      const value = String(body.categoria || "").trim();
+      if (!value || value.length > 80) throw new HttpError("La categoría no es válida.");
+      patch.category_id = await categoryId(db, userId, value, kind);
+    }
+    if (body.cuentaId !== undefined) {
+      const accountIdValue = String(body.cuentaId || "").trim();
+      if (!accountIdValue || accountIdValue.length > 128) throw new HttpError("Selecciona una cuenta válida.");
+      const { data: account, error } = await db.from("accounts").select("id, is_active")
+        .eq("user_id", userId).eq("id", accountIdValue).maybeSingle();
+      if (error) throw error;
+      if (!account) throw new HttpError("La cuenta seleccionada no existe o no pertenece a tu usuario.");
+      if (account.is_active === false) throw new HttpError("La cuenta está desactivada. Selecciona una cuenta activa.", 409);
+      patch.account_id = account.id;
+    }
+    if (body.metodo !== undefined) {
+      const value = String(body.metodo || "").trim();
+      if (value.length > 80) throw new HttpError("El método de pago no es válido.");
+      patch.payment_method = value || null;
+    }
+    if (!Object.keys(patch).length) throw new HttpError("No hay cambios para guardar.");
+    const { data, error } = await db.from("transactions").update(patch).eq("id", id)
+      .eq("user_id", userId).eq("kind", kind).eq("status", "posted")
+      .select(select).maybeSingle();
+    if (error) throw error;
+    if (!data) throw new HttpError(kind === "income" ? "No se encontró el ingreso." : "No se encontró el gasto.", 404);
+    return { status: 200, body: mapTransaction(data) };
+  }
+  if (method === "DELETE") {
+    const id = String(body.id || "").trim();
+    if (!id) throw new HttpError("Falta el identificador del movimiento.");
+    if (kind === "expense") {
+      const { data: linked, error: linkedError } = await db.from("installments").select("id")
+        .eq("user_id", userId).eq("transaction_id", id).limit(1).maybeSingle();
+      if (linkedError) throw linkedError;
+      if (linked) throw new HttpError("Este gasto está vinculado a una cuota. Anula o corrige el pago desde Gestión financiera para no dejar una cuota pagada sin su movimiento.", 409);
+    }
+    const { data, error } = await db.from("transactions").update({ status: "void" }).eq("id", id)
+      .eq("user_id", userId).eq("kind", kind).eq("status", "posted").select("id").maybeSingle();
+    if (error) throw error;
+    if (!data) throw new HttpError(kind === "income" ? "No se encontró el ingreso." : "No se encontró el gasto.", 404);
+    return { status: 200, body: { success: true, id } };
+  }
+  throw new HttpError("Método no permitido.", 405);
+}
+
+
+async function reservations(db: any, userId: string, method: string, body: any) {
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const select = "id, account_id, name, amount, status, reserved_on, notes";
+  if (method === "POST" || method === "PATCH") {
+    const isUpdate = method === "PATCH";
+    let current: any = null;
+    if (isUpdate) {
+      const id = String(body.id || "").trim();
+      if (!id || id.length > 128) throw new HttpError("Falta un identificador válido de la reserva.");
+      const { data, error } = await db.from("reservations").select(select)
+        .eq("user_id", userId).eq("id", id).maybeSingle();
+      if (error) throw error;
+      if (!data) throw new HttpError("No se encontró esa reserva.", 404);
+      if (data.status === "consumed") throw new HttpError("Esta reserva está utilizada y protegida en el historial.", 409);
+      current = data;
+    }
+    const name = body.name !== undefined ? String(body.name || "").trim() : current?.name;
+    const amount = body.amount !== undefined ? validateMoneyValue(body.amount) : Number(current?.amount || 0);
+    const accountIdValue = body.accountId !== undefined ? String(body.accountId || "").trim() : current?.account_id;
+    if (!accountIdValue || String(accountIdValue).length > 128) throw new HttpError("Selecciona una cuenta válida.");
+    const reservedOn = body.reservedOn !== undefined ? String(body.reservedOn || "").slice(0, 10) : (current?.reserved_on || today);
+    const notes = body.notes !== undefined ? String(body.notes || "").trim() || null : (current?.notes || null);
+    const status = body.status !== undefined ? body.status : (current?.status || "active");
+    if (!name || name.length > 120) throw new HttpError("Escribe un concepto válido para la reserva.");
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 999999999999.99) throw new HttpError("El importe de la reserva debe ser mayor que cero y válido.");
+    if (!dateIsValid(reservedOn)) throw new HttpError("La fecha de la reserva no es válida.");
+    if (!["active", "released"].includes(status)) throw new HttpError("El estado de la reserva no es válido.");
+    if (notes && notes.length > 1000) throw new HttpError("Las notas de la reserva son demasiado largas.");
+    const { data: account, error: accountError } = await db.from("accounts")
+      .select("id, name, currency_code, is_active").eq("user_id", userId).eq("id", accountIdValue).maybeSingle();
+    if (accountError) throw accountError;
+    if (!account) throw new HttpError("Selecciona una cuenta válida de tu espacio financiero.");
+    if (status === "active" && account.is_active === false) throw new HttpError("No puedes reservar dinero en una cuenta desactivada.", 409);
+    const { data: savedRow, error: saveError } = await db.rpc("save_reservation", {
+      p_reservation_id: isUpdate ? current.id : null, p_account_id: account.id, p_name: name,
+      p_amount: amount, p_status: status, p_reserved_on: reservedOn, p_notes: notes,
+    });
+    if (saveError) {
+      if (String(saveError.message || "").startsWith("Saldo insuficiente:")) throw new HttpError(saveError.message, 409);
+      if (String(saveError.message || "").includes("No se encontró esa reserva.")) throw new HttpError("No se encontró esa reserva.", 404);
+      if (String(saveError.message || "").includes("cuenta desactivada")) throw new HttpError(saveError.message, 409);
+      throw saveError;
+    }
+    const saved = Array.isArray(savedRow) ? savedRow[0] : savedRow;
+    if (!saved) throw new Error("La base de datos no devolvió la reserva guardada.");
+    return { status: isUpdate ? 200 : 201, body: {
+      id: saved.id, accountId: saved.account_id, accountName: account.name,
+      currencyCode: String(account.currency_code || "EUR").trim(), accountIsActive: account.is_active !== false,
+      name: saved.name, amount: Number(saved.amount || 0), status: saved.status,
+      reservedOn: saved.reserved_on, notes: saved.notes || "",
+    }};
+  }
+  if (method === "DELETE") {
+    const id = String(body.id || "").trim();
+    if (!id || id.length > 128) throw new HttpError("Falta un identificador válido de la reserva.");
+    const { data, error } = await db.from("reservations").delete().eq("user_id", userId)
+      .eq("id", id).neq("status", "consumed").select("id").maybeSingle();
+    if (error) throw error;
+    if (!data) {
+      const { data: existing, error: lookupError } = await db.from("reservations")
+        .select("id, status").eq("user_id", userId).eq("id", id).maybeSingle();
+      if (lookupError) throw lookupError;
+      if (existing?.status === "consumed") throw new HttpError("Esta reserva figura como utilizada y se conserva en el historial. No se puede eliminar.", 409);
+      throw new HttpError("No se encontró esa reserva.", 404);
+    }
+    return { status: 200, body: { success: true, id }};
+  }
+  throw new HttpError("Método no permitido.", 405);
+}
+
+
+async function transfers(db: any, userId: string, method: string, body: any) {
+  if (method === "POST") {
+    const fromAccountId = String(body.fromAccountId || "").trim();
+    const toAccountId = String(body.toAccountId || "").trim();
+    const amount = validateMoneyValue(body.amount);
+    const occurredOn = String(body.date || "").slice(0, 10);
+    const description = String(body.description || "").trim() || null;
+    const idempotencyKey = String(body.idempotencyKey || "").trim();
+    const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    if (!fromAccountId || fromAccountId.length > 128 || !toAccountId || toAccountId.length > 128 || fromAccountId === toAccountId ||
+        !Number.isFinite(amount) || amount <= 0 || amount > 999999999999.99 ||
+        !dateIsValid(occurredOn) || occurredOn > today || !idempotencyKey || idempotencyKey.length > 128 || !/^[\p{L}\p{N}._:-]+$/u.test(idempotencyKey) ||
+        description && description.length > 180) {
+      throw new HttpError("Indica dos cuentas distintas, un importe positivo, una fecha válida y una clave de operación.");
+    }
+    const { data, error } = await db.rpc("create_account_transfer", {
+      p_from_account_id: fromAccountId, p_to_account_id: toAccountId,
+      p_amount: amount, p_occurred_on: occurredOn,
+      p_description: description, p_idempotency_key: idempotencyKey,
+    });
+    if (error) throw error;
+    return { status: 201, body: data };
+  }
+  if (method === "DELETE") {
+    const id = String(body.id || "").trim();
+    if (!id || id.length > 128) throw new HttpError("Falta un identificador válido de la transferencia.");
+    const { data, error } = await db.rpc("cancel_account_transfer", { p_transfer_id: id });
+    if (error) throw error;
+    return { status: 200, body: { success: true, transfer: data } };
+  }
+  throw new HttpError("Método no permitido.", 405);
+}
+
+
+async function fetchAllRows(queryFactory: () => any) {
+  const rows: any[] = [];
+  const pageSize = 1000;
+  for (let page = 0; page < 1000; page += 1) {
+    const from = page * pageSize;
+    const { data, error } = await queryFactory().range(from, from + pageSize - 1);
+    if (error) throw error;
+    const batch = data || [];
+    rows.push(...batch);
+    if (batch.length < pageSize) return rows;
+  }
+  throw new HttpError("La consulta supera el límite de seguridad. Reduce el volumen de datos.", 413);
+}
+function mapAccount(account: any, ledger: any[], today: string) {
+  const openingDate = account.opening_balance_date || "0001-01-01";
+  const movements = (ledger || []).filter((item) => item.occurred_on >= openingDate && item.occurred_on <= today);
+  let balance = Number(account.opening_balance || 0);
+  for (const transaction of movements) {
+    const amount = Number(transaction.amount || 0);
+    if (transaction.kind === "income" || transaction.kind === "transfer_in") balance += amount;
+    if (transaction.kind === "expense" || transaction.kind === "transfer_out") balance -= amount;
+  }
+  return {
+    id: account.id, name: account.name, institution: account.institution || "",
+    accountType: account.account_type || "bank", currencyCode: String(account.currency_code || "EUR").trim(),
+    balance: Math.round((balance + Number.EPSILON) * 100) / 100,
+    openingBalance: Math.round((Number(account.opening_balance || 0) + Number.EPSILON) * 100) / 100,
+    openingBalanceDate: account.opening_balance_date || null,
+    lastMovementOn: movements.reduce<string | null>((latest, item) => !latest || item.occurred_on > latest ? item.occurred_on : latest, null),
+    isActive: account.is_active !== false,
+  };
+}
+async function accountOperations(db: any, userId: string, method: string, body: any) {
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const types = ["bank", "cash", "debit_card", "credit_card", "digital_wallet", "savings", "other"];
+  const select = "id, name, institution, account_type, currency_code, opening_balance, opening_balance_date, is_active";
+  if (method === "POST") {
+    const name = String(body.name || "").trim();
+    const institution = String(body.institution || "").trim() || null;
+    const accountType = String(body.accountType || "bank");
+    const currencyCode = String(body.currencyCode || "EUR").trim().toUpperCase();
+    const openingBalance = validateMoneyValue(body.openingBalance ?? 0, { allowZero: true, allowNegative: true });
+    const openingBalanceDate = String(body.openingBalanceDate || today).slice(0, 10);
+    if (!name || name.length > 120) throw new HttpError("Escribe un nombre válido para la cuenta.");
+    if (!types.includes(accountType)) throw new HttpError("Selecciona un tipo de cuenta válido.");
+    if (!/^[A-Z]{3}$/.test(currencyCode)) throw new HttpError("La moneda debe ser un código de tres letras, por ejemplo EUR.");
+    if (!Number.isFinite(openingBalance) || Math.abs(openingBalance) > 999999999999.99 || !dateIsValid(openingBalanceDate)) {
+      throw new HttpError("El saldo o la fecha inicial de la cuenta no son válidos.");
+    }
+    const { data, error } = await db.from("accounts").insert({
+      user_id: userId, name, institution, account_type: accountType, currency_code: currencyCode,
+      opening_balance: openingBalance, opening_balance_date: openingBalanceDate, is_active: true,
+    }).select(select).single();
+    if (error?.code === "23505") throw new HttpError("Ya tienes una cuenta con ese nombre. Usa otro nombre para distinguirla.", 409);
+    if (error) throw error;
+    return { status: 201, body: mapAccount(data, [], today) };
+  }
+  const accountIdValue = String(body.accountId || body.id || "").trim();
+  if (!accountIdValue || accountIdValue.length > 128) throw new HttpError("Falta seleccionar la cuenta.");
+  const { data: account, error: accountError } = await db.from("accounts").select(select)
+    .eq("user_id", userId).eq("id", accountIdValue).maybeSingle();
+  if (accountError) throw accountError;
+  if (!account) throw new HttpError("No se encontró esa cuenta en tu espacio financiero.", 404);
+  if (method === "DELETE") {
+    if (Math.round((Number(account.opening_balance || 0) + Number.EPSILON) * 100) !== 0) {
+      throw new HttpError("No se puede eliminar una cuenta que conserva un saldo inicial distinto de cero. Ajusta primero su saldo a cero o desactívala.", 409);
+    }
+    const { data, error } = await db.from("accounts").delete().eq("user_id", userId).eq("id", account.id).select("id").maybeSingle();
+    if (error?.code === "23503") throw new HttpError("No se puede eliminar esta cuenta porque tiene movimientos o registros asociados. Desactívala para conservar todo su historial.", 409);
+    if (error) throw error;
+    if (!data) throw new HttpError("La cuenta ya no existe o no se pudo eliminar.", 404);
+    return { status: 200, body: { success: true, id: data.id } };
+  }
+  const patch: any = {};
+  if (body.name !== undefined) {
+    const value = String(body.name || "").trim();
+    if (!value || value.length > 120) throw new HttpError("El nombre de la cuenta no puede quedar vacío.");
+    patch.name = value;
+  }
+  if (body.institution !== undefined) {
+    const value = String(body.institution || "").trim();
+    if (value.length > 120) throw new HttpError("La entidad bancaria no es válida.");
+    patch.institution = value || null;
+  }
+  if (body.accountType !== undefined) {
+    if (!types.includes(body.accountType)) throw new HttpError("Selecciona un tipo de cuenta válido.");
+    patch.account_type = body.accountType;
+  }
+  if (body.currencyCode !== undefined) {
+    const currencyCode = String(body.currencyCode || "").trim().toUpperCase();
+    if (!/^[A-Z]{3}$/.test(currencyCode)) throw new HttpError("La moneda debe ser un código de tres letras, por ejemplo EUR.");
+    if (currencyCode !== String(account.currency_code || "EUR").trim().toUpperCase()) {
+      const { count, error } = await db.from("transactions").select("id", { count: "exact", head: true })
+        .eq("user_id", userId).eq("account_id", account.id);
+      if (error) throw error;
+      if ((count || 0) > 0) throw new HttpError("No puedes cambiar la moneda de una cuenta con movimientos. Crea otra cuenta con la moneda correcta y conserva esta como histórica.", 409);
+      patch.currency_code = currencyCode;
+    }
+  }
+  if (body.isActive !== undefined) {
+    if (typeof body.isActive !== "boolean") throw new HttpError("El estado activo debe ser verdadero o falso.");
+    patch.is_active = body.isActive;
+  }
+  let ledger: any[] = [];
+  if (body.balance !== undefined) {
+    const targetBalance = validateMoneyValue(body.balance, { allowZero: true, allowNegative: true });
+    if (!Number.isFinite(targetBalance) || Math.abs(targetBalance) > 999999999999.99) throw new HttpError("El saldo de la cuenta no es válido.");
+    ledger = await fetchAllRows(() => db.from("transactions").select("account_id, occurred_on, kind, amount")
+      .eq("user_id", userId).eq("account_id", account.id).eq("status", "posted")
+      .gte("occurred_on", account.opening_balance_date || "0001-01-01").lte("occurred_on", today)
+      .order("occurred_on", { ascending: false }).order("id", { ascending: true }));
+    const net = ledger.reduce((total, item) => {
+      const amount = Number(item.amount || 0);
+      if (item.kind === "income" || item.kind === "transfer_in") return total + amount;
+      if (item.kind === "expense" || item.kind === "transfer_out") return total - amount;
+      return total;
+    }, 0);
+    patch.opening_balance = Math.round((targetBalance - net + Number.EPSILON) * 100) / 100;
+  }
+  if (!Object.keys(patch).length) throw new HttpError("No se han indicado cambios para guardar.");
+  patch.updated_at = new Date().toISOString();
+  const { data, error } = await db.from("accounts").update(patch).eq("user_id", userId).eq("id", account.id).select(select).single();
+  if (error?.code === "23505") throw new HttpError("Ya existe una cuenta con ese nombre.", 409);
+  if (error) throw error;
+  if (!ledger.length) ledger = await fetchAllRows(() => db.from("transactions").select("account_id, occurred_on, kind, amount")
+    .eq("user_id", userId).eq("account_id", account.id).eq("status", "posted")
+    .gte("occurred_on", data.opening_balance_date || "0001-01-01").lte("occurred_on", today)
+    .order("occurred_on", { ascending: false }).order("id", { ascending: true }));
+  return { status: 200, body: mapAccount(data, ledger, today) };
+}
+
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers });
+  const origin = req.headers.get("origin") || "";
+  const corsResponse = handleCors(req, "POST, OPTIONS");
+  if (corsResponse) return corsResponse;
+  const reply = replyForOrigin(origin);
   if (req.method !== "POST") return reply({ error: "Método no permitido." }, 405);
   const authorization = req.headers.get("Authorization");
   if (!authorization) return reply({ error: "Falta la sesión del usuario." }, 401);
@@ -727,16 +1039,30 @@ Deno.serve(async (req: Request) => {
   if (authError || !userData.user) return reply({ error: "La sesión no es válida." }, 401);
 
   try {
+    const { data: rateAllowed, error: rateError } = await db.rpc("consume_user_rate_limit", {
+      p_scope: "finance-write",
+    });
+    if (rateError) throw rateError;
+    if (!rateAllowed) return reply({ error: "Has alcanzado el límite de operaciones. Inténtalo más tarde." }, 429);
+
     const request = await req.json();
     const path = String(request?.path || "");
     const method = String(request?.method || "").toUpperCase();
     const body = request?.body && typeof request.body === "object" ? request.body : {};
-    if (!["/api/presupuestos", "/api/pagos-fijos", "/api/compras-cuotas", "/api/compromisos", "/api/deudas"].includes(path)) {
+    if (!["/api/presupuestos", "/api/pagos-fijos", "/api/compras-cuotas", "/api/compromisos", "/api/deudas", "/api/gastos", "/api/ingresos", "/api/cuentas"].includes(path)) {
       throw new HttpError("Operación no disponible en Finanzas Mobile.", 404);
     }
     if (!["POST", "PATCH", "DELETE"].includes(method)) throw new HttpError("Método no permitido.", 405);
     const userId = userData.user.id;
-    const result = path === "/api/presupuestos"
+    const result = path === "/api/cuentas" && body.resource === "transfers"
+      ? await transfers(db, userId, method, body)
+      : path === "/api/cuentas"
+        ? await accountOperations(db, userId, method, body)
+        : path === "/api/compromisos" && body.resource === "reservations"
+      ? await reservations(db, userId, method, body)
+      : path === "/api/gastos" || path === "/api/ingresos"
+      ? await transactions(db, userId, method, body, path === "/api/ingresos" ? "income" : "expense")
+      : path === "/api/presupuestos"
       ? await budgets(db, userId, method, body)
       : path === "/api/pagos-fijos"
         ? await fixedPayments(db, userId, method, body)

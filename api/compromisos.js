@@ -1,5 +1,9 @@
+import { forwardManagementWrite } from '../server/edge-management-write.js'
 import { handleCors } from '../server/cors.js'
+import { enforceUserRateLimit } from '../server/rate-limit.js'
 import { createAuthenticatedClient, findOrCreateCategory, sendApiError } from '../server/supabase.js'
+import { fetchAllSupabaseRows } from '../server/supabase-pagination.js'
+import { ApiValidationError, validateDateOnly, validateEnum, validateIdempotencyKey, validateMoney, validateText } from '../server/validation.js'
 
 const allowed = {
   replenishment: ['open', 'partially_settled', 'settled'],
@@ -22,29 +26,10 @@ function mapItem(row) {
   }
 }
 
-function validateAmounts(amountValue, outstandingValue = 0) {
-  const amount = Number(amountValue)
-  const outstanding = Number(outstandingValue)
-  if (!Number.isFinite(amount) || amount <= 0) throw new Error('El importe debe ser mayor que cero.')
-  if (!Number.isFinite(outstanding) || outstanding < 0 || outstanding > amount) throw new Error('El importe pendiente debe estar entre cero y el importe total.')
-  return { amount, outstanding }
-}
-
 function reservationTodayKey() {
   return new Intl.DateTimeFormat('sv-SE', {
     timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit',
   }).format(new Date())
-}
-
-function reservationMoney(value) {
-  return Math.round((Number(value || 0) + Number.EPSILON) * 100) / 100
-}
-
-function validReservationDate(value) {
-  const text = String(value || '').slice(0, 10)
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false
-  const date = new Date(text + 'T00:00:00.000Z')
-  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === text
 }
 
 async function getReservationAccount(supabase, userId, accountId) {
@@ -79,50 +64,45 @@ async function handleReservations(req, res, supabase, user) {
   }
 
   if (req.method === 'GET') {
-    const [{ data: rows, error }, { data: accounts, error: accountsError }] = await Promise.all([
-      supabase.from('reservations')
+    const [rows, accounts] = await Promise.all([
+      fetchAllSupabaseRows(() => supabase.from('reservations')
         .select('id, account_id, name, amount, status, reserved_on, notes')
         .eq('user_id', user.id)
         .order('reserved_on', { ascending: false })
-        .order('created_at', { ascending: false }),
-      supabase.from('accounts')
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: true })),
+      fetchAllSupabaseRows(() => supabase.from('accounts')
         .select('id, name, currency_code, is_active')
-        .eq('user_id', user.id),
+        .eq('user_id', user.id)
+        .order('id', { ascending: true })),
     ])
-    if (error) throw error
-    if (accountsError) throw accountsError
-    const accountMap = new Map((accounts || []).map((account) => [account.id, account]))
-    return res.status(200).json((rows || []).map((row) => mapReservationRow(row, accountMap)))
+    const accountMap = new Map(accounts.map((account) => [account.id, account]))
+    return res.status(200).json(rows.map((row) => mapReservationRow(row, accountMap)))
   }
 
   if (req.method === 'POST' || req.method === 'PATCH') {
     const body = req.body || {}
     const isUpdate = req.method === 'PATCH'
-    if (isUpdate && !body.id) return res.status(400).json({ error: 'Falta el identificador de la reserva.' })
+    const id = isUpdate
+      ? validateText(body.id, { field: 'El identificador de la reserva', required: true, maxLength: 128 })
+      : null
 
     let current = null
     if (isUpdate) {
       const { data, error } = await supabase.from('reservations')
         .select('id, account_id, name, amount, status, reserved_on, notes')
-        .eq('user_id', user.id).eq('id', body.id).maybeSingle()
+        .eq('user_id', user.id).eq('id', id).maybeSingle()
       if (error) throw error
       if (!data) return res.status(404).json({ error: 'No se encontró esa reserva.' })
       current = data
     }
 
-    const name = body.name !== undefined ? String(body.name || '').trim() : current?.name
-    const amount = body.amount !== undefined ? Number(body.amount) : Number(current?.amount || 0)
-    const accountId = body.accountId !== undefined ? String(body.accountId || '').trim() : current?.account_id
-    const reservedOn = body.reservedOn !== undefined ? String(body.reservedOn || '').slice(0, 10) : (current?.reserved_on || reservationTodayKey())
-    const notes = body.notes !== undefined ? String(body.notes || '').trim() || null : (current?.notes || null)
-    const status = body.status !== undefined ? body.status : (current?.status || 'active')
-
-    if (!name) return res.status(400).json({ error: 'Escribe el concepto de la reserva.' })
-    if (!Number.isFinite(amount) || amount <= 0 || amount > 999999999999) {
-      return res.status(400).json({ error: 'El importe debe ser mayor que cero y válido.' })
-    }
-    if (!validReservationDate(reservedOn)) return res.status(400).json({ error: 'La fecha de la reserva no es válida.' })
-    if (!['active', 'released'].includes(status)) return res.status(400).json({ error: 'El estado de la reserva no es válido.' })
+    const name = body.name !== undefined ? validateText(body.name, { field: 'El concepto de la reserva', required: true, maxLength: 120 }) : current?.name
+    const amount = body.amount !== undefined ? validateMoney(body.amount, { field: 'El importe de la reserva' }) : Number(current?.amount || 0)
+    const accountId = body.accountId !== undefined ? validateText(body.accountId, { field: 'La cuenta', required: true, maxLength: 128 }) : current?.account_id
+    const reservedOn = body.reservedOn !== undefined ? validateDateOnly(body.reservedOn, { field: 'La fecha de la reserva' }) : (current?.reserved_on || reservationTodayKey())
+    const notes = body.notes !== undefined ? validateText(body.notes, { field: 'Las notas', maxLength: 1000 }) : (current?.notes || null)
+    const status = body.status !== undefined ? validateEnum(body.status, ['active', 'released'], { field: 'El estado de la reserva' }) : (current?.status || 'active')
 
     const account = await getReservationAccount(supabase, user.id, accountId)
     if (!account) return res.status(400).json({ error: 'Selecciona una cuenta válida de tu espacio financiero.' })
@@ -136,7 +116,7 @@ async function handleReservations(req, res, supabase, user) {
       p_reservation_id: isUpdate ? current.id : null,
       p_account_id: account.id,
       p_name: name,
-      p_amount: reservationMoney(amount),
+      p_amount: amount,
       p_status: status,
       p_reserved_on: reservedOn,
       p_notes: notes,
@@ -160,8 +140,7 @@ async function handleReservations(req, res, supabase, user) {
     return res.status(isUpdate ? 200 : 201).json(mapReservationRow(saved, accountMap))
   }
 
-  const { id } = req.body || {}
-  if (!id) return res.status(400).json({ error: 'Falta el identificador de la reserva.' })
+  const id = validateText(req.body?.id, { field: 'El identificador de la reserva', required: true, maxLength: 128 })
   const { data, error } = await supabase.from('reservations').delete()
     .eq('user_id', user.id).eq('id', id).neq('status', 'consumed').select('id').maybeSingle()
   if (error) throw error
@@ -182,41 +161,44 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store')
   try {
     const { supabase, user } = await createAuthenticatedClient(req)
-    if (req.query?.resource === 'reservations') return await handleReservations(req, res, supabase, user)
+    if (req.query?.resource === 'reservations') {
+      if (await forwardManagementWrite(req, res, '/api/compromisos')) return
+      if (req.method !== 'GET') await enforceUserRateLimit(supabase)
+      return await handleReservations(req, res, supabase, user)
+    }
+    if (await forwardManagementWrite(req, res, '/api/compromisos')) return
+    if (req.method !== 'GET') await enforceUserRateLimit(supabase)
 
     if (req.method === 'GET') {
-      const { data, error } = await supabase.from('financial_items')
+      const data = await fetchAllSupabaseRows(() => supabase.from('financial_items')
         .select('id, item_kind, title, amount, outstanding_amount, status, beneficiary, effective_on, due_on, notes')
         .eq('user_id', user.id)
         .eq('item_kind', 'replenishment')
         .order('title', { ascending: true })
-      if (error) throw error
-      return res.status(200).json((data || []).map(mapItem))
+        .order('id', { ascending: true }))
+      return res.status(200).json(data.map(mapItem))
     }
 
     if (req.method === 'POST' && req.body?.action === 'settle') {
       const body = req.body
-      if (!body.id || !body.accountId || !body.idempotencyKey) {
-        return res.status(400).json({ error: 'Selecciona la reposición, la cuenta y confirma la operación.' })
-      }
-      const amount = Number(body.amount)
-      const occurredOn = String(body.occurredOn || '').slice(0, 10)
-      if (!Number.isFinite(amount) || amount <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(occurredOn)) {
-        return res.status(400).json({ error: 'Indica un importe válido y la fecha en que recibiste el dinero.' })
-      }
+      const id = validateText(body.id, { field: 'La reposición', required: true, maxLength: 128 })
+      const accountId = validateText(body.accountId, { field: 'La cuenta', required: true, maxLength: 128 })
+      const idempotencyKey = validateIdempotencyKey(body.idempotencyKey, { required: true })
+      const amount = validateMoney(body.amount, { field: 'El importe recibido' })
+      const occurredOn = validateDateOnly(body.occurredOn, { field: 'La fecha de recepción' })
       const categoryId = await findOrCreateCategory(supabase, user.id, 'Reposiciones', 'income')
       const { data: settlement, error: settlementError } = await supabase.rpc('register_replenishment', {
-        p_item_id: body.id,
-        p_account_id: body.accountId,
+        p_item_id: id,
+        p_account_id: accountId,
         p_amount: amount,
         p_occurred_on: occurredOn,
-        p_idempotency_key: body.idempotencyKey,
+        p_idempotency_key: idempotencyKey,
         p_category_id: categoryId,
       })
       if (settlementError) throw settlementError
       const { data: updatedItem, error: updateError } = await supabase.from('financial_items')
         .select('id, item_kind, title, amount, outstanding_amount, status, beneficiary, effective_on, due_on, notes')
-        .eq('id', body.id).eq('user_id', user.id).single()
+        .eq('id', id).eq('user_id', user.id).single()
       if (updateError) throw updateError
       return res.status(200).json({
         success: true,
@@ -228,49 +210,45 @@ export default async function handler(req, res) {
 
     if (req.method === 'POST' || req.method === 'PATCH') {
       const body = req.body || {}
-      if (req.method === 'PATCH' && !body.id) return res.status(400).json({ error: 'Falta el identificador del compromiso.' })
+      const id = req.method === 'PATCH'
+        ? validateText(body.id, { field: 'El identificador del compromiso', required: true, maxLength: 128 })
+        : null
 
       let current = null
       if (req.method === 'PATCH') {
         const { data, error } = await supabase.from('financial_items')
           .select('id, item_kind, title, amount, outstanding_amount, status')
-          .eq('id', body.id).eq('user_id', user.id).maybeSingle()
+          .eq('id', id).eq('user_id', user.id).maybeSingle()
         if (error) throw error
         if (!data) return res.status(404).json({ error: 'No se encontró el compromiso.' })
         current = data
       }
 
-      const kind = req.method === 'POST' ? body.kind : current.item_kind
-      if (!allowed[kind]) return res.status(400).json({ error: 'Tipo de compromiso no válido.' })
+      const kind = req.method === 'POST' ? validateEnum(body.kind, Object.keys(allowed), { field: 'El tipo de compromiso' }) : current.item_kind
       const patch = {}
 
       if (req.method === 'POST' || body.title !== undefined) {
-        const title = String(body.title || '').trim()
-        if (!title) return res.status(400).json({ error: 'Indica un título para el compromiso.' })
-        patch.title = title
+        patch.title = validateText(body.title, { field: 'El título del compromiso', required: true, maxLength: 180 })
       }
 
-      const amount = body.amount !== undefined ? Number(body.amount) : Number(current?.amount || 0)
+      const amount = body.amount !== undefined
+        ? validateMoney(body.amount, { field: 'El importe del compromiso' })
+        : Number(current?.amount || 0)
       const outstanding = body.outstandingAmount !== undefined
-        ? Number(body.outstandingAmount)
+        ? validateMoney(body.outstandingAmount, { field: 'El importe pendiente', allowZero: true })
         : req.method === 'POST'
           ? (kind === 'historical_expense' ? 0 : amount)
           : Number(current?.outstanding_amount || 0)
-      if (req.method === 'POST' || body.amount !== undefined) {
-        if (!Number.isFinite(amount) || amount <= 0) return res.status(400).json({ error: 'El importe debe ser mayor que cero.' })
-        patch.amount = amount
-      }
+      if (req.method === 'POST' || body.amount !== undefined) patch.amount = amount
       if (req.method === 'POST' || body.outstandingAmount !== undefined || body.amount !== undefined) {
-        if (!Number.isFinite(outstanding) || outstanding < 0 || outstanding > amount) {
-          return res.status(400).json({ error: 'El importe pendiente debe estar entre cero y el importe total.' })
-        }
+        if (outstanding > amount) throw new ApiValidationError('El importe pendiente debe estar entre cero y el importe total.')
         patch.outstanding_amount = outstanding
       }
 
-      if (body.beneficiary !== undefined || req.method === 'POST') patch.beneficiary = String(body.beneficiary || '').trim() || null
-      if (body.effectiveOn !== undefined || req.method === 'POST') patch.effective_on = body.effectiveOn || null
-      if (body.dueOn !== undefined || req.method === 'POST') patch.due_on = body.dueOn || null
-      if (body.notes !== undefined || req.method === 'POST') patch.notes = String(body.notes || '').trim() || null
+      if (body.beneficiary !== undefined || req.method === 'POST') patch.beneficiary = validateText(body.beneficiary, { field: 'El beneficiario', maxLength: 120 })
+      if (body.effectiveOn !== undefined || req.method === 'POST') patch.effective_on = validateDateOnly(body.effectiveOn, { field: 'La fecha efectiva', required: false })
+      if (body.dueOn !== undefined || req.method === 'POST') patch.due_on = validateDateOnly(body.dueOn, { field: 'La fecha de vencimiento', required: false })
+      if (body.notes !== undefined || req.method === 'POST') patch.notes = validateText(body.notes, { field: 'Las notas', maxLength: 1000 })
 
       if (body.status !== undefined || req.method === 'POST') {
         const defaultStatus = {
@@ -278,8 +256,9 @@ export default async function handler(req, res) {
           planned_extra: 'open',
           historical_expense: 'recorded',
         }[kind]
-        const status = body.status || defaultStatus
-        if (!allowed[kind].includes(status)) return res.status(400).json({ error: 'El estado no corresponde al tipo de compromiso.' })
+        const status = body.status !== undefined
+          ? validateEnum(body.status, allowed[kind], { field: 'El estado del compromiso' })
+          : defaultStatus
         patch.status = status
         if (['settled', 'released', 'recorded'].includes(status) && body.outstandingAmount === undefined) {
           patch.outstanding_amount = 0
@@ -292,7 +271,7 @@ export default async function handler(req, res) {
 
       const query = req.method === 'POST'
         ? supabase.from('financial_items').insert({ user_id: user.id, item_kind: kind, ...patch })
-        : supabase.from('financial_items').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', body.id).eq('user_id', user.id)
+        : supabase.from('financial_items').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', id).eq('user_id', user.id)
       const { data, error } = await query
         .select('id, item_kind, title, amount, outstanding_amount, status, beneficiary, effective_on, due_on, notes')
         .single()
@@ -301,8 +280,7 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'DELETE') {
-      const { id } = req.body || {}
-      if (!id) return res.status(400).json({ error: 'Falta el identificador del compromiso.' })
+      const id = validateText(req.body?.id, { field: 'El identificador del compromiso', required: true, maxLength: 128 })
       const { data, error } = await supabase.from('financial_items').delete()
         .eq('id', id).eq('user_id', user.id).select('id').maybeSingle()
       if (error) throw error

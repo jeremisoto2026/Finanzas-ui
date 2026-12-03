@@ -1,3 +1,4 @@
+import { apiFetch } from '@/lib/api'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -129,7 +130,7 @@ export default function Cuentas() {
     try {
       setLoading(true)
       setLoadError('')
-      const response = await fetch('/api/cuentas', { cache: 'no-store' })
+      const response = await apiFetch('/api/cuentas', { cache: 'no-store' })
       const result = await response.json()
       if (!response.ok) throw new Error(result.error || 'No se pudieron cargar las cuentas.')
       if (!Array.isArray(result)) throw new Error('La respuesta de cuentas no es válida.')
@@ -193,7 +194,7 @@ export default function Cuentas() {
     try {
       setSaving(true)
       setFormError('')
-      const response = await fetch('/api/cuentas', {
+      const response = await apiFetch('/api/cuentas', {
         method: editingId ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...(editingId ? { accountId: editingId } : {}), ...payload }),
@@ -223,7 +224,7 @@ export default function Cuentas() {
       setBusyId(account.id)
       setNotice('')
       setLoadError('')
-      const response = await fetch('/api/cuentas', {
+      const response = await apiFetch('/api/cuentas', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ accountId: account.id }),
@@ -252,7 +253,7 @@ export default function Cuentas() {
     try {
       setBusyId(account.id)
       setNotice('')
-      const response = await fetch('/api/cuentas', {
+      const response = await apiFetch('/api/cuentas', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ accountId: account.id, isActive: nextState }),

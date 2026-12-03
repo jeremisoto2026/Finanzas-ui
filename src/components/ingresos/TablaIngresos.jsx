@@ -1,3 +1,4 @@
+import { apiFetch, getIngresos } from '@/lib/api'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import { DEFAULT_INCOME_CATEGORIES } from '@/lib/category-catalog'
@@ -67,9 +68,7 @@ export default function TablaIngresos() {
       try {
         setLoading(true);
         setError(null);
-        const res = await fetch('/api/ingresos');
-        if (!res.ok) throw new Error('No se pudieron cargar los ingresos.');
-        const data = await res.json();
+        const data = await getIngresos();
         if (!Array.isArray(data)) throw new Error('La respuesta de ingresos no tiene el formato esperado.');
         setIngresosMensuales(data);
       } catch (err) {
@@ -85,7 +84,7 @@ export default function TablaIngresos() {
 
   useEffect(() => {
     let active = true
-    fetch('/api/ingresos?resource=categories', { cache: 'no-store' })
+    apiFetch('/api/ingresos?resource=categories', { cache: 'no-store' })
       .then((response) => {
         if (!response.ok) throw new Error('No se pudieron cargar las categorías de ingresos.')
         return response.json()
@@ -101,7 +100,7 @@ export default function TablaIngresos() {
     setCuentasLoading(true)
     setCuentasError('')
     try {
-      const response = await fetch('/api/cuentas', { cache: 'no-store' })
+      const response = await apiFetch('/api/cuentas', { cache: 'no-store' })
       if (!response.ok) throw new Error('No se pudieron cargar tus cuentas.')
       const data = await response.json()
       if (!Array.isArray(data)) throw new Error('La lista de cuentas recibida no es válida.')
@@ -166,7 +165,7 @@ export default function TablaIngresos() {
     try {
       setSaving(true)
       setFormError('')
-      const response = await fetch('/api/ingresos', {
+      const response = await apiFetch('/api/ingresos', {
         method: editingIngresoId ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -208,7 +207,7 @@ export default function TablaIngresos() {
     try {
       setSaving(true)
       setFormError('')
-      const response = await fetch('/api/ingresos', {
+      const response = await apiFetch('/api/ingresos', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: ingreso.id }),

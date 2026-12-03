@@ -24,7 +24,7 @@ test('Ingresos comparte la estructura visual compacta de Gastos', () => {
 })
 
 test('El nuevo diseño conserva las operaciones reales de ingresos', () => {
-  assert.match(income, /fetch\('\/api\/ingresos'/)
+  assert.match(income, /apiFetch\('\/api\/ingresos'/)
   assert.match(income, /method: editingIngresoId \? 'PATCH' : 'POST'/)
   assert.match(income, /method: 'DELETE'/)
   assert.match(income, /idempotencyKey/)

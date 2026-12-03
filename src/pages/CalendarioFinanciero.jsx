@@ -1,3 +1,4 @@
+import { apiFetch } from '@/lib/api'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import { useEffect, useMemo, useState } from 'react'
@@ -60,11 +61,11 @@ export default function CalendarioFinanciero() {
     setError('')
     try {
       const [fixedRes, installmentRes, expenseRes, budgetRes, accountRes] = await Promise.all([
-        fetch('/api/pagos-fijos', { cache: 'no-store' }),
-        fetch('/api/compras-cuotas', { cache: 'no-store' }),
-        fetch('/api/gastos', { cache: 'no-store' }),
-        fetch('/api/presupuestos', { cache: 'no-store' }),
-        fetch('/api/cuentas', { cache: 'no-store' }),
+        apiFetch('/api/pagos-fijos', { cache: 'no-store' }),
+        apiFetch('/api/compras-cuotas', { cache: 'no-store' }),
+        apiFetch('/api/gastos', { cache: 'no-store' }),
+        apiFetch('/api/presupuestos', { cache: 'no-store' }),
+        apiFetch('/api/cuentas', { cache: 'no-store' }),
       ])
       const requiredResponses = [fixedRes, installmentRes, expenseRes, budgetRes]
       const failed = requiredResponses.find((response) => !response.ok)
@@ -178,7 +179,7 @@ export default function CalendarioFinanciero() {
     try {
       let response
       if (calendarEvent.type === 'fixed') {
-        response = await fetch('/api/pagos-fijos', {
+        response = await apiFetch('/api/pagos-fijos', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -190,7 +191,7 @@ export default function CalendarioFinanciero() {
           }),
         })
       } else {
-        response = await fetch('/api/compras-cuotas', {
+        response = await apiFetch('/api/compras-cuotas', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

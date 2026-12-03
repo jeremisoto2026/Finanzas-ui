@@ -1,3 +1,4 @@
+import { apiFetch } from '@/lib/api'
 import { useEffect, useMemo, useState } from 'react'
 import { Banknote, CalendarDays, CreditCard, Scale } from 'lucide-react'
 import { sumMoney, sumMonthlyEquivalent } from '@/lib/finance-core'
@@ -23,10 +24,10 @@ export default function ResumenObligaciones() {
     const load = async () => {
       try {
         const [installmentsResponse, fixedResponse, debtsResponse, replenishmentsResponse] = await Promise.all([
-          fetch('/api/compras-cuotas', { cache: 'no-store' }),
-          fetch('/api/pagos-fijos', { cache: 'no-store' }),
-          fetch('/api/deudas', { cache: 'no-store' }),
-          fetch('/api/compromisos', { cache: 'no-store' }),
+          apiFetch('/api/compras-cuotas', { cache: 'no-store' }),
+          apiFetch('/api/pagos-fijos', { cache: 'no-store' }),
+          apiFetch('/api/deudas', { cache: 'no-store' }),
+          apiFetch('/api/compromisos', { cache: 'no-store' }),
         ])
         const responses = [installmentsResponse, fixedResponse, debtsResponse, replenishmentsResponse]
         if (responses.some((response) => !response.ok)) throw new Error('No se pudo actualizar el resumen de obligaciones.')

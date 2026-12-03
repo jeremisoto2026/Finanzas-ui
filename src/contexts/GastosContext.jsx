@@ -1,3 +1,4 @@
+import { getGastos } from '@/lib/api'
 import { createContext, useContext, useState, useEffect, useMemo } from 'react';
 import { monthKeyFromDate, sumMoney, sumMoneyBy } from '@/lib/finance-core';
 
@@ -20,9 +21,7 @@ export function GastosProvider({ children }) {
 
     const fetchTodosLosDatos = async () => {
       try {
-        const resGastos = await fetch('/api/gastos', { cache: 'no-store' })
-        if (!resGastos.ok) throw new Error('Error cargando gastos')
-        const gastosData = await resGastos.json()
+        const gastosData = await getGastos()
         if (!Array.isArray(gastosData)) throw new Error('La respuesta de gastos no es válida.')
         if (!cancelled) {
           setGastosMensuales(gastosData)

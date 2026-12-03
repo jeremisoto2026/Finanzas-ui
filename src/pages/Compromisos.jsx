@@ -1,3 +1,4 @@
+import { apiFetch } from '@/lib/api'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import { useEffect, useMemo, useState } from 'react'
@@ -38,8 +39,8 @@ export default function Compromisos() {
       setLoading(true)
       setError('')
       const [itemsResponse, accountsResponse] = await Promise.all([
-        fetch('/api/compromisos', { cache: 'no-store' }),
-        fetch('/api/cuentas', { cache: 'no-store' }),
+        apiFetch('/api/compromisos', { cache: 'no-store' }),
+        apiFetch('/api/cuentas', { cache: 'no-store' }),
       ])
       if (!itemsResponse.ok) throw new Error('No se pudieron cargar las reposiciones.')
       const rows = await itemsResponse.json()
@@ -101,7 +102,7 @@ export default function Compromisos() {
     try {
       setUpdating(editingId || 'new')
       setError('')
-      const response = await fetch('/api/compromisos', {
+      const response = await apiFetch('/api/compromisos', {
         method: editingId ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -152,7 +153,7 @@ export default function Compromisos() {
     try {
       setUpdating(settlement.item.id)
       setError('')
-      const response = await fetch('/api/compromisos', {
+      const response = await apiFetch('/api/compromisos', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -188,7 +189,7 @@ export default function Compromisos() {
     try {
       setUpdating(item.id)
       setError('')
-      const response = await fetch('/api/compromisos', {
+      const response = await apiFetch('/api/compromisos', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: item.id }),

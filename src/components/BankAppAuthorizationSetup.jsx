@@ -1,3 +1,4 @@
+import { apiFetch } from '@/lib/api'
 import { useEffect, useMemo, useState } from 'react'
 import { CheckCircle2, Loader2, Search, ShieldCheck, Smartphone } from 'lucide-react'
 import { isFinanzasAndroid, getBankAppAuthorizationState, saveBankAppAuthorizations } from '@/lib/native-captures'
@@ -41,7 +42,7 @@ export default function BankAppAuthorizationSetup({ onComplete, compact = false 
         }
 
         const [accountsResponse, mappingsResult] = await Promise.all([
-          fetch('/api/cuentas', { cache: 'no-store' }),
+          apiFetch('/api/cuentas', { cache: 'no-store' }),
           supabase.from('account_notification_sources')
             .select('id, source_app, source_label, account_id, is_active')
             .eq('user_id', authResult.data.user.id),
@@ -166,7 +167,8 @@ export default function BankAppAuthorizationSetup({ onComplete, compact = false 
         authorizedPackages: selectedPackages,
         previousAuthorizedPackages: authorizedPackages,
         balanceInputsByPackage: balanceInputs,
-      })
+        apiRequest: apiFetch,
+    })
 
       const saved = await saveBankAppAuthorizations(selectedPackages)
       const nextPackages = saved.authorizedPackages || selectedPackages

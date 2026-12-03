@@ -25,7 +25,7 @@ test('Gastos presenta un resumen visual, filtros compactos e historial simplific
 })
 
 test('El rediseño conserva las operaciones reales de gastos', () => {
-  assert.match(expenses, /fetch\('\/api\/gastos'/)
+  assert.match(expenses, /apiFetch\('\/api\/gastos'/)
   assert.match(expenses, /method: editingGastoId \? 'PATCH' : 'POST'/)
   assert.match(expenses, /method: 'DELETE'/)
   assert.match(expenses, /idempotencyKey/)

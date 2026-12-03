@@ -1,3 +1,4 @@
+import { apiFetch } from '@/lib/api'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import { useEffect, useMemo, useState } from 'react'
@@ -43,8 +44,8 @@ export default function Deudas() {
       setLoading(true)
       setError('')
       const [debtsResponse, accountsResponse] = await Promise.all([
-        fetch('/api/deudas', { cache: 'no-store' }),
-        fetch('/api/cuentas', { cache: 'no-store' }),
+        apiFetch('/api/deudas', { cache: 'no-store' }),
+        apiFetch('/api/cuentas', { cache: 'no-store' }),
       ])
       if (!debtsResponse.ok) throw new Error('No se pudieron cargar las deudas.')
       const debtRows = await debtsResponse.json()
@@ -116,7 +117,7 @@ export default function Deudas() {
     try {
       setSaving(true)
       setError('')
-      const response = await fetch('/api/deudas', {
+      const response = await apiFetch('/api/deudas', {
         method: editingId ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -172,7 +173,7 @@ export default function Deudas() {
     try {
       setSettling(true)
       setError('')
-      const response = await fetch('/api/deudas', {
+      const response = await apiFetch('/api/deudas', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -208,7 +209,7 @@ export default function Deudas() {
     })
     if (!approved) return
     try {
-      const response = await fetch('/api/deudas', {
+      const response = await apiFetch('/api/deudas', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: debt.id }),
