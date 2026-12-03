@@ -1,0 +1,32 @@
+project_id = "finanzas-ui"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+shadow_port = 54320
+
+[studio]
+enabled = true
+port = 54323
+
+# Each function validates its own JWT or cron secret before doing any work.
+[functions.finance-ai-lab]
+verify_jwt = false
+
+[functions.finance-dashboard-read]
+verify_jwt = false
+
+[functions.finance-management-write]
+verify_jwt = false
+
+[functions.notification-capture-sync]
+verify_jwt = false
+
+[functions.send-reminders]
+verify_jwt = false
