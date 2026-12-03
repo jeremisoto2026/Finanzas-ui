@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { AlertTriangle, Download, Loader2, ShieldCheck, Trash2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
+import { fetchAllSupabaseRows } from '@/lib/supabase-pagination'
 import { ACCOUNT_EXPORT_TABLES, buildAccountExportPayload } from '@/lib/account-data-export'
 
 function downloadJson(data) {
@@ -12,7 +13,7 @@ function downloadJson(data) {
   document.body.appendChild(anchor)
   anchor.click()
   anchor.remove()
-  URL.revokeObjectURL(url)
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 export default function AccountDataPrivacySettings() {
@@ -42,12 +43,14 @@ export default function AccountDataPrivacySettings() {
 
       const records = {}
       for (const table of ACCOUNT_EXPORT_TABLES) {
-        const { data, error: queryError } = await supabase
-          .from(table)
-          .select('*')
-          .eq('user_id', user.id)
-        if (queryError) throw new Error(`No se pudo exportar ${table}. No se ha generado un archivo parcial.`)
-        records[table] = data || []
+        try {
+          records[table] = await fetchAllSupabaseRows(() =>
+            supabase.from(table).select('*').eq('user_id', user.id)
+              .order(table === 'notification_preferences' ? 'user_id' : 'id', { ascending: true })
+          )
+        } catch {
+          throw new Error(`No se pudo exportar ${table}. No se ha generado un archivo parcial.`)
+        }
       }
 
       const payload = buildAccountExportPayload({ user, profile, data: records })
