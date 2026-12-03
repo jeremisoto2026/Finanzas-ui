@@ -1,10 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
 import { merchantKeyFromName } from '../src/lib/merchant-classifier.js'
 import { normalizeMerchantKey } from '../supabase/functions/notification-capture-sync/normalize-merchant-key.js'
 
-const cases = JSON.parse(await readFile(new URL('./fixtures/notifications/merchant-normalization.json', import.meta.url), 'utf8'))
+import cases from './fixtures/notifications/merchant-normalization.json' with { type: 'json' }
 
 test('JS merchant key and Edge normalization pass the shared cross-platform corpus', () => {
   for (const item of cases) {
