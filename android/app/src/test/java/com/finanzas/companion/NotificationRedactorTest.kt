@@ -6,6 +6,28 @@ import org.junit.Test
 
 class NotificationRedactorTest {
     @Test
+    fun usesTheSharedNotificationRedactionCorpus() {
+        val fixture = javaClass.classLoader?.getResourceAsStream("notification-redaction-cases.json")
+            ?: error("No se encontró el corpus compartido de redacción.")
+        val cases = org.json.JSONArray(fixture.bufferedReader().use { it.readText() })
+        for (index in 0 until cases.length()) {
+            val item = cases.getJSONObject(index)
+            val output = NotificationRedactor.redact(
+                item.getString("input"),
+                item.optBoolean("redactPeople", true)
+            )
+            val mustContain = item.getJSONArray("mustContain")
+            for (checkIndex in 0 until mustContain.length()) {
+                assertTrue(output.contains(mustContain.getString(checkIndex)))
+            }
+            val mustNotContain = item.getJSONArray("mustNotContain")
+            for (checkIndex in 0 until mustNotContain.length()) {
+                assertFalse(output.contains(mustNotContain.getString(checkIndex)))
+            }
+        }
+    }
+
+    @Test
     fun redactsAccountCardPhoneEmailAndLongDigitSequences() {
         val input = "Compra 12,50 EUR. IBAN ES9121000418450200051332. Tarjeta 4111 1111 1111 1111. Tel +34 612 345 678. user@example.com. Ref 1234567890"
         val output = NotificationRedactor.redact(input)
