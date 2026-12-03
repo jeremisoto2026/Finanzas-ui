@@ -4,7 +4,7 @@ import { createAuthenticatedClient, findOrCreateCategory, sendApiError } from '.
 import { frequencyToDb, installmentPlanForUi } from '../server/finance.js'
 import { toCents } from '../src/lib/finance-core.js'
 import { fetchAllSupabaseRows } from '../server/supabase-pagination.js'
-import { ApiValidationError, validateDateOnly, validateEnum, validateMoney, validateText } from '../server/validation.js'
+import { ApiValidationError, validateDateOnly, validateEnum, validateFrequency, validateMoney, validateText } from '../server/validation.js'
 
 function validDateOnly(value) {
   const date = String(value || '').slice(0, 10)
@@ -145,7 +145,7 @@ export default async function handler(req, res) {
       if (scheduledTotalCents !== toCents(totalAmount)) {
         return res.status(400).json({ error: 'La suma de las cuotas no coincide con el importe total de la compra.' })
       }
-      const frequency = validateEnum(frequencyToDb(body.frecuenciaPago), ['weekly', 'biweekly', 'monthly', 'quarterly'], { field: 'La frecuencia de pago' })
+      const frequency = validateFrequency(body.frecuenciaPago, { field: 'La frecuencia de pago', allowed: ['weekly', 'biweekly', 'monthly', 'quarterly'] })
 
       // Evita crear dos planes para la misma compra si se repite el envío,
       // incluso cuando el primer registro se haya cancelado posteriormente.
@@ -265,7 +265,7 @@ export default async function handler(req, res) {
         planPatch.start_on = validateDateOnly(body.fechaInicio, { field: 'La fecha de inicio' })
       }
       if (body.frecuenciaPago !== undefined) {
-        planPatch.frequency = validateEnum(frequencyToDb(body.frecuenciaPago), ['weekly', 'biweekly', 'monthly', 'quarterly'], { field: 'La frecuencia de pago' })
+        planPatch.frequency = validateFrequency(body.frecuenciaPago, { field: 'La frecuencia de pago', allowed: ['weekly', 'biweekly', 'monthly', 'quarterly'] })
       }
       if (body.categoria !== undefined) planPatch.category_id = await findOrCreateCategory(supabase, user.id, validateText(body.categoria, { field: 'La categoría', required: true, maxLength: 80 }), 'expense')
       if (body.metodo !== undefined) planPatch.payment_method = validateText(body.metodo, { field: 'El método de pago', maxLength: 80 })
