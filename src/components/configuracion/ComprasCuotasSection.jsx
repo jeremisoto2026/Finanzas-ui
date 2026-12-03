@@ -29,7 +29,7 @@ export default function ComprasCuotasSection({
           <div className="flex items-center gap-3">
             <Calculator className="h-5 w-5 text-purple-400" />
             <span className="font-semibold text-white">Compras a Cuotas</span>
-            <span className="text-xs text-slate-500 bg-slate-900 px-2 py-1 rounded">
+            <span className="text-xs text-slate-400 bg-slate-900 px-2 py-1 rounded">
               {comprasCuotas.length} en total • {comprasCuotas.filter(c => c.activo).length} activas
             </span>
           </div>
@@ -87,7 +87,7 @@ export default function ComprasCuotasSection({
               <div className="text-center py-8">
                 <Receipt className="h-12 w-12 text-slate-600 mx-auto mb-3" />
                 <p className="text-slate-400 text-sm">No hay compras a cuotas configuradas</p>
-                <p className="text-slate-500 text-xs mt-1">Usa el botón "Nueva compra a cuotas" para agregar una</p>
+                <p className="text-slate-400 text-xs mt-1">Usa el botón "Nueva compra a cuotas" para agregar una</p>
               </div>
             ) : (
               <div className="space-y-4">
@@ -135,10 +135,10 @@ export default function ComprasCuotasSection({
                               ></div>
                             </div>
                             <div className="flex items-center justify-between text-xs mt-1">
-                              <span className="text-slate-500">
+                              <span className="text-slate-400">
                                 Total: €{compra.montoTotal.toFixed(2)}
                               </span>
-                              <span className="text-slate-500">
+                              <span className="text-slate-400">
                                 Restan: {cuotasRestantes} cuotas · €{sumMoney((compra.historialCuotas || []).filter((cuota) => !cuota.pagada), (cuota) => cuota.monto || 0).toFixed(2)}
                               </span>
                             </div>
@@ -150,11 +150,11 @@ export default function ComprasCuotasSection({
                                     <div className="min-w-0">
                                       <div className="flex flex-wrap items-center gap-2">
                                         <span className="text-slate-200">Cuota {cuota.numero} de {compra.cuotasTotales}</span>
-                                        <span className="capitalize text-slate-500">{formatearMesCuota(editingCalendarioId === compra.id ? (historialEditable.find((item) => item.numero === cuota.numero)?.fecha || cuota.fecha) : cuota.fecha)}</span>
+                                        <span className="capitalize text-slate-400">{formatearMesCuota(editingCalendarioId === compra.id ? (historialEditable.find((item) => item.numero === cuota.numero)?.fecha || cuota.fecha) : cuota.fecha)}</span>
                                         <span className={cuota.pagada ? 'text-emerald-300' : 'text-amber-300'}>{cuota.pagada ? 'Pagada' : 'Pendiente'}</span>
                                       </div>
                                       {editingCalendarioId === compra.id && (
-                                        <label className="mt-2 block text-[11px] text-slate-500">
+                                        <label className="mt-2 block text-[11px] text-slate-400">
                                           Fecha de vencimiento
                                           <FinanceDatePicker
                                             value={historialEditable.find((item) => item.numero === cuota.numero)?.fecha || cuota.fecha || ''}
@@ -167,7 +167,7 @@ export default function ComprasCuotasSection({
                                     </div>
                                     <div className="flex items-center gap-2 sm:justify-end">
                                       {editingCalendarioId === compra.id ? (
-                                        <label className="text-[11px] text-slate-500">
+                                        <label className="text-[11px] text-slate-400">
                                           Importe (€)
                                           <input
                                             type="number"
@@ -188,7 +188,7 @@ export default function ComprasCuotasSection({
                               </div>
                               {editingCalendarioId === compra.id ? (
                                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-700 pt-3">
-                                  <span className="text-xs text-slate-500">Los importes deben sumar €{Number(compra.montoTotal).toFixed(2)}. Los pagos vinculados están bloqueados.</span>
+                                  <span className="text-xs text-slate-400">Los importes deben sumar €{Number(compra.montoTotal).toFixed(2)}. Los pagos vinculados están bloqueados.</span>
                                   <div className="flex gap-2">
                                     <button type="button" onClick={() => { setEditingCalendarioId(null); setHistorialEditable([]); }} className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs text-slate-300">Cancelar</button>
                                     <button type="button" onClick={() => guardarCalendarioCuotas(compra)} className="rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-sky-500">Guardar calendario</button>
