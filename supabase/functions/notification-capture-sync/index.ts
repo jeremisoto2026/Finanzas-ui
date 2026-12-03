@@ -253,7 +253,7 @@ type ValidIncomeCandidate = {
   notificationText: string
 }
 
-function validateIncomeCandidate(value: unknown): ValidIncomeCandidate {
+function validateIncomeCandidate(value: unknown, redactPeople = true): ValidIncomeCandidate {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new Error("Un posible ingreso tiene un formato incorrecto.")
   }
@@ -303,11 +303,11 @@ function validateIncomeCandidate(value: unknown): ValidIncomeCandidate {
     reason,
     suggestedCategory,
     classificationConfidence,
-    notificationText: redactNotificationText(item.notificationText),
+    notificationText: redactNotificationText(item.notificationText, { redactPeople }),
   }
 }
 
-function validateCapture(value: unknown): ValidCapture {
+function validateCapture(value: unknown, redactPeople = true): ValidCapture {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new Error("Una captura tiene un formato incorrecto.")
   }
@@ -481,7 +481,7 @@ Deno.serve(async (req: Request) => {
     let rejectedCaptures = 0
     for (const rawCapture of rawCaptures) {
       try {
-        captures.push(validateCapture(rawCapture))
+        captures.push(validateCapture(rawCapture, redactTransferNames))
       } catch (captureError) {
         rejectedCaptures++
         console.warn(
@@ -490,7 +490,8 @@ Deno.serve(async (req: Request) => {
         )
       }
     }
-    const incomeCandidates = rawIncomeCandidates.map(validateIncomeCandidate)
+    const redactTransferNames = body.redactTransferNames !== false
+    const incomeCandidates = rawIncomeCandidates.map((item) => validateIncomeCandidate(item, redactTransferNames))
     const userId = authData.user.id
 
     const { data: categories, error: categoryError } = await supabase
