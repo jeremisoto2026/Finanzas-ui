@@ -21,7 +21,10 @@
     "src/lib/transaction-queries.js",
     "src/lib/category-utils.js",
     "src/lib/supabase-pagination.js",
-    "src/lib/supabase-config.js"
+    "src/lib/supabase-config.js",
+    "src/lib/transaction-queries.js",
+    "src/lib/income-amount.js",
+    "src/lib/fixed-payment-reconciliation.js"
   ],
   "exclude": ["node_modules", "dist", "android"]
 }
