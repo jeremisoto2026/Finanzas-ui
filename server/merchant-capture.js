@@ -391,8 +391,8 @@ async function notificationCaptures(req, res, supabase, user) {
     const text = String(req.body?.text || '').trim().slice(0, 2000)
     const occurredDate = new Date(req.body?.occurredAt || '')
 
-    if (!['revolut', 'bbva', 'google_wallet'].includes(sourceApp)) {
-      res.status(400).json({ error: 'Solo se admiten notificaciones de Revolut, BBVA y Google Wallet.' })
+    if (!['revolut', 'bbva'].includes(sourceApp)) {
+      res.status(400).json({ error: 'Solo se admiten notificaciones bancarias autorizadas.' })
       return
     }
     if (packageName.length < 3 || packageName.length > 180 || !title || !text || !Number.isFinite(occurredDate.getTime())) {
