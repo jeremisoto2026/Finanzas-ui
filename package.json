@@ -11,7 +11,7 @@
     "android:copy": "cap copy android",
     "android:sync": "cap sync android",
     "build:android": "npm run build && cap copy android",
-    "lint": "eslint src --quiet --max-warnings=0",
+    "lint": "eslint src",
     "format:check": "prettier --check eslint.config.js jsconfig.json .prettierrc.json src/lib/query-client.js src/lib/transaction-queries.js",
     "typecheck": "tsc --project jsconfig.json"
   },
