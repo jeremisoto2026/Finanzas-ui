@@ -19,12 +19,12 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Format new extracted section
-        run: npx prettier --write src/components/configuracion/PresupuestosSection.jsx
+        run: npx prettier --write jsconfig.json src/components/configuracion/PresupuestosSection.jsx
       - name: Commit formatting
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+actions@users.noreply.github.com'
-          git add src/components/configuracion/PresupuestosSection.jsx
+          git add jsconfig.json src/components/configuracion/PresupuestosSection.jsx
           if ! git diff --cached --quiet; then
             git commit -m 'Aplica Prettier a la sección de presupuestos'
             git push
