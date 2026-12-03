@@ -366,7 +366,7 @@ export default function TablaGastos() {
         <div className="text-center">
           <RefreshCw className="h-12 w-12 text-red-400 animate-spin mx-auto mb-4" />
           <p className="text-slate-400 text-lg">Cargando datos financieros...</p>
-          <p className="text-slate-500 text-sm mt-2">Movimientos reales registrados en tus cuentas</p>
+          <p className="text-slate-400 text-sm mt-2">Movimientos reales registrados en tus cuentas</p>
         </div>
       </div>
     );
@@ -411,16 +411,16 @@ export default function TablaGastos() {
             <p className="mt-1.5 max-w-xl text-sm text-slate-400">Una visión clara de cada salida de dinero y de cómo se distribuye.</p>
             <div className="mt-6 flex flex-wrap items-end gap-x-8 gap-y-4">
               <div>
-                <p className="mb-1 text-xs font-medium uppercase tracking-wider text-slate-500">{filtroMes ? formatearMesTexto(filtroMes) : 'Total histórico filtrado'}</p>
+                <p className="mb-1 text-xs font-medium uppercase tracking-wider text-slate-400">{filtroMes ? formatearMesTexto(filtroMes) : 'Total histórico filtrado'}</p>
                 <p className="text-4xl font-bold tracking-tight tabular-nums text-rose-300 sm:text-5xl">−€{total.toFixed(2)}</p>
               </div>
               <div className="hidden h-12 w-px bg-slate-700 sm:block" />
               <div className="pb-1">
-                <p className="text-xs font-medium uppercase tracking-wider text-slate-500">Movimientos</p>
+                <p className="text-xs font-medium uppercase tracking-wider text-slate-400">Movimientos</p>
                 <p className="mt-1 text-2xl font-semibold tabular-nums text-white">{gastosFiltrados.length}</p>
               </div>
               <div className="pb-1">
-                <p className="text-xs font-medium uppercase tracking-wider text-slate-500">Promedio por gasto</p>
+                <p className="text-xs font-medium uppercase tracking-wider text-slate-400">Promedio por gasto</p>
                 <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-200">€{(gastosFiltrados.length ? total / gastosFiltrados.length : 0).toFixed(2)}</p>
               </div>
             </div>
@@ -470,7 +470,7 @@ export default function TablaGastos() {
                   <option value="">{cuentasLoading ? 'Cargando cuentas…' : cuentasUsuario.length ? 'Selecciona una cuenta' : 'No hay cuentas disponibles'}</option>
                   {cuentasUsuario.filter((account) => account.isActive !== false || account.id === nuevoGasto.cuentaId).map((account) => <option key={account.id} value={account.id} disabled={account.isActive === false}>{account.name}{account.isActive === false ? ' · Desactivada' : ''} · {account.currencyCode || 'EUR'}</option>)}
                 </FinanceSelect>
-                <span className="mt-1 block text-xs font-normal text-slate-500">El importe se descontará del saldo de esta cuenta.</span>
+                <span className="mt-1 block text-xs font-normal text-slate-400">El importe se descontará del saldo de esta cuenta.</span>
                 {cuentasError && (
                   <span role="alert" className="mt-2 flex flex-wrap items-center gap-2 text-xs font-normal text-rose-300">
                     {cuentasError}
@@ -556,14 +556,14 @@ export default function TablaGastos() {
 
         {gastosFiltrados.length === 0 ? (
           <div className="px-5 py-12 text-center">
-            <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-800 text-slate-500">
+            <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-800 text-slate-400">
               <Receipt className="h-5 w-5" />
             </span>
             <p className="mt-3 text-sm font-semibold text-slate-200">No hay gastos para mostrar</p>
             <p className="mt-1 text-xs text-slate-400">Prueba a cambiar los filtros o registra un nuevo gasto.</p>
           </div>
         ) : (
-          <div className="divide-y divide-slate-800/80">
+          <div role="list" aria-label="Movimientos de gastos" className="divide-y divide-slate-800/80">
             {gastosFiltrados.map((gasto) => {
               const cuentaNombre = String(gasto.cuenta || '').trim();
               const focused = focusedExpense
@@ -571,6 +571,7 @@ export default function TablaGastos() {
                 && Math.round(Number(gasto.monto || 0) * 100) === focusedExpense.amountCents;
               return (
                 <article
+                  role="listitem"
                   key={gasto.id}
                   data-finanzas-expense-focus={focused ? 'true' : undefined}
                   className={`flex min-w-0 items-center gap-3 px-4 py-3.5 transition-colors sm:px-5 ${focused ? 'bg-emerald-500/10 ring-1 ring-inset ring-emerald-400/50' : 'hover:bg-slate-800/30'}`}
