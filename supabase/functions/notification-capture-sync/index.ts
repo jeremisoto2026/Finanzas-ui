@@ -626,7 +626,7 @@ Deno.serve(async (req: Request) => {
       const directionCategoryId = resolvedDirection === "expense" && notificationAnalysis?.category
         ? categoryIds.get(normalizeText(notificationAnalysis.category)) || null
         : null
-      const canUseAi = aiProcessingConsent && !directionCategoryId && !ruleCategoryId && !suggestedCategoryId && !deterministic.category &&
+      const canUseAi = aiProcessingConsent && resolvedDirection === "expense" && !directionCategoryId && !ruleCategoryId && !suggestedCategoryId && !deterministic.category &&
         aiClassificationsUsed < MAX_AI_CLASSIFICATIONS_PER_SYNC
       if (canUseAi) aiClassificationsUsed += 1
       const aiSuggestion = canUseAi
