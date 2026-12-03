@@ -1,3 +1,4 @@
+import { forwardManagementWrite } from '../server/edge-management-write.js'
 import { handleCors } from '../server/cors.js'
 import { enforceUserRateLimit } from '../server/rate-limit.js'
 import { createAuthenticatedClient, sendApiError } from '../server/supabase.js'
@@ -92,6 +93,7 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store')
   try {
     const { supabase, user } = await createAuthenticatedClient(req)
+    if (isTransfersResource && await forwardManagementWrite(req, res, '/api/cuentas')) return
     if (req.method !== 'GET') await enforceUserRateLimit(supabase)
     const today = localTodayKey()
 
