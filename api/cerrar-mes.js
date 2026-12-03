@@ -2,6 +2,7 @@ import { handleCors } from '../server/cors.js'
 import { createAuthenticatedClient, sendApiError } from '../server/supabase.js'
 import { roundMoney } from '../server/finance.js'
 import { fetchAllSupabaseRows } from '../server/supabase-pagination.js'
+import { enforceUserRateLimit } from '../server/rate-limit.js'
 
 export default async function handler(req, res) {
   if (handleCors(req, res)) return;
@@ -13,6 +14,7 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store')
   try {
     const { supabase, user } = await createAuthenticatedClient(req)
+    await enforceUserRateLimit(supabase)
     const year = Number(req.body?.year)
     const month = Number(req.body?.month)
     if (!Number.isInteger(year) || !Number.isInteger(month) || month < 0 || month > 11) {
