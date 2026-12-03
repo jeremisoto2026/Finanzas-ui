@@ -1,9 +1,6 @@
 name: Preview notification AI evaluation
 
 on:
-  push:
-    branches:
-      - mejoras/fase-7b-evaluacion-ia
   workflow_dispatch:
     inputs:
       confirm_preview:
@@ -22,7 +19,7 @@ permissions:
 
 jobs:
   evaluate:
-    if: github.ref == 'refs/heads/mejoras/fase-7b-evaluacion-ia' && (github.event_name == 'push' || inputs.confirm_preview == 'preview')
+    if: github.ref == 'refs/heads/mejoras/fase-7b-evaluacion-ia' && github.event_name == 'workflow_dispatch' && inputs.confirm_preview == 'preview'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
