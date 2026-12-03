@@ -35,12 +35,34 @@ export function createAuthenticatedClient(req) {
   })
 }
 
+const POSTGRES_HTTP_STATUS = {
+  '22003': 400,
+  '22P02': 400,
+  '23502': 400,
+  '23503': 409,
+  '23505': 409,
+  '23514': 400,
+  '42501': 403,
+}
+
 export function sendApiError(res, error, fallback = 'No se pudo completar la operación.') {
-  const status = error?.statusCode || 500
+  const status = error?.statusCode || POSTGRES_HTTP_STATUS[error?.code] || 500
   if (status >= 500) console.error('Error de API de Finanzas-ui:', error)
-  return res.status(status).json({
-    error: status === 500 ? fallback : error.message,
-  })
+
+  let message = fallback
+  if (error?.statusCode && status < 500) {
+    message = error.message || 'Los datos enviados no son válidos.'
+  } else if (error?.code === '23505') {
+    message = 'Ya existe un registro con esos datos. Comprueba el historial antes de volver a intentarlo.'
+  } else if (error?.code === '23503') {
+    message = 'No se puede completar la operación porque el registro está relacionado con otros datos.'
+  } else if ([400, 403].includes(status)) {
+    message = status === 403
+      ? 'No tienes permiso para realizar esta operación.'
+      : 'Los datos enviados no cumplen los requisitos.'
+  }
+
+  return res.status(status).json({ error: message })
 }
 
 function normalizeCategoryName(value) {
