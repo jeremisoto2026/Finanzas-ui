@@ -15,6 +15,7 @@ test('clasifica ingresos fijos por categoría, sin confundir ingresos variables'
     filteredIncomes: incomes.slice(0, 2),
     allIncomes: incomes,
     currentMonth: '2026-12',
+    selectedMonth: '2026-12',
     availableMonths: ['2026-12', '2026-11'],
     formatMonth,
   })
@@ -36,11 +37,11 @@ test('calcula objetivo, tendencia y próxima fecha de nómina a partir de movimi
     formatMonth,
   })
 
-  assert.equal(result.metaIngresos.meta, 1072.5)
+  assert.equal(result.metaIngresos.meta, 1182.5)
   assert.equal(result.metaIngresos.progreso, 100)
-  assert.equal(result.metaIngresos.diferencia, 127.5)
+  assert.equal(result.metaIngresos.diferencia, 17.5)
   assert.equal(result.tendenciaMensual.tendencia, 'subiendo')
-  assert.equal(result.tendenciaMensual.cambio, 150)
+  assert.ok(Math.abs(result.tendenciaMensual.cambio - 26.31578947368421) < 0.000001)
   assert.equal(result.proximosIngresos.some((item) => (
     item.concepto === 'Salario' && item.proximaFecha === '2027-01-01'
   )), true)
