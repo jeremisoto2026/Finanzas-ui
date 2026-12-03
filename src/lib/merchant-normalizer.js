@@ -17,4 +17,5 @@ export function normalizeMerchantName(value) {
 export function merchantKeyFromName(value) {
   return normalizeMerchantName(value).replace(/\s/g, '-').slice(0, 120)
 }
-\nexport const normalizeMerchantKey = merchantKeyFromName\n
+
+export const normalizeMerchantKey = merchantKeyFromName
