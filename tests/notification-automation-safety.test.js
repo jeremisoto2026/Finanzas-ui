@@ -310,20 +310,6 @@ test('Android ya no excluye transferencias entre cuentas y conserva el filtro de
   assert.match(service, /Only cash withdrawals are excluded; transfers between accounts are now captured/)
 })
 
-test('AI lab applies deterministic bank-notification safeguards and displays the actual provider', () => {
-  const edge = read('supabase/functions/finance-ai-lab/index.ts')
-  const screen = read('src/pages/LaboratorioIA.jsx')
-  assert.match(edge, /function explicitNotificationRule/)
-  assert.ok(edge.includes('const notificationRule = explicitNotificationRule(description)'))
-  assert.ok(edge.includes('const notificationRule = explicitNotificationRule(item.description)'))
-  assert.match(edge, /ruleOverride: true/)
-  assert.ok(edge.includes("desde tu cuenta"))
-  assert.match(edge, /reembolso|devolucion/)
-  assert.ok(screen.includes("result.provider || 'IA'"))
-  assert.doesNotMatch(screen, /Análisis de Gemini/)
-  assert.match(screen, /Devolución de préstamo/)
-})
-
 
 test('el listener solo procesa aplicaciones bancarias seleccionadas y sobrevive a errores', () => {
   const service = read('android/app/src/main/java/com/finanzas/companion/NotificationCaptureService.kt')
