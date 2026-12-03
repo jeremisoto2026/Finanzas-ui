@@ -24,7 +24,7 @@ concurrency:
 jobs:
   expense-lifecycle:
     name: Preview expense lifecycle (Playwright)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       PREVIEW_E2E_EMAIL: ${{ secrets.PREVIEW_E2E_EMAIL }}
       PREVIEW_E2E_PASSWORD: ${{ secrets.PREVIEW_E2E_PASSWORD }}
