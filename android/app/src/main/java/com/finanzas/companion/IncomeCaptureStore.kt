@@ -63,32 +63,31 @@ class IncomeCaptureStore(context: Context) {
     @Synchronized
     fun readAll(): List<LocalIncomeCandidate> {
         val raw = encrypted.getString(KEY) ?: return emptyList()
-        val candidates = try {
+        val candidates = mutableListOf<LocalIncomeCandidate>()
+        try {
             val array = JSONArray(raw)
-            buildList {
-                for (index in 0 until array.length()) {
-                    val item = array.optJSONObject(index) ?: continue
-                    val source = NotificationSource.fromPersisted(
-                        sourceApp = item.optString("sourceApp"),
-                        packageName = item.optString("packageName"),
-                        label = item.optString("label")
-                    ) ?: continue
-                    add(LocalIncomeCandidate(
-                        id = item.optString("id"),
-                        source = source,
-                        amountCents = if (item.isNull("amountCents")) null else item.optLong("amountCents"),
-                        currencyCode = item.optString("currencyCode", "EUR"),
-                        occurredAtMillis = item.optLong("occurredAtMillis"),
-                        reason = item.optString("reason", "Posible ingreso pendiente de revisión"),
-                        notificationKey = item.optString("notificationKey").takeIf { it.isNotBlank() && it != "null" },
-                        suggestedCategory = item.optString("suggestedCategory").takeIf { it.isNotBlank() && it != "null" },
-                        classificationConfidence = item.optDouble("classificationConfidence", 0.0).coerceIn(0.0, 1.0),
-                        rawNotificationText = NotificationRedactor.redact(
-                            item.optString("rawNotificationText").take(4_000),
-                            NotificationRedactor.shouldRedactPeople(appContext)
-                        )
-                    ))
-                }
+            for (index in 0 until array.length()) {
+                val item = array.optJSONObject(index) ?: continue
+                val source = NotificationSource.fromPersisted(
+                    sourceApp = item.optString("sourceApp"),
+                    packageName = item.optString("packageName"),
+                    label = item.optString("label")
+                ) ?: continue
+                candidates.add(LocalIncomeCandidate(
+                    id = item.optString("id"),
+                    source = source,
+                    amountCents = if (item.isNull("amountCents")) null else item.optLong("amountCents"),
+                    currencyCode = item.optString("currencyCode", "EUR"),
+                    occurredAtMillis = item.optLong("occurredAtMillis"),
+                    reason = item.optString("reason", "Posible ingreso pendiente de revisión"),
+                    notificationKey = item.optString("notificationKey").takeIf { it.isNotBlank() && it != "null" },
+                    suggestedCategory = item.optString("suggestedCategory").takeIf { it.isNotBlank() && it != "null" },
+                    classificationConfidence = item.optDouble("classificationConfidence", 0.0).coerceIn(0.0, 1.0),
+                    rawNotificationText = NotificationRedactor.redact(
+                        item.optString("rawNotificationText").take(4_000),
+                        NotificationRedactor.shouldRedactPeople(appContext)
+                    )
+                ))
             }
         } catch (_: Exception) {
             return emptyList()
