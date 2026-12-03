@@ -150,7 +150,20 @@ test('inicia sesión, crea, edita, filtra por mes y anula un gasto en Preview', 
   await page.getByRole('button', { name: 'Editar gasto ' + description }).click()
   const editDialog = page.getByRole('dialog')
   await editDialog.getByLabel('Importe (€)').fill('0.14')
-  await editDialog.getByRole('button', { name: 'Guardar cambios' }).click()
+  const [editResponse] = await Promise.all([
+    page.waitForResponse((response) => {
+      const request = response.request()
+      if (!response.url().includes('/functions/v1/finance-management-write') || request.method() !== 'POST') return false
+      try {
+        const payload = request.postDataJSON()
+        return payload?.path === '/api/gastos' && payload?.method === 'PATCH'
+      } catch {
+        return false
+      }
+    }, { timeout: 15_000 }),
+    editDialog.getByRole('button', { name: 'Guardar cambios' }).click(),
+  ])
+  expect(editResponse.ok(), 'El backend seguro debe aceptar la edición del gasto').toBeTruthy()
   await expect(editDialog, 'El formulario de edición debe cerrarse tras guardar').toBeHidden({ timeout: 15_000 })
   await expect(page.getByRole('listitem').filter({ hasText: description })).toBeVisible()
 
