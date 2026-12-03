@@ -161,10 +161,10 @@ Fase completada y fusionada en `main` mediante el PR #73 (commit squash `bf07e51
 
 Objetivo: build de release más seguro y configuración sin valores fijados. Riesgo medio.
 
-- [x] **5.1 Activar R8.** R8 y resource shrinking activos en los builds Preview y Production release. Reglas de conservación para Capacitor, Firebase Messaging, Credential Manager, Google Identity y plugins nativos. CI compiló y verificó la firma de las APK minificadas. El propietario confirmó Google Sign-In, captura bancaria, bloqueo biométrico y notificaciones push con la aplicación cerrada en Preview.
+- [ ] **5.1 Activar R8.** R8 y resource shrinking activos en los builds Preview y Production release. Reglas de conservación para Capacitor, Firebase Messaging, Credential Manager, Google Identity y plugins nativos. CI compiló y verificó la firma de las APK minificadas. El propietario confirmó Google Sign-In, captura bancaria, bloqueo biométrico y notificaciones push con la aplicación cerrada en Preview.
 - [x] **5.2 Versionado único.** `finanzas.versionCode` y `finanzas.versionName` centralizados en `android/gradle.properties`.
-- [x] **5.3 Configuración sin literales.** Gradle y los workflows usan variables GitHub Actions para URL/Publishable Key Supabase y Google Web Client ID. El propietario confirmó que las cinco variables requeridas están configuradas; builds Preview y Production completados.
-- [x] **5.4 Clave de Firebase.** Firebase se inicializa mediante `google-services.json`; el propietario confirmó las restricciones de la API key por paquete Android y SHA-1 para Preview y Producción. Huellas verificadas en `docs/ANDROID-SECURITY.md`.
+- [ ] **5.3 Configuración sin literales.** Gradle y los workflows usan variables GitHub Actions para URL/Publishable Key Supabase y Google Web Client ID. El propietario confirmó que las cinco variables requeridas están configuradas; builds Preview y Production completados.
+- [ ] **5.4 Clave de Firebase.** Firebase se inicializa mediante `google-services.json`; el propietario confirmó las restricciones de la API key por paquete Android y SHA-1 para Preview y Producción. Huellas verificadas en `docs/ANDROID-SECURITY.md`.
 - [x] **5.5 Tests Kotlin.** `IncomeNotificationClassifierTest` y `NotificationParserTest` cubren OTP/códigos de seguridad e importes europeos, y pasan en CI Android.
 - [x] **5.6 Superficie nativa.** Lista de paquetes autorizados, exclusión de Google Wallet, almacenamiento cifrado AES-256-GCM con Android Keystore y revisión de logs sin texto/importe de notificaciones.
 
@@ -195,13 +195,15 @@ Objetivo: transparencia sobre qué datos salen del dispositivo. Riesgo bajo.
 
 ### Informe de la fase 6
 
-Fase implementada en la rama `mejoras/fase-6-privacidad`, PR pendiente de revisión.
+Fase implementada en la rama `mejoras/fase-6-privacidad`, PR #75 abierto hacia `main` y pendiente de revisión/fusión.
 
 - Se añadió `profiles.ai_processing_consent` con valor por defecto `false` y marca de tiempo de autorización. Los usuarios existentes quedan sin consentimiento hasta que lo activen expresamente en Ajustes.
 - `finance-ai-lab` exige consentimiento antes de consumir cuota o llamar a un proveedor. `notification-capture-sync` solo usa sus dos clasificadores externos cuando consulta el perfil y confirma `ai_processing_consent = true`; ante error de lectura, continúa con reglas/regex sin IA.
 - Se añadió una prueba de comportamiento de la función común que acepta únicamente el booleano `true`.
 - Se documentaron las limitaciones actuales: la redacción de texto sensible de las notificaciones está planificada en 7A; el texto original aún puede recibirse transitoriamente por el endpoint de sincronización, pero no se envía al proveedor de IA sin consentimiento.
 - 6.3 queda como diseño, sin cambios de backend, exportación ni borrado.
+- CI del PR #75: checks web, Android APK, migraciones/RLS y Preview E2E completados correctamente. El único estado externo es Vercel `Deployment rate limited`, que no afecta a los workflows de GitHub Actions.
+- Las casillas 5.1, 5.3 y 5.4 permanecen sin marcar por instrucción del propietario: son pasos manuales, ya confirmados por él y descritos en el informe de la Fase 5.
 - No se aplicó la migración ni se desplegaron Edge Functions en Supabase. El paso manual posterior a la revisión es aplicar primero la migración en Preview, desplegar las dos funciones en Preview y probar ambos estados de consentimiento. Producción permanece intacta.
 
 ---
