@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { redactNotificationText } from '../supabase/functions/notification-capture-sync/notification-redactor.js'
-import redactionCases from '../android/app/src/test/resources/notification-redaction-cases.json' with { type: 'json' }
+import redactionCases from '../tests/fixtures/notification-redaction-cases.json' with { type: 'json' }
 
 test('redacts IBAN, card, phone, email and long numeric identifiers while keeping transaction amount', () => {
   const output = redactNotificationText('Compra 12,50 EUR. IBAN ES9121000418450200051332. Tarjeta 4111 1111 1111 1111. Tel +34 612 345 678. user@example.com. Ref 1234567890')
