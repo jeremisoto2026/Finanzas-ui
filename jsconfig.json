@@ -23,7 +23,9 @@
     "src/lib/supabase-pagination.js",
     "src/lib/supabase-config.js",
     "src/lib/income-amount.js",
-    "src/lib/fixed-payment-reconciliation.js"
+    "src/lib/fixed-payment-reconciliation.js",
+    "src/lib/income-analytics.js",
+    "src/lib/planning-summary.js"
   ],
   "exclude": ["node_modules", "dist", "android"]
 }
