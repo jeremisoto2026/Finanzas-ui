@@ -4,6 +4,7 @@ import {
   createAiBudget,
   runBoundedAiBatch,
   shouldRequestMerchantSuggestion,
+  uniqueMerchantSuggestionJobs,
 } from '../supabase/functions/notification-capture-sync/ai-batch.js'
 
 test('AI batch runs concurrently within the configured maximum', async () => {
@@ -75,4 +76,17 @@ test('merchant fallback is available only for unresolved expense categories with
     hasConsent: true,
     direction: 'income',
   }), false)
+})
+
+
+test('one merchant suggestion request is shared by duplicate captures in the same batch', () => {
+  const jobs = uniqueMerchantSuggestionJobs([
+    { captureId: 'one', merchantKey: 'MERCADONA', merchant: 'Mercadona' },
+    { captureId: 'two', merchantKey: 'MERCADONA', merchant: 'Mercadona' },
+    { captureId: 'three', merchantKey: 'FARMACIA', merchant: 'Farmacia' },
+  ])
+  assert.deepEqual(jobs, [
+    { merchantKey: 'MERCADONA', merchant: 'Mercadona', captureIds: ['one', 'two'] },
+    { merchantKey: 'FARMACIA', merchant: 'Farmacia', captureIds: ['three'] },
+  ])
 })
