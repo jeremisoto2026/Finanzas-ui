@@ -65,57 +65,17 @@ export function sendApiError(res, error, fallback = 'No se pudo completar la ope
   return res.status(status).json({ error: message })
 }
 
-function normalizeCategoryName(value) {
-  return String(value || '')
-    .normalize('NFKC')
-    .trim()
-    .replace(/\s+/g, ' ')
-    .toLowerCase()
-}
-
 export async function findOrCreateCategory(supabase, userId, label, direction = 'both') {
   const name = String(label || '').normalize('NFKC').trim().replace(/\s+/g, ' ')
   if (!name) return null
-  const normalizedName = normalizeCategoryName(name)
 
-  const findExisting = async () => {
-    const { data, error } = await supabase
-      .from('categories')
-      .select('id, name, direction')
-      .eq('user_id', userId)
-      .order('created_at', { ascending: true })
-    if (error) throw error
-    return (data || []).find((row) => normalizeCategoryName(row.name) === normalizedName) || null
-  }
-
-  const ensureDirection = async (category) => {
-    if (!category) return null
-    if (category.direction !== direction && category.direction !== 'both') {
-      const { error } = await supabase.from('categories')
-        .update({ direction: 'both' })
-        .eq('id', category.id)
-        .eq('user_id', userId)
-      if (error) throw error
-    }
-    return category.id
-  }
-
-  const found = await findExisting()
-  if (found) return ensureDirection(found)
-
-  const { data: created, error: createError } = await supabase
-    .from('categories')
-    .insert({ user_id: userId, name, direction })
-    .select('id')
-    .single()
-  if (createError) {
-    if (createError.code === '23505') {
-      const retry = await findExisting()
-      if (retry) return ensureDirection(retry)
-    }
-    throw createError
-  }
-  return created.id
+  const { data, error } = await supabase.rpc('get_or_create_category', {
+    p_name: name,
+    p_direction: direction,
+  })
+  if (error) throw error
+  if (!data) throw new Error('No se pudo preparar la categoría del movimiento.')
+  return data
 }
 
 export async function findOwnedAccountId(supabase, userId, accountId) {
@@ -142,25 +102,12 @@ export async function findOwnedAccountId(supabase, userId, accountId) {
 }
 
 export async function findOrCreateAccount(supabase, userId, label) {
-  const name = String(label || 'Sin asignar').trim() || 'Sin asignar'
-  const { data: found, error: findError } = await supabase
-    .from('accounts').select('id').eq('user_id', userId).eq('name', name).maybeSingle()
-  if (findError) throw findError
-  if (found) return found.id
-
-  const { data: created, error: createError } = await supabase
-    .from('accounts')
-    .insert({ user_id: userId, name, opening_balance: 0, opening_balance_date: new Date().toISOString().slice(0, 10) })
-    .select('id')
-    .single()
-  if (createError) {
-    if (createError.code === '23505') {
-      const { data: retry, error: retryError } = await supabase
-        .from('accounts').select('id').eq('user_id', userId).eq('name', name).single()
-      if (retryError) throw retryError
-      return retry.id
-    }
-    throw createError
-  }
-  return created.id
+  const name = String(label || 'Sin asignar').normalize('NFKC').trim().replace(/\s+/g, ' ') || 'Sin asignar'
+  const { data, error } = await supabase.rpc('get_or_create_account', {
+    p_name: name,
+    p_opening_balance_date: new Date().toISOString().slice(0, 10),
+  })
+  if (error) throw error
+  if (!data) throw new Error('No se pudo preparar la cuenta del movimiento.')
+  return data
 }
