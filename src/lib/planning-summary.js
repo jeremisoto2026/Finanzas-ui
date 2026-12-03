@@ -22,32 +22,43 @@ export function calculatePlanningSummary({
     (pago) => pago.frecuencia || 'mensual',
   )
 
-  const totalCuotasActivas = comprasCuotas.filter((compra) => compra.activo).length
-  const todasLasCuotas = comprasCuotas.flatMap((compra) => (
+  const totalCuotasActivas = comprasCuotas.filter(
+    (compra) => compra.activo,
+  ).length
+  const todasLasCuotas = comprasCuotas.flatMap((compra) =>
     (compra.historialCuotas || []).map((cuota) => ({
       ...cuota,
       concepto: compra.concepto,
-    }))
-  ))
+    })),
+  )
   const cuotasPendientes = todasLasCuotas.filter((cuota) => !cuota.pagada)
-  const totalCuotasPendientes = sumMoney(cuotasPendientes, (cuota) => cuota.monto || 0)
-  const totalCuotasPagadas = todasLasCuotas.filter((cuota) => cuota.pagada).length
-  const cuotasPagadasSinMovimiento = todasLasCuotas.filter((cuota) => (
-    cuota.pagada && !cuota.transactionId
-  )).length
+  const totalCuotasPendientes = sumMoney(
+    cuotasPendientes,
+    (cuota) => cuota.monto || 0,
+  )
+  const totalCuotasPagadas = todasLasCuotas.filter(
+    (cuota) => cuota.pagada,
+  ).length
+  const cuotasPagadasSinMovimiento = todasLasCuotas.filter(
+    (cuota) => cuota.pagada && !cuota.transactionId,
+  ).length
   const totalCuotasTotales = todasLasCuotas.length
-  const porcentajeCuotasPagadas = totalCuotasTotales > 0
-    ? (totalCuotasPagadas / totalCuotasTotales) * 100
-    : 0
+  const porcentajeCuotasPagadas =
+    totalCuotasTotales > 0 ? (totalCuotasPagadas / totalCuotasTotales) * 100 : 0
 
   const fechaProximoMes = new Date(today.getFullYear(), today.getMonth() + 1, 1)
-  const mesProximo = fechaProximoMes.getFullYear() + '-' + String(fechaProximoMes.getMonth() + 1).padStart(2, '0')
+  const mesProximo =
+    fechaProximoMes.getFullYear() +
+    '-' +
+    String(fechaProximoMes.getMonth() + 1).padStart(2, '0')
   const mesProximoTexto = fechaProximoMes.toLocaleDateString('es-ES', {
     month: 'long',
     year: 'numeric',
   })
   const totalCuotasProximoMes = sumMoney(
-    cuotasPendientes.filter((cuota) => String(cuota.fecha || '').slice(0, 7) === mesProximo),
+    cuotasPendientes.filter(
+      (cuota) => String(cuota.fecha || '').slice(0, 7) === mesProximo,
+    ),
     (cuota) => cuota.monto || 0,
   )
   const totalPresupuestoMesProximo = sumMoney(
