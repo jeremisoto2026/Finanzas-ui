@@ -29,7 +29,10 @@
     "src/lib/income-analytics.js",
     "src/lib/planning-summary.js",
     "src/lib/expense-analytics.js",
-    "src/lib/capture-review-utils.js"
+    "src/lib/capture-review-utils.js",
+    "src/lib/account-types.js",
+    "src/lib/notification-parser.js",
+    "src/lib/merchant-classifier.js"
   ],
   "exclude": [
     "node_modules",
