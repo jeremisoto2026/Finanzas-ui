@@ -4,6 +4,7 @@ import { createAuthenticatedClient, findOrCreateCategory, findOwnedAccountId, se
 import { transactionForUi } from '../server/finance.js'
 import { uniqueCategoryNames } from '../src/lib/category-utils.js'
 import { fetchAllSupabaseRows } from '../server/supabase-pagination.js'
+import { forwardManagementWrite } from '../server/edge-management-write.js'
 import { validateDateOnly, validateIdempotencyKey, validateMoney, validateText } from '../server/validation.js'
 
 export default async function handler(req, res) {
@@ -12,6 +13,7 @@ export default async function handler(req, res) {
 
   try {
     const { supabase, user } = await createAuthenticatedClient(req)
+    if (await forwardManagementWrite(req, res, '/api/ingresos')) return
     if (req.method !== 'GET') await enforceUserRateLimit(supabase)
 
     if (req.method === 'GET' && req.query?.resource === 'categories') {
