@@ -146,7 +146,7 @@ export default function AccountDataPrivacySettings() {
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" />
             <div className="min-w-0 flex-1">
               <p className="text-xs font-semibold text-rose-100">Eliminar mi cuenta permanentemente</p>
-              <p className="mt-1 text-[11px] leading-5 text-slate-400">Se eliminarán tu perfil y los datos asociados a esta cuenta. La acción no se puede deshacer. Descarga antes una copia si deseas conservarla.</p>
+              <p className="mt-1 text-[11px] leading-5 text-slate-400">Se eliminarán tu perfil y los datos asociados a esta cuenta. La acción no se puede deshacer. Las copias de seguridad del proveedor pueden conservarse durante sus plazos técnicos. Descarga antes una copia si deseas conservarla.</p>
               <button type="button" onClick={() => { setShowDelete(true); setError(''); setEmail(''); setPhrase('') }} disabled={Boolean(exporting) || deleting} className="mt-3 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-rose-400/30 px-3 py-2 text-xs font-semibold text-rose-200 transition hover:bg-rose-400/10 disabled:opacity-50">
                 <Trash2 className="h-4 w-4" />
                 Continuar con la eliminación
