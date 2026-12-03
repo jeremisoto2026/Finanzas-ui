@@ -114,6 +114,7 @@ test('las apps autorizadas registran gastos salientes y mantienen los ingresos e
   const parser = read('android/app/src/main/java/com/finanzas/companion/NotificationParser.kt')
   const service = read('android/app/src/main/java/com/finanzas/companion/NotificationCaptureService.kt')
   const screen = read('src/pages/CapturasAutomaticas.jsx')
+  const reviewUi = read('src/components/notifications/PendingMovementsReview.jsx')
 
   assert.match(classifier, /private val outgoingSignal = Regex/)
   assert.ok(classifier.includes(String.raw`pago\s+(?:realizado|enviado|emitido|con\s+tarjeta)`))
@@ -421,13 +422,14 @@ test('las frases de abono recibidas se clasifican como ingreso y retiran la copi
 
 test('el gasto de una notificación puede conciliarse con un pago fijo sin insertar otro gasto', () => {
   const screen = read('src/pages/CapturasAutomaticas.jsx')
+  const reviewUi = read('src/components/notifications/PendingMovementsReview.jsx')
   const migration = read('supabase/migrations/20261201203632_link_existing_fixed_payment.sql')
   const repairMigration = read('supabase/migrations/20261201203634_advance_recorded_fixed_payment_periods.sql')
   assert.match(screen, /findFixedPaymentReconciliation/)
   assert.match(screen, /link_existing_fixed_payment/)
   assert.match(screen, /fixed_payment_records\(period_key\)/)
   assert.match(screen, /pendingFixedLink/)
-  assert.match(screen, /Vincular sin duplicar/)
+  assert.match(reviewUi, /Vincular sin duplicar/)
   assert.match(migration, /security invoker/i)
   assert.match(migration, /insert into public\.fixed_payment_records/i)
   assert.match(migration, /from public\.transactions/i)
