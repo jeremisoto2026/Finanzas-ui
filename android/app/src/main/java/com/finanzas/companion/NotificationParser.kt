@@ -262,10 +262,10 @@ object NotificationParser {
             .uppercase(Locale.ROOT)
             .replace(Regex("(?<=\\p{L})-(?=\\p{L})"), "")
             .replace(
-                Regex("""\\b(?:COMPRA|TARJETA|PAGO|PAGADO|PAYMENT|CONTACTLESS|TPV|POS|REVOLUT|GOOGLE|WALLET)\\b"""),
+                Regex("""\b(?:COMPRA|TARJETA|PAGO|PAGADO|PAYMENT|CONTACTLESS|TPV|POS|REVOLUT|GOOGLE|WALLET)\b"""),
                 " "
             )
-            .replace(Regex("""\\b\\d{2,}\\b"""), " ")
+            .replace(Regex("""\b\d{2,}\b"""), " ")
             .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
             .trim()
             .replace(Regex("\\s+"), "-")
