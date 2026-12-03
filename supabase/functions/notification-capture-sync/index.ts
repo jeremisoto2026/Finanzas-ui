@@ -537,6 +537,25 @@ Deno.serve(async (req: Request) => {
     const aiIncomeRows: Record<string, unknown>[] = []
     const reclassifiedIncomeCaptures: ValidCapture[] = []
     const aiBudget = createAiBudget({ budgetMs: 12_000, maxCalls: 20 })
+    let confirmedMerchantExamples: Array<{ merchant_key: string; final_category: string }> = []
+
+    if (aiProcessingConsent) {
+      const { data: confirmedRows, error: confirmedError } = await supabase
+        .from("capture_decisions")
+        .select("merchant_key, final_category")
+        .eq("user_id", userId)
+        .eq("user_confirmed", true)
+        .eq("final_direction", "expense")
+        .not("merchant_key", "is", null)
+        .not("final_category", "is", null)
+        .order("decided_at", { ascending: false })
+        .limit(20)
+      if (confirmedError) throw confirmedError
+      confirmedMerchantExamples = (confirmedRows || []).map((item) => ({
+        merchant_key: String(item.merchant_key || "").slice(0, 120),
+        final_category: String(item.final_category || "").slice(0, 80),
+      })).filter((item) => item.merchant_key && item.final_category)
+    }
 
     const analysisJobs = [
       ...captures.map((capture) => ({
@@ -551,16 +570,28 @@ Deno.serve(async (req: Request) => {
 
     const analysisResults = await runBoundedAiBatch(
       analysisJobs,
-      (item, { timeoutMs }) => classifyBankNotificationWithCloudflare({
-        notificationText: item.notificationText,
-        expenseCategories: categories || [],
-        incomeCategories: incomeCategories || [],
-        timeoutMs,
-      }),
+      async (item, { timeoutMs }) => {
+        const startedAt = Date.now()
+        const analysis = await classifyBankNotificationWithCloudflare({
+          notificationText: item.notificationText,
+          expenseCategories: categories || [],
+          incomeCategories: incomeCategories || [],
+          confirmedExamples: confirmedMerchantExamples,
+          timeoutMs,
+        })
+        return {
+          analysis,
+          latencyMs: Date.now() - startedAt,
+          failed: !analysis,
+        }
+      },
       { budget: aiBudget, concurrency: 3 },
     )
-    const notificationAnalyses = new Map(
+    const analysisMetadata = new Map(
       analysisJobs.map((item, index) => [item.key, analysisResults[index] || null]),
+    )
+    const notificationAnalyses = new Map(
+      analysisJobs.map((item, index) => [item.key, analysisResults[index]?.analysis || null]),
     )
 
     // Decide which captures genuinely need a second, merchant-only suggestion.
@@ -691,6 +722,64 @@ Deno.serve(async (req: Request) => {
         .from("merchant_ai_suggestions")
         .upsert(newMerchantSuggestions, { onConflict: "user_id,merchant_key" })
       if (cacheWriteError) throw cacheWriteError
+    }
+
+    const decisionRows: Record<string, unknown>[] = []
+    for (const capture of captures) {
+      const ai = notificationAnalyses.get("capture:" + capture.id) || null
+      const meta = analysisMetadata.get("capture:" + capture.id)
+      const context = merchantContexts.get(capture.id)
+      const regexDirection = classifyExplicitBankNotificationDirection(capture.notificationText)
+      const decisionOrigin = context?.ruleCategoryId
+        ? "saved_rule"
+        : regexDirection
+          ? "explicit_regex"
+          : context?.deterministic?.category?.id
+            ? "deterministic_merchant"
+            : ai
+              ? "ai"
+              : "none"
+      decisionRows.push({
+        user_id: userId,
+        capture_fingerprint: await sha256(userId + "|" + capture.id),
+        merchant_key: context?.resolvedDirection === "expense" ? context.merchantKey || null : null,
+        decision_origin: decisionOrigin,
+        direction_regex: regexDirection,
+        direction_ai: ai?.direction || null,
+        category_ai: ai?.category || null,
+        ai_confidence: ai?.confidence ?? null,
+        disagreed: Boolean(regexDirection && ai?.direction && ai.direction !== "unknown" && regexDirection !== ai.direction),
+        ai_model: ai?.model || (meta?.failed ? (Deno.env.get("FINANCE_AI_MODEL") || "@cf/meta/llama-3.1-8b-instruct-fast") : null),
+        ai_latency_ms: meta?.latencyMs ?? null,
+        ai_failed: meta?.failed === true,
+      })
+    }
+    for (const candidate of incomeCandidates) {
+      const ai = notificationAnalyses.get("income:" + candidate.id) || null
+      const meta = analysisMetadata.get("income:" + candidate.id)
+      decisionRows.push({
+        user_id: userId,
+        capture_fingerprint: await sha256(userId + "|" + candidate.id),
+        merchant_key: null,
+        decision_origin: "device_classifier",
+        direction_regex: "income",
+        direction_ai: ai?.direction || null,
+        category_ai: ai?.category || null,
+        ai_confidence: ai?.confidence ?? null,
+        disagreed: Boolean(ai?.direction && ai.direction !== "unknown" && ai.direction !== "income"),
+        ai_model: ai?.model || (meta?.failed ? (Deno.env.get("FINANCE_AI_MODEL") || "@cf/meta/llama-3.1-8b-instruct-fast") : null),
+        ai_latency_ms: meta?.latencyMs ?? null,
+        ai_failed: meta?.failed === true,
+      })
+    }
+    if (decisionRows.length > 0) {
+      const { error: decisionError } = await supabase
+        .from("capture_decisions")
+        .upsert(decisionRows, {
+          onConflict: "user_id,capture_fingerprint",
+          ignoreDuplicates: true,
+        })
+      if (decisionError) throw decisionError
     }
 
     for (const capture of captures) {
