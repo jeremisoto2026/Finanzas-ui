@@ -3,6 +3,7 @@ import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import Toast from '@/components/ui/Toast'
 import PagosFijosSection from '@/components/configuracion/PagosFijosSection'
+import PresupuestosSection from '@/components/configuracion/PresupuestosSection'
 import { useDialogFocus } from '@/lib/useDialogFocus'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { addInstallmentDate, distributeInstallmentAmounts, localDateInputValue, sumMoney, sumMonthlyEquivalent } from '@/lib/finance-core'
@@ -1319,80 +1320,26 @@ export default function Configuracion() {
         onDelete={eliminarPagoFijo}
       />
 
-      {/* PRESUPUESTOS VARIABLES: SON PLANIFICACIÓN, NO PAGOS CONFIRMADOS */}
-      {mostrarFormPresupuesto && (
-        <form ref={presupuestoFormRef} onSubmit={guardarPresupuesto} className="mb-4 scroll-mt-24 space-y-3 rounded-xl border border-sky-800/40 bg-slate-900/70 p-5">
-          <div className="flex items-center justify-between"><h3 className="font-semibold text-white">{editingPresupuestoId ? 'Editar presupuesto' : 'Nuevo presupuesto'}</h3><button type="button" onClick={() => { setMostrarFormPresupuesto(false); setEditingPresupuestoId(null); }} className="text-sm text-slate-400 hover:text-white">Cerrar</button></div>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <label className="text-sm text-slate-300">Mes<FinanceDatePicker required value={presupuestoForm.month} onChange={(e) => setPresupuestoForm({ ...presupuestoForm, month: e.target.value })} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white"  type="month" /></label>
-            <label className="text-sm text-slate-300">Categoría<FinanceSelect required value={presupuestoForm.category} onChange={(e) => setPresupuestoForm({ ...presupuestoForm, category: e.target.value })} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white"><option value="" disabled>Selecciona una categoría</option>{categoriasConfiguracion.map((category) => <option key={category} value={category}>{category}</option>)}</FinanceSelect></label>
-            <label className="text-sm text-slate-300">Importe planificado (€)<input type="number" min="0" step="0.01" required value={presupuestoForm.amount} onChange={(e) => setPresupuestoForm({ ...presupuestoForm, amount: e.target.value })} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white" /></label>
-            <label className="text-sm text-slate-300">Notas<input value={presupuestoForm.notes} onChange={(e) => setPresupuestoForm({ ...presupuestoForm, notes: e.target.value })} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white" /></label>
-          </div>
-          <div className="flex justify-end gap-2"><button type="button" onClick={() => { setMostrarFormPresupuesto(false); setEditingPresupuestoId(null); }} className="rounded-lg bg-slate-800 px-4 py-2 text-sm text-slate-300">Cancelar</button><button type="submit" disabled={guardandoPresupuesto} className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60">{guardandoPresupuesto ? 'Guardando...' : editingPresupuestoId ? 'Guardar cambios' : 'Guardar presupuesto'}</button></div>
-        </form>
-      )}
-
-      <section id="presupuestos-mensuales" className="mb-8 scroll-mt-24 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/50 shadow-sm">
-        <div className="flex flex-col gap-4 border-b border-slate-800 px-4 py-4 sm:px-6 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0">
-            <div className="flex items-center gap-3">
-              <Wallet className="h-5 w-5 shrink-0 text-sky-400" />
-              <span className="font-semibold text-white">Presupuestos mensuales</span>
-            </div>
-            <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-400">El presupuesto es un límite de planificación: compara lo previsto con los gastos reales del mes. No aparta dinero, no modifica el saldo de una cuenta ni genera un movimiento. Para separar dinero real por objetivo, utiliza «Reservas».</p>
-          </div>
-          <div className="flex shrink-0 flex-wrap items-center gap-3 sm:justify-end">
-            <span className="text-sm font-semibold text-sky-300">€{totalPresupuestoMesProximo.toFixed(2)} · {mesProximoTexto}</span>
-            <button type="button" onClick={abrirNuevoPresupuesto} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-sky-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:ring-offset-2 focus:ring-offset-slate-950">
-              <Plus className="h-4 w-4" />
-              Nuevo presupuesto
-            </button>
-          </div>
-        </div>
-        {presupuestos.length === 0 ? (
-          <p className="px-6 py-6 text-sm text-slate-500">No hay presupuestos registrados.</p>
-        ) : (
-          <div className="grid grid-cols-1 gap-4 p-5 md:grid-cols-2">
-            {mesesPresupuesto.map((mes) => (
-              <div key={mes} className="rounded-lg border border-slate-800 bg-slate-950/40 p-4">
-                <h3 className="mb-3 font-medium capitalize text-white">{formatearPeriodo(mes)}</h3>
-                <div className="space-y-3">
-                  {presupuestos.filter((item) => item.month === mes).map((item) => {
-                    const gastoReal = sumMoney(
-                      gastosRegistrados.filter((gasto) =>
-                        gasto.categoria === item.category && String(gasto.fecha || '').slice(0, 7) === item.month
-                      ),
-                      (gasto) => gasto.monto || 0
-                    )
-                    const pendienteApartar = Math.max(0, Number(item.amount || 0) - gastoReal)
-                    return (
-                      <div key={item.id} className="flex items-start justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/40 p-3">
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium text-slate-200">{item.category}</p>
-                          {item.notes && <p className="mt-1 text-xs text-slate-500">{item.notes}</p>}
-                          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
-                            <span className="text-slate-400">Gastado: <strong className="font-semibold text-white">€{gastoReal.toFixed(2)}</strong></span>
-                            <span className="text-amber-300">Pendiente de apartar: <strong className="font-semibold">€{pendienteApartar.toFixed(2)}</strong></span>
-                          </div>
-                        </div>
-                        <div className="flex shrink-0 items-center gap-2">
-                          <span className="whitespace-nowrap text-sm font-semibold text-emerald-300">€{item.amount.toFixed(2)}</span>
-                          <button onClick={() => editarPresupuesto(item)} className="rounded-lg bg-slate-800 p-1.5 text-sky-300 hover:bg-slate-700" title="Editar presupuesto" aria-label="Editar presupuesto"><Pencil className="h-4 w-4" /></button>
-                          <button onClick={() => eliminarPresupuesto(item)} className="rounded-lg bg-rose-950/30 p-1.5 text-rose-300 hover:bg-rose-900/40" title="Eliminar presupuesto" aria-label="Eliminar presupuesto"><Trash2 className="h-4 w-4" /></button>
-                        </div>
-                      </div>
-                    )
-                  })}
-                </div>
-                <div className="mt-3 border-t border-slate-800 pt-3 text-right text-sm font-semibold text-white">
-                  <span>Total planificado: €{sumMoney(presupuestos.filter((item) => item.month === mes), (item) => item.amount || 0).toFixed(2)}</span><span className="ml-3 text-amber-300">Por apartar: €{sumMoney(presupuestos.filter((item) => item.month === mes), (item) => { const spent = sumMoney(gastosRegistrados.filter((gasto) => gasto.categoria === item.category && String(gasto.fecha || "").slice(0, 7) === item.month), (gasto) => gasto.monto || 0); return Math.max(0, item.amount - spent) }).toFixed(2)}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
+      <PresupuestosSection
+        mostrarFormPresupuesto={mostrarFormPresupuesto}
+        setMostrarFormPresupuesto={setMostrarFormPresupuesto}
+        editingPresupuestoId={editingPresupuestoId}
+        setEditingPresupuestoId={setEditingPresupuestoId}
+        presupuestoForm={presupuestoForm}
+        setPresupuestoForm={setPresupuestoForm}
+        categoriasConfiguracion={categoriasConfiguracion}
+        guardarPresupuesto={guardarPresupuesto}
+        guardandoPresupuesto={guardandoPresupuesto}
+        abrirNuevoPresupuesto={abrirNuevoPresupuesto}
+        totalPresupuestoMesProximo={totalPresupuestoMesProximo}
+        mesProximoTexto={mesProximoTexto}
+        presupuestos={presupuestos}
+        mesesPresupuesto={mesesPresupuesto}
+        formatearPeriodo={formatearPeriodo}
+        gastosRegistrados={gastosRegistrados}
+        editarPresupuesto={editarPresupuesto}
+        eliminarPresupuesto={eliminarPresupuesto}
+      />
 
       {/* COMPRAS A CUOTAS */}
       <section id="compras-cuotas" className="mb-8 scroll-mt-24 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/50 shadow-sm">
