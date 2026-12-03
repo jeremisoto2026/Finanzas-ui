@@ -341,7 +341,7 @@ test('la IA analiza el aviso bancario original para decidir ingreso, gasto o amb
   assert.match(incomeStore, /put\("rawNotificationText"/)
   assert.match(worker, /put\("notificationText", NotificationRedactor\.redact\(capture\.rawNotificationText, redactTransferNames\)\)/)
   assert.match(worker, /canSendNotificationText = AiProcessingConsentStore\(applicationContext\)\.isEnabled\(\)/)
-  assert.match(worker, /put\("notificationText", NotificationRedactor\.redact\(candidate\.rawNotificationText\)\)/)
+  assert.match(worker, /put\("notificationText", NotificationRedactor\.redact\(candidate\.rawNotificationText, redactTransferNames\)\)/)
   assert.match(worker, /if \(canSendNotificationText\) put\("notificationText"/)
   assert.match(worker, /put\("redactTransferNames", redactTransferNames\)/)
   assert.match(read("android/app/src/main/java/com/finanzas/companion/NotificationPrivacySettingsStore.kt"), /shouldRedactPeople\(\): Boolean[\s\S]*\?: true/)
