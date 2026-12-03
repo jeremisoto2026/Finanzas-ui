@@ -20,17 +20,25 @@ export function groupRemoteEvents(events = []) {
       return {
         id: first.pair_key || first.id,
         accountId: items.find((item) => item.account_id)?.account_id || null,
-        merchant: first.parsed_merchant || first.notification_title || 'Comercio no identificado',
+        merchant:
+          first.parsed_merchant ||
+          first.notification_title ||
+          'Comercio no identificado',
         amount: Number(first.parsed_amount || 0),
         currencyCode: String(first.currency_code || 'EUR').trim(),
         occurredAt: first.occurred_at,
         sources,
         categorySuggestion: first.category_suggestion || null,
         eventIds: items.map((item) => item.id),
-        accountLabel: items.find((item) => item.account_label)?.account_label || null,
+        accountLabel:
+          items.find((item) => item.account_label)?.account_label || null,
         paymentChannel: first.payment_channel || null,
-        isPaired: sources.length > 1 || items.some((item) => item.status === 'paired'),
+        isPaired:
+          sources.length > 1 || items.some((item) => item.status === 'paired'),
       }
     })
-    .sort((a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime())
+    .sort(
+      (a, b) =>
+        new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime(),
+    )
 }
