@@ -46,7 +46,7 @@ test('inicia sesión, crea, edita, filtra por mes y anula un gasto en Preview', 
   await editDialog.getByRole('button', { name: 'Guardar cambios' }).click()
   await expect(page.getByRole('listitem').filter({ hasText: description })).toBeVisible()
 
-  const period = page.locator('[aria-label="Filtros de gastos"]').getByRole('button').first()
+  const period = page.locator('[aria-label="Filtros de gastos"] label').filter({ hasText: 'Periodo' }).getByRole('button')
   await period.click()
   await page.getByRole('option', { name: 'Todos los meses' }).click()
   await expect(page.getByRole('listitem').filter({ hasText: description })).toBeVisible()
@@ -60,9 +60,9 @@ test('inicia sesión, crea, edita, filtra por mes y anula un gasto en Preview', 
   await expect(page.getByRole('listitem').filter({ hasText: description })).toBeVisible()
 
   await page.getByRole('button', { name: 'Anular gasto ' + description }).click()
-  const confirmation = page.getByRole('dialog').last()
+  const confirmation = page.getByRole('alertdialog')
   await expect(confirmation).toBeVisible()
-  await confirmation.getByRole('button', { name: /Anular/ }).last().click()
+  await confirmation.getByRole('button', { name: 'Anular gasto' }).click()
   await expect(page.getByRole('listitem').filter({ hasText: description })).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Inicio' }).first().click()

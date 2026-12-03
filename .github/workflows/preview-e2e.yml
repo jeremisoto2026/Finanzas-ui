@@ -30,6 +30,8 @@ jobs:
       PREVIEW_E2E_PASSWORD: ${{ secrets.PREVIEW_E2E_PASSWORD }}
       VITE_SUPABASE_URL: https://brkckgaicoqkqdcwwftm.supabase.co
       VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_4aTVOdrHyro5iyDctv1mjg__yI6jqh-
+      SUPABASE_URL: https://brkckgaicoqkqdcwwftm.supabase.co
+      SUPABASE_PUBLISHABLE_KEY: sb_publishable_4aTVOdrHyro5iyDctv1mjg__yI6jqh-
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -62,7 +64,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          npm run dev -- --host 127.0.0.1 > "$RUNNER_TEMP/finanzas-vite.log" 2>&1 &
+          npm run dev -- --config vite.e2e.config.js --host 127.0.0.1 > "$RUNNER_TEMP/finanzas-vite.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/finanzas-vite.pid"
           for attempt in $(seq 1 60); do
             if curl --silent --fail http://127.0.0.1:5173/ >/dev/null; then
