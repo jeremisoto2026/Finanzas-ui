@@ -13,7 +13,6 @@ Las pruebas de comportamiento importan y ejecutan funciones/componentes; no debe
 | `rate-limit-contract.test.js` | Comprueba el contrato entre límites SQL, invocaciones Deno y puntos de entrada financieros. | La migración se aplica en Postgres local; los helpers de API se prueban directamente. |
 | `debt-account-ledger.test.js` | Protege la relación entre las acciones de deuda, sus RPC SQL y el registro contable atómico. | Todas las migraciones se aplican desde cero en Postgres local; el test E2E cubre el ciclo de gasto. |
 | `api-client-contract.test.js` | Impide regresiones arquitectónicas como reemplazar globalmente `window.fetch` o duplicar las escrituras nativas. | Las rutas de gastos/ingresos se invocan en tests HTTP con respuestas reales 401 y Playwright recorre el flujo Preview. |
-| `delete-query-compat.test.js` | Conserva compatibilidad de identificadores DELETE enviados por query o body mientras coexisten clientes anteriores. | Los endpoints protegidos se prueban con requests reales simulados. |
 | `supabase-config.test.js` | Verifica que el proyecto CLI y la documentación local declaran explícitamente funciones y opciones. | `supabase start`, `db reset` y `test db` se ejecutan en CI sobre una base local vacía. |
 
 ## Pruebas de comportamiento
