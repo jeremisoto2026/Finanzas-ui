@@ -163,7 +163,7 @@ class CaptureStore(context: Context) {
                         LocalCapture(
                             id = item.optString("id"),
                             merchant = item.optString("merchant"),
-                            merchantKey = item.optString("merchantKey"),
+                            merchantKey = NotificationParser.normalizeMerchantKey(item.optString("merchant")),
                             amountCents = item.optLong("amountCents"),
                             currencyCode = item.optString("currencyCode", "EUR"),
                             occurredAtMillis = item.optLong("occurredAtMillis"),
