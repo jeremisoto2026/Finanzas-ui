@@ -27,6 +27,7 @@ class NotificationCaptureSyncWorker(
         try {
             val captures = CaptureStore(applicationContext).readAll()
             val incomeCandidates = IncomeCaptureStore(applicationContext).readAll()
+            val canSendNotificationText = AiProcessingConsentStore(applicationContext).isEnabled()
             if (captures.isEmpty() && incomeCandidates.isEmpty()) return@withContext Result.success()
 
             val token = SupabaseAuthRepository(applicationContext).validAccessTokenForFutureSync()
@@ -54,7 +55,7 @@ class NotificationCaptureSyncWorker(
                             }
                         })
                         .put("isPaired", capture.isPaired)
-                        .put("notificationText", capture.rawNotificationText))
+                        .put("notificationText", if (canSendNotificationText) capture.rawNotificationText else ""))
                 }})
                 .put("incomeCandidates", JSONArray().apply {
                     incomeCandidates.forEach { candidate ->
@@ -67,7 +68,7 @@ class NotificationCaptureSyncWorker(
                             .put("currencyCode", candidate.currencyCode)
                             .put("occurredAtMillis", candidate.occurredAtMillis)
                             .put("reason", candidate.reason)
-                            .put("notificationText", candidate.rawNotificationText))
+                            .put("notificationText", if (canSendNotificationText) candidate.rawNotificationText else ""))
                     }
                 })
 
