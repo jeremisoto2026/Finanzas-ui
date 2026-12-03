@@ -4,7 +4,7 @@ import { hasAiProcessingConsent } from "../_shared/ai-consent.js"
 import { redactNotificationText } from "./notification-redactor.js"
 import { resolveAmount } from "./amount-resolution.js"
 import { runWithConcurrencyBudget, shouldRequestMerchantSuggestion } from "./ai-classification-scheduler.js"
-import { merchantKeyFromName as normalizeMerchantKey } from "../../../src/lib/merchant-normalizer.js"
+import { merchantKeyFromName as normalizeMerchantKey } from "../_shared/merchant-normalizer.js"
 import { classifyExpenseMerchant, classifyIncomeNotice, classifyExplicitBankNotificationDirection } from "./finance-intelligence.js"
 import { classifyUnknownMerchantWithCloudflare, classifyBankNotificationWithCloudflare } from "./finance-ai.js"
 
