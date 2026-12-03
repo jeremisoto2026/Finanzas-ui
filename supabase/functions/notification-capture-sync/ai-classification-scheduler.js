@@ -44,3 +44,23 @@ export async function runWithConcurrencyBudget(
     budgetExpired: Date.now() >= deadlineAt - minimumRemainingMs,
   }
 }
+
+export function shouldRequestMerchantSuggestion({
+  aiConsent,
+  direction,
+  hasDirectionCategory,
+  hasConfirmedRule,
+  hasUserCategorySuggestion,
+  hasDeterministicCategory,
+  hasCachedSuggestion,
+  merchantKey,
+}) {
+  return aiConsent === true &&
+    direction === "expense" &&
+    hasDirectionCategory !== true &&
+    hasConfirmedRule !== true &&
+    hasUserCategorySuggestion !== true &&
+    hasDeterministicCategory !== true &&
+    hasCachedSuggestion !== true &&
+    String(merchantKey || "").trim().length >= 2
+}
