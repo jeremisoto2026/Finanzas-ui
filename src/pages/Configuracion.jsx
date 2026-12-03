@@ -2,7 +2,7 @@ import { apiFetch } from '@/lib/api'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import Toast from '@/components/ui/Toast'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { addInstallmentDate, distributeInstallmentAmounts, localDateInputValue, sumMoney, sumMonthlyEquivalent } from '@/lib/finance-core'
 import { uniqueCategoryNames } from '@/lib/category-utils'
 import { useScrollToForm } from '@/lib/useScrollToForm'
@@ -61,6 +61,7 @@ export default function Configuracion() {
   const [categoriasDisponibles, setCategoriasDisponibles] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const dismissError = useCallback(() => setError(null), [])
   const [errorCargaConfiguracion, setErrorCargaConfiguracion] = useState(null)
   const [cuentasDisponibles, setCuentasDisponibles] = useState([])
   const [gastosRegistrados, setGastosRegistrados] = useState([])
@@ -765,7 +766,7 @@ export default function Configuracion() {
   // ========== RENDER ==========
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6 pb-8">
-      <Toast message={error} onDismiss={() => setError(null)} />
+      <Toast message={error} onDismiss={dismissError} />
       {pagoFijoDialog && (
         <div className="fixed inset-0 z-[85] flex items-center justify-center bg-black/70 p-4" role="presentation">
           <form onSubmit={registrarPagoFijo} role="dialog" aria-modal="true" aria-labelledby="fixed-payment-dialog-title" className="w-full max-w-lg space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl">
