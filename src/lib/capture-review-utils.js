@@ -17,6 +17,8 @@ export function groupRemoteEvents(events = []) {
     .map((items) => {
       const first = items[0]
       const sources = [...new Set(items.map((item) => item.source_app))]
+      const suggestedAmount =
+        items.find((item) => item.suggested_amount != null)?.suggested_amount ?? null
       return {
         id: first.pair_key || first.id,
         accountId: items.find((item) => item.account_id)?.account_id || null,
@@ -25,9 +27,7 @@ export function groupRemoteEvents(events = []) {
           first.notification_title ||
           'Comercio no identificado',
         amount: Number(first.parsed_amount || 0),
-        suggestedAmount:
-          items.find((item) => item.suggested_amount != null)?.suggested_amount ??
-          null,
+        suggestedAmount,
         amountSource: first.amount_source || 'parser',
         amountMismatch: items.some((item) => item.amount_mismatch === true),
         currencyCode: String(first.currency_code || 'EUR').trim(),
