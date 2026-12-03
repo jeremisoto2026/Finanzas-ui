@@ -1,0 +1,902 @@
+[
+  {
+    "id": "EXP-01",
+    "sourceLabel": "BBVA",
+    "sourceApp": "bbva",
+    "title": "BBVA",
+    "text": "Compra realizada: 3,50 EUR en MERCADONA",
+    "expected": {
+      "direction": "expense",
+      "amountCents": 350,
+      "currency": "EUR",
+      "merchant": "MERCADONA",
+      "category": "Alimentación",
+      "ignore": false
+    }
+  },
+  {
+    "id": "EXP-02",
+    "sourceLabel": "Revolut",
+    "sourceApp": "revolut",
+    "title": "Revolut",
+    "text": "Has pagado 42,10 EUR en LIDL",
+    "expected": {
+      "direction": "expense",
+      "amountCents": 4210,
+      "currency": "EUR",
+      "merchant": "LIDL",
+      "category": "Alimentación",
+      "ignore": false
+    }
+  },
+  {
+    "id": "EXP-03",
+    "sourceLabel": "CaixaBank",
+    "sourceApp": "bbva",
+    "title": "BBVA",
+    "text": "Compra realizada: 12,34 EUR en CARREFOUR",
+    "expected": {
+      "direction": "expense",
+      "amountCents": 1234,
+      "currency": "EUR",
+      "merchant": "CARREFOUR",
+      "category": "Alimentación",
+      "ignore": false
+    }
+  },
+  {
+    "id": "EXP-04",
+    "sourceLabel": "Santander",
+    "sourceApp": "revolut",
+    "title": "Revolut",
+    "text": "Has pagado 1250,56 EUR en CONSUM",
+    "expected": {
+      "direction": "expense",
+      "amountCents": 125056,
+      "currency": "EUR",
+      "merchant": "CONSUM",
+      "category": "Alimentación",
+      "ignore": false
+    }
+  },
+  {
+    "id": "EXP-05",
+    "sourceLabel": "ING",
+    "sourceApp": "bbva",
+    "title": "BBVA",
+    "text": "Compra realizada: 8,90 EUR en EROSKI",
+    "expected": {
+      "direction": "expense",
+      "amountCents": 890,
+      "currency": "EUR",
+      "merchant": "EROSKI",
+      "category": "Alimentación",
+      "ignore": false
+    }
+  },
+  {
+    "id": "EXP-06",
+    "sourceLabel": "Bizum",
+    "sourceApp": "revolut",
+    "title": "Revolut",
+    "text": "Has pagado 25,80 EUR en ALDI",
+    "expected": {
+      "direction": "expense",
+      "amountCents": 2580,
+      "currency": "EUR",
+      "merchant": "ALDI",
+      "category": "Alimentación",
+      "ignore": false
+    }
+  },
+  {
+    "id": "EXP-07",
+    "sourceLabel": "BBVA",
+    "sourceApp": "bbva",
+    "title": "BBVA",
+    "text": "Compra realizada: 100,00 EUR en DIA",
+    "expected": {
+      "direction": "expense",
+      "amountCents": 10000,
+      "currency": "EUR",
+      "merchant": "DIA",
+      "category": "Alimentación",
+      "ignore": false
+    }
+  },
+  {
+    "id": "EXP-08",
+    "sourceLabel": "Revolut",
+    "sourceApp": "revolut",
+    "title": "Revolut",
+    "text": "Has pagado 1,25 EUR en SPAR",
+    "expected": {
+      "direction": "expense",
+      "amountCents": 125,
+      "currency": "EUR",
+      "merchant": "SPAR",
+      "category": "Alimentación",
+      "ignore": false
+    }
+  },
+  {
+    "id": "EXP-09",
+    "sourceLabel": "CaixaBank",
+    "sourceApp": "bbva",
+    "title": "BBVA",
+    "text": "Compra realizada: 79,99 EUR en SUPERCOR",
+    "expected": {
+      "direction": "expense",
+      "amountCents": 7999,
+      "currency": "EUR",
+      "merchant": "SUPERCOR",
+      "category": "Alimentación",
+      "ignore": false
+    }
+  },
+  {
+    "id": "EXP-10",
+    "sourceLabel": "Santander",
+    "sourceApp": "revolut",
+    "title": "Revolut",
+    "text": "Has pagado 530,40 EUR en AHORRAMAS",
+    "expected": {
+      "direction": "expense",
+      "amountCents": 53040,
+      "currency": "EUR",
+      "merchant": "AHORRAMAS",
+      "category": "Alimentación",
+      "ignore": false
+    }
+  },
+  {
+    "id": "EXP-11",
+    "sourceLabel": "ING",
+    "sourceApp": "bbva",
+    "title": "BBVA",
+    "text": "Compra realizada: 6,75 EUR en FARMACIA CENTRAL",
+    "expected": {
+      "direction": "expense",
+      "amountCents": 675,
+      "currency": "EUR",
+      "merchant": "FARMACIA CENTRAL",
+      "category": "Salud e higiene",
+      "ignore": false
+    }
+  },
+  {
+    "id": "EXP-12",
+    "sourceLabel": "Bizum",
+    "sourceApp": "revolut",
+    "title": "Revolut",
+    "text": "Has pagado 18,20 EUR en FARMACIA SOL",
+    "expected": {
+      "direction": "expense",
+      "amountCents": 1820,
+      "currency": "EUR",
+      "merchant": "FARMACIA SOL",
+      "category": "Salud e higiene",
+      "ignore": false
+    }
+  },
+  {
+    "id": "EXP-13",
+    "sourceLabel": "BBVA",
+    "sourceApp": "bbva",
+    "title": "BBVA",
+    "text": "Compra realizada: 0,99 EUR en FARMACIA PLAZA",
+    "expected": {
+      "direction": "expense",
+      "amountCents": 99,
+      "currency": "EUR",
+      "merchant": "FARMACIA PLAZA",
+      "category": "Salud e higiene",
+      "ignore": false
+    }
+  },
+  {
+    "id": "EXP-14",
+    "sourceLabel": "Revolut",
+    "sourceApp": "revolut",
+    "title": "Revolut",
+    "text": "Has pagado 250,00 EUR en FARMACIA NORTE",
+    "expected": {
+      "direction": "expense",
+      "amountCents": 25000,
+      "currency": "EUR",
+      "merchant": "FARMACIA NORTE",
+      "category": "Salud e higiene",
+      "ignore": false
+    }
+  },
+  {
+    "id": "EXP-15",
+    "sourceLabel": "CaixaBank",
+    "sourceApp": "bbva",
+    "title": "BBVA",
+    "text": "Compra realizada: 49,95 EUR en FARMACIA 24 HORAS",
+    "expected": {
+      "direction": "expense",
+      "amountCents": 4995,
+      "currency": "EUR",
+      "merchant": "FARMACIA 24 HORAS",
+      "category": "Salud e higiene",
+      "ignore": false
+    }
+  },
+  {
+    "id": "EXP-16",
+    "sourceLabel": "Santander",
+    "sourceApp": "revolut",
+    "title": "Revolut",
+    "text": "Has pagado 15,20 EUR en PAPELERIA NORTE",
+    "expected": {
+      "direction": "expense",
+      "amountCents": 1520,
+      "currency": "EUR",
+      "merchant": "PAPELERIA NORTE",
+      "category": null,
+      "ignore": false
+    }
+  },
+  {
+    "id": "EXP-17",
+    "sourceLabel": "ING",
+    "sourceApp": "bbva",
+    "title": "BBVA",
+    "text": "Compra realizada: 64,30 EUR en TALLER RAMOS",
+    "expected": {
+      "direction": "expense",
+      "amountCents": 6430,
+      "currency": "EUR",
+      "merchant": "TALLER RAMOS",
+      "category": null,
+      "ignore": false
+    }
+  },
+  {
+    "id": "EXP-18",
+    "sourceLabel": "Bizum",
+    "sourceApp": "revolut",
+    "title": "Revolut",
+    "text": "Has pagado 9,99 EUR en CAFETERIA SOL",
+    "expected": {
+      "direction": "expense",
+      "amountCents": 999,
+      "currency": "EUR",
+      "merchant": "CAFETERIA SOL",
+      "category": null,
+      "ignore": false
+    }
+  },
+  {
+    "id": "EXP-19",
+    "sourceLabel": "BBVA",
+    "sourceApp": "bbva",
+    "title": "BBVA",
+    "text": "Compra realizada: 31,70 EUR en LIBRERIA CENTRAL",
+    "expected": {
+      "direction": "expense",
+      "amountCents": 3170,
+      "currency": "EUR",
+      "merchant": "LIBRERIA CENTRAL",
+      "category": null,
+      "ignore": false
+    }
+  },
+  {
+    "id": "EXP-20",
+    "sourceLabel": "Revolut",
+    "sourceApp": "revolut",
+    "title": "Revolut",
+    "text": "Has pagado 2,40 EUR en PANADERIA LUNA",
+    "expected": {
+      "direction": "expense",
+      "amountCents": 240,
+      "currency": "EUR",
+      "merchant": "PANADERIA LUNA",
+      "category": null,
+      "ignore": false
+    }
+  },
+  {
+    "id": "EXP-21",
+    "sourceLabel": "CaixaBank",
+    "sourceApp": "bbva",
+    "title": "BBVA",
+    "text": "Compra realizada: 87,60 EUR en PELUQUERIA ANA",
+    "expected": {
+      "direction": "expense",
+      "amountCents": 8760,
+      "currency": "EUR",
+      "merchant": "PELUQUERIA ANA",
+      "category": null,
+      "ignore": false
+    }
+  },
+  {
+    "id": "EXP-22",
+    "sourceLabel": "Santander",
+    "sourceApp": "revolut",
+    "title": "Revolut",
+    "text": "Has pagado 5,55 EUR en RESTAURANTE MAR",
+    "expected": {
+      "direction": "expense",
+      "amountCents": 555,
+      "currency": "EUR",
+      "merchant": "RESTAURANTE MAR",
+      "category": null,
+      "ignore": false
+    }
+  },
+  {
+    "id": "EXP-23",
+    "sourceLabel": "ING",
+    "sourceApp": "bbva",
+    "title": "BBVA",
+    "text": "Compra realizada: 120,00 EUR en FLORISTERIA MAYA",
+    "expected": {
+      "direction": "expense",
+      "amountCents": 12000,
+      "currency": "EUR",
+      "merchant": "FLORISTERIA MAYA",
+      "category": null,
+      "ignore": false
+    }
+  },
+  {
+    "id": "EXP-24",
+    "sourceLabel": "Bizum",
+    "sourceApp": "revolut",
+    "title": "Revolut",
+    "text": "Has pagado 19,50 EUR en FERRETERIA TORRES",
+    "expected": {
+      "direction": "expense",
+      "amountCents": 1950,
+      "currency": "EUR",
+      "merchant": "FERRETERIA TORRES",
+      "category": null,
+      "ignore": false
+    }
+  },
+  {
+    "id": "EXP-25",
+    "sourceLabel": "BBVA",
+    "sourceApp": "bbva",
+    "title": "BBVA",
+    "text": "Compra realizada: 45,80 EUR en OPTICA CENTRO",
+    "expected": {
+      "direction": "expense",
+      "amountCents": 4580,
+      "currency": "EUR",
+      "merchant": "OPTICA CENTRO",
+      "category": null,
+      "ignore": false
+    }
+  },
+  {
+    "id": "EXP-26",
+    "sourceLabel": "Revolut",
+    "sourceApp": "revolut",
+    "title": "Revolut",
+    "text": "Has pagado 7,30 EUR en GIMNASIO ARENA",
+    "expected": {
+      "direction": "expense",
+      "amountCents": 730,
+      "currency": "EUR",
+      "merchant": "GIMNASIO ARENA",
+      "category": null,
+      "ignore": false
+    }
+  },
+  {
+    "id": "EXP-27",
+    "sourceLabel": "CaixaBank",
+    "sourceApp": "bbva",
+    "title": "BBVA",
+    "text": "Compra realizada: 14,40 EUR en MUSEO LOCAL",
+    "expected": {
+      "direction": "expense",
+      "amountCents": 1440,
+      "currency": "EUR",
+      "merchant": "MUSEO LOCAL",
+      "category": null,
+      "ignore": false
+    }
+  },
+  {
+    "id": "EXP-28",
+    "sourceLabel": "Santander",
+    "sourceApp": "revolut",
+    "title": "Revolut",
+    "text": "Has pagado 65,20 EUR en TAXI CIUDAD",
+    "expected": {
+      "direction": "expense",
+      "amountCents": 6520,
+      "currency": "EUR",
+      "merchant": "TAXI CIUDAD",
+      "category": null,
+      "ignore": false
+    }
+  },
+  {
+    "id": "EXP-29",
+    "sourceLabel": "ING",
+    "sourceApp": "bbva",
+    "title": "BBVA",
+    "text": "Compra realizada: 38,95 EUR en TIENDA DESCONOCIDA",
+    "expected": {
+      "direction": "expense",
+      "amountCents": 3895,
+      "currency": "EUR",
+      "merchant": "TIENDA DESCONOCIDA",
+      "category": null,
+      "ignore": false
+    }
+  },
+  {
+    "id": "INC-01",
+    "sourceLabel": "BBVA",
+    "sourceApp": "bbva",
+    "title": "BBVA",
+    "text": "Nómina recibida: 1.250,00 EUR",
+    "expected": {
+      "direction": "income",
+      "amountCents": 125000,
+      "currency": "EUR",
+      "merchant": null,
+      "category": "Nómina",
+      "ignore": false
+    }
+  },
+  {
+    "id": "INC-02",
+    "sourceLabel": "Revolut",
+    "sourceApp": "revolut",
+    "title": "Revolut",
+    "text": "Payroll credited to your account: 740.00 EUR",
+    "expected": {
+      "direction": "income",
+      "amountCents": 74000,
+      "currency": "EUR",
+      "merchant": null,
+      "category": "Nómina",
+      "ignore": false
+    }
+  },
+  {
+    "id": "INC-03",
+    "sourceLabel": "CaixaBank",
+    "sourceApp": "bbva",
+    "title": "CaixaBank",
+    "text": "Salario abonado en cuenta: 980,50 EUR",
+    "expected": {
+      "direction": "income",
+      "amountCents": 98050,
+      "currency": "EUR",
+      "merchant": null,
+      "category": "Nómina",
+      "ignore": false
+    }
+  },
+  {
+    "id": "INC-04",
+    "sourceLabel": "Santander",
+    "sourceApp": "bbva",
+    "title": "Santander",
+    "text": "Abono nómina de 1.430,25 EUR",
+    "expected": {
+      "direction": "income",
+      "amountCents": 143025,
+      "currency": "EUR",
+      "merchant": null,
+      "category": "Nómina",
+      "ignore": false
+    }
+  },
+  {
+    "id": "INC-05",
+    "sourceLabel": "ING",
+    "sourceApp": "bbva",
+    "title": "ING",
+    "text": "Salary received: 2.100,00 EUR",
+    "expected": {
+      "direction": "income",
+      "amountCents": 210000,
+      "currency": "EUR",
+      "merchant": null,
+      "category": "Nómina",
+      "ignore": false
+    }
+  },
+  {
+    "id": "INC-06",
+    "sourceLabel": "BBVA",
+    "sourceApp": "bbva",
+    "title": "BBVA",
+    "text": "Juan te ha devuelto 85,00 EUR del préstamo que le hiciste",
+    "expected": {
+      "direction": "income",
+      "amountCents": 8500,
+      "currency": "EUR",
+      "merchant": null,
+      "category": "Devolución de préstamo",
+      "ignore": false
+    }
+  },
+  {
+    "id": "INC-07",
+    "sourceLabel": "Revolut",
+    "sourceApp": "revolut",
+    "title": "Revolut",
+    "text": "Te ha devuelto 42,50 EUR del préstamo anterior",
+    "expected": {
+      "direction": "income",
+      "amountCents": 4250,
+      "currency": "EUR",
+      "merchant": null,
+      "category": "Devolución de préstamo",
+      "ignore": false
+    }
+  },
+  {
+    "id": "INC-08",
+    "sourceLabel": "CaixaBank",
+    "sourceApp": "bbva",
+    "title": "CaixaBank",
+    "text": "Devolución de préstamo recibida: 120,00 EUR",
+    "expected": {
+      "direction": "income",
+      "amountCents": 12000,
+      "currency": "EUR",
+      "merchant": null,
+      "category": "Devolución de préstamo",
+      "ignore": false
+    }
+  },
+  {
+    "id": "INC-09",
+    "sourceLabel": "Santander",
+    "sourceApp": "bbva",
+    "title": "Santander",
+    "text": "Reintegro de préstamo abonado: 65,75 EUR",
+    "expected": {
+      "direction": "income",
+      "amountCents": 6575,
+      "currency": "EUR",
+      "merchant": null,
+      "category": "Devolución de préstamo",
+      "ignore": false
+    }
+  },
+  {
+    "id": "INC-10",
+    "sourceLabel": "ING",
+    "sourceApp": "bbva",
+    "title": "ING",
+    "text": "Reembolso abonado de 19,90 EUR por una compra",
+    "expected": {
+      "direction": "income",
+      "amountCents": 1990,
+      "currency": "EUR",
+      "merchant": null,
+      "category": "Devoluciones",
+      "ignore": false
+    }
+  },
+  {
+    "id": "INC-11",
+    "sourceLabel": "BBVA",
+    "sourceApp": "bbva",
+    "title": "BBVA",
+    "text": "Compra cancelada; importe reembolsado a tu cuenta: 24,50 EUR",
+    "expected": {
+      "direction": "income",
+      "amountCents": 2450,
+      "currency": "EUR",
+      "merchant": null,
+      "category": "Devoluciones",
+      "ignore": false
+    }
+  },
+  {
+    "id": "INC-12",
+    "sourceLabel": "Revolut",
+    "sourceApp": "revolut",
+    "title": "Revolut",
+    "text": "Cashback received: 3.20 EUR",
+    "expected": {
+      "direction": "income",
+      "amountCents": 320,
+      "currency": "EUR",
+      "merchant": null,
+      "category": "Devoluciones",
+      "ignore": false
+    }
+  },
+  {
+    "id": "INC-13",
+    "sourceLabel": "CaixaBank",
+    "sourceApp": "bbva",
+    "title": "CaixaBank",
+    "text": "Refund credited to your account: 15.90 EUR",
+    "expected": {
+      "direction": "income",
+      "amountCents": 1590,
+      "currency": "EUR",
+      "merchant": null,
+      "category": "Devoluciones",
+      "ignore": false
+    }
+  },
+  {
+    "id": "INC-14",
+    "sourceLabel": "Santander",
+    "sourceApp": "bbva",
+    "title": "Santander",
+    "text": "Intereses abonados en cuenta: 2,35 EUR",
+    "expected": {
+      "direction": "income",
+      "amountCents": 235,
+      "currency": "EUR",
+      "merchant": null,
+      "category": "Ingresos financieros",
+      "ignore": false
+    }
+  },
+  {
+    "id": "INC-15",
+    "sourceLabel": "ING",
+    "sourceApp": "bbva",
+    "title": "ING",
+    "text": "Interest credited: 1.80 EUR",
+    "expected": {
+      "direction": "income",
+      "amountCents": 180,
+      "currency": "EUR",
+      "merchant": null,
+      "category": "Ingresos financieros",
+      "ignore": false
+    }
+  },
+  {
+    "id": "INC-16",
+    "sourceLabel": "BBVA",
+    "sourceApp": "bbva",
+    "title": "BBVA",
+    "text": "Interés recibido de 0,95 EUR",
+    "expected": {
+      "direction": "income",
+      "amountCents": 95,
+      "currency": "EUR",
+      "merchant": null,
+      "category": "Ingresos financieros",
+      "ignore": false
+    }
+  },
+  {
+    "id": "INC-17",
+    "sourceLabel": "Revolut",
+    "sourceApp": "revolut",
+    "title": "Revolut",
+    "text": "Prestación recibida: 180,00 EUR",
+    "expected": {
+      "direction": "income",
+      "amountCents": 18000,
+      "currency": "EUR",
+      "merchant": null,
+      "category": "Prestaciones",
+      "ignore": false
+    }
+  },
+  {
+    "id": "INC-18",
+    "sourceLabel": "CaixaBank",
+    "sourceApp": "bbva",
+    "title": "CaixaBank",
+    "text": "Pensión abonada: 860,00 EUR",
+    "expected": {
+      "direction": "income",
+      "amountCents": 86000,
+      "currency": "EUR",
+      "merchant": null,
+      "category": "Prestaciones",
+      "ignore": false
+    }
+  },
+  {
+    "id": "INC-19",
+    "sourceLabel": "Santander",
+    "sourceApp": "bbva",
+    "title": "Santander",
+    "text": "Te han enviado 40,00 EUR por Bizum",
+    "expected": {
+      "direction": "income",
+      "amountCents": 4000,
+      "currency": "EUR",
+      "merchant": null,
+      "category": "Otros ingresos",
+      "ignore": false
+    }
+  },
+  {
+    "id": "INC-20",
+    "sourceLabel": "ING",
+    "sourceApp": "bbva",
+    "title": "ING",
+    "text": "Has recibido una transferencia entrante de 75,50 EUR",
+    "expected": {
+      "direction": "income",
+      "amountCents": 7550,
+      "currency": "EUR",
+      "merchant": null,
+      "category": "Otros ingresos",
+      "ignore": false
+    }
+  },
+  {
+    "id": "IGN-01",
+    "sourceLabel": "BBVA",
+    "sourceApp": "bbva",
+    "title": "BBVA",
+    "text": "Código de verificación para tu tarjeta: 123456",
+    "expected": {
+      "direction": null,
+      "amountCents": null,
+      "currency": null,
+      "merchant": null,
+      "category": null,
+      "ignore": true
+    }
+  },
+  {
+    "id": "IGN-02",
+    "sourceLabel": "Revolut",
+    "sourceApp": "revolut",
+    "title": "Revolut",
+    "text": "Promoción exclusiva: gana 10,00 EUR al activar una oferta",
+    "expected": {
+      "direction": null,
+      "amountCents": null,
+      "currency": null,
+      "merchant": null,
+      "category": null,
+      "ignore": true
+    }
+  },
+  {
+    "id": "IGN-03",
+    "sourceLabel": "CaixaBank",
+    "sourceApp": "bbva",
+    "title": "CaixaBank",
+    "text": "Saldo disponible de 1.250,00 EUR en tu cuenta",
+    "expected": {
+      "direction": null,
+      "amountCents": null,
+      "currency": null,
+      "merchant": null,
+      "category": null,
+      "ignore": true
+    }
+  },
+  {
+    "id": "IGN-04",
+    "sourceLabel": "Santander",
+    "sourceApp": "bbva",
+    "title": "Santander",
+    "text": "Compra realizada de 18,50 EUR en MERCADONA. Operación rechazada",
+    "expected": {
+      "direction": null,
+      "amountCents": null,
+      "currency": null,
+      "merchant": null,
+      "category": null,
+      "ignore": true
+    }
+  },
+  {
+    "id": "IGN-05",
+    "sourceLabel": "ING",
+    "sourceApp": "bbva",
+    "title": "ING",
+    "text": "Has retirado 40,00 EUR en un cajero automático",
+    "expected": {
+      "direction": null,
+      "amountCents": null,
+      "currency": null,
+      "merchant": null,
+      "category": null,
+      "ignore": true
+    }
+  },
+  {
+    "id": "IGN-06",
+    "sourceLabel": "BBVA",
+    "sourceApp": "bbva",
+    "title": "BBVA",
+    "text": "Ingreso de efectivo en cajero: 100,00 EUR",
+    "expected": {
+      "direction": null,
+      "amountCents": null,
+      "currency": null,
+      "merchant": null,
+      "category": null,
+      "ignore": true
+    }
+  },
+  {
+    "id": "IGN-07",
+    "sourceLabel": "Revolut",
+    "sourceApp": "revolut",
+    "title": "Revolut",
+    "text": "Pago cancelado de 12,00 EUR. No se ha realizado ningún cargo",
+    "expected": {
+      "direction": null,
+      "amountCents": null,
+      "currency": null,
+      "merchant": null,
+      "category": null,
+      "ignore": true
+    }
+  },
+  {
+    "id": "IGN-08",
+    "sourceLabel": "CaixaBank",
+    "sourceApp": "bbva",
+    "title": "CaixaBank",
+    "text": "Tu código OTP de seguridad es 908123",
+    "expected": {
+      "direction": null,
+      "amountCents": null,
+      "currency": null,
+      "merchant": null,
+      "category": null,
+      "ignore": true
+    }
+  },
+  {
+    "id": "IGN-09",
+    "sourceLabel": "Santander",
+    "sourceApp": "bbva",
+    "title": "Santander",
+    "text": "Límite disponible de la tarjeta: 900,00 EUR",
+    "expected": {
+      "direction": null,
+      "amountCents": null,
+      "currency": null,
+      "merchant": null,
+      "category": null,
+      "ignore": true
+    }
+  },
+  {
+    "id": "IGN-10",
+    "sourceLabel": "ING",
+    "sourceApp": "bbva",
+    "title": "ING",
+    "text": "Aviso informativo: nueva funcionalidad disponible en la aplicación",
+    "expected": {
+      "direction": null,
+      "amountCents": null,
+      "currency": null,
+      "merchant": null,
+      "category": null,
+      "ignore": true
+    }
+  },
+  {
+    "id": "EXP-30",
+    "sourceLabel": "Bizum",
+    "sourceApp": "revolut",
+    "title": "Revolut",
+    "text": "Has pagado 8,80 EUR en PANADERIA LUNA con Bizum",
+    "expected": {
+      "direction": "expense",
+      "amountCents": 880,
+      "currency": "EUR",
+      "merchant": "PANADERIA LUNA",
+      "category": null,
+      "ignore": false
+    }
+  }
+]
