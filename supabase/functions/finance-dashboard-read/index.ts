@@ -142,12 +142,11 @@ Deno.serve(async (req) => {
         .eq("user_id", userId).eq("kind", "expense").eq("status", "posted")
         .order("occurred_on", { ascending: false }).order("id", { ascending: true })),
     ]);
-    const planIds = plans.map((plan) => plan.id);
     let installments: any[] = [];
-    if (planIds.length) {
+    if (plans.length) {
       installments = await fetchAllRows(() => supabase.from("installments")
         .select("id, user_id, plan_id, installment_number, amount, due_on, paid_on, status, transaction_id, notes, due_date_precision")
-        .eq("user_id", userId).in("plan_id", planIds)
+        .eq("user_id", userId)
         .order("installment_number", { ascending: true }).order("id", { ascending: true }));
     }
 
