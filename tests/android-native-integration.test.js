@@ -57,7 +57,7 @@ test('Manual expense forms require an account and validate ownership through the
   assert.match(form, /¿De qué cuenta salió el dinero\?/)
   assert.match(form, /<FinanceSelect required value=\{nuevoGasto\.cuentaId\}/)
   assert.match(form, /const cuentaSeleccionada = cuentasUsuario\.find/)
-  assert.match(form, /!editingGastoId && cuentaSeleccionada\.isActive === false/)
+  assert.match(form, /!nuevoGasto\.cuentaId \|\| \(!editingGastoId && \(!cuentaSeleccionada \|\| cuentaSeleccionada\.isActive === false\)\)\)/)
   assert.match(api, /findOwnedAccountId\(supabase, user\.id, validateText\(body\.cuentaId/)
 })
 
