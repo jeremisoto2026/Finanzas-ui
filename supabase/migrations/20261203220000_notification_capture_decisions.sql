@@ -66,7 +66,7 @@ create or replace function public.purge_expired_notification_capture_decisions()
 returns bigint
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 declare
   deleted_count bigint;
