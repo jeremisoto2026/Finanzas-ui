@@ -10,6 +10,11 @@ import { fileURLToPath } from 'node:url'
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 test('GastosProvider mantiene la identidad del contexto si sus datos no cambian', async () => {
+  const previousSupabaseUrl = process.env.VITE_SUPABASE_URL
+  const previousSupabaseKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY
+  process.env.VITE_SUPABASE_URL = 'https://unit-test.supabase.co'
+  process.env.VITE_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_unit_test_key'
+
   const vite = await createServer({
     configFile: resolve(projectRoot, 'vite.config.js'),
     root: projectRoot,
@@ -84,5 +89,9 @@ test('GastosProvider mantiene la identidad del contexto si sus datos no cambian'
     renderer?.unmount()
     queryClient?.clear()
     await vite.close()
+    if (previousSupabaseUrl === undefined) delete process.env.VITE_SUPABASE_URL
+    else process.env.VITE_SUPABASE_URL = previousSupabaseUrl
+    if (previousSupabaseKey === undefined) delete process.env.VITE_SUPABASE_PUBLISHABLE_KEY
+    else process.env.VITE_SUPABASE_PUBLISHABLE_KEY = previousSupabaseKey
   }
 })
