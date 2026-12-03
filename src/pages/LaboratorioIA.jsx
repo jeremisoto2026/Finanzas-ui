@@ -1,18 +1,17 @@
-import { useEffect, useMemo, useState } from 'react'
-import { AlertCircle, ArrowDownCircle, ArrowUpCircle, BrainCircuit, CheckCircle2, Loader2, RotateCcw, ShieldCheck, Sparkles } from 'lucide-react'
+import { useEffect, useMemo, useState }
+import { AlertCircle, ArrowDownCircle, ArrowUpCircle, CircleHelp, BrainCircuit, CheckCircle2, Loader2, RotateCcw, ShieldCheck, Sparkles } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 
 const EXAMPLES = [
   { label: 'Nómina recibida', value: 'BBVA: Tu nómina de 740,00 EUR ha sido abonada en tu cuenta.' },
   { label: 'Compra con tarjeta', value: 'Revolut: Has realizado un pago con tarjeta de 12,95 EUR en MERCADONA.' },
-  { label: 'Transferencia propia', value: 'Revolut: Has recibido 150,00 EUR mediante transferencia desde tu cuenta BBVA.' },
+  { label: 'Entrada de dinero recibida', value: 'Revolut: Has recibido 150,00 EUR mediante transferencia desde tu cuenta BBVA.' },
   { label: 'Reembolso', value: 'Revolut: Se ha abonado un reembolso de 32,50 EUR por una compra en MERCADONA.' },
 ]
 
 const DIRECTION_LABELS = {
   income: 'Ingreso',
   expense: 'Gasto',
-  transfer: 'Transferencia entre cuentas',
   unknown: 'Tipo no identificado',
 }
 
@@ -74,9 +73,9 @@ export default function LaboratorioIA() {
     { label: 'Transferencia recibida de tercero', description: 'BBVA: Has recibido 85,00 EUR de Juan mediante transferencia bancaria.', direction: 'income', amount: 85, categoryMustBeEmpty: true },
     { label: 'Devolución de préstamo', description: 'Revolut: Juan te ha devuelto 85,00 EUR de un préstamo anterior.', direction: 'income', amount: 85, categoryCandidates: ['Devolución de préstamo', 'Devoluciones', 'Reembolsos'] },
     { label: 'Reembolso de compra', description: 'Revolut: Se ha abonado un reembolso de 32,50 EUR por una compra en MERCADONA.', direction: 'income', amount: 32.5, categoryCandidates: ['Devoluciones', 'Reembolsos'] },
-    { label: 'Transferencia propia', description: 'BBVA: Has enviado una transferencia de 200,00 EUR a tu cuenta Revolut.', direction: 'transfer', amount: 200, categoryMustBeEmpty: true },
-    { label: 'Retirada de efectivo', description: 'Revolut: Has retirado 60,00 EUR en efectivo en un cajero automático.', direction: 'transfer', amount: 60, categoryMustBeEmpty: true },
-    { label: 'Ingreso de efectivo', description: 'BBVA: Has ingresado 120,00 EUR en efectivo en tu cuenta bancaria.', direction: 'transfer', amount: 120, categoryMustBeEmpty: true },
+    { label: 'Salida hacia otra cuenta', description: 'BBVA: Has enviado una transferencia de 200,00 EUR a tu cuenta Revolut.', direction: 'expense', amount: 200, categoryMustBeEmpty: true },
+    { label: 'Retirada de efectivo', description: 'Revolut: Has retirado 60,00 EUR en efectivo en un cajero automático.', direction: 'unknown', amount: 60, categoryMustBeEmpty: true },
+    { label: 'Ingreso de efectivo', description: 'BBVA: Has ingresado 120,00 EUR en efectivo en tu cuenta bancaria.', direction: 'unknown', amount: 120, categoryMustBeEmpty: true },
     { label: 'Recibo electricidad', description: 'BBVA: Se ha cargado en tu cuenta un recibo de electricidad de 87,75 EUR.', direction: 'expense', amount: 87.75, categoryCandidates: ['Hogar', 'Suministros', 'Servicios', 'Vivienda'] },
     { label: 'Pago farmacia', description: 'Revolut: Has realizado un pago con tarjeta de 18,75 EUR en FARMACIA CENTRAL.', direction: 'expense', amount: 18.75, categoryCandidates: ['Salud e higiene', 'Salud', 'Farmacia'] },
   ]
@@ -184,7 +183,7 @@ export default function LaboratorioIA() {
   }
 
   const detectedDirection = result?.direction || 'unknown'
-  const DirectionIcon = detectedDirection === 'income' ? ArrowUpCircle : ArrowDownCircle
+const DirectionIcon = detectedDirection === 'income' ? ArrowUpCircle : detectedDirection === 'expense' ? ArrowDownCircle : CircleHelp
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
