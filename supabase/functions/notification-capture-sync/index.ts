@@ -396,7 +396,7 @@ function validateCapture(value: unknown): ValidCapture {
     categorySuggestion,
     sources,
     isPaired: sources.length > 1 && item.isPaired === true,
-    notificationText: String(item.notificationText || "").trim().slice(0, 4_000),
+    notificationText: redactNotificationText(item.notificationText),
   }
 }
 
@@ -622,7 +622,10 @@ Deno.serve(async (req: Request) => {
       // For unknown merchants, Cloudflare Workers AI receives only the merchant
       // label and this user's allowed expense category names. The original alert,
       // amount, date, account and card data never leave the device.
-      const canUseAi = aiProcessingConsent && !ruleCategoryId && !suggestedCategoryId && !deterministic.category &&
+      const directionCategoryId = resolvedDirection === "expense" && notificationAnalysis?.category
+        ? categoryIds.get(normalizeText(notificationAnalysis.category)) || null
+        : null
+      const canUseAi = aiProcessingConsent && !directionCategoryId && !ruleCategoryId && !suggestedCategoryId && !deterministic.category &&
         aiClassificationsUsed < MAX_AI_CLASSIFICATIONS_PER_SYNC
       if (canUseAi) aiClassificationsUsed += 1
       const aiSuggestion = canUseAi
@@ -635,9 +638,6 @@ Deno.serve(async (req: Request) => {
         ? categoryIds.get(normalizeText(aiSuggestion.category)) || null
         : null
       // Automatic posting is disabled: every newly captured expense requires manual confirmation.
-      const directionCategoryId = resolvedDirection === "expense" && notificationAnalysis?.category
-        ? categoryIds.get(normalizeText(notificationAnalysis.category)) || null
-        : null
       const categoryId = resolvedDirection === "unknown"
         ? null
         : directionCategoryId || ruleCategoryId || suggestedCategoryId ||
