@@ -9,6 +9,11 @@ on:
         type: choice
         options:
           - preview
+  push:
+    branches:
+      - mejoras/fase-7b-evaluacion-ia
+    paths:
+      - .github/workflows/notification-ai-eval.yml
 
 concurrency:
   group: preview-notification-ai-eval-${{ github.ref }}
@@ -19,7 +24,7 @@ permissions:
 
 jobs:
   evaluate:
-    if: github.ref == 'refs/heads/mejoras/fase-7b-evaluacion-ia' && github.event_name == 'workflow_dispatch' && inputs.confirm_preview == 'preview'
+    if: github.ref == 'refs/heads/mejoras/fase-7b-evaluacion-ia' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.confirm_preview == 'preview'))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
