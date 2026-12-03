@@ -237,7 +237,7 @@ const jsonPath = `reports/notification-ai-evaluation-${date}.json`
 const markdownPath = `reports/notification-ai-evaluation-${date}.md`
 writeFileSync(jsonPath, JSON.stringify(report, null, 2) + '\n')
 const rows = Object.entries(report.models).map(([model, m]) =>
-  `| ${model} | ${m.direction.correct}/${m.direction.total} | ${m.category.correct}/${m.category.total} | ${m.amount.correct}/${m.amount.total} | ${m.merchant.correct}/${m.merchant.total} | ${m.latencyMs.average ?? 'n/d'} ms | $${m.estimatedCostUsd ?? 'n/d'} |`
+  `| ${model} | ${m.direction.correct}/${m.direction.total} | ${m.category.correct}/${m.category.total} | ${m.amount.correct}/${m.amount.total} | ${m.merchant.correct}/${m.merchant.total} | ${m.latencyMs.average ?? 'n/d'} ms | ${m.errors.length} | ${m.estimatedCostUsd ?? 'n/d'} |`
 )
 writeFileSync(markdownPath, [
   '# Evaluación de modelos IA para notificaciones',
@@ -247,10 +247,17 @@ writeFileSync(markdownPath, [
   `- Casos sintéticos: ${corpus.length}`,
   `- Snapshot de precios: ${report.pricingSnapshot}`,
   '',
-  '| Modelo | Dirección | Categoría | Importe | Comercio | Latencia media | Coste estimado |',
-  '|---|---:|---:|---:|---:|---:|---:|',
+  '| Modelo | Dirección | Categoría | Importe | Comercio | Latencia media | Errores API | Coste estimado |',
+  '|---|---:|---:|---:|---:|---:|---:|---:|',
   ...rows,
   '',
   'Los importes son estimaciones a partir del uso devuelto por Cloudflare o, si no está disponible, de tokens aproximados por caracteres. No constituyen una factura.',
 ].join('\n') + '\n')
 console.log(`Informe guardado en ${jsonPath} y ${markdownPath}`)
+
+const providerErrors = Object.entries(report.models)
+  .flatMap(([model, metrics]) => metrics.errors.map((error) => ({ model, ...error })))
+if (providerErrors.length > 0) {
+  console.error(`La evaluación no es válida: ${providerErrors.length} llamadas a Cloudflare fallaron. Consulta el informe para ver los IDs y errores.`)
+  process.exitCode = 1
+}
