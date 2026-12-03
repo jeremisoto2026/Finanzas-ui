@@ -40,7 +40,7 @@ Actualiza ambos valores en el mismo cambio de versión.
    - `com.finanzas.mobile.preview` (Preview).
 5. Para cada paquete, añade la huella SHA-1 del certificado que firma sus APK. Huellas identificadas en esta rama:
    - Preview `com.finanzas.mobile.preview`: `8f93e8d2b26e115cd471c2cb8baaafce210bf490` (verificada con `apksigner` sobre la APK Preview minificada del workflow).
-   - Producción `com.finanzas.mobile`: el `google-services.json` actual registra `ea535d2b20bab1901fe40013acdd8ad16516ca95`; confirma que coincide con el keystore de Producción antes de aplicar la restricción.
+   - Producción `com.finanzas.mobile`: `ea535d2b20bab1901fe40013acdd8ad16516ca95` (verificada con `apksigner` sobre la última APK Production firmada por CI; coincide con `google-services.json`).
 
    Obtén cada huella desde el keystore correspondiente:
    ```bash
