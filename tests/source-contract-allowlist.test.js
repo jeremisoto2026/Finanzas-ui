@@ -19,6 +19,7 @@ const justifiedContracts = new Set([
   'tests/no-alert-calls.test.js',
   'tests/pagination-contract.test.js',
   'tests/android-account-export.test.js',
+  'tests/merchant-normalization-cases.test.js',
 ])
 
 async function collectTestFiles(directory) {
