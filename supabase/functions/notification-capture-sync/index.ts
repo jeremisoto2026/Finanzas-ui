@@ -959,7 +959,7 @@ Deno.serve(async (req: Request) => {
             pair_key: await sha256(userId + "|ai-expense-pair|" + candidate.id),
             parsed_merchant: notificationAnalysis?.description || "Movimiento bancario",
             parsed_amount: candidateAmount.amountCents === null ? null : candidateAmount.amountCents / 100,
-            amount_source: candidateAmount.source === "unknown" ? "ai" : candidateAmount.source,
+            amount_source: candidateAmount.source,
             amount_mismatch: candidateAmount.mismatch,
             currency_code: "EUR",
             category_id: expenseCategoryId,
