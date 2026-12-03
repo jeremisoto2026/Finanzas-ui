@@ -17,8 +17,8 @@ const models = [...new Set((process.env.FINANCE_AI_EVAL_MODELS || defaultModels.
   .split(',')
   .map((model) => model.trim())
   .filter(Boolean))]
-if (models.length < 2 || models.some((model) => !/^@cf\/[a-z0-9._/-]+$/i.test(model))) {
-  throw new Error('FINANCE_AI_EVAL_MODELS debe contener al menos dos IDs @cf/... válidos.')
+if (models.length < 1 || models.some((model) => !/^@cf\/[a-z0-9._/-]+$/i.test(model))) {
+  throw new Error('FINANCE_AI_EVAL_MODELS debe contener al menos un ID @cf/... válido.')
 }
 
 const corpus = JSON.parse(readFileSync(
