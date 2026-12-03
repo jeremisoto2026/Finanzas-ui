@@ -29,7 +29,20 @@ test('web and Android management writes share the same Edge Function route', asy
   assert.match(transport, /ANDROID_MANAGEMENT_WRITE_PATHS\.has\(parsedUrl\.pathname\)/)
   assert.match(transport, /functions\/v1\/finance-management-write/)
   assert.match(edge, /consume_user_rate_limit/)
-  for (const path of ['/api/presupuestos', '/api/pagos-fijos', '/api/compras-cuotas', '/api/compromisos', '/api/deudas']) {
+  for (const path of ['/api/presupuestos', '/api/pagos-fijos', '/api/compras-cuotas', '/api/compromisos', '/api/deudas', '/api/gastos', '/api/ingresos']) {
     assert.ok(edge.includes(path), `La Edge Function no enruta ${path}`)
   }
+})
+
+test('gastos e ingresos delegan sus escrituras en la Edge Function común', async () => {
+  const [expenses, income, transport] = await Promise.all([
+    read('../api/gastos.js'),
+    read('../api/ingresos.js'),
+    read('../src/lib/supabase.js'),
+  ])
+  assert.match(expenses, /forwardManagementWrite\(req, res, '\/api\/gastos'\)/)
+  assert.match(income, /forwardManagementWrite\(req, res, '\/api\/ingresos'\)/)
+  assert.match(transport, /'\/api\/gastos'/)
+  assert.match(transport, /'\/api\/ingresos'/)
+  assert.match(transport, /body = \{ \.\.\.Object\.fromEntries\(parsedUrl\.searchParams\.entries\(\)\), \.\.\.body \}/)
 })
