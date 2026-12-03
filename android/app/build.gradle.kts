@@ -78,6 +78,10 @@ if (previewBuildRequested) {
 }
 
 android {
+    sourceSets {
+        getByName("test").resources.srcDir("../../tests/fixtures")
+    }
+
     namespace = "com.finanzas.companion"
     compileSdk = 36
 
@@ -155,6 +159,7 @@ android {
 }
 
 dependencies {
+    testImplementation("org.json:json:20240303")
     implementation(project(":capacitor-android"))
     implementation(project(":capacitor-local-notifications"))
     implementation(project(":capacitor-push-notifications"))

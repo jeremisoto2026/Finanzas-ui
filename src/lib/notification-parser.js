@@ -60,7 +60,7 @@ export function parsePaymentNotification({ sourceApp, title = '', text = '', occ
   const body = String(text || '').trim()
   const combined = [heading, body].filter(Boolean).join('\n')
 
-  if (!['revolut', 'bbva', 'google_wallet'].includes(app)) {
+  if (!['revolut', 'bbva'].includes(app)) {
     return { isPayment: false, reason: 'Aplicación no admitida.' }
   }
 
@@ -88,15 +88,7 @@ export function parsePaymentNotification({ sourceApp, title = '', text = '', occ
     accountLabel = 'BBVA'
   }
 
-  if (app === 'google_wallet') {
-    const match = combined.match(/([\d.,]+)\s*(?:€|EUR)\s+(?:con\s+.+|en\s+.+)/i)
-    if (match) amount = parseLocalizedAmount(match[1])
 
-    const issuer = combined.match(/\bcon\s+(Revolut|BBVA)\b/i)
-    accountLabel = issuer ? (issuer[1].toLowerCase() === 'bbva' ? 'BBVA' : 'Revolut') : null
-    const walletMerchant = combined.match(/\b(?:en|at)\s+(.+?)(?=\r?\n|$)/i)?.[1]
-    merchant = cleanMerchant(heading || walletMerchant || '')
-  }
 
   const categorySuggestion = merchant ? categoryForMerchant(merchant, categories) : null
   const merchantKey = merchantKeyFromName(merchant)
@@ -128,28 +120,3 @@ export function parsePaymentNotification({ sourceApp, title = '', text = '', occ
   }
 }
 
-/**
- * Two notifications represent one payment only when they come from different
- * apps and match on merchant, amount, currency, and a short time window.
- */
-export function canPairPaymentNotifications(left, right, windowMs = 3 * 60 * 1000) {
-  if (!left || !right) return false
-  if (left.source_app === right.source_app) return false
-  const bankApps = ['revolut', 'bbva']
-  const walletBankPair = left.source_app === 'google_wallet' && bankApps.includes(right.source_app) ||
-    right.source_app === 'google_wallet' && bankApps.includes(left.source_app)
-  if (!walletBankPair) return false
-  if (!left.parsed_merchant || !right.parsed_merchant) return false
-  if (Number(left.parsed_amount) !== Number(right.parsed_amount)) return false
-  if (String(left.currency_code || 'EUR') !== String(right.currency_code || 'EUR')) return false
-
-  const leftKey = merchantKeyFromName(left.parsed_merchant)
-  const rightKey = merchantKeyFromName(right.parsed_merchant)
-  if (!leftKey || leftKey !== rightKey) return false
-
-  const leftTime = new Date(left.occurred_at).getTime()
-  const rightTime = new Date(right.occurred_at).getTime()
-  if (!Number.isFinite(leftTime) || !Number.isFinite(rightTime)) return false
-
-  return Math.abs(leftTime - rightTime) <= windowMs
-}

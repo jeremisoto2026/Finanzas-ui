@@ -1,0 +1,8 @@
+[
+  {"input":"COMPRA SUPERMER-CADO 1234 REVOLUT","expected":"SUPERMERCADO"},
+  {"input":"PAGO Café Roma 12 Revolut","expected":"CAFE-ROMA"},
+  {"input":"TPV Carrefour Av. 24","expected":"CARREFOUR-AV"},
+  {"input":"GOOGLE WALLET Mercado 99","expected":"MERCADO"},
+  {"input":"Supermercado Alfa 001","expected":"SUPERMERCADO-ALFA"},
+  {"input":"PAGADO El Corte Inglés 4588","expected":"EL-CORTE-INGLES"}
+]

@@ -19,6 +19,7 @@ data class LocalIncomeCandidate(
 )
 
 class IncomeCaptureStore(context: Context) {
+    private val appContext = context.applicationContext
     private val encrypted = EncryptedPreferences(
         context = context,
         namespace = "finanzas_local_income_candidates",
@@ -62,33 +63,38 @@ class IncomeCaptureStore(context: Context) {
     @Synchronized
     fun readAll(): List<LocalIncomeCandidate> {
         val raw = encrypted.getString(KEY) ?: return emptyList()
-        return try {
+        val candidates = mutableListOf<LocalIncomeCandidate>()
+        try {
             val array = JSONArray(raw)
-            buildList {
-                for (index in 0 until array.length()) {
-                    val item = array.optJSONObject(index) ?: continue
-                    val source = NotificationSource.fromPersisted(
-                        sourceApp = item.optString("sourceApp"),
-                        packageName = item.optString("packageName"),
-                        label = item.optString("label")
-                    ) ?: continue
-                    add(LocalIncomeCandidate(
-                        id = item.optString("id"),
-                        source = source,
-                        amountCents = if (item.isNull("amountCents")) null else item.optLong("amountCents"),
-                        currencyCode = item.optString("currencyCode", "EUR"),
-                        occurredAtMillis = item.optLong("occurredAtMillis"),
-                        reason = item.optString("reason", "Posible ingreso pendiente de revisión"),
-                        notificationKey = item.optString("notificationKey").takeIf { it.isNotBlank() && it != "null" },
-                        suggestedCategory = item.optString("suggestedCategory").takeIf { it.isNotBlank() && it != "null" },
-                        classificationConfidence = item.optDouble("classificationConfidence", 0.0).coerceIn(0.0, 1.0),
-                        rawNotificationText = item.optString("rawNotificationText").take(4_000)
-                    ))
-                }
-            }.sortedByDescending { it.occurredAtMillis }
+            for (index in 0 until array.length()) {
+                val item = array.optJSONObject(index) ?: continue
+                val source = NotificationSource.fromPersisted(
+                    sourceApp = item.optString("sourceApp"),
+                    packageName = item.optString("packageName"),
+                    label = item.optString("label")
+                ) ?: continue
+                candidates.add(LocalIncomeCandidate(
+                    id = item.optString("id"),
+                    source = source,
+                    amountCents = if (item.isNull("amountCents")) null else item.optLong("amountCents"),
+                    currencyCode = item.optString("currencyCode", "EUR"),
+                    occurredAtMillis = item.optLong("occurredAtMillis"),
+                    reason = item.optString("reason", "Posible ingreso pendiente de revisión"),
+                    notificationKey = item.optString("notificationKey").takeIf { it.isNotBlank() && it != "null" },
+                    suggestedCategory = item.optString("suggestedCategory").takeIf { it.isNotBlank() && it != "null" },
+                    classificationConfidence = item.optDouble("classificationConfidence", 0.0).coerceIn(0.0, 1.0),
+                    rawNotificationText = NotificationRedactor.redact(
+                        item.optString("rawNotificationText").take(4_000),
+                        NotificationRedactor.shouldRedactPeople(appContext)
+                    )
+                ))
+            }
         } catch (_: Exception) {
-            emptyList()
+            return emptyList()
         }
+        // Persist sanitized legacy entries so the old clear-text body never returns on a later sync.
+        persist(candidates)
+        return candidates.sortedByDescending { it.occurredAtMillis }
     }
 
     @Synchronized

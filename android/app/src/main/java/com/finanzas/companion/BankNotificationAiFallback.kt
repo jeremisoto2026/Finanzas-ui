@@ -13,9 +13,9 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 
 /**
- * Lets the server-side AI inspect bank notices that the local direction/parser
- * rules cannot confidently classify. This never creates a transaction or changes
- * an account balance; the server keeps the result in manual review.
+ * Keeps bank notices that the on-device parser cannot confidently classify
+ * in the user's review queue. This never creates a transaction or changes an
+ * account balance; any external AI processing separately requires consent.
  */
 internal object BankNotificationAiFallback {
     private val transactionSignal = Regex(
@@ -69,9 +69,9 @@ internal object BankNotificationAiFallback {
         val notice = NotificationCompat.Builder(app, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_finanzas)
             .setContentTitle("Movimiento bancario detectado")
-            .setContentText("${sourceLabel.ifBlank { "Banco" }} · La IA revisará si es ingreso o gasto")
+            .setContentText("${sourceLabel.ifBlank { "Banco" }} · Pendiente de tu revisión")
             .setStyle(NotificationCompat.BigTextStyle().bigText(
-                "Finanzas ha recibido un aviso bancario. Se analizará para determinar si corresponde a un ingreso o un gasto. No se ha modificado tu saldo."
+                "Finanzas ha recibido un aviso bancario. Comprueba si corresponde a un ingreso o un gasto. No se ha modificado tu saldo."
             ))
             .setContentIntent(pending)
             .setAutoCancel(true)

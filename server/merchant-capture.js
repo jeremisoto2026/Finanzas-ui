@@ -4,7 +4,7 @@ import {
   merchantKeyFromName,
   normalizeOsmResult,
 } from '../src/lib/merchant-classifier.js'
-import { canPairPaymentNotifications, parsePaymentNotification } from '../src/lib/notification-parser.js'
+import { parsePaymentNotification } from '../src/lib/notification-parser.js'
 
 const CACHE_DAYS = 30
 let lastNominatimRequestAt = 0
@@ -391,8 +391,8 @@ async function notificationCaptures(req, res, supabase, user) {
     const text = String(req.body?.text || '').trim().slice(0, 2000)
     const occurredDate = new Date(req.body?.occurredAt || '')
 
-    if (!['revolut', 'bbva', 'google_wallet'].includes(sourceApp)) {
-      res.status(400).json({ error: 'Solo se admiten notificaciones de Revolut, BBVA y Google Wallet.' })
+    if (!['revolut', 'bbva'].includes(sourceApp)) {
+      res.status(400).json({ error: 'Solo se admiten notificaciones bancarias autorizadas.' })
       return
     }
     if (packageName.length < 3 || packageName.length > 180 || !title || !text || !Number.isFinite(occurredDate.getTime())) {
@@ -457,55 +457,10 @@ async function notificationCaptures(req, res, supabase, user) {
       throw error
     }
 
-    let event = data
-    let paired = false
-
-    if (parsed.isPayment) {
-      const windowMs = 3 * 60 * 1000
-      const { data: candidates, error: candidateError } = await supabase
-        .from('notification_capture_events')
-        .select('id, source_app, parsed_merchant, parsed_amount, currency_code, occurred_at, status')
-        .eq('user_id', user.id)
-        .neq('id', data.id)
-        .neq('source_app', sourceApp)
-        .eq('parsed_amount', parsed.amount)
-        .eq('currency_code', parsed.currencyCode)
-        .eq('status', 'needs_review')
-        .gte('occurred_at', new Date(occurredDate.getTime() - windowMs).toISOString())
-        .lte('occurred_at', new Date(occurredDate.getTime() + windowMs).toISOString())
-        .order('occurred_at', { ascending: false })
-        .limit(30)
-
-      if (candidateError) throw candidateError
-
-      const match = (candidates || []).find((candidate) => canPairPaymentNotifications(
-        {
-          source_app: data.source_app,
-          parsed_merchant: data.parsed_merchant,
-          parsed_amount: data.parsed_amount,
-          currency_code: data.currency_code,
-          occurred_at: data.occurred_at,
-        },
-        candidate,
-        windowMs
-      ))
-
-      if (match) {
-        const pairKey = createHash('sha256')
-          .update([user.id, ...[data.id, match.id].sort()].join('|'))
-          .digest('hex')
-
-        const { error: pairError } = await supabase
-          .from('notification_capture_events')
-          .update({ status: 'paired', pair_key: pairKey })
-          .eq('user_id', user.id)
-          .in('id', [data.id, match.id])
-
-        if (pairError) throw pairError
-        event = { ...data, status: 'paired' }
-        paired = true
-      }
-    }
+    // Wallet is no longer an authorized capture source. Do not cross-pair
+    // bank notifications or infer an own-account transfer from matching amounts.
+    const event = data
+    const paired = false
 
     res.status(201).json({
       available: true,
@@ -522,9 +477,7 @@ async function notificationCaptures(req, res, supabase, user) {
         paymentChannel: event.payment_channel || '',
         categorySuggestion: parsed.categorySuggestion || null,
       },
-      message: paired
-        ? 'Las notificaciones de Revolut y Google Wallet se han unido como una sola compra pendiente de revisión. No se ha creado ningún gasto.'
-        : parsed.isPayment
+      message: parsed.isPayment
           ? 'Notificación de pago reconocida. Está pendiente de revisión y no ha modificado tus saldos.'
           : 'Notificación recibida, pero no se ha podido reconocer un pago con seguridad.',
     })

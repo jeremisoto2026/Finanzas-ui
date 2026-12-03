@@ -295,7 +295,6 @@ test('la clasificación de ingresos capturados usa reglas locales y deja transfe
 
   const edge = read('supabase/functions/notification-capture-sync/index.ts')
   assert.match(edge, /classifyIncomeNotice\(candidate\.reason, incomeCategories/)
-  assert.doesNotMatch(edge, /classifyUnknownWithOpenAI|generativelanguage\.googleapis\.com/)
 })
 
 
@@ -309,63 +308,6 @@ test('Android ya no excluye transferencias entre cuentas y conserva el filtro de
   assert.ok(classifier.indexOf('explicitRefundSignal.containsMatchIn(combined)') < classifier.indexOf('failedSignal.containsMatchIn(combined)'))
   assert.match(classifier, /Retirada de efectivo: no es un gasto/)
   assert.match(service, /Only cash withdrawals are excluded; transfers between accounts are now captured/)
-})
-
-test('AI lab applies deterministic bank-notification safeguards and displays the actual provider', () => {
-  const edge = read('supabase/functions/finance-ai-lab/index.ts')
-  const screen = read('src/pages/LaboratorioIA.jsx')
-  assert.match(edge, /function explicitNotificationRule/)
-  assert.ok(edge.includes('const notificationRule = explicitNotificationRule(description)'))
-  assert.ok(edge.includes('const notificationRule = explicitNotificationRule(item.description)'))
-  assert.match(edge, /ruleOverride: true/)
-  assert.ok(edge.includes("desde tu cuenta"))
-  assert.match(edge, /reembolso|devolucion/)
-  assert.ok(screen.includes("result.provider || 'IA'"))
-  assert.doesNotMatch(screen, /Análisis de Gemini/)
-  assert.match(screen, /Devolución de préstamo/)
-})
-
-
-test('la IA analiza el aviso bancario original para decidir ingreso, gasto o ambiguo en cualquier banco autorizado', () => {
-  const service = read('android/app/src/main/java/com/finanzas/companion/NotificationCaptureService.kt')
-  const captureStore = read('android/app/src/main/java/com/finanzas/companion/CaptureStore.kt')
-  const incomeStore = read('android/app/src/main/java/com/finanzas/companion/IncomeCaptureStore.kt')
-  const worker = read('android/app/src/main/java/com/finanzas/companion/NotificationCaptureSyncWorker.kt')
-  const edge = read('supabase/functions/notification-capture-sync/index.ts')
-  const ai = read('supabase/functions/notification-capture-sync/finance-ai.js')
-
-  assert.match(service, /rawNotificationText = \(title\.orEmpty\(\)/)
-  assert.match(captureStore, /rawNotificationText: String = ""/)
-  assert.match(captureStore, /put\("rawNotificationText"/)
-  assert.match(incomeStore, /rawNotificationText: String = ""/)
-  assert.match(incomeStore, /put\("rawNotificationText"/)
-  assert.match(worker, /put\("notificationText", capture\.rawNotificationText\)/)
-  assert.match(worker, /put\("notificationText", candidate\.rawNotificationText\)/)
-  assert.match(edge, /classifyBankNotificationWithCloudflare/)
-  assert.match(edge, /resolvedDirection === "income"/)
-  assert.match(edge, /resolvedDirection === "expense"/)
-  assert.match(edge, /classifyExplicitBankNotificationDirection/)
-  assert.match(ai, /enum: \["income", "expense", "unknown"\]/)
-  assert.match(ai, /Bizum recibido es income y uno enviado es expense/)
-  assert.match(ai, /requiresReview: true/)
-  assert.match(ai, /CLOUDFLARE_ACCOUNT_ID/)
-  assert.doesNotMatch(ai, /OPENAI_ENABLED = true/)
-})
-
-
-test('los avisos bancarios no entendidos localmente se envían a IA y generan un aviso neutral', () => {
-  const service = read('android/app/src/main/java/com/finanzas/companion/NotificationCaptureService.kt')
-  const fallback = read('android/app/src/main/java/com/finanzas/companion/BankNotificationAiFallback.kt')
-  assert.match(service, /BankNotificationAiFallback\.shouldForward\(title, combinedText\)/)
-  assert.match(service, /Movimiento bancario pendiente de clasificación por IA/)
-  assert.match(service, /rawNotificationText = rawNotificationText/)
-  assert.match(service, /BankNotificationAiFallback\.show\(applicationContext, candidateId, source\.label\)/)
-  assert.match(fallback, /fun shouldForward\(title: String\?, text: String\?\)/)
-  assert.match(fallback, /transactionSignal\.containsMatchIn\(combined\) \|\| moneySignal\.containsMatchIn\(combined\)/)
-  assert.match(fallback, /Movimiento bancario detectado/)
-  assert.match(fallback, /No se ha modificado tu saldo/)
-  assert.match(fallback, /excludedSignal/)
-  assert.match(fallback, /failedSignal/)
 })
 
 

@@ -96,9 +96,9 @@ export default function AiProcessingConsentSettings() {
             Qué se puede enviar cuando autorizas
           </div>
           <ul className="mt-2 list-disc space-y-1.5 pl-5 text-[11px] leading-5 text-slate-400">
-            <li>En la captura bancaria: el texto de la notificación recibido por Finanzas y los nombres de tus categorías, para identificar si es ingreso o gasto y sugerir una categoría. El texto puede contener datos personales que el banco incluya en el aviso.</li>
+            <li>En la captura bancaria: solo se puede enviar el texto previamente redactado en el dispositivo y los nombres de tus categorías. Se ocultan IBAN, números de tarjeta, teléfonos, correos, saldos y secuencias numéricas largas; los nombres claros de Bizum/transferencias se ocultan por defecto y puedes cambiar ese ajuste. Sin consentimiento o si no se puede verificar, el texto no se envía.</li>
             <li>En el Laboratorio IA: la descripción que escribas (hasta 180 caracteres) y los nombres de tus categorías.</li>
-            <li>El destinatario es el proveedor configurado para el entorno: Cloudflare Workers AI o Gemini.</li>
+            <li>La captura bancaria utiliza Cloudflare Workers AI. El Laboratorio IA utiliza el proveedor configurado en el entorno: Cloudflare Workers AI o Gemini.</li>
           </ul>
           <p className="mt-3 text-[11px] leading-5 text-slate-400">
             La IA solo propone una clasificación. Los movimientos bancarios siguen pendientes de tu confirmación y no se contabilizan automáticamente.

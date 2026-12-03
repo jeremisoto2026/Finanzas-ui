@@ -16,6 +16,8 @@ export default function PendingMovementsReview({
   setPendingFixedLink,
   reviewItems,
   sourceLabelMap,
+  expenseAmountSelections,
+  setExpenseAmountSelections,
   accountSelections,
   setAccountSelections,
   accounts,
@@ -145,7 +147,26 @@ export default function PendingMovementsReview({
                     {item.isPaired ? 'Avisos unidos' : 'Pendiente de revisión'}
                   </span>
                 </div>
-                <p className="mt-3 text-2xl font-bold text-emerald-300">{formatAmount(item.amount, item.currencyCode)}</p>
+                <p className="mt-3 text-2xl font-bold text-emerald-300">{item.amount == null ? 'Importe pendiente' : formatAmount(item.amount, item.currencyCode)}</p>
+                {item.amountMismatch && (
+                  <p role="status" className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/[0.06] p-2.5 text-xs leading-5 text-amber-200">
+                    La IA indicó un importe distinto. Se conserva el importe detectado por el parser bancario; revísalo antes de confirmar.
+                  </p>
+                )}
+                {(item.amountSource === 'ai' || item.amountSource === 'unknown') && (
+                  <label className="mt-3 block text-xs font-medium text-amber-200">
+                    {item.amountSource === 'ai' ? 'Importe sugerido por IA' : 'Importe no identificado'} · escríbelo para confirmarlo (€)
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      required
+                      value={expenseAmountSelections[item.id] ?? ''}
+                      onChange={(event) => setExpenseAmountSelections((current) => ({ ...current, [item.id]: event.target.value }))}
+                      placeholder="0,00"
+                      className="mt-1.5 w-full rounded-lg border border-amber-500/30 bg-slate-900 px-3 py-2.5 text-sm text-white"
+                    />
+                  </label>
+                )}
                 <div className="mt-2 flex flex-wrap gap-2">
                   {item.sources.map((source) => (
                     <span key={source} className="rounded-md bg-slate-800 px-2 py-1 text-[11px] text-slate-300">
@@ -218,6 +239,18 @@ export default function PendingMovementsReview({
                   <span className="text-xs text-slate-400">{item.amount == null ? 'Importe no identificado · introdúcelo manualmente' : 'Importe detectado · puedes corregirlo'}</span>
                   <span className="rounded-full bg-sky-500/10 px-2.5 py-1 text-[11px] font-semibold text-sky-300">Revisión manual</span>
                 </div>
+                {item.amount_mismatch && (
+                  <p role="status" className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/[0.06] p-2.5 text-xs leading-5 text-amber-200">
+                    El importe leído por el parser prevalece sobre el de IA. Revisa el aviso bancario antes de confirmar.
+                  </p>
+                )}
+                {(item.amount_source === 'ai' || item.amount_source === 'unknown') && (
+                  <p className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/[0.06] p-2.5 text-xs leading-5 text-amber-200">
+                    {item.amount_source === 'ai'
+                      ? 'La IA solo propone este importe. Escríbelo manualmente en el campo para confirmar que es correcto.'
+                      : 'No se ha podido identificar el importe. Escríbelo manualmente antes de confirmar.'}
+                  </p>
+                )}
                 <p className="mt-2 text-xs text-slate-400">{item.reason}</p>
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                   <label className="text-xs font-medium text-slate-300">Importe del ingreso (€)
@@ -226,7 +259,7 @@ export default function PendingMovementsReview({
                       inputMode="decimal"
                       pattern="[0-9]+([,.][0-9]{1,2})?"
                       required
-                      value={incomeAmountSelections[item.id] ?? (item.amount == null ? '' : String(item.amount))}
+                      value={incomeAmountSelections[item.id] ?? (item.amount == null || item.amount_source === 'ai' || item.amount_source === 'unknown' ? '' : String(item.amount))}
                       onChange={(event) => setIncomeAmountSelections((current) => ({ ...current, [item.id]: event.target.value }))}
                       placeholder="0,00"
                       className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-white"

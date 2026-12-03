@@ -100,6 +100,11 @@ class NotificationCaptureService : NotificationListenerService() {
         if (title.isNullOrBlank() && combinedText.isBlank()) return
 
         val notificationKey = "${sbn.packageName}:${sbn.key}"
+        val originalNotificationText = (title.orEmpty() + "\n" + combinedText).take(4_000)
+        val sanitizedNotificationText = NotificationRedactor.redact(
+            originalNotificationText,
+            NotificationRedactor.shouldRedactPeople(applicationContext)
+        )
         val incomeClassification = if (source.isWallet) {
             IncomeNotificationClassifier.classify(null, null)
         } else {
@@ -117,7 +122,7 @@ class NotificationCaptureService : NotificationListenerService() {
                 classification = incomeClassification,
                 occurredAtMillis = sbn.postTime,
                 notificationKey = notificationKey,
-                rawNotificationText = (title.orEmpty() + "\n" + combinedText).take(4_000),
+                rawNotificationText = sanitizedNotificationText,
                 candidateId = candidateId
             )
             if (added) {
@@ -135,20 +140,19 @@ class NotificationCaptureService : NotificationListenerService() {
         // Only cash withdrawals are excluded; transfers between accounts are now captured.
         if (IncomeNotificationClassifier.shouldSkipExpense(title, combinedText)) return
 
-        val rawNotificationText = (title.orEmpty() + "\n" + combinedText).take(4_000)
         val parsed = NotificationParser.parse(
             source = source,
             title = title,
             text = combinedText,
             occurredAtMillis = sbn.postTime,
             notificationKey = notificationKey
-        )?.copy(rawNotificationText = rawNotificationText)
+        )?.copy(rawNotificationText = sanitizedNotificationText)
 
         if (parsed == null) {
             // Do not let a local parsing miss prevent the bank-notice AI from
             // deciding whether this is income, expense, or genuinely ambiguous.
             if (BankNotificationAiFallback.shouldForward(title, combinedText)) {
-                Log.i(TAG, "Aviso bancario no reconocido localmente; se envía a revisión IA.")
+                Log.i(TAG, "Aviso bancario no reconocido localmente; queda pendiente de revisión.")
                 val pendingClassification = IncomeNoticeClassification(
                     decision = IncomeNoticeDecision.NEEDS_REVIEW,
                     amountCents = null,
@@ -160,7 +164,7 @@ class NotificationCaptureService : NotificationListenerService() {
                     classification = pendingClassification,
                     occurredAtMillis = sbn.postTime,
                     notificationKey = notificationKey,
-                    rawNotificationText = rawNotificationText,
+                    rawNotificationText = sanitizedNotificationText,
                     candidateId = candidateId
                 )
                 if (added) {

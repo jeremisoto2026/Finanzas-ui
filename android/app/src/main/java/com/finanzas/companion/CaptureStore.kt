@@ -41,6 +41,7 @@ internal fun isSameSourceDuplicate(item: LocalCapture, payment: ParsedPayment): 
 }
 
 class CaptureStore(context: Context) {
+    private val appContext = context.applicationContext
     private val encrypted = EncryptedPreferences(
         context = context,
         namespace = "finanzas_local_captures",
@@ -163,7 +164,7 @@ class CaptureStore(context: Context) {
                         LocalCapture(
                             id = item.optString("id"),
                             merchant = item.optString("merchant"),
-                            merchantKey = item.optString("merchantKey"),
+                            merchantKey = NotificationParser.normalizeMerchantKey(item.optString("merchant")),
                             amountCents = item.optLong("amountCents"),
                             currencyCode = item.optString("currencyCode", "EUR"),
                             occurredAtMillis = item.optLong("occurredAtMillis"),
@@ -177,7 +178,10 @@ class CaptureStore(context: Context) {
                             sources = sources,
                             notificationKeys = item.optJSONArray("notificationKeys").toStringSet(),
                             isPaired = item.optBoolean("isPaired"),
-                            rawNotificationText = item.optString("rawNotificationText").take(4_000)
+                            rawNotificationText = NotificationRedactor.redact(
+                                item.optString("rawNotificationText").take(4_000),
+                                NotificationRedactor.shouldRedactPeople(appContext)
+                            )
                         )
                     )
                 }
