@@ -39,6 +39,7 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
   const [incomeCategories, setIncomeCategories] = useState([])
   const [accountSelections, setAccountSelections] = useState({})
   const [categorySelections, setCategorySelections] = useState({})
+  const [amountSelections, setAmountSelections] = useState({})
   const [incomeAccountSelections, setIncomeAccountSelections] = useState({})
   const [incomeCategorySelections, setIncomeCategorySelections] = useState({})
   const [incomeAmountSelections, setIncomeAmountSelections] = useState({})
@@ -78,13 +79,13 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
       const [eventsResult, incomeResult, accountsResult, categoriesResult, incomeCategoriesResult, mappingsResult] = await Promise.all([
         supabase
           .from('notification_capture_events')
-          .select('id, source_app, source_label, pair_key, notification_title, parsed_merchant, parsed_amount, currency_code, category_id, category_suggestion, account_label, account_id, payment_channel, occurred_at, status')
+          .select('id, source_app, source_label, pair_key, notification_title, parsed_merchant, parsed_amount, suggested_amount, amount_source, amount_mismatch, currency_code, category_id, category_suggestion, account_label, account_id, payment_channel, occurred_at, status')
           .in('status', ['paired', 'needs_review'])
           .order('occurred_at', { ascending: false })
           .limit(200),
         supabase
           .from('notification_income_candidates')
-          .select('id, source_app, source_label, amount, currency_code, occurred_at, reason, status, account_id, matched_transaction_id, suggested_category, classification_confidence, classification_source')
+          .select('id, source_app, source_label, amount, suggested_amount, amount_source, amount_mismatch, currency_code, occurred_at, reason, status, account_id, matched_transaction_id, suggested_category, classification_confidence, classification_source')
           .eq('status', 'needs_review')
           .order('occurred_at', { ascending: false })
           .limit(100),
@@ -174,6 +175,12 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
 
   const registerPendingPurchase = async (item) => {
     const accountId = accountSelections[item.id] || item.accountId || ''
+    const rawAmount = amountSelections[item.id] ?? item.amount
+    const amount = parsePositiveIncomeAmount(rawAmount)
+    if (amount == null) {
+      setError('Introduce un importe mayor que 0 € para registrar este gasto.')
+      return
+    }
     const categoryId = categorySelections[item.id] || categories.find((category) =>
       item.categorySuggestion && category.name.trim().toLocaleLowerCase('es') === item.categorySuggestion.trim().toLocaleLowerCase('es')
     )?.id || ''
@@ -226,7 +233,7 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
             category_id: categoryId,
             kind: 'expense',
             status: 'posted',
-            amount: Math.round((item.amount + Number.EPSILON) * 100) / 100,
+            amount,
             occurred_on: occurredOn,
             description: item.merchant,
             payment_method: 'Tarjeta',
@@ -265,7 +272,7 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
 
         const match = findFixedPaymentReconciliation({
           id: transaction.id,
-          amount: Number(transaction.amount ?? item.amount),
+          amount: Number(transaction.amount ?? amount),
           occurredOn: transaction.occurred_on || occurredOn,
           accountId: recordedAccountId,
           categoryId: recordedCategoryId,
