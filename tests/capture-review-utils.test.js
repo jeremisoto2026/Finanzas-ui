@@ -39,7 +39,10 @@ test('conserva eventos independientes y los ordena por fecha descendente', () =>
     { id: 'new', source_app: 'revolut', occurred_at: '2026-12-03T10:00:00Z' },
   ])
 
-  assert.deepEqual(result.map((item) => item.id), ['new', 'old'])
+  assert.deepEqual(
+    result.map((item) => item.id),
+    ['new', 'old'],
+  )
   assert.equal(result[1].merchant, 'Comercio no identificado')
   assert.equal(result[1].currencyCode, 'EUR')
   assert.equal(result[1].isPaired, false)
