@@ -766,6 +766,74 @@ async function transactions(db: any, userId: string, method: string, body: any, 
   throw new HttpError("Método no permitido.", 405);
 }
 
+
+async function reservations(db: any, userId: string, method: string, body: any) {
+  const select = "id, account_id, name, amount, status, reserved_on, notes";
+  if (method === "POST" || method === "PATCH") {
+    const isUpdate = method === "PATCH";
+    let current: any = null;
+    if (isUpdate) {
+      const id = String(body.id || "").trim();
+      if (!id) throw new HttpError("Falta el identificador de la reserva.");
+      const { data, error } = await db.from("reservations").select(select)
+        .eq("user_id", userId).eq("id", id).maybeSingle();
+      if (error) throw error;
+      if (!data) throw new HttpError("No se encontró esa reserva.", 404);
+      if (data.status === "consumed") throw new HttpError("Esta reserva está utilizada y protegida en el historial.", 409);
+      current = data;
+    }
+    const name = body.name !== undefined ? String(body.name || "").trim() : current?.name;
+    const amount = body.amount !== undefined ? Number(body.amount) : Number(current?.amount || 0);
+    const accountIdValue = body.accountId !== undefined ? String(body.accountId || "").trim() : current?.account_id;
+    const reservedOn = body.reservedOn !== undefined ? String(body.reservedOn || "").slice(0, 10) : (current?.reserved_on || new Date().toISOString().slice(0, 10));
+    const notes = body.notes !== undefined ? String(body.notes || "").trim() || null : (current?.notes || null);
+    const status = body.status !== undefined ? body.status : (current?.status || "active");
+    if (!name || name.length > 120) throw new HttpError("Escribe un concepto válido para la reserva.");
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 999999999999.99) throw new HttpError("El importe de la reserva debe ser mayor que cero y válido.");
+    if (!dateIsValid(reservedOn)) throw new HttpError("La fecha de la reserva no es válida.");
+    if (!["active", "released"].includes(status)) throw new HttpError("El estado de la reserva no es válido.");
+    if (notes && notes.length > 1000) throw new HttpError("Las notas de la reserva son demasiado largas.");
+    const { data: account, error: accountError } = await db.from("accounts")
+      .select("id, name, currency_code, is_active").eq("user_id", userId).eq("id", accountIdValue).maybeSingle();
+    if (accountError) throw accountError;
+    if (!account) throw new HttpError("Selecciona una cuenta válida de tu espacio financiero.");
+    if (status === "active" && account.is_active === false) throw new HttpError("No puedes reservar dinero en una cuenta desactivada.", 409);
+    const { data: savedRow, error: saveError } = await db.rpc("save_reservation", {
+      p_reservation_id: isUpdate ? current.id : null, p_account_id: account.id, p_name: name,
+      p_amount: amount, p_status: status, p_reserved_on: reservedOn, p_notes: notes,
+    });
+    if (saveError) {
+      if (String(saveError.message || "").startsWith("Saldo insuficiente:")) throw new HttpError(saveError.message, 409);
+      if (String(saveError.message || "").includes("No se encontró esa reserva.")) throw new HttpError("No se encontró esa reserva.", 404);
+      throw saveError;
+    }
+    const saved = Array.isArray(savedRow) ? savedRow[0] : savedRow;
+    if (!saved) throw new Error("La base de datos no devolvió la reserva guardada.");
+    return { status: isUpdate ? 200 : 201, body: {
+      id: saved.id, accountId: saved.account_id, accountName: account.name,
+      currencyCode: String(account.currency_code || "EUR").trim(), accountIsActive: account.is_active !== false,
+      name: saved.name, amount: Number(saved.amount || 0), status: saved.status,
+      reservedOn: saved.reserved_on, notes: saved.notes || "",
+    }};
+  }
+  if (method === "DELETE") {
+    const id = String(body.id || "").trim();
+    if (!id) throw new HttpError("Falta el identificador de la reserva.");
+    const { data, error } = await db.from("reservations").delete().eq("user_id", userId)
+      .eq("id", id).neq("status", "consumed").select("id").maybeSingle();
+    if (error) throw error;
+    if (!data) {
+      const { data: existing, error: lookupError } = await db.from("reservations")
+        .select("id, status").eq("user_id", userId).eq("id", id).maybeSingle();
+      if (lookupError) throw lookupError;
+      if (existing?.status === "consumed") throw new HttpError("Esta reserva figura como utilizada y se conserva en el historial. No se puede eliminar.", 409);
+      throw new HttpError("No se encontró esa reserva.", 404);
+    }
+    return { status: 200, body: { success: true, id }};
+  }
+  throw new HttpError("Método no permitido.", 405);
+}
+
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin") || "";
   const corsResponse = handleCors(req, "POST, OPTIONS");
@@ -800,7 +868,9 @@ Deno.serve(async (req: Request) => {
     }
     if (!["POST", "PATCH", "DELETE"].includes(method)) throw new HttpError("Método no permitido.", 405);
     const userId = userData.user.id;
-    const result = path === "/api/gastos" || path === "/api/ingresos"
+    const result = path === "/api/compromisos" && body.resource === "reservations"
+      ? await reservations(db, userId, method, body)
+      : path === "/api/gastos" || path === "/api/ingresos"
       ? await transactions(db, userId, method, body, path === "/api/ingresos" ? "income" : "expense")
       : path === "/api/presupuestos"
       ? await budgets(db, userId, method, body)
