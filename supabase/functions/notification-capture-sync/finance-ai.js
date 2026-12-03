@@ -93,8 +93,8 @@ export async function classifyUnknownMerchantWithCloudflare({ merchant, categori
 
 
 /**
- * Direction-first analysis of the original bank alert using Cloudflare Workers AI.
- * The alert is sent only to the configured provider for classification; it is
+ * Direction-first analysis of the redacted bank alert using Cloudflare Workers AI.
+ * The redacted alert is sent only to the configured provider for classification; it is
  * never written to database logs or persisted as raw notification text.
  */
 export async function classifyBankNotificationWithCloudflare({ notificationText, expenseCategories, incomeCategories }) {
