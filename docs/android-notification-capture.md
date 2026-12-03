@@ -4,7 +4,7 @@
 
 Finanzas reconoce avisos compatibles de Revolut, BBVA y Google Wallet mediante el identificador del paquete de Android. El usuario concede el permiso de notificaciones del sistema y después vincula cada aplicación bancaria con una cuenta de Finanzas.
 
-La configuración es directa: **una aplicación bancaria → una cuenta de Finanzas por defecto**. No se solicitan ni se guardan datos de tarjetas bancarias. El sistema interpreta localmente el aviso y sincroniza únicamente el comercio, importe, moneda, fecha, aplicación de origen y categoría sugerida. El texto original del aviso no se transmite ni se conserva en el buzón remoto.
+La configuración es directa: **una aplicación bancaria → una cuenta de Finanzas por defecto**. No se solicitan ni se guardan datos de tarjetas bancarias. El sistema interpreta localmente el aviso y sincroniza únicamente el comercio, importe, moneda, fecha, aplicación de origen y categoría sugerida. El texto original se redacta en el dispositivo antes de guardarse: se eliminan líneas de saldo, identificadores de cuenta/tarjeta, teléfonos, correos, secuencias largas de dígitos y nombres detectados en transferencias.
 
 ## Identificación de la aplicación
 
@@ -33,7 +33,7 @@ La creación del gasto requiere una cuenta activa y una categoría válida. Se u
 
 - El permiso de lectura de notificaciones lo concede el usuario desde los ajustes de Android.
 - Se procesan Revolut, BBVA, Google Wallet y otras apps Android candidatas, filtrando localmente los avisos que no parecen pagos.
-- El texto original de la notificación se interpreta localmente y no se sincroniza. Para comercios desconocidos, la Edge Function puede enviar a Cloudflare Workers AI únicamente el nombre del comercio y los nombres de las categorías de gasto permitidas por el usuario; nunca envía el texto original, importe, fecha, cuenta ni datos de tarjeta. La sugerencia de IA queda siempre pendiente de revisión y nunca provoca un registro automático.
+- El texto se interpreta localmente y se conserva solo en forma redactada. La APK sincroniza el texto redactado únicamente cuando el consentimiento externo de IA está activado tanto en el perfil como en el almacenamiento cifrado local. La Edge Function vuelve a redactarlo antes de cualquier uso y solo lo envía a Cloudflare Workers AI con consentimiento verificado. Sin consentimiento, Android no envía texto de notificación y se usan reglas deterministas. Nunca se envían a IA importes extraídos, fechas, cuentas ni datos de tarjeta. La sugerencia de IA queda siempre pendiente de revisión y nunca provoca un registro automático.
 - No se extraen, solicitan, envían ni almacenan sufijos o números de tarjetas.
 - La cola local permanece cifrada con Android Keystore. Al leer capturas guardadas por versiones anteriores, la APK nueva reescribe la cola sin el campo retirado.
 - La Edge Function valida la sesión del usuario y usa su JWT con RLS; no usa la clave `service_role`.
@@ -45,7 +45,7 @@ La APK invoca la Edge Function autenticada:
 
 `notification-capture-sync`
 
-El cuerpo contiene únicamente campos interpretados:
+El cuerpo contiene campos interpretados y, solo con consentimiento externo de IA activo, el texto de notificación previamente redactado:
 
 ```json
 {
@@ -65,7 +65,7 @@ El cuerpo contiene únicamente campos interpretados:
 }
 ```
 
-No se transmite el título o cuerpo original, identificadores internos de Android ni datos de tarjetas. El backend genera huellas SHA-256 por usuario, captura y aplicación, y actualiza los eventos de forma idempotente.
+No se transmite el texto original ni datos de tarjetas; `notificationText` contiene exclusivamente texto redactado y se omite cuando no existe consentimiento local. El backend genera huellas SHA-256 por usuario, captura y aplicación, y actualiza los eventos de forma idempotente.
 
 ## Persistencia
 
