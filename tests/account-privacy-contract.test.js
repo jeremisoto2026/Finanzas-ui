@@ -71,3 +71,12 @@ test('el CSV exporta todos los registros con BOM UTF-8 y escapa comas, comillas 
   assert.match(csv, /"Café, ""Central""\nValencia"/)
   assert.match(csv, /"\{""id"":""tx-1""/)
 })
+
+test('el CSV neutraliza celdas que Excel podría interpretar como fórmulas', () => {
+  const csv = buildAccountExportCsv({
+    data: {
+      transactions: [{ id: 'tx-2', description: '=HYPERLINK("https://example.com","abrir")' }],
+    },
+  })
+  assert.match(csv, /'="HYPERLINK/)
+})
