@@ -15,16 +15,19 @@ test('calcula pagos fijos, cuotas pendientes y presupuesto del próximo mes', ()
         concepto: 'Ordenador',
         historialCuotas: [
           { monto: 25, fecha: '2027-01-10', pagada: false },
-          { monto: 50, fecha: '2026-12-10', pagada: true, transactionId: 'expense-1' },
+          {
+            monto: 50,
+            fecha: '2026-12-10',
+            pagada: true,
+            transactionId: 'expense-1',
+          },
           { monto: 15, fecha: '2026-12-20', pagada: true },
         ],
       },
       {
         activo: false,
         concepto: 'Móvil',
-        historialCuotas: [
-          { monto: 90, fecha: '2027-01-20', pagada: false },
-        ],
+        historialCuotas: [{ monto: 90, fecha: '2027-01-20', pagada: false }],
       },
     ],
     presupuestos: [
