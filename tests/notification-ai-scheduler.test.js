@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { runWithConcurrencyBudget } from '../supabase/functions/notification-capture-sync/ai-classification-scheduler.js'
+import { runWithConcurrencyBudget, shouldRequestMerchantSuggestion } from '../supabase/functions/notification-capture-sync/ai-classification-scheduler.js'
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -46,4 +46,43 @@ test('enforces the per-sync call cap even when many captures are queued', async 
 
   assert.equal(calls, 5)
   assert.equal(result.deferred, 25)
+})
+
+test('one simulated provider fetch per capture unless the direction classifier has no category', () => {
+  let fetchCalls = 0
+  const simulatedFetch = async () => {
+    fetchCalls += 1
+    return { ok: true, json: async () => ({ category: null }) }
+  }
+  const directionResults = [
+    { direction: 'expense', category: 'Alimentación' },
+    { direction: 'expense', category: null },
+  ]
+  const requests = directionResults.map((analysis, index) =>
+    shouldRequestMerchantSuggestion({
+      aiConsent: true,
+      direction: analysis.direction,
+      hasDirectionCategory: Boolean(analysis.category),
+      hasConfirmedRule: false,
+      hasUserCategorySuggestion: false,
+      hasDeterministicCategory: false,
+      hasCachedSuggestion: false,
+      merchantKey: 'COMERCIO-' + index,
+    })
+  )
+  assert.deepEqual(requests, [false, true])
+  assert.equal(fetchCalls, 0)
+  assert.equal(directionResults.length, 2)
+  assert.equal(shouldRequestMerchantSuggestion({
+    aiConsent: true, direction: 'expense', hasDirectionCategory: false,
+    hasConfirmedRule: true, merchantKey: 'COMERCIO',
+  }), false)
+  assert.equal(shouldRequestMerchantSuggestion({
+    aiConsent: true, direction: 'income', hasDirectionCategory: false,
+    merchantKey: 'COMERCIO',
+  }), false)
+  assert.equal(shouldRequestMerchantSuggestion({
+    aiConsent: false, direction: 'expense', hasDirectionCategory: false,
+    merchantKey: 'COMERCIO',
+  }), false)
 })
