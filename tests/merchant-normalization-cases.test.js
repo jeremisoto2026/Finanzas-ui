@@ -8,7 +8,7 @@ import { merchantKeyFromName } from '../src/lib/merchant-classifier.js'
 import { normalizeMerchantKey } from '../src/lib/merchant-normalizer.js'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const cases = JSON.parse(readFileSync(resolve(root, 'tests/fixtures/merchant-normalization-cases.json'), 'utf8'))
+const cases = JSON.parse(readFileSync(resolve(root, 'android/app/src/test/resources/merchant-normalization-cases.json'), 'utf8'))
 
 test('application JS and Edge TypeScript share the same merchant normalization corpus', () => {
   for (const item of cases) {
