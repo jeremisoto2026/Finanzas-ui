@@ -177,7 +177,10 @@ class CaptureStore(context: Context) {
                             sources = sources,
                             notificationKeys = item.optJSONArray("notificationKeys").toStringSet(),
                             isPaired = item.optBoolean("isPaired"),
-                            rawNotificationText = item.optString("rawNotificationText").take(4_000)
+                            rawNotificationText = NotificationRedactor.redact(
+                                item.optString("rawNotificationText").take(4_000),
+                                NotificationRedactor.shouldRedactPeople(encrypted.context)
+                            )
                         )
                     )
                 }
