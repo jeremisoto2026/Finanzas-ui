@@ -41,15 +41,17 @@ test('notification category prevents a second merchant AI fetch', async (t) => {
       direction: 'expense',
       amount: 12.5,
       currency: 'EUR',
+      merchant: 'Mercadona',
       description: 'Mercadona',
       counterparty: null,
       category: 'Alimentación',
       confidence: 0.9,
+      evidence: 'Compra realizada 12,50 EUR',
     },
-    { category: 'Alimentación', confidence: 0.8 },
+    { category: 'Alimentación', confidence: 0.8, evidence: 'Mercadona' },
   ])
   const analysis = await classifyBankNotificationWithCloudflare({
-    notificationText: 'Compra 12,50 EUR en MERCADONA',
+    notificationText: 'Compra realizada 12,50 EUR en MERCADONA',
     expenseCategories: [{ name: 'Alimentación' }],
     incomeCategories: [],
   })
@@ -79,15 +81,17 @@ test('merchant fallback makes a second fetch only when notification AI has no ca
       direction: 'expense',
       amount: 12.5,
       currency: 'EUR',
+      merchant: 'Tienda desconocida',
       description: 'Tienda desconocida',
       counterparty: null,
       category: null,
       confidence: 0.9,
+      evidence: 'Compra realizada 12,50 EUR',
     },
-    { category: 'Alimentación', confidence: 0.8 },
+    { category: 'Alimentación', confidence: 0.8, evidence: 'Tienda desconocida' },
   ])
   const analysis = await classifyBankNotificationWithCloudflare({
-    notificationText: 'Compra 12,50 EUR en TIENDA DESCONOCIDA',
+    notificationText: 'Compra realizada 12,50 EUR en TIENDA DESCONOCIDA',
     expenseCategories: [{ name: 'Alimentación' }],
     incomeCategories: [],
   })
