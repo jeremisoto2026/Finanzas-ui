@@ -126,6 +126,7 @@ async function createAndroidTransaction(parsedUrl, input, init, sourceRequest) {
   let body
   try {
     body = typeof bodyValue === 'string' ? JSON.parse(bodyValue || '{}') : (bodyValue || {})
+    body = { ...Object.fromEntries(parsedUrl.searchParams.entries()), ...body }
   } catch {
     return jsonResponse({ error: 'No se pudo leer el formulario. Vuelve a intentarlo.' }, 400)
   }
@@ -586,7 +587,7 @@ const ANDROID_MANAGEMENT_WRITE_PATHS = new Set([
   '/api/deudas',
 ])
 
-async function forwardAndroidManagementWrite(parsedUrl, method, init, sourceRequest) {
+async function forwardManagementWrite(parsedUrl, method, init, sourceRequest) {
   let bodyValue = init?.body
   if (bodyValue == null && sourceRequest) bodyValue = await sourceRequest.clone().text()
   let body
@@ -619,7 +620,7 @@ async function forwardAndroidManagementWrite(parsedUrl, method, init, sourceRequ
       headers: { 'Content-Type': response.headers.get('Content-Type') || 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
     })
   } catch (error) {
-    console.error('No se pudo completar la operación financiera en Android:', error)
+    console.error('No se pudo completar la operación financiera:', error)
     return jsonResponse({ error: error?.message || 'No se pudo conectar con el servicio financiero seguro.' }, 502)
   }
 }
@@ -802,7 +803,7 @@ async function fetchAndroidApi(parsedUrl, method, input, init, sourceRequest) {
   if (ANDROID_MANAGEMENT_WRITE_PATHS.has(parsedUrl.pathname) &&
       !(parsedUrl.pathname === '/api/compromisos' && parsedUrl.searchParams.get('resource') === 'reservations') &&
       ['POST', 'PATCH', 'DELETE'].includes(method)) {
-    return forwardAndroidManagementWrite(parsedUrl, method, init, sourceRequest)
+    return forwardManagementWrite(parsedUrl, method, init, sourceRequest)
   }
 
   if (parsedUrl.pathname === '/api/compromisos' && parsedUrl.searchParams.get('resource') === 'reservations') {
@@ -924,6 +925,12 @@ export async function apiFetch(input, init = {}) {
 
   if (Capacitor.getPlatform() === 'android') {
     return fetchAndroidApi(parsedUrl, method, input, init, sourceRequest)
+  }
+
+  if (ANDROID_MANAGEMENT_WRITE_PATHS.has(parsedUrl.pathname) &&
+      !(parsedUrl.pathname === '/api/compromisos' && parsedUrl.searchParams.get('resource') === 'reservations') &&
+      ['POST', 'PATCH', 'DELETE'].includes(method)) {
+    return forwardManagementWrite(parsedUrl, method, init, sourceRequest)
   }
 
   const headers = new Headers(init.headers || sourceRequest?.headers)
