@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core'
 import { createClient } from '@supabase/supabase-js'
 import { getAndroidCreateKind, getReadOnlyFinanceResource } from '@/lib/native-dashboard-api'
 import { resolveSupabaseClientConfig } from '@/lib/supabase-config'
+import { fetchAllSupabaseRows } from '@/lib/supabase-pagination'
 
 const { url: supabaseUrl, publishableKey: supabasePublishableKey } =
   resolveSupabaseClientConfig(import.meta.env)
@@ -59,31 +60,30 @@ async function getAndroidAccounts() {
   // Read account choices directly with the signed-in user's JWT and RLS.
   // The manual expense/income forms must never depend on a dashboard cache
   // that may omit accounts in a given Preview build.
-  const [accountsResult, transactionsResult] = await Promise.all([
-    supabase.from('accounts')
+  const [accounts, transactions] = await Promise.all([
+    fetchAllSupabaseRows(() => supabase.from('accounts')
       .select('id, name, institution, account_type, currency_code, opening_balance, opening_balance_date, is_active')
       .eq('user_id', userId)
-      .order('name', { ascending: true }),
-    supabase.from('transactions')
+      .order('name', { ascending: true })
+      .order('id', { ascending: true })),
+    fetchAllSupabaseRows(() => supabase.from('transactions')
       .select('account_id, occurred_on, kind, amount')
       .eq('user_id', userId)
       .eq('status', 'posted')
       .lte('occurred_on', today)
-      .order('occurred_on', { ascending: false }),
+      .order('occurred_on', { ascending: false })
+      .order('id', { ascending: true })),
   ])
 
-  if (accountsResult.error) throw accountsResult.error
-  if (transactionsResult.error) throw transactionsResult.error
-
   const transactionsByAccount = new Map()
-  for (const transaction of transactionsResult.data || []) {
+  for (const transaction of transactions) {
     if (!transactionsByAccount.has(transaction.account_id)) {
       transactionsByAccount.set(transaction.account_id, [])
     }
     transactionsByAccount.get(transaction.account_id).push(transaction)
   }
 
-  return (accountsResult.data || []).map((account) => {
+  return accounts.map((account) => {
     const openingDate = account.opening_balance_date || '0001-01-01'
     const ledger = (transactionsByAccount.get(account.id) || [])
       .filter((transaction) => transaction.occurred_on >= openingDate && transaction.occurred_on <= today)
@@ -174,13 +174,13 @@ async function createAndroidTransaction(parsedUrl, input, init, sourceRequest) {
     if (existing) return jsonResponse(mapTransaction(existing), 200)
 
     const normalizedCategory = categoryName.toLocaleLowerCase('es-ES')
-    const { data: categoryRows, error: categoryReadError } = await supabase.from('categories')
+    const categoryRows = await fetchAllSupabaseRows(() => supabase.from('categories')
       .select('id, name')
       .eq('user_id', userId)
       .order('created_at', { ascending: true })
-    if (categoryReadError) throw categoryReadError
+      .order('id', { ascending: true }))
 
-    let category = (categoryRows || []).find((row) =>
+    let category = categoryRows.find((row) =>
       String(row.name || '').normalize('NFKC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('es-ES') === normalizedCategory
     )
     if (!category) {
@@ -285,15 +285,15 @@ async function getAndroidOwnedAccount(userId, accountId) {
 }
 
 async function getAndroidAccountLedger(userId, accountId, openingDate, today) {
-  const { data, error } = await supabase.from('transactions')
+  return fetchAllSupabaseRows(() => supabase.from('transactions')
     .select('account_id, occurred_on, kind, amount')
     .eq('user_id', userId)
     .eq('account_id', accountId)
     .eq('status', 'posted')
     .gte('occurred_on', openingDate || '0001-01-01')
     .lte('occurred_on', today)
-  if (error) throw error
-  return data || []
+    .order('occurred_on', { ascending: false })
+    .order('id', { ascending: true }))
 }
 
 function mapAndroidAccount(account, ledger, today) {
@@ -481,13 +481,13 @@ async function updateAndroidAccount(init, sourceRequest) {
 async function resolveAndroidCategory(userId, categoryValue, kind) {
   const categoryName = String(categoryValue || 'Otros').normalize('NFKC').trim().replace(/\s+/g, ' ') || 'Otros'
   const normalizedCategory = categoryName.toLocaleLowerCase('es-ES')
-  const { data: categoryRows, error: categoryReadError } = await supabase.from('categories')
+  const categoryRows = await fetchAllSupabaseRows(() => supabase.from('categories')
     .select('id, name')
     .eq('user_id', userId)
     .order('created_at', { ascending: true })
-  if (categoryReadError) throw categoryReadError
+    .order('id', { ascending: true }))
 
-  let category = (categoryRows || []).find((row) =>
+  let category = categoryRows.find((row) =>
     String(row.name || '').normalize('NFKC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('es-ES') === normalizedCategory
   )
   if (!category) {
@@ -675,15 +675,14 @@ async function handleAndroidReservations(method, init, sourceRequest) {
     const userId = authData.user.id
 
     if (method === 'GET') {
-      const [{ data: rows, error }, { data: accounts, error: accountsError }] = await Promise.all([
-        supabase.from('reservations').select('id, account_id, name, amount, status, reserved_on, notes')
-          .eq('user_id', userId).order('reserved_on', { ascending: false }).order('created_at', { ascending: false }),
-        supabase.from('accounts').select('id, name, currency_code, is_active').eq('user_id', userId),
+      const [rows, accounts] = await Promise.all([
+        fetchAllSupabaseRows(() => supabase.from('reservations').select('id, account_id, name, amount, status, reserved_on, notes')
+          .eq('user_id', userId).order('reserved_on', { ascending: false }).order('created_at', { ascending: false }).order('id', { ascending: true })),
+        fetchAllSupabaseRows(() => supabase.from('accounts').select('id, name, currency_code, is_active')
+          .eq('user_id', userId).order('id', { ascending: true })),
       ])
-      if (error) throw error
-      if (accountsError) throw accountsError
       const accountMap = new Map((accounts || []).map((account) => [account.id, account]))
-      return jsonResponse((rows || []).map((row) => {
+      return jsonResponse(rows.map((row) => {
         const account = accountMap.get(row.account_id)
         return {
           id: row.id, accountId: row.account_id, accountName: account?.name || 'Cuenta no disponible',
@@ -774,23 +773,22 @@ async function handleAndroidTransfers(method, init, sourceRequest) {
     const userId = authData.user.id
 
     if (method === 'GET') {
-      const [{ data: transfers, error }, { data: accounts, error: accountsError }, { data: entries, error: entriesError }] = await Promise.all([
-        supabase.from('transfers').select('id, from_account_id, to_account_id, amount, occurred_on, description, created_at')
-          .eq('user_id', userId).order('occurred_on', { ascending: false }).order('created_at', { ascending: false }),
-        supabase.from('accounts').select('id, name, currency_code').eq('user_id', userId),
-        supabase.from('transactions').select('transfer_id, status').eq('user_id', userId).not('transfer_id', 'is', null),
+      const [transfers, accounts, entries] = await Promise.all([
+        fetchAllSupabaseRows(() => supabase.from('transfers').select('id, from_account_id, to_account_id, amount, occurred_on, description, created_at')
+          .eq('user_id', userId).order('occurred_on', { ascending: false }).order('created_at', { ascending: false }).order('id', { ascending: true })),
+        fetchAllSupabaseRows(() => supabase.from('accounts').select('id, name, currency_code')
+          .eq('user_id', userId).order('id', { ascending: true })),
+        fetchAllSupabaseRows(() => supabase.from('transactions').select('transfer_id, status')
+          .eq('user_id', userId).not('transfer_id', 'is', null).order('id', { ascending: true })),
       ])
-      if (error) throw error
-      if (accountsError) throw accountsError
-      if (entriesError) throw entriesError
       const accountMap = new Map((accounts || []).map((account) => [account.id, account]))
       const statusMap = new Map()
-      for (const row of entries || []) {
+      for (const row of entries) {
         const list = statusMap.get(row.transfer_id) || []
         list.push(row.status)
         statusMap.set(row.transfer_id, list)
       }
-      return jsonResponse((transfers || []).map((row) => ({
+      return jsonResponse(transfers.map((row) => ({
         id: row.id, fromAccountId: row.from_account_id, toAccountId: row.to_account_id,
         fromAccount: accountMap.get(row.from_account_id)?.name || 'Cuenta no disponible',
         toAccount: accountMap.get(row.to_account_id)?.name || 'Cuenta no disponible',
@@ -860,16 +858,16 @@ async function fetchAndroidApi(parsedUrl, method, input, init, sourceRequest) {
     // Read them directly with the signed-in user's JWT and RLS on Android.
     if (parsedUrl.pathname === '/api/gastos' && parsedUrl.searchParams.get('resource') === 'categories') {
       try {
-        const { data, error } = await supabase.from('categories')
+        const data = await fetchAllSupabaseRows(() => supabase.from('categories')
           .select('name')
           .eq('is_active', true)
           .in('direction', ['expense', 'both'])
           .order('name', { ascending: true })
-        if (error) throw error
+          .order('id', { ascending: true }))
 
         const seen = new Set()
         const categories = []
-        for (const value of [...DEFAULT_ANDROID_EXPENSE_CATEGORIES, ...(data || []).map((row) => row.name)]) {
+        for (const value of [...DEFAULT_ANDROID_EXPENSE_CATEGORIES, ...data.map((row) => row.name)]) {
           const name = String(value || '').trim().replace(/\s+/g, ' ')
           const key = name.normalize('NFKC').toLocaleLowerCase('es-ES')
           if (!name || seen.has(key)) continue
