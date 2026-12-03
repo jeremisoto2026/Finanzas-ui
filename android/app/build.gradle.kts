@@ -153,6 +153,10 @@ android {
     kotlinOptions { jvmTarget = "21" }
 
     testOptions { unitTests.isIncludeAndroidResources = false }
+
+    sourceSets {
+        getByName("test").resources.srcDir("src/test/resources")
+    }
 }
 
 dependencies {
