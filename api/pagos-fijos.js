@@ -1,7 +1,7 @@
 import { handleCors } from '../server/cors.js'
 import { enforceUserRateLimit } from '../server/rate-limit.js'
 import { createAuthenticatedClient, findOrCreateCategory, findOrCreateAccount, sendApiError } from '../server/supabase.js'
-import { fixedPaymentForUi, frequencyToDb } from '../server/finance.js'
+import { fixedPaymentForUi } from '../server/finance.js'
 import { validateDateOnly, validateFrequency, validateMoney, validateText } from '../server/validation.js'
 import { fetchAllSupabaseRows } from '../server/supabase-pagination.js'
 
