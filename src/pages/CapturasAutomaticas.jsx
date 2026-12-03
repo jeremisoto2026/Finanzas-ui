@@ -550,6 +550,8 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
       accounts={accounts}
       categorySelections={categorySelections}
       setCategorySelections={setCategorySelections}
+      amountSelections={amountSelections}
+      setAmountSelections={setAmountSelections}
       categories={categories}
       ignorePendingPurchase={ignorePendingPurchase}
       savingReviewId={savingReviewId}
