@@ -1,6 +1,6 @@
 # Diseño propuesto: exportación completa y eliminación de cuenta
 
-**Estado: diseño aprobado por el propietario el 03/12/2026. Implementación en PR #77; pendiente de despliegue y verificación en Supabase Preview.**
+**Estado: diseño aprobado por el propietario el 03/12/2026. Implementación en PR #77; desplegado en Supabase Preview; queda la verificación manual de exportación en el dispositivo.**
 
 ## 1. Estado encontrado
 
@@ -62,4 +62,4 @@ Implementación aprobada: la Edge Function valida el JWT y la autenticación rec
 
 - La exportación JSON y CSV está implementada en Ajustes mediante consultas autenticadas filtradas por `user_id`, RLS y paginación estable de todas las tablas personales. Las credenciales, sesiones y tokens push quedan excluidos.
 - La eliminación está implementada en una Edge Function y un RPC transaccional restringido a `service_role`. La prueba de CI no ejecuta borrados reales.
-- El despliegue de la migración y la Edge Function en Supabase Preview, así como la verificación funcional de exportación, siguen pendientes. Producción no se modifica.
+- La migración `account_data_deletion` está aplicada en Supabase Preview y la Edge Function `delete-account` está activa en versión 1. La exportación aún debe comprobarse manualmente en la APK; no se ejecutará un borrado real sobre la cuenta del propietario. Producción no se modifica.
