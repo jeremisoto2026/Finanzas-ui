@@ -155,7 +155,7 @@ android {
     testOptions { unitTests.isIncludeAndroidResources = false }
 
     sourceSets {
-        getByName("test").resources.srcDir(rootProject.projectDir.parentFile.resolve("tests/fixtures"))
+        getByName("test").resources.srcDir("../../tests/fixtures")
     }
 }
 
