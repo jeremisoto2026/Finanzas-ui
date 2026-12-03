@@ -1,7 +1,7 @@
 
 begin;
 
-select plan(5);
+select plan(6);
 
 select is(
   (
@@ -62,6 +62,17 @@ select is(
   ),
   2,
   'El origen del importe solo puede ser parser, ai o none en ambas bandejas'
+);
+
+
+select ok(
+  (
+    select count(*) = 1
+    from pg_constraint
+    where conrelid = 'public.ai_merchant_suggestion_cache'::regclass
+      and pg_get_constraintdef(oid) like '%confidence < 0.900%'
+  ),
+  'La caché nunca debe almacenar sugerencias con confianza suficiente para convertirse en regla confirmada'
 );
 
 select * from finish();
