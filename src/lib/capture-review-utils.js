@@ -42,3 +42,4 @@ export function groupRemoteEvents(events = []) {
         new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime(),
     )
 }
+
