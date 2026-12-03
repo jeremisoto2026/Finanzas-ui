@@ -5,7 +5,7 @@
 - Clasificador Android para señales de nómina, abono, reembolso y transferencias entrantes.
 - Separación entre compras y candidatos de ingreso en almacenamiento cifrado local.
 - Dedupe local y huella idempotente en sincronización autenticada.
-- La sincronización envía importe (si es inequívoco), fecha, app de origen y motivo de revisión. El texto de notificación se redacta localmente y solo se incluye cuando existe consentimiento externo de IA activo; sin consentimiento no se envía.
+- La sincronización envía importe (si es inequívoco), fecha, app de origen y motivo de revisión. El texto de notificación se redacta localmente antes de guardarse. La anonimización de nombres de Bizum/transferencias está activada por defecto y se puede desactivar en Ajustes; los demás identificadores sensibles y líneas de saldo se siguen redactando siempre. El texto redactado solo se incluye cuando existe consentimiento externo de IA activo; sin consentimiento no se envía.
 - Bandeja remota separada `notification_income_candidates`, con RLS por usuario.
 - Pantalla de revisión de ingresos separada de compras, con selección de cuenta y categoría de tipo `income` / `both`.
 - Confirmación manual crea una transacción `income` idempotente; descartar solo cambia el estado del candidato.
