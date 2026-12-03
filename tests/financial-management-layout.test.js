@@ -25,24 +25,24 @@ test('Transferencias muestra el tipo de cada cuenta y reconoce Efectivo', () => 
 test('Gestión financiera agrupa sus tres áreas con accesos directos', () => {
   const settings = read('src/pages/Configuracion.jsx')
   const paymentsSection = read('src/components/configuracion/PagosFijosSection.jsx')
+  const budgetsSection = read('src/components/configuracion/PresupuestosSection.jsx')
   assert.match(paymentsSection, /id="pagos-fijos"/)
   assert.match(settings, /href="#pagos-fijos"/)
-  for (const id of ['presupuestos-mensuales', 'compras-cuotas']) {
-    assert.match(settings, new RegExp('id="' + id + '"'))
-    assert.match(settings, new RegExp('href="#' + id + '"'))
-  }
-
-  const budgets = settings.indexOf('id="presupuestos-mensuales"')
+  assert.match(budgetsSection, /id="presupuestos-mensuales"/)
+  assert.match(settings, /href="#presupuestos-mensuales"/)
+  assert.match(settings, /id="compras-cuotas"/)
+  assert.match(settings, /href="#compras-cuotas"/)
+  const budgets = settings.indexOf('<PresupuestosSection')
   const installments = settings.indexOf('id="compras-cuotas"')
   assert.ok(budgets > 0 && budgets < installments)
   assert.match(settings, /<h1[^>]*>Gestión financiera<\/h1>/)
   assert.match(settings, /Acciones rápidas/)
   assert.match(settings, /Próximo periodo/)
 
-  const newBudgetButton = settings.indexOf('onClick={abrirNuevoPresupuesto}')
+  const newBudgetButton = budgetsSection.indexOf('onClick={abrirNuevoPresupuesto}')
   assert.ok(newBudgetButton >= 0, 'El botón para crear presupuestos debe estar presente')
   assert.match(
-    settings.slice(newBudgetButton, newBudgetButton + 500),
+    budgetsSection.slice(newBudgetButton, newBudgetButton + 500),
     /Nuevo presupuesto/,
     'El botón debe mostrar la etiqueta «Nuevo presupuesto»'
   )

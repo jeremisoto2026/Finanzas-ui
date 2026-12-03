@@ -1326,6 +1326,7 @@ export default function Configuracion() {
         editingPresupuestoId={editingPresupuestoId}
         setEditingPresupuestoId={setEditingPresupuestoId}
         presupuestoForm={presupuestoForm}
+        presupuestoFormRef={presupuestoFormRef}
         setPresupuestoForm={setPresupuestoForm}
         categoriasConfiguracion={categoriasConfiguracion}
         guardarPresupuesto={guardarPresupuesto}

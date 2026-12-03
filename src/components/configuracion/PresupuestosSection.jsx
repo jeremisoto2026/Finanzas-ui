@@ -9,6 +9,7 @@ export default function PresupuestosSection({
   editingPresupuestoId,
   setEditingPresupuestoId,
   presupuestoForm,
+  presupuestoFormRef,
   setPresupuestoForm,
   categoriasConfiguracion,
   guardarPresupuesto,
