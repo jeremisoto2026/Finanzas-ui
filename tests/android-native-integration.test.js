@@ -62,14 +62,15 @@ test('Manual expense forms require an account and validate ownership through the
 })
 
 test('Manual income forms require the account where the money was received', () => {
-  const form = read('src/components/ingresos/TablaIngresos.jsx')
+  const page = read('src/components/ingresos/TablaIngresos.jsx')
+  const form = read('src/components/ingresos/IncomeFormDialog.jsx')
   const api = read('api/ingresos.js')
 
-  assert.match(form, /cuentaId:\s*''/)
+  assert.match(page, /cuentaId:\s*''/)
   assert.match(form, /¿En qué cuenta recibiste el ingreso\?/)
   assert.match(form, /<FinanceSelect required value=\{nuevoIngreso\.cuentaId\}/)
-  assert.match(form, /const cuentaSeleccionada = cuentasUsuario\.find/)
-  assert.match(form, /!editingIngresoId && cuentaSeleccionada\.isActive === false/)
+  assert.match(page, /const cuentaSeleccionada = cuentasUsuario\.find/)
+  assert.match(page, /!editingIngresoId && cuentaSeleccionada\.isActive === false/)
   assert.match(api, /findOwnedAccountId\(supabase, user\.id, validateText\(body\.cuentaId/)
 })
 
