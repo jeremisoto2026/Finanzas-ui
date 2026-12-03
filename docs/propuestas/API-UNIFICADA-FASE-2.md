@@ -79,4 +79,4 @@ Cada paso se entregaría en un PR independiente o en una serie pequeña de commi
 - `src/lib/api.js` expone el transporte autenticado explícito. Se eliminó el reemplazo global de `window.fetch`.
 - Web, Android y las rutas Vercel antiguas delegan en la misma Edge Function para presupuestos, pagos fijos, compras a cuotas, reposiciones y deudas.
 - Las rutas Vercel siguen disponibles para compatibilidad; las operaciones migradas ya no mantienen una segunda implementación activa para esos clientes.
-- La migración restante (cuentas, transferencias y reservas) se mantiene separada para preservar las operaciones históricas y las invariantes de saldo. No se debe retirar su lógica existente hasta migrar cada grupo con pruebas de contrato.
+- Las escrituras de cuentas, transferencias y reservas ya se han incorporado a la misma función; transferencias y reservas conservan sus RPC atómicas. Las lecturas GET siguen usando sus read models/endpoints actuales y se limpiarán por separado después de validar la paridad. No se debe retirar su lógica existente hasta migrar cada grupo con pruebas de contrato.
