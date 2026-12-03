@@ -70,10 +70,25 @@ export function listenForCaptureChanges(callback) {
 
 
 /**
- * Uploads parsed local payment captures to the authenticated inbox.
- * The original notification text is never sent; only normalized purchase
- * fields already extracted by the Android listener are synchronized.
+ * Reads the Android preference controlling masking of clearly identified
+ * Bizum/transfer counterpart names. The default is true in native storage.
  */
+export async function getNotificationRedactionSettings() {
+  if (!isFinanzasAndroid()) return { available: false, redactPeople: true }
+  return { available: true, ...(await LocalCaptures.getNotificationRedactionSettings()) }
+}
+
+export async function setNotificationRedactionSettings(redactPeople) {
+  if (!isFinanzasAndroid()) throw new Error('Disponible en Finanzas Android.')
+  return LocalCaptures.setNotificationRedactionSettings({ redactPeople: redactPeople === true })
+}
+
+/**
+ * Uploads parsed captures to the authenticated inbox. The foreground bridge
+ * intentionally has no access to the encrypted raw notification text; the
+ * Android worker includes redacted text only after checking explicit AI consent.
+ */
+
 export async function syncLocalCaptures(captures = [], incomeCandidates = []) {
   if (!isFinanzasAndroid()) {
     throw new Error('La sincronización de capturas está disponible en Finanzas Android.')
@@ -83,6 +98,7 @@ export async function syncLocalCaptures(captures = [], incomeCandidates = []) {
     return { ok: true, syncedCaptures: 0, syncedEvents: 0 }
   }
 
+  const redactionSettings = await getNotificationRedactionSettings().catch(() => ({ redactPeople: true }))
   const normalizedCaptures = captures.map((capture) => ({
     ...capture,
     // Keep human-readable sources for the UI, but send package-backed source
@@ -93,7 +109,11 @@ export async function syncLocalCaptures(captures = [], incomeCandidates = []) {
   }))
 
   const { data, error } = await supabase.functions.invoke('notification-capture-sync', {
-    body: { captures: normalizedCaptures, incomeCandidates },
+    body: {
+      captures: normalizedCaptures,
+      incomeCandidates,
+      redactPersonNames: redactionSettings.redactPeople !== false,
+    },
   })
 
   if (error) throw error
