@@ -175,7 +175,7 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
 
   const registerPendingPurchase = async (item) => {
     const accountId = accountSelections[item.id] || item.accountId || ''
-    const rawAmount = expenseAmountSelections[item.id] ?? (item.amountSource === 'ai' ? '' : item.amount)
+    const rawAmount = expenseAmountSelections[item.id] ?? ((item.amountSource === 'ai' || item.amountSource === 'unknown') ? '' : item.amount)
     const amount = parsePositiveIncomeAmount(rawAmount)
     if (amount == null) {
       setError('Introduce y confirma el importe sugerido antes de registrar este gasto.')
