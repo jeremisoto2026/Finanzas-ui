@@ -125,7 +125,7 @@ async function classify(model, item) {
       )
       if (response.status !== 429) break
       const rateLimitBody = await response.clone().text().catch(() => '')
-      if (/daily free allocation|code\\?\"?\\?s*:\\?\"?4006/i.test(rateLimitBody)) {
+      if (/daily free allocation|"code"\\s*:\\s*4006/i.test(rateLimitBody)) {
         quotaExhausted = true
         consecutiveRateLimits = 3
         console.log('Cuota diaria gratuita de Workers AI agotada (código 4006); se detiene la evaluación sin más reintentos.')
