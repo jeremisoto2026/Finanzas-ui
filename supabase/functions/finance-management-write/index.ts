@@ -709,6 +709,12 @@ Deno.serve(async (req: Request) => {
   if (authError || !userData.user) return reply({ error: "La sesión no es válida." }, 401);
 
   try {
+    const { data: rateAllowed, error: rateError } = await db.rpc("consume_user_rate_limit", {
+      p_scope: "finance-write",
+    });
+    if (rateError) throw rateError;
+    if (!rateAllowed) return reply({ error: "Has alcanzado el límite de operaciones. Inténtalo más tarde." }, 429);
+
     const request = await req.json();
     const path = String(request?.path || "");
     const method = String(request?.method || "").toUpperCase();
