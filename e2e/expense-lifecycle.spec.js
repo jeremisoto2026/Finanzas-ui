@@ -13,6 +13,14 @@ test('inicia sesión, crea, edita, filtra por mes y anula un gasto en Preview', 
   await page.getByRole('button', { name: 'Iniciar sesión' }).last().click()
   await expect(page.getByRole('heading', { name: 'Inicio' })).toBeVisible({ timeout: 60_000 })
 
+  // Playwright usa un navegador limpio: descarta el onboarding opcional de avisos web
+  // para poder probar las pantallas financieras. No omite autenticación ni bloqueos de seguridad.
+  const notificationWelcome = page.getByRole('dialog').filter({ hasText: 'Configura tus avisos en el ordenador' })
+  if (await notificationWelcome.isVisible().catch(() => false)) {
+    await notificationWelcome.getByRole('button', { name: 'Continuar sin activar ahora' }).click()
+    await expect(notificationWelcome).toHaveCount(0)
+  }
+
   const summaryMetric = () => page.locator('article').filter({ hasText: 'Gastos totales del mes' }).first()
   const initialSummary = await summaryMetric().innerText()
 
