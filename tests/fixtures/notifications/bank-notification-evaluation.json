@@ -886,10 +886,10 @@
   },
   {
     "id": "EXP-30",
-    "sourceLabel": "Bizum",
-    "sourceApp": "bbva",
-    "title": "BBVA",
-    "text": "Pago aceptado con Bizum: 8,80 EUR en PANADERIA LUNA",
+    "sourceLabel": "Revolut",
+    "sourceApp": "revolut",
+    "title": "Revolut",
+    "text": "Has pagado 8,80 EUR en PANADERIA LUNA",
     "expected": {
       "direction": "expense",
       "amountCents": 880,
