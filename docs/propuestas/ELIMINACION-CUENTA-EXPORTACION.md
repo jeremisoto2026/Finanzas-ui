@@ -1,6 +1,6 @@
 # Diseño propuesto: exportación completa y eliminación de cuenta
 
-**Estado: propuesta solamente. No implementado. Requiere aprobación del propietario.**
+**Estado: diseño aprobado por el propietario el 03/12/2026. Implementación en PR #77; pendiente de despliegue y verificación en Supabase Preview.**
 
 ## 1. Estado encontrado
 
@@ -16,9 +16,9 @@ Crear un endpoint autenticado de solo lectura (preferiblemente Edge Function) qu
 1. Obtenga el usuario exclusivamente del JWT validado; nunca acepte un `user_id` arbitrario del cliente.
 2. Consulte todas las tablas personales filtrando por ese usuario y respetando RLS.
 3. Pag ine con orden estable y límite de seguridad; no dependa de la limitación por defecto de PostgREST.
-4. Genere:
+4. Genere dos descargas independientes:
    - JSON versionado con metadatos de exportación, versión de esquema y conjuntos de datos.
-   - CSV UTF-8 para tablas exportables (cuentas, gastos, ingresos, transferencias, categorías, presupuestos, deudas, reservas, pagos fijos, cuotas y capturas pendientes cuando corresponda).
+   - CSV UTF-8 consolidado, una fila por registro, con columnas comunes y una columna JSON que conserva el registro completo de cada tabla exportable (cuentas, gastos, ingresos, transferencias, categorías, presupuestos, deudas, reservas, pagos fijos, cuotas y capturas pendientes cuando corresponda).
 5. No incluya credenciales, tokens de sesión, secretos, claves privadas, ni datos de otros usuarios.
 6. Entregue el archivo como descarga directa temporal; no lo guarde de forma permanente en Storage salvo que se diseñe una expiración y borrado verificable.
 
@@ -36,7 +36,7 @@ No ejecutar una RPC que borre directamente `auth.users` desde el cliente. La opc
 6. Eliminar finalmente el usuario en Supabase Auth mediante Admin API. Si no puede garantizarse atomicidad entre todos los pasos, usar estados de trabajo idempotentes, registro mínimo de progreso y reintentos seguros.
 7. Confirmar al usuario únicamente después de verificar el resultado y explicar cualquier plazo de backup o retención externa.
 
-Una RPC SQL con `auth.uid()` puede limpiar tablas de aplicación, pero no sustituye por sí sola el borrado de la identidad Auth. Evitar `SECURITY DEFINER` salvo necesidad demostrada, revisión de permisos y pruebas.
+Implementación aprobada: la Edge Function valida el JWT y la autenticación reciente, deriva el usuario de la sesión, exige correo coincidente y la frase `ELIMINAR MI CUENTA`. Una función SQL `SECURITY INVOKER`, con `EXECUTE` concedido únicamente a `service_role`, limpia los registros dependientes en una única transacción; después, la Edge Function elimina la identidad mediante Auth Admin API. El cliente nunca recibe la clave administrativa. La función no se ejecuta en pruebas.
 
 ## 4. Pruebas y seguridad
 
@@ -56,3 +56,10 @@ Una RPC SQL con `auth.uid()` puede limpiar tablas de aplicación, pero no sustit
 - Política de conservación legal, copias de seguridad y datos que deban mantenerse por obligación.
 
 **No desarrollar ni desplegar nada de esta propuesta hasta recibir aprobación explícita.**
+
+
+## 6. Estado de implementación
+
+- La exportación JSON y CSV está implementada en Ajustes mediante consultas autenticadas filtradas por `user_id`, RLS y paginación estable de todas las tablas personales. Las credenciales, sesiones y tokens push quedan excluidos.
+- La eliminación está implementada en una Edge Function y un RPC transaccional restringido a `service_role`. La prueba de CI no ejecuta borrados reales.
+- El despliegue de la migración y la Edge Function en Supabase Preview, así como la verificación funcional de exportación, siguen pendientes. Producción no se modifica.
