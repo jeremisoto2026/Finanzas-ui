@@ -81,3 +81,23 @@ export function shouldRequestMerchantSuggestion({
     !deterministicCategoryId &&
     !cachedSuggestionCategoryId
 }
+
+
+export function uniqueMerchantSuggestionJobs(items) {
+  const grouped = new Map()
+  for (const item of items) {
+    const key = String(item.merchantKey || '')
+    if (!key) continue
+    const existing = grouped.get(key)
+    if (existing) {
+      if (!existing.captureIds.includes(item.captureId)) existing.captureIds.push(item.captureId)
+      continue
+    }
+    grouped.set(key, {
+      merchantKey: key,
+      merchant: item.merchant,
+      captureIds: [item.captureId],
+    })
+  }
+  return [...grouped.values()]
+}
