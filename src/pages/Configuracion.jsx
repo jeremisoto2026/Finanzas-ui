@@ -1,6 +1,7 @@
 import { apiFetch } from '@/lib/api'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
+import Toast from '@/components/ui/Toast'
 import { useState, useEffect, useRef } from 'react'
 import { addInstallmentDate, distributeInstallmentAmounts, localDateInputValue, sumMoney, sumMonthlyEquivalent } from '@/lib/finance-core'
 import { uniqueCategoryNames } from '@/lib/category-utils'
@@ -764,12 +765,7 @@ export default function Configuracion() {
   // ========== RENDER ==========
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6 pb-8">
-      {error && (
-        <div role="alert" className="flex items-start justify-between gap-3 rounded-xl border border-rose-700/60 bg-rose-950/30 px-4 py-3 text-sm text-rose-200">
-          <span>{error}</span>
-          <button type="button" onClick={() => setError(null)} className="shrink-0 font-medium text-rose-100 underline underline-offset-2">Cerrar</button>
-        </div>
-      )}
+      <Toast message={error} onDismiss={() => setError(null)} />
       {pagoFijoDialog && (
         <div className="fixed inset-0 z-[85] flex items-center justify-center bg-black/70 p-4" role="presentation">
           <form onSubmit={registrarPagoFijo} className="w-full max-w-lg space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl">
