@@ -113,18 +113,21 @@ Objetivo: corregir errores de datos, endurecer la API y reducir la duplicación 
 Objetivo: menos re-renderizados, menos código muerto y archivos manejables. Riesgo medio-bajo. No cambies el aspecto salvo lo indicado.
 
 - [ ] **3.1 Capa de datos con TanStack Query.** Hoy se usa `fetch` manual y un bus de eventos de ventana (`finanzas:transactions-updated`) para refrescar. Introduce TanStack Query (cache, reintentos, cancelación de peticiones obsoletas, invalidación tras mutaciones) empezando por gastos e ingresos, y retira el evento global cuando ya nada lo use.
-- [ ] **3.2 `GastosContext`.** El objeto `value` se recrea en cada render, así que todos los consumidores se re-renderizan. Memoízalo (`useMemo`/`useCallback`) o divide el contexto. Elimina el código muerto: `transformarPagosFijosAGastos = []`, `transformarCuotasAGastos = []` y las entradas `pago_fijo`/`cuota` a cero en `estadisticasPorTipo*`, tras comprobar que ningún componente las lee.
+- [x] **3.2 `GastosContext`.** El objeto `value` se recrea en cada render, así que todos los consumidores se re-renderizan. Memoízalo (`useMemo`/`useCallback`) o divide el contexto. Elimina el código muerto: `transformarPagosFijosAGastos = []`, `transformarCuotasAGastos = []` y las entradas `pago_fijo`/`cuota` a cero en `estadisticasPorTipo*`, tras comprobar que ningún componente las lee.
 - [ ] **3.3 Dividir archivos grandes sin cambiar su comportamiento:** `src/pages/Configuracion.jsx` (~1743 líneas), `src/components/ingresos/TablaIngresos.jsx` (~1036), `src/lib/supabase.js` (~990; separar cliente, autenticación, caché del dashboard y lógica específica de Android), `src/pages/CapturasAutomaticas.jsx`, `src/components/gastos/TablaGastos.jsx`. Un PR por archivo grande, con los tests en verde entre uno y otro.
 - [ ] **3.4 Sustituir `alert()`.** `src/pages/Configuracion.jsx` usa `alert(...)` (≈ líneas 226, 252, 303) mientras el resto de la app usa `ConfirmationDialog`. Unifica con un componente de avisos (toast) accesible.
 - [ ] **3.5 ESLint y Prettier.** No hay configuración. Añade ESLint con `eslint-plugin-react-hooks` y `eslint-plugin-react`, Prettier, scripts `lint` y `format:check`, y ejecútalos en CI. Corrige los errores; para los no triviales, deja `// eslint-disable-next-line` con motivo y una lista en el PR.
 - [ ] **3.6 Comprobación de tipos ligera.** Añade `jsconfig.json` con `checkJs` o JSDoc en `src/lib/` (lógica financiera) como primer paso hacia TypeScript. No migres todo el proyecto.
-- [ ] **3.7 Service worker.** `public/sw.js` solo gestiona notificaciones push, así que no hay modo sin conexión aunque exista `manifest.webmanifest`. Elige: (a) añadir caché del *app shell* con estrategia segura que **nunca** cachee `/api/*` ni respuestas con datos financieros, o (b) documentar que solo se usa para push. Si el payload de push puede traer una URL absoluta, restringe `notificationclick` a rutas del mismo origen.
+- [x] **3.7 Service worker.** `public/sw.js` solo gestiona notificaciones push, así que no hay modo sin conexión aunque exista `manifest.webmanifest`. Elige: (a) añadir caché del *app shell* con estrategia segura que **nunca** cachee `/api/*` ni respuestas con datos financieros, o (b) documentar que solo se usa para push. Si el payload de push puede traer una URL absoluta, restringe `notificationclick` a rutas del mismo origen.
 - [ ] **3.8 Accesibilidad básica.** Revisa formularios de `LandingPage.jsx` y tablas: etiquetas asociadas a los campos (no solo `placeholder`), foco visible, roles ARIA en diálogos y selectores propios (`FinanceSelect`, `FinanceDatePicker`), contraste en tema oscuro.
 
 **Criterios de aceptación:** `npm run lint` sin errores; sin `alert()` en `src/`; `GastosContext` no recrea `value` si no cambian sus datos (demuéstralo con un test o con el perfilador de React); tamaño de los archivos grandes reducido sin diferencias funcionales.
 
 ### Informe de la fase 3
-_(rellenar al terminar)_
+
+- **3.2 `GastosContext` — completada.** El objeto del contexto queda memoizado con dependencias explícitas. Se eliminaron las listas sintéticas vacías de pagos fijos/cuotas y sus propiedades públicas, además de las estadísticas placeholder a cero en el contexto y en la tabla de gastos. La búsqueda de referencias confirmó que ningún consumidor las leía.
+- **3.7 Service worker — completada con opción (b).** Se mantiene como worker de notificaciones push, sin introducir caché offline que pudiera almacenar datos financieros. Los clics de notificación ahora solo navegan a rutas del mismo origen; URLs externas o inválidas vuelven a la raíz de la aplicación.
+- **Pendiente:** 3.1, 3.3–3.6 y 3.8. La fase sigue abierta; se continuará en esta misma rama/PR tras completar los siguientes bloques y validar el conjunto.
 
 ---
 

@@ -354,8 +354,6 @@ export default function TablaGastos() {
       count: gastosFiltrados.length,
       label: 'Gastos registrados',
     },
-    pago_fijo: { total: 0, count: 0, label: 'Pagos fijos (no incluidos)' },
-    cuota: { total: 0, count: 0, label: 'Cuotas (no incluidas)' },
   }), [gastosFiltrados]);
 
   // 3. Exportar CSV

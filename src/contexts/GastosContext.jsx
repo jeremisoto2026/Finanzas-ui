@@ -1,5 +1,5 @@
 import { getGastos } from '@/lib/api'
-import { createContext, useContext, useState, useEffect, useMemo } from 'react';
+import { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
 import { monthKeyFromDate, sumMoney, sumMoneyBy } from '@/lib/finance-core';
 
 const GastosContext = createContext();
@@ -47,11 +47,6 @@ export function GastosProvider({ children }) {
     }
   }, []);
 
-  // No se generan gastos sintéticos desde compromisos o cuotas.
-  // Solo los movimientos contabilizados del libro pueden afectar al histórico real.
-  const transformarPagosFijosAGastos = []
-  const transformarCuotasAGastos = []
-
   // 3. Meses disponibles únicamente a partir de movimientos reales contabilizados.
   const obtenerMesesDisponibles = useMemo(() => {
     const months = new Set();
@@ -63,7 +58,7 @@ export function GastosProvider({ children }) {
   }, [gastosMensuales]);
 
   // 4. Función para formatear mes a texto
-  const formatearMesTexto = (mesFormato) => {
+  const formatearMesTexto = useCallback((mesFormato) => {
     if (!mesFormato) return '';
     const [año, mes] = mesFormato.split('-');
     const fecha = new Date(año, parseInt(mes) - 1);
@@ -71,7 +66,7 @@ export function GastosProvider({ children }) {
       month: 'long', 
       year: 'numeric' 
     });
-  };
+  }, []);
 
   // ========== COMBINAR Y FILTRAR DATOS ==========
 
@@ -117,8 +112,6 @@ export function GastosProvider({ children }) {
       count: gastosFiltrados.length,
       label: 'Gastos registrados',
     },
-    pago_fijo: { total: 0, count: 0, label: 'Pagos fijos (no incluidos)' },
-    cuota: { total: 0, count: 0, label: 'Cuotas (no incluidas)' },
   }), [gastosFiltrados]);
 
   // ========== DATOS DEL MES ACTUAL ==========
@@ -156,12 +149,10 @@ export function GastosProvider({ children }) {
       count: gastosMesActual.length,
       label: 'Gastos registrados',
     },
-    pago_fijo: { total: 0, count: 0, label: 'Pagos fijos (no incluidos)' },
-    cuota: { total: 0, count: 0, label: 'Cuotas (no incluidas)' },
   }), [gastosMesActual]);
 
   // Valor del contexto
-  const value = {
+  const value = useMemo(() => ({
     // Estados
     gastosMensuales,
     loading,
@@ -174,10 +165,6 @@ export function GastosProvider({ children }) {
     setFiltroMes,
     setFiltroMetodo,
     setFiltroCategoria,
-    
-    // Datos transformados
-    transformarPagosFijosAGastos,
-    transformarCuotasAGastos,
     
     // Funciones
     obtenerMesesDisponibles,
@@ -229,7 +216,13 @@ export function GastosProvider({ children }) {
         count: gastosDelMes.length
       };
     }
-  };
+  }), [
+    gastosMensuales, loading, error, filtroMes, filtroMetodo, filtroCategoria,
+    setFiltroMes, setFiltroMetodo, setFiltroCategoria, obtenerMesesDisponibles,
+    formatearMesTexto, todosLosGastos, gastosFiltrados, totalGastosFiltrados,
+    gastosPorCategoria, estadisticasPorTipo, getMesActual, gastosMesActual,
+    totalMesActual, gastosPorCategoriaMesActual, estadisticasPorTipoMesActual,
+  ]);
 
   return (
     <GastosContext.Provider value={value}>
