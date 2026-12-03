@@ -13,7 +13,7 @@ const files = [
   'src/pages/Automatizaciones.jsx',
   'src/components/notifications/PendingMovementsReview.jsx',
   'src/pages/Compromisos.jsx',
-  'src/pages/Configuracion.jsx',
+  'src/components/configuracion/PlanPaymentDialogs.jsx',
   'src/pages/Cuentas.jsx',
   'src/pages/Deudas.jsx',
   'src/pages/Transferencias.jsx',
