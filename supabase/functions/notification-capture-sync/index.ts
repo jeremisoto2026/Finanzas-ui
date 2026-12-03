@@ -3,7 +3,7 @@ import { corsHeaders as sharedCorsHeaders, handleCors } from "../_shared/cors.ts
 import { hasAiProcessingConsent } from "../_shared/ai-consent.js"
 import { redactNotificationText } from "./notification-redactor.js"
 import { resolveAmount } from "./amount-resolution.js"
-import { runWithConcurrencyBudget } from "./ai-classification-scheduler.js"
+import { runWithConcurrencyBudget, shouldRequestMerchantSuggestion } from "./ai-classification-scheduler.js"
 import { merchantKeyFromName as normalizeMerchantKey } from "../../../src/lib/merchant-normalizer.js"
 import { classifyExpenseMerchant, classifyIncomeNotice, classifyExplicitBankNotificationDirection } from "./finance-intelligence.js"
 import { classifyUnknownMerchantWithCloudflare, classifyBankNotificationWithCloudflare } from "./finance-ai.js"
@@ -588,10 +588,17 @@ Deno.serve(async (req: Request) => {
       const hasDeterministicCategory = Boolean(classifyExpenseMerchant(capture.merchant, categories || []).category)
       const hasDirectionCategory = Boolean(analysis?.category &&
         categoryIds.has(normalizeText(analysis.category)))
-      if (!aiProcessingConsent || direction !== "expense" || hasConfirmedRule ||
-        hasCategorySuggestion || hasDeterministicCategory || hasDirectionCategory ||
-        cachedSuggestionsByKey.has(merchantKey) || merchantKey.length < 2 ||
-        scheduledMerchantKeys.has(merchantKey)) return []
+      const shouldRequest = shouldRequestMerchantSuggestion({
+        aiConsent: aiProcessingConsent,
+        direction,
+        hasDirectionCategory,
+        hasConfirmedRule: Boolean(hasConfirmedRule),
+        hasUserCategorySuggestion: hasCategorySuggestion,
+        hasDeterministicCategory,
+        hasCachedSuggestion: cachedSuggestionsByKey.has(merchantKey) || scheduledMerchantKeys.has(merchantKey),
+        merchantKey,
+      })
+      if (!shouldRequest) return []
       scheduledMerchantKeys.add(merchantKey)
       return [{ id: capture.id, merchantKey, merchant: capture.merchant }]
     })
