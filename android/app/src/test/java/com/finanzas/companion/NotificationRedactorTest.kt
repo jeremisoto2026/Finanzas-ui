@@ -8,7 +8,11 @@ class NotificationRedactorTest {
     @Test
     fun usesTheSharedNotificationRedactionCorpus() {
         val fixture = javaClass.classLoader?.getResourceAsStream("notification-redaction-cases.json")
-            ?: java.io.File("../../tests/fixtures/notification-redaction-cases.json").takeIf { it.isFile }?.inputStream()
+            ?: sequenceOf(
+                java.io.File("tests/fixtures/notification-redaction-cases.json"),
+                java.io.File("../tests/fixtures/notification-redaction-cases.json"),
+                java.io.File("../../tests/fixtures/notification-redaction-cases.json")
+            ).firstOrNull { it.isFile }?.inputStream()
             ?: error("No se encontró el corpus compartido de redacción.")
         val cases = org.json.JSONArray(fixture.bufferedReader().use { it.readText() })
         for (index in 0 until cases.length()) {
