@@ -37,6 +37,6 @@ Las pruebas de comportamiento importan y ejecutan funciones/componentes; no debe
 - `pagination-contract.test.js`: comprueba que cada ruta financiera y el lector Deno usan el helper de paginación; la lógica de paginación se prueba por separado con datos simulados.
 
 
-The `tests/merchant-normalization-cases.test.js` test is an intentional exception to the source-contract guard: it reads only the shared JSON fixture `android/app/src/test/resources/merchant-normalization-cases.json`, not production source. Android's `NotificationParserTest` reads the same fixture from the repository root during Gradle unit tests.
+The `tests/merchant-normalization-cases.test.js` test is an intentional exception to the source-contract guard: it reads only the shared JSON fixture `tests/fixtures/merchant-normalization-cases.json`, not production source. Android's `NotificationParserTest` reads the same fixture from the repository root during Gradle unit tests.
 
 The `tests/account-privacy-contract.test.js` exception reads the exact account-deletion migration to verify that the transient AI suggestion cache is included in the server-only deletion routine; it does not inspect application source code.
