@@ -24,6 +24,16 @@ export async function setNativeAiProcessingConsent(enabled) {
   return registerPlugin('LocalCaptures').setAiProcessingConsent({ enabled: enabled === true })
 }
 
+export async function getNativeNotificationPrivacySettings() {
+  if (!isFinanzasAndroid()) return { redactTransferNames: true }
+  return LocalCaptures.getNotificationPrivacySettings()
+}
+
+export async function setNativeRedactTransferNames(enabled) {
+  if (!isFinanzasAndroid()) return
+  return LocalCaptures.setRedactTransferNames({ enabled: enabled === true })
+}
+
 export async function updateNativeAuthSession(session) {
   if (!isFinanzasAndroid()) return
   if (!session?.access_token || !session?.refresh_token || !session?.user?.id) return
