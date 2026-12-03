@@ -10,7 +10,9 @@
     "skipLibCheck": true,
     "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"]
+      "@/*": [
+        "src/*"
+      ]
     },
     "maxNodeModuleJsDepth": 0
   },
@@ -20,10 +22,12 @@
     "src/lib/dashboard-forecast.js",
     "src/lib/transaction-queries.js",
     "src/lib/category-utils.js",
-    "src/lib/useDialogFocus.js",
-    "src/lib/useScrollToForm.js",
     "src/lib/supabase-pagination.js",
     "src/lib/supabase-config.js"
   ],
-  "exclude": ["node_modules", "dist", "android"]
+  "exclude": [
+    "node_modules",
+    "dist",
+    "android"
+  ]
 }
