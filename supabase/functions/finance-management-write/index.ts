@@ -411,32 +411,14 @@ function mapReplenishment(row: any) {
     beneficiary: row.beneficiary || "", effectiveOn: row.effective_on || null,
     dueOn: row.due_on || null, notes: row.notes || "" };
 }
-async function replenishmentCategoryId(db: any, userId: string) {
-  const name = "Reposiciones";
-  const { data, error } = await db.from("categories").select("id, name, direction")
-    .eq("user_id", userId).order("created_at", { ascending: true });
+async function replenishmentCategoryId(db: any, _userId: string) {
+  const { data, error } = await db.rpc("get_or_create_category", {
+    p_name: "Reposiciones",
+    p_direction: "income",
+  });
   if (error) throw error;
-  const found = (data || []).find((row: any) => normalize(row.name) === normalize(name));
-  if (found) {
-    if (found.direction !== "income" && found.direction !== "both") {
-      const { error: updateError } = await db.from("categories").update({ direction: "both" })
-        .eq("id", found.id).eq("user_id", userId);
-      if (updateError) throw updateError;
-    }
-    return found.id;
-  }
-  const { data: created, error: insertError } = await db.from("categories")
-    .insert({ user_id: userId, name, direction: "income" }).select("id").single();
-  if (insertError) {
-    if (insertError.code === "23505") {
-      const retry = await db.from("categories").select("id, name").eq("user_id", userId);
-      if (retry.error) throw retry.error;
-      const existing = (retry.data || []).find((row: any) => normalize(row.name) === normalize(name));
-      if (existing) return existing.id;
-    }
-    throw insertError;
-  }
-  return created.id;
+  if (!data) throw new Error("No se pudo preparar la categoría de reposiciones.");
+  return data;
 }
 async function replenishments(db: any, userId: string, method: string, body: any) {
   const select = "id, item_kind, title, amount, outstanding_amount, status, beneficiary, effective_on, due_on, notes";
@@ -514,63 +496,29 @@ function mapDebt(row: any) {
     description: row.description || "", originalAmount: Number(row.original_amount || 0),
     outstandingAmount: Number(row.outstanding_amount || 0), dueOn: row.due_on || null, status: row.status, accountId: row.account_id || null };
 }
-async function debtCreationCategoryId(db: any, userId: string, direction: string) {
+async function debtCreationCategoryId(db: any, _userId: string, direction: string) {
   const receivable = direction === "receivable";
   const name = receivable ? "Préstamos concedidos" : "Préstamos recibidos";
   const targetDirection = receivable ? "expense" : "income";
-  const { data, error } = await db.from("categories").select("id, name, direction")
-    .eq("user_id", userId).order("created_at", { ascending: true });
+  const { data, error } = await db.rpc("get_or_create_category", {
+    p_name: name,
+    p_direction: targetDirection,
+  });
   if (error) throw error;
-  const found = (data || []).find((row: any) => normalize(row.name) === normalize(name));
-  if (found) {
-    if (found.direction !== targetDirection && found.direction !== "both") {
-      const { error: updateError } = await db.from("categories").update({ direction: "both" })
-        .eq("id", found.id).eq("user_id", userId);
-      if (updateError) throw updateError;
-    }
-    return found.id;
-  }
-  const { data: created, error: insertError } = await db.from("categories")
-    .insert({ user_id: userId, name, direction: targetDirection }).select("id").single();
-  if (insertError) {
-    if (insertError.code === "23505") {
-      const retry = await db.from("categories").select("id, name").eq("user_id", userId);
-      if (retry.error) throw retry.error;
-      const existing = (retry.data || []).find((row: any) => normalize(row.name) === normalize(name));
-      if (existing) return existing.id;
-    }
-    throw insertError;
-  }
-  return created.id;
+  if (!data) throw new Error("No se pudo preparar la categoría de la deuda.");
+  return data;
 }
-async function debtCategoryId(db: any, userId: string, direction: string) {
+async function debtCategoryId(db: any, _userId: string, direction: string) {
   const income = direction === "receivable";
   const name = income ? "Cobros de préstamos" : "Pago de deudas";
   const targetDirection = income ? "income" : "expense";
-  const { data, error } = await db.from("categories").select("id, name, direction")
-    .eq("user_id", userId).order("created_at", { ascending: true });
+  const { data, error } = await db.rpc("get_or_create_category", {
+    p_name: name,
+    p_direction: targetDirection,
+  });
   if (error) throw error;
-  const found = (data || []).find((row: any) => normalize(row.name) === normalize(name));
-  if (found) {
-    if (found.direction !== targetDirection && found.direction !== "both") {
-      const { error: updateError } = await db.from("categories").update({ direction: "both" })
-        .eq("id", found.id).eq("user_id", userId);
-      if (updateError) throw updateError;
-    }
-    return found.id;
-  }
-  const { data: created, error: insertError } = await db.from("categories")
-    .insert({ user_id: userId, name, direction: targetDirection }).select("id").single();
-  if (insertError) {
-    if (insertError.code === "23505") {
-      const retry = await db.from("categories").select("id, name").eq("user_id", userId);
-      if (retry.error) throw retry.error;
-      const existing = (retry.data || []).find((row: any) => normalize(row.name) === normalize(name));
-      if (existing) return existing.id;
-    }
-    throw insertError;
-  }
-  return created.id;
+  if (!data) throw new Error("No se pudo preparar la categoría del movimiento de deuda.");
+  return data;
 }
 async function debts(db: any, userId: string, method: string, body: any) {
   const select = "id, direction, person_name, description, original_amount, outstanding_amount, due_on, status, account_id";
