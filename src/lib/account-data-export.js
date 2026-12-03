@@ -56,13 +56,14 @@ export function buildAccountExportCsv(payload) {
       rows.push([
         table,
         record.id || '',
-        record.occurred_on || record.paid_on || record.due_on || record.reserved_on ||
-          record.period_start || record.created_at || record.cached_at || '',
+        record.occurred_on || record.occurred_at || record.paid_on || record.due_on ||
+          record.next_due_on || record.reserved_on || record.effective_on || record.period_start ||
+          record.start_on || record.imported_at || record.closed_at || record.created_at || record.cached_at || '',
         record.amount ?? record.planned_amount ?? record.original_amount ??
           record.outstanding_amount ?? record.total_amount ?? '',
         record.currency_code || record.currency || '',
         record.description || record.name || record.title || record.merchant_name ||
-          record.reason || record.query_name || '',
+          record.notification_title || record.source_label || record.reason || record.query_name || record.item_kind || '',
         account,
         record.category_name || record.suggested_category || record.category_suggestion ||
           record.category_id || '',
