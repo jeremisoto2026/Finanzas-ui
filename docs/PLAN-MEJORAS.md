@@ -159,20 +159,27 @@ Fase completada y fusionada en `main` mediante el PR #73 (commit squash `bf07e51
 
 ## Fase 5 · Android
 
-Objetivo: build de release más seguro y configuración sin valores fijados. Riesgo medio: **prueba el APK de release en un dispositivo real**.
+Objetivo: build de release más seguro y configuración sin valores fijados. Riesgo medio.
 
-- [ ] **5.1 Activar R8.** Activado R8 y resource shrinking para Preview release-like y Production release; añadidas reglas ProGuard para Capacitor, Firebase Messaging, androidx.credentials, Google Identity y plugins nativos propios. Pendiente validar CI y probar Google Sign-In, captura bancaria, bloqueo biométrico y push en la APK Preview minificada instalada en un dispositivo real.
-- [x] **5.2 Versionado único.** `finanzas.versionCode` y `finanzas.versionName` se centralizan en `android/gradle.properties`; se documenta cómo subir versión en `docs/ANDROID-SECURITY.md`.
-- [ ] **5.3 Configuración sin literales.** Gradle y los workflows leen URL/Publishable Key Supabase y Google Web Client ID desde variables de GitHub Actions y `buildConfigField`. Falta que el propietario configure las variables de repositorio indicadas en `docs/ANDROID-SECURITY.md` y validar los builds.
-- [ ] **5.4 Clave de Firebase.** Se eliminó la API key duplicada de `MainActivity.kt`; Firebase se inicializa mediante `google-services.json`. Los pasos para restringir la key por paquete y SHA-1 están documentados en `docs/ANDROID-SECURITY.md`. Falta aplicar la restricción en Google Cloud Console con las huellas SHA-1 de ambos keystores.
-- [x] **5.5 Tests Kotlin**. `IncomeNotificationClassifierTest` y `NotificationParserTest` cubren exclusión de OTP/códigos de verificación e importes europeos, incluido `1.234,56 €`; CI Android ejecuta estos tests.
-- [x] **5.6 Revisar la superficie nativa.** Verificado que `NotificationCaptureService` consulta la lista de paquetes autorizados antes de leer extras, excluye Google Wallet, `EncryptedPreferences` usa AES-256-GCM con Android Keystore y los logs revisados no escriben contenido ni importes de notificaciones.
+- [x] **5.1 Activar R8.** R8 y resource shrinking activos en los builds Preview y Production release. Reglas de conservación para Capacitor, Firebase Messaging, Credential Manager, Google Identity y plugins nativos. CI compiló y verificó la firma de las APK minificadas. El propietario confirmó Google Sign-In, captura bancaria, bloqueo biométrico y notificaciones push con la aplicación cerrada en Preview.
+- [x] **5.2 Versionado único.** `finanzas.versionCode` y `finanzas.versionName` centralizados en `android/gradle.properties`.
+- [x] **5.3 Configuración sin literales.** Gradle y los workflows usan variables GitHub Actions para URL/Publishable Key Supabase y Google Web Client ID. El propietario confirmó que las cinco variables requeridas están configuradas; builds Preview y Production completados.
+- [x] **5.4 Clave de Firebase.** Firebase se inicializa mediante `google-services.json`; el propietario confirmó las restricciones de la API key por paquete Android y SHA-1 para Preview y Producción. Huellas verificadas en `docs/ANDROID-SECURITY.md`.
+- [x] **5.5 Tests Kotlin.** `IncomeNotificationClassifierTest` y `NotificationParserTest` cubren OTP/códigos de seguridad e importes europeos, y pasan en CI Android.
+- [x] **5.6 Superficie nativa.** Lista de paquetes autorizados, exclusión de Google Wallet, almacenamiento cifrado AES-256-GCM con Android Keystore y revisión de logs sin texto/importe de notificaciones.
 
-**Criterios de aceptación:** APK de release firmado y minificado funcional en dispositivo; ningún valor de entorno literal en `build.gradle.kts` ni `MainActivity.kt`; documentación de restricción de la clave.
+**Criterios de aceptación:** completados mediante CI, verificación de firma y pruebas manuales del propietario en Preview. No se publicó una nueva versión en una tienda ni se modificaron datos de Producción.
 
 ### Informe de la fase 5
 
-En curso en el PR #74 (`mejoras/fase-5-android`). Se han implementado R8, el build type Preview minificado y aislado, versionado centralizado, variables de entorno públicas, eliminación de configuración Firebase duplicada y documentación de seguridad. Los tests Kotlin ya cubren OTP y formato europeo. Quedan pendientes la configuración manual de variables GitHub, la restricción de la API key Firebase y la validación del APK Preview minificado en un dispositivo real. No se ha fusionado el PR ni se ha tocado Producción.
+Fase completada y fusionada en `main` mediante el PR #74 (commit `fe45ccbec339654c5d42e5964f97081406354625`).
+
+- Android Preview minificado y firmado: workflow `47127835009`, job `144329023602`; artefacto `15734995554`.
+- Android Production firmado y minificado: workflow `47133845985`, job `144350470646`.
+- CI web: workflow `47133845952`, job `144350471147`; dependencias, lint, formato, tipos, tests, cobertura y build en verde.
+- El propietario configuró las variables GitHub Actions, restringió Firebase por paquetes/SHA-1 y confirmó inicio de sesión Google en la APK Preview. También confirmó que las notificaciones llegan con la aplicación cerrada; las pruebas previas de captura bancaria y bloqueo biométrico quedaron verificadas en el dispositivo.
+- Los avisos de límite diario de despliegues de Vercel no afectaron a los workflows de GitHub Actions.
+- No se cambió la APK instalada ni se desplegó una nueva versión en tiendas. No se ejecutaron migraciones de Fase 5 ni se modificó Producción.
 
 ---
 
@@ -180,14 +187,22 @@ En curso en el PR #74 (`mejoras/fase-5-android`). Se han implementado R8, el bui
 
 Objetivo: transparencia sobre qué datos salen del dispositivo. Riesgo bajo.
 
-- [ ] **6.1 Consentimiento para la IA.** `finance-ai-lab` envía descripciones de movimientos (hasta 180 caracteres) y la lista de categorías a proveedores externos (Cloudflare Workers AI / Gemini). Añade un consentimiento explícito y desactivable en Ajustes **antes** del primer envío, que muestre qué datos se envían y a quién, y que sea respetado por la captura de notificaciones y por el laboratorio de IA.
-- [ ] **6.2 Borrador de política de privacidad** (en `docs/`) que cubra: captura de notificaciones bancarias en Android, procesamiento con IA de terceros, almacenamiento en Supabase, notificaciones push (FCM / Web Push), retención y borrado de datos. Marca claramente lo que debe revisar un profesional jurídico.
-- [ ] **6.3 Borrado de cuenta y exportación.** Comprueba si existe; si no, propón el diseño (RPC que borre datos del usuario y exportación en CSV/JSON).
-- [ ] **6.4 Documentación operativa.** Un `docs/OPERACIONES.md` con: entornos (Preview/Production), variables y secretos necesarios y dónde se configuran, cómo rotar claves, cómo desplegar migraciones y Edge Functions y cómo revertir.
-- [ ] **6.5 Recomendaciones para el propietario (no ejecutar):** valorar si el repositorio debe ser privado (hoy es público y contiene los identificadores de los proyectos de Supabase de producción y Preview), y qué claves conviene rotar tras cualquier exposición.
+- [x] **6.1 Consentimiento para la IA.** Consentimiento explícito y revocable en Ajustes, inicialmente desactivado. La interfaz informa qué texto y categorías pueden enviarse y a qué proveedores. La Edge Function del Laboratorio IA rechaza peticiones sin consentimiento; la captura bancaria omite todas las llamadas a Cloudflare si el consentimiento no está activo o no puede verificarse. No se modifica `autoPost = false`.
+- [x] **6.2 Borrador de política de privacidad.** `docs/POLITICA-PRIVACIDAD-BORRADOR.md` documenta captura Android, Supabase, IA externa, FCM/Web Push, conservación, derechos y puntos pendientes de revisión jurídica.
+- [ ] **6.3 Borrado de cuenta y exportación.** Se comprobó que solo hay exportaciones CSV parciales por pantalla y no existe un flujo completo de exportación JSON/CSV ni borrado de cuenta de autoservicio. Diseño propuesto en `docs/propuestas/ELIMINACION-CUENTA-EXPORTACION.md`; **no implementar hasta aprobación del propietario**.
+- [x] **6.4 Documentación operativa.** `docs/OPERACIONES.md` recoge Preview/Producción, variables, secretos, CI, despliegues, migraciones, rotación y reversión.
+- [x] **6.5 Recomendaciones para el propietario.** `docs/RECOMENDACIONES-SEGURIDAD.md` analiza repositorio público y credenciales. Solo recomendaciones: no se cambió visibilidad ni se rotó ninguna clave.
 
 ### Informe de la fase 6
-_(rellenar al terminar)_
+
+Fase implementada en la rama `mejoras/fase-6-privacidad`, PR pendiente de revisión.
+
+- Se añadió `profiles.ai_processing_consent` con valor por defecto `false` y marca de tiempo de autorización. Los usuarios existentes quedan sin consentimiento hasta que lo activen expresamente en Ajustes.
+- `finance-ai-lab` exige consentimiento antes de consumir cuota o llamar a un proveedor. `notification-capture-sync` solo usa sus dos clasificadores externos cuando consulta el perfil y confirma `ai_processing_consent = true`; ante error de lectura, continúa con reglas/regex sin IA.
+- Se añadió una prueba de comportamiento de la función común que acepta únicamente el booleano `true`.
+- Se documentaron las limitaciones actuales: la redacción de texto sensible de las notificaciones está planificada en 7A; el texto original aún puede recibirse transitoriamente por el endpoint de sincronización, pero no se envía al proveedor de IA sin consentimiento.
+- 6.3 queda como diseño, sin cambios de backend, exportación ni borrado.
+- No se aplicó la migración ni se desplegaron Edge Functions en Supabase. El paso manual posterior a la revisión es aplicar primero la migración en Preview, desplegar las dos funciones en Preview y probar ambos estados de consentimiento. Producción permanece intacta.
 
 ---
 
@@ -321,11 +336,12 @@ Un agente no puede ni debe hacer esto: apúntalos aquí según vayan apareciendo
 
 - Restringir la API key de Firebase en Google Cloud Console (paquetes `com.finanzas.mobile` y `com.finanzas.mobile.preview` + SHA-1 de ambos keystores).
 - Configurar las variables GitHub Actions `FINANZAS_PREVIEW_SUPABASE_URL`, `FINANZAS_PREVIEW_SUPABASE_PUBLISHABLE_KEY`, `FINANZAS_PROD_SUPABASE_URL`, `FINANZAS_PROD_SUPABASE_PUBLISHABLE_KEY` y `FINANZAS_GOOGLE_WEB_CLIENT_ID`, además de los secretos de firma existentes.
-- Aplicar las migraciones nuevas en Preview, validar y después en Producción.
+- Aplicar la migración de consentimiento de IA `20261203183000_ai_processing_consent.sql` en Preview después de revisar y fusionar el PR de Fase 6; desplegar `finance-ai-lab` y `notification-capture-sync` en Preview y probar consentimiento activado/desactivado. No aplicar en Producción sin autorización expresa.
+- Aplicar las migraciones nuevas de Fase 7 en Preview, validarlas y solo después decidir si corresponde Producción.
 - Configurar `supabase/config.toml`/secretos de las Edge Functions en cada entorno.
 - Decidir la visibilidad del repositorio y la rotación de claves.
-- Revisión legal de la política de privacidad.
-- **Fase 7:** aportar notificaciones bancarias reales **anonimizadas** (sin nombres, IBAN ni cifras reales) para ampliar el corpus de evaluación.
+- Revisión legal de `docs/POLITICA-PRIVACIDAD-BORRADOR.md` y definición de plazos de conservación, responsable y procedimiento de derechos.
+- **Fase 7:** aportar ejemplos bancarios sintéticos o notificaciones reales completamente anonimizadas (sin nombres, IBAN ni cifras identificables) para ampliar el corpus de evaluación.
 - **Fase 7:** configurar `FINANCE_AI_MODEL` y los secretos de Cloudflare en Preview, y lanzar a mano el workflow de evaluación de la IA.
 - **Fase 7:** aplicar las migraciones nuevas (`capture_decisions`, importe y reglas de comercio) en Preview, validarlas y solo después en Producción.
 - **Fase 7:** decidir la política de transferencias entre cuentas propias y el tratamiento de divisas (7.9 y 7.10), y probar en el dispositivo real los flujos de captura, revisión y reglas de comercio en la APK.
