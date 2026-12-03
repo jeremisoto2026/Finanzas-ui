@@ -21,6 +21,7 @@ function normalizeInstallment(item, userId, planId, fallbackNumber) {
     throw new ApiValidationError('El número de cuota no es válido.')
   }
   if (item.pagada !== undefined && typeof item.pagada !== 'boolean') throw new ApiValidationError('El estado de pago de la cuota no es válido.')
+  if (item.status !== undefined) validateEnum(item.status, ['paid', 'pending'], { field: 'El estado de la cuota' })
   const paid = item.pagada !== undefined ? item.pagada : item.status === 'paid'
   const paidOn = paid ? validateDateOnly(String(item.fechaPago ?? item.paid_on ?? ''), { field: 'La fecha real de pago' }) : null
   return {
@@ -196,7 +197,7 @@ export default async function handler(req, res) {
         category_id: categoryId,
         payment_method: validateText(body.metodo, { field: 'El método de pago', maxLength: 80 }),
         notes: validateText(body.notas, { field: 'Las notas', maxLength: 1000 }),
-        start_date_precision: validateText(body.fechaInicioPrecision || 'day', { field: 'La precisión de fecha', required: true, maxLength: 20 }),
+        start_date_precision: validateEnum(body.fechaInicioPrecision || 'day', ['day', 'month'], { field: 'La precisión de la fecha de inicio' }),
       }).select('id').single()
       if (planError) throw planError
 
@@ -270,10 +271,14 @@ export default async function handler(req, res) {
       if (body.categoria !== undefined) planPatch.category_id = await findOrCreateCategory(supabase, user.id, validateText(body.categoria, { field: 'La categoría', required: true, maxLength: 80 }), 'expense')
       if (body.metodo !== undefined) planPatch.payment_method = validateText(body.metodo, { field: 'El método de pago', maxLength: 80 })
       if (body.notas !== undefined) planPatch.notes = validateText(body.notas, { field: 'Las notas', maxLength: 1000 })
-      if (body.fechaInicioPrecision !== undefined) planPatch.start_date_precision = validateText(body.fechaInicioPrecision, { field: 'La precisión de fecha', required: true, maxLength: 20 })
+      if (body.fechaInicioPrecision !== undefined) planPatch.start_date_precision = validateEnum(body.fechaInicioPrecision, ['day', 'month'], { field: 'La precisión de la fecha de inicio' })
 
       let currentInstallments = []
       if (Array.isArray(body.historialCuotas)) {
+        if (body.historialCuotas.length > 1200 ||
+            body.historialCuotas.some((item) => !item || typeof item !== 'object' || Array.isArray(item))) {
+          throw new ApiValidationError('El calendario de cuotas no tiene un formato válido.')
+        }
         const { data, error } = await supabase.from('installments')
           .select('id, installment_number, amount, due_on, paid_on, status, transaction_id')
           .eq('user_id', user.id).eq('plan_id', id)
