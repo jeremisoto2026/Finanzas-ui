@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.119.0"
 import { corsHeaders as sharedCorsHeaders, handleCors } from "../_shared/cors.ts"
 import { hasAiProcessingConsent } from "../_shared/ai-consent.js"
+import { redactNotificationText } from "./notification-redactor.js"
 import { classifyExpenseMerchant, classifyIncomeNotice, classifyExplicitBankNotificationDirection } from "./finance-intelligence.js"
 import { classifyUnknownMerchantWithCloudflare, classifyBankNotificationWithCloudflare } from "./finance-ai.js"
 
@@ -301,7 +302,7 @@ function validateIncomeCandidate(value: unknown): ValidIncomeCandidate {
     reason,
     suggestedCategory,
     classificationConfidence,
-    notificationText: String(item.notificationText || "").trim().slice(0, 4_000),
+    notificationText: redactNotificationText(item.notificationText),
   }
 }
 
