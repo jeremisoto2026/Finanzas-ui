@@ -9,12 +9,26 @@
     "strict": false,
     "skipLibCheck": true,
     "baseUrl": ".",
-    "paths": { "@/*": ["src/*"] }
+    "paths": {
+      "@/*": [
+        "src/*"
+      ]
+    }
   },
   "include": [
     "src/lib/finance-core.js",
     "src/lib/dashboard-monthly-summary.js",
-    "src/lib/dashboard-forecast.js"
+    "src/lib/dashboard-forecast.js",
+    "src/lib/transaction-queries.js",
+    "src/lib/category-utils.js",
+    "src/lib/useDialogFocus.js",
+    "src/lib/useScrollToForm.js",
+    "src/lib/supabase-pagination.js",
+    "src/lib/supabase-config.js"
   ],
-  "exclude": ["node_modules", "dist", "android"]
+  "exclude": [
+    "node_modules",
+    "dist",
+    "android"
+  ]
 }
