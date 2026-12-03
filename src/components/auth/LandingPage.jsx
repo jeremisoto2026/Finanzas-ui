@@ -208,7 +208,7 @@ export default function LandingPage({ signIn, signUp, signInWithGoogle }) {
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-300">Vista de ejemplo</p>
-                  <p className="mt-1 text-xs text-slate-500">Así puedes organizar tu dinero</p>
+                  <p className="mt-1 text-xs text-slate-400">Así puedes organizar tu dinero</p>
                 </div>
                 <span className="rounded-full border border-slate-700 bg-slate-950/60 px-2.5 py-1 text-[10px] font-medium text-slate-400">Datos ilustrativos</span>
               </div>
@@ -237,7 +237,7 @@ export default function LandingPage({ signIn, signUp, signInWithGoogle }) {
                         <span className="text-xs font-medium">{account.name}</span>
                       </div>
                       <p className="mt-3 text-base font-semibold tabular-nums text-white">{account.amount}</p>
-                      <p className="mt-0.5 text-[10px] text-slate-500">{account.detail}</p>
+                      <p className="mt-0.5 text-[10px] text-slate-400">{account.detail}</p>
                     </div>
                   )
                 })}
@@ -247,9 +247,9 @@ export default function LandingPage({ signIn, signUp, signInWithGoogle }) {
                 <div className="mb-3 flex items-center justify-between gap-3">
                   <div>
                     <p className="text-sm font-semibold text-white">Movimientos recientes</p>
-                    <p className="mt-0.5 text-[11px] text-slate-500">Ingresos y gastos en contexto</p>
+                    <p className="mt-0.5 text-[11px] text-slate-400">Ingresos y gastos en contexto</p>
                   </div>
-                  <Receipt className="h-4 w-4 text-slate-500" />
+                  <Receipt className="h-4 w-4 text-slate-400" />
                 </div>
                 <div className="space-y-3">
                   {sampleMovements.map((movement) => (
@@ -259,7 +259,7 @@ export default function LandingPage({ signIn, signUp, signInWithGoogle }) {
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-xs font-medium text-slate-200">{movement.title}</p>
-                        <p className="mt-0.5 text-[10px] text-slate-500">{movement.category}</p>
+                        <p className="mt-0.5 text-[10px] text-slate-400">{movement.category}</p>
                       </div>
                       <p className={'shrink-0 text-xs font-semibold tabular-nums ' + (movement.incoming ? 'text-emerald-300' : 'text-slate-200')}>{movement.amount}</p>
                     </div>
@@ -278,7 +278,7 @@ export default function LandingPage({ signIn, signUp, signInWithGoogle }) {
                 <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-800">
                   <div className="h-full w-[68%] rounded-full bg-emerald-400" />
                 </div>
-                <p className="mt-2 text-[10px] text-slate-500">Planificado, gastado y todavía apartado.</p>
+                <p className="mt-2 text-[10px] text-slate-400">Planificado, gastado y todavía apartado.</p>
               </div>
             </div>
 
@@ -295,13 +295,13 @@ export default function LandingPage({ signIn, signUp, signInWithGoogle }) {
                 />
                 <div>
                   <h2 className="text-lg font-semibold text-white">{mode === 'signin' ? 'Iniciar sesión' : 'Crear cuenta'}</h2>
-                  <p className="mt-0.5 text-xs text-slate-500">Acceso directo a Finanzas</p>
+                  <p className="mt-0.5 text-xs text-slate-400">Acceso directo a Finanzas</p>
                 </div>
               </div>
 
               <div className="mb-5 grid grid-cols-2 rounded-xl border border-slate-800 bg-slate-950/70 p-1">
-                <button type="button" onClick={() => changeMode('signin')} aria-pressed={mode === 'signin'} className={'rounded-lg px-3 py-2.5 text-sm font-medium transition ' + (mode === 'signin' ? 'bg-slate-800 text-white shadow' : 'text-slate-500 hover:text-slate-200')}>Entrar</button>
-                <button type="button" onClick={() => changeMode('signup')} aria-pressed={mode === 'signup'} className={'rounded-lg px-3 py-2.5 text-sm font-medium transition ' + (mode === 'signup' ? 'bg-slate-800 text-white shadow' : 'text-slate-500 hover:text-slate-200')}>Crear cuenta</button>
+                <button type="button" onClick={() => changeMode('signin')} aria-pressed={mode === 'signin'} className={'rounded-lg px-3 py-2.5 text-sm font-medium transition ' + (mode === 'signin' ? 'bg-slate-800 text-white shadow' : 'text-slate-400 hover:text-slate-200')}>Entrar</button>
+                <button type="button" onClick={() => changeMode('signup')} aria-pressed={mode === 'signup'} className={'rounded-lg px-3 py-2.5 text-sm font-medium transition ' + (mode === 'signup' ? 'bg-slate-800 text-white shadow' : 'text-slate-400 hover:text-slate-200')}>Crear cuenta</button>
               </div>
 
               <button
@@ -332,7 +332,7 @@ export default function LandingPage({ signIn, signUp, signInWithGoogle }) {
               </button>
               <div className="relative my-6 flex items-center">
                 <span className="h-px flex-1 bg-slate-800" />
-                <span className="px-3 text-[11px] text-slate-500">o con correo electrónico</span>
+                <span className="px-3 text-[11px] text-slate-400">o con correo electrónico</span>
                 <span className="h-px flex-1 bg-slate-800" />
               </div>
 
@@ -357,7 +357,7 @@ export default function LandingPage({ signIn, signUp, signInWithGoogle }) {
               </button>
             </div>
 
-            <p className="flex items-center justify-center gap-2 text-center text-[11px] text-slate-500">
+            <p className="flex items-center justify-center gap-2 text-center text-[11px] text-slate-400">
               <ShieldCheck className="h-4 w-4 text-emerald-400/80" />
               La demostración no utiliza ni muestra datos de cuentas reales.
             </p>
@@ -469,7 +469,7 @@ export default function LandingPage({ signIn, signUp, signInWithGoogle }) {
       </section>
 
       <footer className="landing-footer border-t border-slate-800/80 bg-[#070d17]">
-        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
           <img
             src="/finanzas-logo-horizontal-dark.svg"
             alt="Finanzas"
