@@ -1,6 +1,6 @@
 # Propuesta de arquitectura · API unificada de Finanzas
 
-<badge>Propuesta pendiente de aprobación</badge>
+**Estado: propuesta pendiente de aprobación**
 
 **Estado:** no se ha implementado ningún cambio de la tarea 2.4. Este documento inventaría la situación actual y propone una migración gradual. No se debe eliminar ni redirigir ninguna ruta hasta que el propietario apruebe expresamente el diseño.
 
