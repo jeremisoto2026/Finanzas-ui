@@ -582,6 +582,7 @@ const DEFAULT_ANDROID_EXPENSE_CATEGORIES = ['Alimentación', 'Vivienda', 'Transp
 const ANDROID_MANAGEMENT_WRITE_PATHS = new Set([
   '/api/gastos',
   '/api/ingresos',
+  '/api/cuentas',
   '/api/presupuestos',
   '/api/pagos-fijos',
   '/api/compras-cuotas',
