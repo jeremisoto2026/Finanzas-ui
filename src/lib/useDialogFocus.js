@@ -25,7 +25,7 @@ export function useDialogFocus(open) {
         document.querySelectorAll('.finance-select-menu ' + FOCUSABLE_SELECTOR),
       )
       return [...dialogItems, ...selectMenuItems].filter(
-        (element) => element.getClientRects().length > 0,
+        (element) => element instanceof HTMLElement && element.getClientRects().length > 0,
       )
     }
 

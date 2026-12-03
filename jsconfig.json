@@ -10,8 +10,11 @@
     "skipLibCheck": true,
     "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"]
-    }
+      "@/*": [
+        "src/*"
+      ]
+    },
+    "maxNodeModuleJsDepth": 0
   },
   "include": [
     "src/lib/finance-core.js",
@@ -24,5 +27,9 @@
     "src/lib/supabase-pagination.js",
     "src/lib/supabase-config.js"
   ],
-  "exclude": ["node_modules", "dist", "android"]
+  "exclude": [
+    "node_modules",
+    "dist",
+    "android"
+  ]
 }
