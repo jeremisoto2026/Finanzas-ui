@@ -25,7 +25,8 @@ export function groupRemoteEvents(events = []) {
           first.notification_title ||
           'Comercio no identificado',
         amount: Number(first.parsed_amount || 0),
-        suggestedAmount: items.find((item) => item.suggested_amount != null)?.suggested_amount ?? null,
+        suggestedAmount:
+          items.find((item) => item.suggested_amount != null)?.suggested_amount ?? null,
         amountSource: first.amount_source || 'parser',
         amountMismatch: items.some((item) => item.amount_mismatch === true),
         currencyCode: String(first.currency_code || 'EUR').trim(),
