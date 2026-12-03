@@ -680,6 +680,9 @@ Deno.serve(async (req: Request) => {
               source_label: source.label,
               fingerprint: await sha256(userId + "|ai-income|" + capture.id),
               amount: amountResolution.amountCents === null ? null : amountResolution.amountCents / 100,
+              suggested_amount: amountResolution.suggestedAmountCents === null ? null : amountResolution.suggestedAmountCents / 100,
+              amount_source: amountResolution.source,
+              amount_mismatch: amountResolution.mismatch,
               currency_code: notificationAnalysis?.currency || capture.currencyCode,
               occurred_at: capture.occurredAt,
               reason: (notificationAnalysis?.description || "Entrada de dinero detectada; confirma el origen antes de registrarla") + (amountResolution.mismatch ? " La IA sugirió un importe distinto; prevalece el importe extraído por el banco y requiere revisión." : ""),
@@ -837,6 +840,11 @@ Deno.serve(async (req: Request) => {
           pair_key: pairKey,
           parsed_merchant: notificationAnalysis?.description || capture.merchant,
           parsed_amount: capture.amountCents / 100,
+          suggested_amount: amountResolution.mismatch && amountResolution.suggestedAmountCents !== null
+            ? amountResolution.suggestedAmountCents / 100
+            : null,
+          amount_source: amountResolution.source,
+          amount_mismatch: amountResolution.mismatch,
           currency_code: capture.currencyCode,
           category_id: resolvedCategoryId,
           category_suggestion: notificationAnalysis?.category || capture.categorySuggestion ||
@@ -878,6 +886,10 @@ Deno.serve(async (req: Request) => {
         const notificationAnalysis = directionById.get(candidate.id) || null
         const explicitDirection = classifyExplicitBankNotificationDirection(candidate.notificationText)
         const resolvedDirection = explicitDirection || notificationAnalysis?.direction || null
+        const candidateAmountResolution = resolveAmount({
+          parserCents: candidate.amountCents,
+          aiAmount: notificationAnalysis?.amount,
+        })
         if (resolvedDirection !== "expense" && candidate.amountCents !== null) {
           const occurredAtMillis = new Date(candidate.occurredAt).getTime()
           if (Number.isFinite(occurredAtMillis)) {
@@ -914,13 +926,23 @@ Deno.serve(async (req: Request) => {
             source_label: candidate.sourceLabel,
             package_name: candidate.packageName,
             fingerprint: await sha256(userId + "|ai-expense|" + candidate.id),
-            notification_title: (candidate.amountCents !== null && notificationAnalysis?.amount != null && Math.round(notificationAnalysis.amount * 100) !== candidate.amountCents ? "Discrepancia de importe · " : "") + (notificationAnalysis?.description || candidate.reason),
+            notification_title: (candidateAmountResolution.mismatch
+              ? "Discrepancia de importe · "
+              : candidateAmountResolution.source === "ai" ? "Importe sugerido por IA · " : "") +
+              (notificationAnalysis?.description || candidate.reason),
             notification_text: "Dirección de gasto detectada · Pendiente de confirmación",
             occurred_at: candidate.occurredAt,
             status: "needs_review",
             pair_key: await sha256(userId + "|ai-expense-pair|" + candidate.id),
             parsed_merchant: notificationAnalysis?.description || "Movimiento bancario",
-            parsed_amount: candidate.amountCents === null ? null : candidate.amountCents / 100,
+            parsed_amount: candidateAmountResolution.amountCents === null
+              ? null
+              : candidateAmountResolution.amountCents / 100,
+            suggested_amount: candidateAmountResolution.suggestedAmountCents === null
+              ? null
+              : candidateAmountResolution.suggestedAmountCents / 100,
+            amount_source: candidateAmountResolution.source,
+            amount_mismatch: candidateAmountResolution.mismatch,
             currency_code: notificationAnalysis?.currency || "EUR",
             category_id: expenseCategoryId,
             category_suggestion: notificationAnalysis?.category || null,
@@ -970,7 +992,14 @@ Deno.serve(async (req: Request) => {
         source_app: candidate.sourceApp,
         source_label: candidate.sourceLabel,
         fingerprint: await sha256(userId + "|income|" + candidate.id),
-        amount: candidate.amountCents === null ? null : candidate.amountCents / 100,
+        amount: candidateAmountResolution.amountCents === null
+          ? null
+          : candidateAmountResolution.amountCents / 100,
+        suggested_amount: candidateAmountResolution.suggestedAmountCents === null
+          ? null
+          : candidateAmountResolution.suggestedAmountCents / 100,
+        amount_source: candidateAmountResolution.source,
+        amount_mismatch: candidateAmountResolution.mismatch,
         currency_code: "EUR",
         occurred_at: candidate.occurredAt,
         reason: (!explicitDirection && notificationAnalysis?.direction === "unknown"
@@ -978,10 +1007,11 @@ Deno.serve(async (req: Request) => {
           : notificationAnalysis?.description || (explicitDirection === "income"
             ? "Entrada de dinero detectada; confirma el origen antes de registrarla."
             : candidate.reason)) +
-          (candidate.amountCents !== null && notificationAnalysis?.amount != null &&
-            Math.round(notificationAnalysis.amount * 100) !== candidate.amountCents
-            ? " La IA sugirió un importe distinto; prevalece el importe extraído por el parser y requiere revisión."
-            : ""),
+          (candidateAmountResolution.mismatch
+            ? " La IA sugirió un importe distinto; prevalece el importe extraído por el banco y requiere revisión."
+            : candidateAmountResolution.source === "ai"
+              ? " La IA sugiere un importe, pero debes introducirlo o confirmarlo manualmente antes de registrar."
+              : ""),
         suggested_category: suggestedCategory,
         classification_confidence: classificationConfidence,
         classification_source: classificationSource,
