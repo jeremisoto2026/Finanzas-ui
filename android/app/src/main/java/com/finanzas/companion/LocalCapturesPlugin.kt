@@ -186,6 +186,18 @@ class LocalCapturesPlugin : Plugin() {
     }
 
     @PluginMethod
+    fun setAiProcessingConsent(call: PluginCall) {
+        try {
+            AiProcessingConsentStore(getContext().applicationContext)
+                .setEnabled(call.getBoolean("enabled") == true)
+            CaptureSyncScheduler.enqueue(getContext().applicationContext)
+            call.resolve(JSObject().apply { put("success", true) })
+        } catch (error: Exception) {
+            call.reject("No se pudo actualizar el consentimiento local de IA.", error)
+        }
+    }
+
+    @PluginMethod
     fun updateAuthSession(call: PluginCall) {
         try {
             authRepository.persistSession(
