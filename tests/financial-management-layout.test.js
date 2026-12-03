@@ -93,3 +93,18 @@ test('Configuración mantiene formularios separados de pagos fijos y compras a c
   assert.match(installmentForm, /Sistema de cuotas variables/)
   assert.match(installmentForm, /guardarCompraCuotas/)
 })
+
+
+test('el formulario de ingresos tiene diálogo accesible y gestión de foco', () => {
+  const page = read('src/components/ingresos/TablaIngresos.jsx')
+  const form = read('src/components/ingresos/IncomeFormDialog.jsx')
+
+  assert.match(page, /useDialogFocus\(formOpen, closeIncomeForm\)/)
+  assert.match(page, /<IncomeFormDialog/)
+  assert.match(form, /ref=\{formDialogRef\}/)
+  assert.match(form, /role="dialog"/)
+  assert.match(form, /aria-modal="true"/)
+  assert.match(form, /aria-labelledby="income-dialog-title"/)
+  assert.match(form, /Importe \(€\)/)
+  assert.match(form, /Selecciona una cuenta/)
+})
