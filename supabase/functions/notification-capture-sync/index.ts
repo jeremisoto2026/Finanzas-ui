@@ -1,15 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.119.0"
+import { corsHeaders as sharedCorsHeaders, handleCors } from "../_shared/cors.ts"
 import { classifyExpenseMerchant, classifyIncomeNotice, classifyExplicitBankNotificationDirection } from "./finance-intelligence.js"
 import { classifyUnknownMerchantWithCloudflare, classifyBankNotificationWithCloudflare } from "./finance-ai.js"
-
-const ALLOWED_ORIGINS = new Set([
-  "https://localhost",
-  "http://localhost",
-  "capacitor://localhost",
-  "http://localhost:5173",
-  "https://finanzas-ui-seven.vercel.app",
-  "https://finanzas-ui-preview.vercel.app",
-])
 
 const KNOWN_SOURCES: Record<string, { packageName: string; label: string; isWallet: boolean }> = {
   revolut: {
@@ -41,12 +33,7 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3
 const PACKAGE_PATTERN = /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$/
 
 function corsHeaders(origin: string) {
-  return {
-    "Access-Control-Allow-Origin": origin || "*",
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type",
-    "Vary": "Origin",
-  }
+  return sharedCorsHeaders(origin, "POST, OPTIONS")
 }
 
 function json(data: unknown, status: number, origin: string) {
@@ -414,19 +401,11 @@ function validateCapture(value: unknown): ValidCapture {
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin") || ""
 
-  if (req.method === "OPTIONS") {
-    if (origin && !ALLOWED_ORIGINS.has(origin)) {
-      return new Response("Origen no autorizado.", { status: 403 })
-    }
-    return new Response("ok", { status: 200, headers: corsHeaders(origin) })
-  }
+  const corsResponse = handleCors(req, "POST, OPTIONS")
+  if (corsResponse) return corsResponse
 
   if (req.method !== "POST") {
     return json({ error: "Método no permitido." }, 405, origin)
-  }
-
-  if (origin && !ALLOWED_ORIGINS.has(origin)) {
-    return json({ error: "Origen no autorizado." }, 403, origin)
   }
 
   try {
