@@ -336,8 +336,9 @@ _(rellenar al terminar, por función)_
 
 Un agente no puede ni debe hacer esto: apúntalos aquí según vayan apareciendo.
 
-- Restringir la API key de Firebase en Google Cloud Console (paquetes `com.finanzas.mobile` y `com.finanzas.mobile.preview` + SHA-1 de ambos keystores).
-- Configurar las variables GitHub Actions `FINANZAS_PREVIEW_SUPABASE_URL`, `FINANZAS_PREVIEW_SUPABASE_PUBLISHABLE_KEY`, `FINANZAS_PROD_SUPABASE_URL`, `FINANZAS_PROD_SUPABASE_PUBLISHABLE_KEY` y `FINANZAS_GOOGLE_WEB_CLIENT_ID`, además de los secretos de firma existentes.
+- **5.1 — APK Preview minificada:** instalarla y probar Google Sign-In, captura bancaria, bloqueo biométrico y push con la app cerrada. El propietario confirmó estas pruebas; la casilla 5.1 se mantiene sin marcar por su instrucción.
+- **5.4 — Firebase:** restringir la API key de Firebase en Google Cloud Console (paquetes `com.finanzas.mobile` y `com.finanzas.mobile.preview` + SHA-1 de ambos keystores). El propietario confirmó que lo hizo; la casilla 5.4 se mantiene sin marcar por su instrucción.
+- **5.3 — Variables GitHub Actions:** configurar `FINANZAS_PREVIEW_SUPABASE_URL`, `FINANZAS_PREVIEW_SUPABASE_PUBLISHABLE_KEY`, `FINANZAS_PROD_SUPABASE_URL`, `FINANZAS_PROD_SUPABASE_PUBLISHABLE_KEY` y `FINANZAS_GOOGLE_WEB_CLIENT_ID`, además de los secretos de firma existentes. El propietario confirmó que están configuradas; la casilla 5.3 se mantiene sin marcar por su instrucción.
 - Aplicar la migración de consentimiento de IA `20261203183000_ai_processing_consent.sql` en Preview después de revisar y fusionar el PR de Fase 6; desplegar `finance-ai-lab` y `notification-capture-sync` en Preview y probar consentimiento activado/desactivado. No aplicar en Producción sin autorización expresa.
 - Aplicar las migraciones nuevas de Fase 7 en Preview, validarlas y solo después decidir si corresponde Producción.
 - Configurar `supabase/config.toml`/secretos de las Edge Functions en cada entorno.
