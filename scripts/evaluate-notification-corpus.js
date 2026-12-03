@@ -6,7 +6,7 @@ import {
   classifyExplicitBankNotificationDirection,
 } from '../supabase/functions/notification-capture-sync/finance-intelligence.js'
 
-const corpus = JSON.parse(readFileSync(resolve('tests/fixtures/notification-evaluation-corpus.json'), 'utf8'))
+const corpus = JSON.parse(readFileSync(resolve('android/app/src/test/resources/notification-evaluation-corpus.json'), 'utf8'))
 const categoryNames = [
   'Alimentación', 'Salud e higiene', 'Transporte', 'Telefonía',
   'Suscripciones', 'Ropa', 'Tecnología', 'Nómina', 'Devoluciones',
