@@ -1,0 +1,91 @@
+name: Preview end-to-end tests
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "src/**"
+      - "api/**"
+      - "server/**"
+      - "e2e/**"
+      - "playwright.config.js"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/preview-e2e.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: finanzas-preview-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  expense-lifecycle:
+    name: Preview expense lifecycle (Playwright)
+    runs-on: ubuntu-24.04
+    env:
+      PREVIEW_E2E_EMAIL: ${{ secrets.PREVIEW_E2E_EMAIL }}
+      PREVIEW_E2E_PASSWORD: ${{ secrets.PREVIEW_E2E_PASSWORD }}
+      VITE_SUPABASE_URL: https://brkckgaicoqkqdcwwftm.supabase.co
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_4aTVOdrHyro5iyDctv1mjg__yI6jqh-
+      SUPABASE_URL: https://brkckgaicoqkqdcwwftm.supabase.co
+      SUPABASE_PUBLISHABLE_KEY: sb_publishable_4aTVOdrHyro5iyDctv1mjg__yI6jqh-
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install application dependencies
+        run: npm ci
+
+      - name: Require a dedicated Preview test user
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$PREVIEW_E2E_EMAIL" || -z "$PREVIEW_E2E_PASSWORD" ]]; then
+            echo "::error::Configura PREVIEW_E2E_EMAIL y PREVIEW_E2E_PASSWORD en GitHub Actions. Usa un usuario exclusivo de Supabase Preview con al menos una cuenta activa."
+            exit 1
+          fi
+
+      - name: Install Playwright
+        run: npm install --no-save --package-lock=false @playwright/test@1.58.2
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Start Finanzas against Supabase Preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run dev -- --config vite.e2e.config.js --host 127.0.0.1 > "$RUNNER_TEMP/finanzas-vite.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/finanzas-vite.pid"
+          for attempt in $(seq 1 60); do
+            if curl --silent --fail http://127.0.0.1:5173/ >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/finanzas-vite.log"
+          exit 1
+
+      - name: Run the expense create, edit, filter and void journey
+        run: npx playwright test
+
+      - name: Upload Playwright diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview-e2e-diagnostics
+          if-no-files-found: warn
+          retention-days: 7
+          path: |
+            test-results/
+            playwright-report/
+            ${{ runner.temp }}/finanzas-vite.log

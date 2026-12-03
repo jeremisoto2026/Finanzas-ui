@@ -139,16 +139,20 @@ Objetivo: menos re-renderizados, menos código muerto y archivos manejables. Rie
 
 Objetivo: que los tests detecten fallos reales y no solo cambios de texto. Riesgo bajo.
 
-- [ ] **4.1 Sustituir los tests de "regex sobre el código fuente".** 19 de los 40 archivos de `tests/` usan `readFileSync` + `assert.match` sobre JSX/XML (por ejemplo comprobando que aparece el texto "Aplicar mes"). Eso se rompe al renombrar y no prueba comportamiento. Para cada uno: conviértelo en test de comportamiento con **Vitest + Testing Library** o elimínalo si solo fijaba estilos. Conserva los tests de lógica pura (`finance-core`, `cuotas`, `notification-parser`, `merchant-classifier`, `reminder-schedule`, etc.), que ya son buenos.
-- [ ] **4.2 Tests de API.** Cubre validación, paginación, errores de Postgres mapeados y autorización (sin token → 401; recurso de otro usuario → 404/400), con el cliente de Supabase simulado.
-- [ ] **4.3 E2E con Playwright.** Flujo mínimo: iniciar sesión (con usuario de prueba en un proyecto de Preview), crear un gasto, editarlo, anularlo, filtrar por mes y comprobar que el dashboard cambia. Ejecútalo en CI solo en PR hacia `main` y con secretos de Preview.
-- [ ] **4.4 Cobertura mínima** en CI para `src/lib/` y `server/` y un umbral que no baje.
-- [ ] **4.5 Pruebas de migraciones.** Script que aplique todas las migraciones sobre una base vacía (por ejemplo con la CLI de Supabase en CI) y compruebe que **todas las tablas de `public` tienen RLS activado**.
+- [x] **4.1 Reducir pruebas de presentación basadas en regex.** Se eliminan 21 archivos de comprobaciones basadas en regex/lectura de fuente que eran de presentación, redundantes o no ejecutaban el comportamiento. Se añaden pruebas de comportamiento del formulario de acceso y del adaptador HTTP local; las rutas de API también se ejercitan directamente. Se conservan únicamente los contratos de bajo nivel documentados en `docs/TESTING.md` (Android/Kotlin, Deno Edge Functions, límites de arquitectura y SQL); no se presentan como pruebas de comportamiento UI.
+- [x] **4.2 Pruebas de API.** Nuevas pruebas ejercitan la autenticación real del helper con cliente Supabase inyectado, token ausente/caducado, rutas de gastos e ingresos con 401 en lectura/escritura y aislamiento de cuentas por `user_id`. Se mantienen pruebas de validación de payloads, paginación y mapeo de errores Postgres ya ejecutadas directamente contra funciones.
+- [ ] **4.3 E2E con Playwright.** Implementado el recorrido iniciar sesión → crear gasto → editar → filtrar por mes → anular → comprobar que el total del dashboard vuelve al valor inicial. El workflow usa exclusivamente Supabase Preview. Para ejecutarlo falta configurar los secretos `PREVIEW_E2E_EMAIL` y `PREVIEW_E2E_PASSWORD` con un usuario E2E dedicado y al menos una cuenta activa en Preview; no se usan cuentas personales ni Producción.
+- [ ] **4.4 Cobertura mínima.** Añadido `npm run test:coverage` con umbrales de 90% de líneas, 90% de funciones y 68% de ramas sobre módulos centrales de `src/lib/` y `server/`. Pendiente confirmar el resultado en GitHub Actions y ajustar solo si el informe real lo exige.
+- [x] **4.5 Migraciones y RLS.** Workflow aislado con Supabase CLI 3.4.0: levanta solo Postgres local, aplica todas las migraciones desde una base vacía y ejecuta pgTAP. El test falla si cualquier tabla o tabla particionada de `public` tiene RLS desactivado. No enlaza ni ejecuta comandos contra Preview o Producción.
 
-**Criterios de aceptación:** ningún test depende de leer código fuente como texto salvo justificación documentada; E2E verde en CI; el chequeo de RLS falla si alguien añade una tabla sin RLS.
+**Criterios de aceptación:** los contratos de bajo nivel que leen fuente están justificados y documentados; el flujo E2E debe pasar tras configurar el usuario Preview; el chequeo RLS se ejecuta en cada PR que toca migraciones.
 
 ### Informe de la fase 4
-_(rellenar al terminar)_
+Fase en curso. El resultado final depende de validar CI, Playwright con usuario Preview dedicado y cobertura.
+
+### Pasos manuales para el propietario
+- Crear en Supabase Preview un usuario exclusivo para E2E y al menos una cuenta activa de prueba.
+- Añadir en GitHub Actions los secretos `PREVIEW_E2E_EMAIL` y `PREVIEW_E2E_PASSWORD`. No usar el correo/contraseña de la cuenta personal ni credenciales de Producción.
 
 ---
 

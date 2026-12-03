@@ -119,19 +119,6 @@ test('las previsiones recurrentes posteriores no permiten pagar periodos que aú
   assert.equal(second.canPay, false)
 })
 
-test('el calendario usa las acciones de pago protegidas de las APIs existentes', async () => {
-  const { readFile } = await import('node:fs/promises')
-  const page = await readFile(new URL('../src/pages/CalendarioFinanciero.jsx', import.meta.url), 'utf8')
-
-  assert.match(page, /action:\s*'mark_paid'/)
-  assert.match(page, /action:\s*'pay_installment'/)
-  assert.match(page, /periodKey:\s*calendarEvent\.periodKey/)
-  assert.match(page, /installmentId:\s*calendarEvent\.installmentId/)
-  assert.match(page, /existingTransactionId:\s*mode === 'existente'/)
-  assert.match(page, /Marcar como pagado/)
-  assert.match(page, /No se ha creado un cargo duplicado/)
-})
-
 test('un pago fijo con un periodo ya registrado no vuelve a aparecer como pendiente aunque next_due_on conserve esa fecha', () => {
   const events = buildCalendarEvents([{
     id: 'fixed-rent',

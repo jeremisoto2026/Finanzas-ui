@@ -190,8 +190,11 @@ export default function TablaGastos() {
       setFormError('Completa el concepto, un importe positivo y la fecha.')
       return
     }
-    const cuentaSeleccionada = cuentasUsuario.find((account) => account.id === nuevoGasto.cuentaId)
-    if (!cuentaSeleccionada || (!editingGastoId && cuentaSeleccionada.isActive === false)) {
+    const cuentaSeleccionada = cuentasUsuario.find((account) => String(account.id) === String(nuevoGasto.cuentaId))
+    // Al editar, el servidor valida que la cuenta pertenezca al usuario y siga activa.
+    // No bloqueamos por una carrera de carga de la lista local si el movimiento ya
+    // conserva un cuentaId válido; en altas nuevas sí exigimos una cuenta cargada y activa.
+    if (!nuevoGasto.cuentaId || (!editingGastoId && (!cuentaSeleccionada || cuentaSeleccionada.isActive === false))) {
       setFormError('Selecciona una cuenta activa desde la que salió el dinero.')
       return
     }
