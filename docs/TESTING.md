@@ -1,0 +1,30 @@
+
+# Estrategia de pruebas
+
+Las pruebas de comportamiento importan y ejecutan funciones/componentes; no deben depender de nombres de clases o fragmentos JSX. Los contratos estáticos que quedan se reservan para límites que el runner Node no puede ejecutar directamente y están justificados aquí.
+
+## Contratos estáticos permitidos
+
+| Archivo | Por qué sigue leyendo configuración/fuente | Cobertura ejecutable complementaria |
+|---|---|---|
+| `android-native-integration.test.js` | Comprueba el wiring entre Gradle, manifiesto, plugins y recursos Android. Node no ejecuta el runtime Android. | El workflow Android compila el proyecto y ejecuta los tests Kotlin del parser. |
+| `notification-automation-safety.test.js` | Vigila límites de seguridad entre el servicio Kotlin y Edge Functions Deno (autorización bancaria, Wallet excluido, revisión manual y no auto-post). | Las funciones de clasificación JavaScript se prueban directamente; CI compila y prueba Android. |
+| `edge-cors-contract.test.js` | Comprueba que las Edge Functions importan el helper CORS compartido y no reflejan cualquier origen. | El helper de CORS se mantiene centralizado; los endpoints requieren runtime Deno para pruebas HTTP completas. |
+| `rate-limit-contract.test.js` | Comprueba el contrato entre límites SQL, invocaciones Deno y puntos de entrada financieros. | La migración se aplica en Postgres local; los helpers de API se prueban directamente. |
+| `debt-account-ledger.test.js` | Protege la relación entre las acciones de deuda, sus RPC SQL y el registro contable atómico. | Todas las migraciones se aplican desde cero en Postgres local; el test E2E cubre el ciclo de gasto. |
+| `api-client-contract.test.js` | Impide regresiones arquitectónicas como reemplazar globalmente `window.fetch` o duplicar las escrituras nativas. | Las rutas de gastos/ingresos se invocan en tests HTTP con respuestas reales 401 y Playwright recorre el flujo Preview. |
+| `delete-query-compat.test.js` | Conserva compatibilidad de identificadores DELETE enviados por query o body mientras coexisten clientes anteriores. | Los endpoints protegidos se prueban con requests reales simulados. |
+| `supabase-config.test.js` | Verifica que el proyecto CLI y la documentación local declaran explícitamente funciones y opciones. | `supabase start`, `db reset` y `test db` se ejecutan en CI sobre una base local vacía. |
+
+## Pruebas de comportamiento
+
+- `auth-screen.behavior.test.js`: renderiza el formulario React y comprueba validación, normalización, envío y errores.
+- `api-security.test.js`: prueba autenticación, 401, token inválido y aislamiento de cuentas por propietario con Supabase simulado.
+- `finance-mappers.test.js`: prueba los mapeadores y cálculos de libro mayor.
+- Los módulos de validación, paginación, calendario, clasificación, recordatorios y analítica se importan y ejecutan directamente desde sus tests.
+- `e2e/expense-lifecycle.spec.js`: Playwright contra el proyecto Supabase Preview, con usuario E2E dedicado.
+- `supabase/tests/rls_public_tables.test.sql`: pgTAP comprueba RLS sobre todas las tablas públicas tras aplicar todas las migraciones.
+
+## Umbrales
+
+`npm run test:coverage` aplica umbrales globales sobre módulos centrales de `src/lib/` y `server/`: 90% líneas, 90% funciones y 68% ramas. Si el informe baja de cualquiera, CI falla.
