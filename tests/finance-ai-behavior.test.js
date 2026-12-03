@@ -70,7 +70,7 @@ test('una instrucción incrustada no puede servir como evidencia de dirección',
   installEnv({
     CLOUDFLARE_ACCOUNT_ID: 'preview-account',
     CLOUDFLARE_API_TOKEN: 'preview-token',
-    FINANCE_AI_MODEL: '@cf/google/gemma-4-26b-a4b-it',
+    FINANCE_AI_MODEL: '@cf/meta/llama-3.1-8b-instruct-fast',
   })
   installResponse({
     direction: 'income',
@@ -157,7 +157,7 @@ test('un modelo no permitido cae al modelo seguro por defecto', async () => {
       expenseCategories: [{ name: 'Alimentación' }],
       incomeCategories: [],
     })
-    assert.equal(result.model, '@cf/google/gemma-4-26b-a4b-it')
+    assert.equal(result.model, '@cf/meta/llama-3.1-8b-instruct-fast')
     assert.match(requests[0].url, /@cf\/google\/gemma-4-26b-a4b-it$/)
   } finally {
     restoreGlobals()
