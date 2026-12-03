@@ -1,5 +1,7 @@
-import { apiFetch } from '@/lib/api'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { getGastos, getIngresos } from '@/lib/api'
+import { useMemo } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { transactionQueryKeys } from '@/lib/transaction-queries'
 import {
   PieChart,
   Pie,
@@ -53,46 +55,17 @@ function ChartTooltip({ active, payload, kind }) {
 export default function GraficoDistribucion({ kind, month, modo = 'mesActual' }) {
   const isIncome = kind === 'income'
   const title = isIncome ? 'Ingresos' : 'Gastos'
-  const endpoint = isIncome ? '/api/ingresos' : '/api/gastos'
   const AccentIcon = isIncome ? TrendingUp : TrendingDown
   const accentText = isIncome ? 'text-emerald-300' : 'text-rose-300'
   const accentBg = isIncome ? 'bg-emerald-500/10' : 'bg-rose-500/10'
   const accentBorder = isIncome ? 'border-emerald-500/20' : 'border-rose-500/20'
-  const [movements, setMovements] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  const loadData = useCallback(async () => {
-    setLoading(true)
-    setError('')
-    try {
-      const response = await apiFetch(endpoint, { cache: 'no-store' })
-      if (!response.ok) throw new Error(`No se pudieron cargar los ${title.toLowerCase()}.`)
-      const result = await response.json()
-      if (!Array.isArray(result)) throw new Error('La respuesta recibida no tiene un formato válido.')
-      setMovements(result)
-    } catch (err) {
-      setError(err?.message || `Error al cargar los ${title.toLowerCase()}.`)
-    } finally {
-      setLoading(false)
-    }
-  }, [endpoint, title])
-
-  useEffect(() => {
-    void loadData()
-    const refresh = () => { void loadData() }
-    const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible') refresh()
-    }
-    window.addEventListener('finanzas:transactions-updated', refresh)
-    window.addEventListener('focus', refresh)
-    document.addEventListener('visibilitychange', onVisibilityChange)
-    return () => {
-      window.removeEventListener('finanzas:transactions-updated', refresh)
-      window.removeEventListener('focus', refresh)
-      document.removeEventListener('visibilitychange', onVisibilityChange)
-    }
-  }, [loadData])
+  const movementQuery = useQuery({
+    queryKey: isIncome ? transactionQueryKeys.incomes : transactionQueryKeys.expenses,
+    queryFn: ({ signal }) => (isIncome ? getIngresos({ signal }) : getGastos({ signal })),
+  })
+  const movements = Array.isArray(movementQuery.data) ? movementQuery.data : []
+  const loading = movementQuery.isPending
+  const error = movementQuery.error?.message || ''
 
   const selectedMonth = month || (modo === 'mesActual'
     ? `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`
@@ -164,7 +137,7 @@ export default function GraficoDistribucion({ kind, month, modo = 'mesActual' })
             <AlertCircle className="mb-3 h-9 w-9 text-rose-400" />
             <p className="text-sm font-semibold text-rose-200">No se pudo cargar el gráfico de {title.toLowerCase()}</p>
             <p className="mt-1 max-w-xs text-xs text-slate-400">{error}</p>
-            <button type="button" onClick={() => void loadData()} className="mt-4 inline-flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-emerald-500/50 hover:text-emerald-300">
+            <button type="button" onClick={() => void movementQuery.refetch()} className="mt-4 inline-flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-emerald-500/50 hover:text-emerald-300">
               <RefreshCw className="h-3.5 w-3.5" /> Reintentar
             </button>
           </div>

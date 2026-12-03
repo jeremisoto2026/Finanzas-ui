@@ -1,4 +1,6 @@
 import { apiFetch, getIngresos } from '@/lib/api'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { transactionQueryKeys } from '@/lib/transaction-queries'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import { DEFAULT_INCOME_CATEGORIES } from '@/lib/category-catalog'
@@ -36,13 +38,15 @@ const FIXED_INCOME_CATEGORIES = new Set(['sueldo', 'pension', 'alquiler recibido
 export default function TablaIngresos() {
   const confirm = useConfirmationDialog();
   // Estados para los ingresos registrados en Supabase
-  const [ingresosMensuales, setIngresosMensuales] = useState([]);
+  const queryClient = useQueryClient();
+  const ingresosQuery = useQuery({ queryKey: transactionQueryKeys.incomes, queryFn: ({ signal }) => getIngresos({ signal }) });
+  const ingresosMensuales = Array.isArray(ingresosQuery.data) ? ingresosQuery.data : [];
   const [categoriasCatalogo, setCategoriasCatalogo] = useState(DEFAULT_INCOME_CATEGORIES);
   const [cuentasUsuario, setCuentasUsuario] = useState([]);
   const [cuentasLoading, setCuentasLoading] = useState(true);
   const [cuentasError, setCuentasError] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const loading = ingresosQuery.isPending;
+  const error = ingresosQuery.error?.message || null;
   const [formOpen, setFormOpen] = useState(false);
   const [editingIngresoId, setEditingIngresoId] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -62,25 +66,7 @@ export default function TablaIngresos() {
   const [filtroCuenta, setFiltroCuenta] = useState('');
   const [filtroCategoria, setFiltroCategoria] = useState('');
 
-  // Load real data only. Failed requests never populate demo figures.
-  useEffect(() => {
-    const fetchIngresos = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-        const data = await getIngresos();
-        if (!Array.isArray(data)) throw new Error('La respuesta de ingresos no tiene el formato esperado.');
-        setIngresosMensuales(data);
-      } catch (err) {
-        setError(err.message);
-        console.error('Error fetching ingresos:', err);
-        setIngresosMensuales([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchIngresos();
-  }, []);
+  // La consulta compartida evita duplicar peticiones entre la tabla y el dashboard.
 
   useEffect(() => {
     let active = true
@@ -177,7 +163,7 @@ export default function TablaIngresos() {
       const result = await response.json()
       if (!response.ok) throw new Error(result.error || 'No se pudo guardar el ingreso.')
 
-      setIngresosMensuales((current) => editingIngresoId
+      queryClient.setQueryData(transactionQueryKeys.incomes, (current = []) => editingIngresoId
         ? current.map((item) => item.id === editingIngresoId ? result : item)
         : [result, ...current])
       setFiltroMes(result.fecha.slice(0, 7))
@@ -214,7 +200,7 @@ export default function TablaIngresos() {
       })
       const result = await response.json()
       if (!response.ok) throw new Error(result.error || 'No se pudo anular el ingreso.')
-      setIngresosMensuales((current) => current.filter((item) => item.id !== ingreso.id))
+      queryClient.setQueryData(transactionQueryKeys.incomes, (current = []) => current.filter((item) => item.id !== ingreso.id))
     } catch (err) {
       setFormError(err.message || 'No se pudo anular el ingreso.')
     } finally {

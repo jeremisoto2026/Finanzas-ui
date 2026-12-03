@@ -1,4 +1,6 @@
 import { apiFetch, getGastos } from '@/lib/api'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { transactionQueryKeys } from '@/lib/transaction-queries'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import { useState, useMemo, useEffect, useCallback } from 'react';
@@ -46,13 +48,15 @@ import {
 export default function TablaGastos() {
   const confirm = useConfirmationDialog();
   // Movimientos de gasto contabilizados procedentes del libro mayor.
-  const [gastosMensuales, setGastosMensuales] = useState([]);
+  const queryClient = useQueryClient();
+  const gastosQuery = useQuery({ queryKey: transactionQueryKeys.expenses, queryFn: ({ signal }) => getGastos({ signal }) });
+  const gastosMensuales = Array.isArray(gastosQuery.data) ? gastosQuery.data : [];
   const [categoriasDisponibles, setCategoriasDisponibles] = useState(DEFAULT_EXPENSE_CATEGORIES);
   const [cuentasUsuario, setCuentasUsuario] = useState([]);
   const [cuentasLoading, setCuentasLoading] = useState(true);
   const [cuentasError, setCuentasError] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const loading = gastosQuery.isPending;
+  const error = gastosQuery.error?.message || null;
   const [formOpen, setFormOpen] = useState(false);
   const [editingGastoId, setEditingGastoId] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -72,36 +76,13 @@ export default function TablaGastos() {
   const [filtroMetodo, setFiltroMetodo] = useState('');
   const [filtroCategoria, setFiltroCategoria] = useState('');
 
-  // Cargar únicamente gastos contabilizados. Los compromisos se muestran en Configuración.
   useEffect(() => {
-    let cancelled = false
-
-    async function fetchGastos() {
-      try {
-        setLoading(true)
-        setError(null)
-        const data = await getGastos()
-        if (!Array.isArray(data)) throw new Error('La respuesta de gastos no tiene el formato esperado.')
-        if (!cancelled) {
-          setGastosMensuales(data)
-          setCategoriasDisponibles((current) => uniqueCategoryNames([
-            ...current,
-            ...data.map((gasto) => gasto.categoria),
-          ]))
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setError(err.message || 'Error al cargar los gastos.')
-          setGastosMensuales([])
-        }
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    }
-
-    fetchGastos()
-    return () => { cancelled = true }
-  }, [])
+    if (!Array.isArray(gastosQuery.data)) return
+    setCategoriasDisponibles((current) => uniqueCategoryNames([
+      ...current,
+      ...gastosQuery.data.map((gasto) => gasto.categoria),
+    ]))
+  }, [gastosQuery.data])
   useEffect(() => {
     let cancelled = false
     apiFetch('/api/gastos?resource=categories', { cache: 'no-store' })
@@ -231,10 +212,9 @@ export default function TablaGastos() {
       const result = await response.json()
       if (!response.ok) throw new Error(result.error || 'No se pudo guardar el gasto.')
 
-      setGastosMensuales((current) => editingGastoId
+      queryClient.setQueryData(transactionQueryKeys.expenses, (current = []) => editingGastoId
         ? current.map((item) => item.id === editingGastoId ? result : item)
         : [result, ...current])
-      window.dispatchEvent(new Event('finanzas:transactions-updated'))
       setFiltroMes(result.fecha.slice(0, 7))
       setFormOpen(false)
       setEditingGastoId(null)
@@ -265,8 +245,7 @@ export default function TablaGastos() {
       })
       const result = await response.json()
       if (!response.ok) throw new Error(result.error || 'No se pudo anular el gasto.')
-      setGastosMensuales((current) => current.filter((item) => item.id !== gasto.id))
-      window.dispatchEvent(new Event('finanzas:transactions-updated'))
+      queryClient.setQueryData(transactionQueryKeys.expenses, (current = []) => current.filter((item) => item.id !== gasto.id))
     } catch (err) {
       setFormError(err.message || 'No se pudo anular el gasto.')
     } finally {

@@ -1,5 +1,7 @@
-import { apiFetch } from '@/lib/api'
+import { apiFetch, getGastos, getIngresos } from '@/lib/api'
 import { useEffect, useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { transactionQueryKeys } from '@/lib/transaction-queries'
 import { Card, CardContent } from '@/components/ui/card'
 import {
   AlertCircle,
@@ -70,50 +72,20 @@ function MetricCard({ label, amount, description, icon: Icon, tone, amountClass 
 }
 
 export default function ResumenMensual({ month, onMonthChange }) {
-  const [movements, setMovements] = useState({ expenses: [], incomes: [] })
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const expensesQuery = useQuery({ queryKey: transactionQueryKeys.expenses, queryFn: ({ signal }) => getGastos({ signal }) })
+  const incomesQuery = useQuery({ queryKey: transactionQueryKeys.incomes, queryFn: ({ signal }) => getIngresos({ signal }) })
+  const movements = useMemo(() => ({
+    expenses: Array.isArray(expensesQuery.data) ? expensesQuery.data : [],
+    incomes: Array.isArray(incomesQuery.data) ? incomesQuery.data : [],
+  }), [expensesQuery.data, incomesQuery.data])
+  const loading = expensesQuery.isPending || incomesQuery.isPending
+  const error = expensesQuery.error?.message || incomesQuery.error?.message || ''
   const [pickerOpen, setPickerOpen] = useState(false)
   const [draftMonth, setDraftMonth] = useState(month)
   const [pickerYear, setPickerYear] = useState(monthParts(month).year)
   const [forecast, setForecast] = useState({ loading: true, accountsTotal: 0, pendingTotal: 0, budgetPlanned: 0, budgetSpent: 0, budgetRemaining: 0, fixedPending: 0, installmentPending: 0, additionalObligations: 0, error: '' })
 
-  useEffect(() => {
-    let cancelled = false
-
-    async function loadMovements() {
-      setLoading(true)
-      setError('')
-      try {
-        const [expensesResponse, incomesResponse] = await Promise.all([
-          apiFetch('/api/gastos', { cache: 'no-store' }),
-          apiFetch('/api/ingresos', { cache: 'no-store' }),
-        ])
-        if (!expensesResponse.ok || !incomesResponse.ok) {
-          throw new Error('No se pudieron cargar los movimientos del mes.')
-        }
-
-        const [expenses, incomes] = await Promise.all([
-          expensesResponse.json(),
-          incomesResponse.json(),
-        ])
-        if (!Array.isArray(expenses) || !Array.isArray(incomes)) {
-          throw new Error('La respuesta de movimientos no es válida.')
-        }
-        if (!cancelled) setMovements({ expenses, incomes })
-      } catch (loadError) {
-        if (!cancelled) {
-          setMovements({ expenses: [], incomes: [] })
-          setError(loadError.message || 'No se pudo cargar el resumen mensual.')
-        }
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    }
-
-    loadMovements()
-    return () => { cancelled = true }
-  }, [])
+  // Gastos e ingresos se leen desde la caché compartida con tablas y gráficos.
 
 
   useEffect(() => {
@@ -121,11 +93,11 @@ export default function ResumenMensual({ month, onMonthChange }) {
     async function loadForecast() {
       setForecast((current) => ({ ...current, loading: true, error: '' }))
       try {
-        const paths = ['/api/cuentas', '/api/presupuestos', '/api/gastos', '/api/pagos-fijos', '/api/compras-cuotas']
+        const paths = ['/api/cuentas', '/api/presupuestos', '/api/pagos-fijos', '/api/compras-cuotas']
         const responses = await Promise.all(paths.map((path) => apiFetch(path, { cache: 'no-store' })))
         if (responses.some((response) => !response.ok)) throw new Error('No se pudo calcular la previsión de cierre.')
-        const [accounts, budgets, expenses, fixedPayments, installmentPlans] = await Promise.all(responses.map((response) => response.json()))
-        const result = calculateMonthForecast({ budgets, expenses, fixedPayments, installmentPlans, month })
+        const [accounts, budgets, fixedPayments, installmentPlans] = await Promise.all(responses.map((response) => response.json()))
+        const result = calculateMonthForecast({ budgets, expenses: movements.expenses, fixedPayments, installmentPlans, month })
         const accountsTotal = (Array.isArray(accounts) ? accounts : [])
           .filter((account) => account.isActive !== false && String(account.currencyCode || 'EUR').toUpperCase() === 'EUR')
           .reduce((sum, account) => sum + Number(account.balance || 0), 0)
@@ -136,7 +108,7 @@ export default function ResumenMensual({ month, onMonthChange }) {
     }
     loadForecast()
     return () => { cancelled = true }
-  }, [month])
+  }, [month, movements.expenses])
 
   useEffect(() => {
     if (!pickerOpen) return undefined

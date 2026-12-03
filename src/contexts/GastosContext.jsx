@@ -1,51 +1,24 @@
 import { getGastos } from '@/lib/api'
-import { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
+import { createContext, useContext, useState, useMemo, useCallback } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { transactionQueryKeys } from '@/lib/transaction-queries';
 import { monthKeyFromDate, sumMoney, sumMoneyBy } from '@/lib/finance-core';
 
 const GastosContext = createContext();
 
 export function GastosProvider({ children }) {
   // Movimientos de gasto contabilizados del libro financiero.
-  const [gastosMensuales, setGastosMensuales] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const gastosQuery = useQuery({ queryKey: transactionQueryKeys.expenses, queryFn: ({ signal }) => getGastos({ signal }) });
+  const gastosMensuales = Array.isArray(gastosQuery.data) ? gastosQuery.data : [];
+  const loading = gastosQuery.isPending;
+  const error = gastosQuery.error?.message || null;
 
   // Estados de filtros
   const [filtroMes, setFiltroMes] = useState('');
   const [filtroMetodo, setFiltroMetodo] = useState('');
   const [filtroCategoria, setFiltroCategoria] = useState('');
 
-  // ========== CARGAR TODOS LOS DATOS ==========
-  useEffect(() => {
-    let cancelled = false
-
-    const fetchTodosLosDatos = async () => {
-      try {
-        const gastosData = await getGastos()
-        if (!Array.isArray(gastosData)) throw new Error('La respuesta de gastos no es válida.')
-        if (!cancelled) {
-          setGastosMensuales(gastosData)
-          setError(null)
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setError(err.message)
-          console.error('Error fetching datos:', err)
-          setGastosMensuales([])
-        }
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    }
-
-    const refresh = () => { void fetchTodosLosDatos() }
-    void fetchTodosLosDatos()
-    window.addEventListener('finanzas:transactions-updated', refresh)
-    return () => {
-      cancelled = true
-      window.removeEventListener('finanzas:transactions-updated', refresh)
-    }
-  }, []);
+  // La consulta compartida evita duplicar peticiones y se invalida desde las mutaciones.
 
   // 3. Meses disponibles únicamente a partir de movimientos reales contabilizados.
   const obtenerMesesDisponibles = useMemo(() => {
