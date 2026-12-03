@@ -5,6 +5,8 @@
  *
  * @param {Array<Record<string, any>>} events
  */
+const hasSuggestedAmount = (item) => item.suggested_amount != null
+
 export function groupRemoteEvents(events = []) {
   const groups = new Map()
   for (const event of events) {
@@ -17,9 +19,7 @@ export function groupRemoteEvents(events = []) {
     .map((items) => {
       const first = items[0]
       const sources = [...new Set(items.map((item) => item.source_app))]
-      const suggestedItem = items.find(
-        (item) => item.suggested_amount != null,
-      )
+      const suggestedItem = items.find(hasSuggestedAmount)
       const suggestedAmount = suggestedItem?.suggested_amount ?? null
       return {
         id: first.pair_key || first.id,
