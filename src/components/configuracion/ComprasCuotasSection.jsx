@@ -24,7 +24,6 @@ export default function ComprasCuotasSection({
   eliminarCompraCuotas,
 }) {
   return (
-      {/* COMPRAS A CUOTAS */}
       <section id="compras-cuotas" className="mb-8 scroll-mt-24 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/50 shadow-sm">
         <div className="px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
