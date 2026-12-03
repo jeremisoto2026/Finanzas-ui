@@ -1,0 +1,27 @@
+name: Temporary lockfile generation
+
+on:
+  push:
+    branches:
+      - mejoras/fase-3-frontend
+
+permissions:
+  contents: read
+
+jobs:
+  generate-lockfile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Generate npm lockfile
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Upload generated lockfile
+        uses: actions/upload-artifact@v7
+        with:
+          name: phase3-lockfile
+          path: package-lock.json
+          if-no-files-found: error
+          retention-days: 1
