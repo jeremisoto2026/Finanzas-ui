@@ -35,7 +35,7 @@ export function validateText(value, options = {}) {
 }
 
 export function validateMoney(value, options = {}) {
-  const { field = 'El importe', allowZero = false, max = MAX_MONEY_AMOUNT } = options
+  const { field = 'El importe', allowZero = false, allowNegative = false, max = MAX_MONEY_AMOUNT } = options
   if (typeof value !== 'number' && typeof value !== 'string') {
     throw new ApiValidationError(`${field} debe ser un número válido.`)
   }
@@ -44,8 +44,8 @@ export function validateMoney(value, options = {}) {
   }
 
   const amount = Number(value)
-  if (!Number.isFinite(amount) || (allowZero ? amount < 0 : amount <= 0) || amount > max) {
-    throw new ApiValidationError(`${field} debe estar entre ${allowZero ? 'cero' : 'un céntimo'} y ${max.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €.`)
+  if (!Number.isFinite(amount) || (allowNegative ? amount < -max : allowZero ? amount < 0 : amount <= 0) || amount > max) {
+    throw new ApiValidationError(`${field} debe estar entre ${allowNegative ? 'menos ' + max.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : allowZero ? 'cero' : 'un céntimo'} y ${max.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €.`)
   }
   const cents = Math.round((amount + Number.EPSILON) * 100)
   if (!Number.isSafeInteger(cents) || Math.abs(amount - cents / 100) > 0.000001) {
