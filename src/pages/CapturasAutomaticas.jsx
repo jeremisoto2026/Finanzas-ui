@@ -1,4 +1,5 @@
 import PendingMovementsReview from '@/components/notifications/PendingMovementsReview'
+import { groupRemoteEvents } from '@/lib/capture-review-utils'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   isFinanzasAndroid,
@@ -26,36 +27,6 @@ const formatDate = (value) => {
     hour: '2-digit',
     minute: '2-digit',
   }).format(date)
-}
-
-function groupRemoteEvents(events) {
-  const groups = new Map()
-  for (const event of events) {
-    const key = event.pair_key || event.id
-    if (!groups.has(key)) groups.set(key, [])
-    groups.get(key).push(event)
-  }
-
-  return [...groups.values()]
-    .map((items) => {
-      const first = items[0]
-      const sources = [...new Set(items.map((item) => item.source_app))]
-      return {
-        id: first.pair_key || first.id,
-        accountId: items.find((item) => item.account_id)?.account_id || null,
-        merchant: first.parsed_merchant || first.notification_title || 'Comercio no identificado',
-        amount: Number(first.parsed_amount || 0),
-        currencyCode: String(first.currency_code || 'EUR').trim(),
-        occurredAt: first.occurred_at,
-        sources,
-        categorySuggestion: first.category_suggestion || null,
-        eventIds: items.map((item) => item.id),
-        accountLabel: items.find((item) => item.account_label)?.account_label || null,
-        paymentChannel: first.payment_channel || null,
-        isPaired: sources.length > 1 || items.some((item) => item.status === 'paired'),
-      }
-    })
-    .sort((a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime())
 }
 
 export default function CapturasAutomaticas({ mode = 'review' } = {}) {
