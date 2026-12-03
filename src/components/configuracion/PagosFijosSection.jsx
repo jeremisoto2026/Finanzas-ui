@@ -31,7 +31,7 @@ export default function PagosFijosSection({
           <span className="font-semibold text-white">
             Pagos Fijos Configurados
           </span>
-          <span className="rounded bg-slate-900 px-2 py-1 text-xs text-slate-500">
+          <span className="rounded bg-slate-900 px-2 py-1 text-xs text-slate-400">
             {pagosFijos.length} en total • {activeCount} activos
           </span>
         </div>
@@ -71,7 +71,7 @@ export default function PagosFijosSection({
               <p className="text-sm text-slate-400">
                 No hay pagos fijos configurados
               </p>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-slate-400">
                 Usa el botón "Nuevo pago fijo" para agregar uno
               </p>
             </div>
@@ -121,11 +121,11 @@ export default function PagosFijosSection({
                           {pago.nombre}
                         </div>
                         {pago.notas && (
-                          <p className="mt-1 max-w-md whitespace-normal text-xs text-slate-500">
+                          <p className="mt-1 max-w-md whitespace-normal text-xs text-slate-400">
                             {pago.notas}
                           </p>
                         )}
-                        <div className="flex items-center gap-2 text-xs text-slate-500">
+                        <div className="flex items-center gap-2 text-xs text-slate-400">
                           <span className="capitalize">{pago.frecuencia}</span>
                           <span>•</span>
                           <span>{pago.metodo}</span>
@@ -135,7 +135,7 @@ export default function PagosFijosSection({
                         <div className="text-sm font-bold text-red-400">
                           €{pago.monto.toFixed(2)}
                         </div>
-                        <div className="mt-1 text-xs text-slate-500">
+                        <div className="mt-1 text-xs text-slate-400">
                           Vence: {pago.fechaInicio || 'Sin fecha'}
                         </div>
                         {(pago.historialPagos || [])

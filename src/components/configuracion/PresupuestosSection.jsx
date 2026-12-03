@@ -180,7 +180,7 @@ export default function PresupuestosSection({
           </div>
         </div>
         {presupuestos.length === 0 ? (
-          <p className="px-6 py-6 text-sm text-slate-500">
+          <p className="px-6 py-6 text-sm text-slate-400">
             No hay presupuestos registrados.
           </p>
         ) : (
@@ -220,7 +220,7 @@ export default function PresupuestosSection({
                               {item.category}
                             </p>
                             {item.notes && (
-                              <p className="mt-1 text-xs text-slate-500">
+                              <p className="mt-1 text-xs text-slate-400">
                                 {item.notes}
                               </p>
                             )}
