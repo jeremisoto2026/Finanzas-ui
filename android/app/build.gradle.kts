@@ -78,12 +78,6 @@ if (previewBuildRequested) {
 }
 
 android {
-    sourceSets {
-        getByName("test").resources.srcDir(
-            rootProject.projectDir.parentFile.resolve("tests/fixtures")
-        )
-    }
-
     namespace = "com.finanzas.companion"
     compileSdk = 36
 
@@ -162,9 +156,6 @@ android {
 
 }
 
-tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
-    workingDir = rootProject.projectDir.parentFile
-}
 
 dependencies {
     implementation(project(":capacitor-android"))
