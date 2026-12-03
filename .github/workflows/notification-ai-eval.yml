@@ -13,6 +13,10 @@ on:
         options:
           - preview
 
+concurrency:
+  group: preview-notification-ai-eval-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
