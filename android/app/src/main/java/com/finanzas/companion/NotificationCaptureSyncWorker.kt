@@ -87,9 +87,7 @@ class NotificationCaptureSyncWorker(
                             }
                         })
                         .put("isPaired", capture.isPaired)
-                    if (aiConsent && capture.rawNotificationText.isNotBlank()) {
-                        captureJson.put("notificationText", capture.rawNotificationText)
-                    }
+                    includeNotificationTextIfConsented(captureJson, capture.rawNotificationText, aiConsent)
                     put(captureJson)
                 }})
                 .put("incomeCandidates", JSONArray().apply {
@@ -103,9 +101,7 @@ class NotificationCaptureSyncWorker(
                             .put("currencyCode", candidate.currencyCode)
                             .put("occurredAtMillis", candidate.occurredAtMillis)
                             .put("reason", candidate.reason)
-                        if (aiConsent && candidate.rawNotificationText.isNotBlank()) {
-                            candidateJson.put("notificationText", candidate.rawNotificationText)
-                        }
+                        includeNotificationTextIfConsented(candidateJson, candidate.rawNotificationText, aiConsent)
                         put(candidateJson)
                     }
                 })
