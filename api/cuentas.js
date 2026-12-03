@@ -1,7 +1,7 @@
 import { handleCors } from '../server/cors.js'
 import { createAuthenticatedClient, sendApiError } from '../server/supabase.js'
 import { fetchAllSupabaseRows } from '../server/supabase-pagination.js'
-import { validateDateOnly, validateEnum, validateIdempotencyKey, validateMoney, validateText } from '../server/validation.js'
+import { ApiValidationError, validateDateOnly, validateEnum, validateIdempotencyKey, validateMoney, validateText } from '../server/validation.js'
 
 const ACCOUNT_TYPES = new Set([
   'bank',
@@ -123,10 +123,10 @@ export default async function handler(req, res) {
         const body = req.body || {}
         const fromAccountId = validateText(body.fromAccountId, { field: 'La cuenta de origen', required: true, maxLength: 128 })
         const toAccountId = validateText(body.toAccountId, { field: 'La cuenta de destino', required: true, maxLength: 128 })
-        if (fromAccountId === toAccountId) throw new Error('Selecciona dos cuentas distintas.')
+        if (fromAccountId === toAccountId) throw new ApiValidationError('Selecciona dos cuentas distintas.')
         const amount = validateMoney(body.amount, { field: 'El importe de la transferencia' })
         const date = validateDateOnly(body.date, { field: 'La fecha de la transferencia' })
-        if (date > today) throw new Error('La fecha de la transferencia no puede estar en el futuro.')
+        if (date > today) throw new ApiValidationError('La fecha de la transferencia no puede estar en el futuro.')
         const description = validateText(body.description, { field: 'La descripción', maxLength: 180 })
         const idempotencyKey = validateIdempotencyKey(body.idempotencyKey, { required: true })
         const { data, error } = await supabase.rpc('create_account_transfer', {
@@ -170,7 +170,7 @@ export default async function handler(req, res) {
       const institution = validateText(body.institution, { field: 'La entidad bancaria', maxLength: 120 })
       const accountType = validateEnum(body.accountType || 'bank', [...ACCOUNT_TYPES], { field: 'El tipo de cuenta' })
       const currencyCode = validateText(String(body.currencyCode || 'EUR').trim().toUpperCase(), { field: 'La moneda', required: true, maxLength: 3 })
-      if (!/^[A-Z]{3}$/.test(currencyCode)) throw new Error('La moneda debe ser un código de tres letras, por ejemplo EUR.')
+      if (!/^[A-Z]{3}$/.test(currencyCode)) throw new ApiValidationError('La moneda debe ser un código de tres letras, por ejemplo EUR.')
       const openingBalance = validateMoney(body.openingBalance ?? 0, { field: 'El saldo inicial', allowZero: true, allowNegative: true })
       const openingBalanceDate = validateDateOnly(String(body.openingBalanceDate || today), { field: 'La fecha del saldo inicial' })
 
@@ -243,7 +243,7 @@ export default async function handler(req, res) {
       }
     }
     if (body.isActive !== undefined) {
-      if (typeof body.isActive !== 'boolean') throw new Error('El estado activo debe ser verdadero o falso.')
+      if (typeof body.isActive !== 'boolean') throw new ApiValidationError('El estado activo debe ser verdadero o falso.')
       patch.is_active = body.isActive
     }
 
