@@ -114,7 +114,7 @@ export async function classifyUnknownMerchantWithCloudflare({ merchant, categori
       name.toLocaleLowerCase("es") === categoryName.toLocaleLowerCase("es")
     )
     const confidence = Number(output.confidence)
-    const evidence = validLiteralEvidence(output.evidence, cleanMerchant, "expense")
+    const evidence = typeof output.evidence === "string" && cleanMerchant.includes(output.evidence.trim()) ? output.evidence.trim() : null
     if (!allowed || evidence === null || !Number.isFinite(confidence) || confidence < 0.65) return null
     return {
       category: allowed,
