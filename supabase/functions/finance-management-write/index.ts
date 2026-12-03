@@ -290,7 +290,7 @@ async function installmentPlans(db: any, userId: string, method: string, body: a
 
   if (method === "POST") {
     const name = String(body.concepto || "").trim();
-    const total = Number(body.montoTotal);
+    const total = validateMoneyValue(body.montoTotal);
     const count = Number(body.cuotasTotales);
     const start = body.fechaInicio;
     if (!name || !Number.isFinite(total) || total <= 0 || !Number.isInteger(count) || count < 1 || !dateIsValid(start)) {
@@ -350,7 +350,7 @@ async function installmentPlans(db: any, userId: string, method: string, body: a
       patch.name = name;
     }
     if (body.montoTotal !== undefined) {
-      const amount = Number(body.montoTotal);
+      const amount = validateMoneyValue(body.montoTotal);
       if (!Number.isFinite(amount) || amount <= 0) throw new HttpError("El importe total debe ser mayor que cero.");
       patch.total_amount = amount;
     }
@@ -547,7 +547,7 @@ async function debts(db: any, userId: string, method: string, body: any) {
   const select = "id, direction, person_name, description, original_amount, outstanding_amount, due_on, status, account_id";
   if (method === "POST" && body.action === "settle") {
     if (!body.id || !body.accountId || !body.idempotencyKey) throw new HttpError("Selecciona deuda, cuenta y confirma la operación.");
-    const amount = Number(body.amount);
+    const amount = validateMoneyValue(body.amount);
     const occurredOn = String(body.occurredOn || "").slice(0, 10);
     if (!Number.isFinite(amount) || amount <= 0 || !dateIsValid(occurredOn)) throw new HttpError("Indica un importe válido y la fecha del movimiento.");
     const { data: current, error: readError } = await db.from("debts").select("id, direction")
@@ -574,7 +574,7 @@ async function debts(db: any, userId: string, method: string, body: any) {
         ? "Selecciona la cuenta desde la que prestaste el dinero."
         : "Selecciona la cuenta donde recibiste el dinero.");
     }
-    const amount = Number(body.amount ?? body.originalAmount);
+    const amount = validateMoneyValue(body.amount ?? body.originalAmount);
     const outstanding = Number(body.outstandingAmount ?? amount);
     const occurredOn = String(body.occurredOn || "").slice(0, 10);
     const dueOn = body.dueOn ? String(body.dueOn).slice(0, 10) : null;
@@ -625,7 +625,7 @@ async function debts(db: any, userId: string, method: string, body: any) {
       patch.due_on = dueOn;
     }
     if (method === "POST" || body.amount !== undefined || body.originalAmount !== undefined) {
-      const amount = Number(body.amount ?? body.originalAmount);
+      const amount = validateMoneyValue(body.amount ?? body.originalAmount);
       if (!Number.isFinite(amount) || amount <= 0) throw new HttpError("El importe original debe ser mayor que cero.");
       patch.original_amount = amount;
     }
@@ -674,7 +674,7 @@ async function transactions(db: any, userId: string, method: string, body: any, 
   const select = "id, account_id, amount, occurred_on, description, payment_method, categories(name), accounts(name)";
   if (method === "POST") {
     const description = String(body.concepto || "").trim();
-    const amount = Number(body.monto);
+    const amount = validateMoneyValue(body.monto);
     const occurredOn = String(body.fecha || "").slice(0, 10);
     const categoryName = String(body.categoria || "").normalize("NFKC").trim().replace(/\\s+/g, " ") || (kind === "income" ? "Otros ingresos" : "Otros gastos");
     const accountIdValue = String(body.cuentaId || "").trim();
@@ -801,7 +801,7 @@ async function reservations(db: any, userId: string, method: string, body: any) 
       current = data;
     }
     const name = body.name !== undefined ? String(body.name || "").trim() : current?.name;
-    const amount = body.amount !== undefined ? Number(body.amount) : Number(current?.amount || 0);
+    const amount = body.amount !== undefined ? validateMoneyValue(body.amount) : Number(current?.amount || 0);
     const accountIdValue = body.accountId !== undefined ? String(body.accountId || "").trim() : current?.account_id;
     if (!accountIdValue || String(accountIdValue).length > 128) throw new HttpError("Selecciona una cuenta válida.");
     const reservedOn = body.reservedOn !== undefined ? String(body.reservedOn || "").slice(0, 10) : (current?.reserved_on || today);
