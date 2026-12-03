@@ -666,7 +666,7 @@ async function transactions(db: any, userId: string, method: string, body: any, 
     if (!description || description.length > 180 || !Number.isFinite(amount) || amount <= 0 ||
         amount > 999999999999.99 || !dateIsValid(occurredOn) || !accountIdValue ||
         categoryName.length > 80 || paymentMethod && paymentMethod.length > 80 ||
-        idempotencyKey && (idempotencyKey.length > 128 || !/^[\\p{L}\\p{N}._:-]+$/u.test(idempotencyKey))) {
+        idempotencyKey && (idempotencyKey.length > 128 || !/^[\p{L}\p{N}._:-]+$/u.test(idempotencyKey))) {
       throw new HttpError("Revisa el concepto, el importe, la fecha, la categoría y la cuenta del movimiento.");
     }
     if (idempotencyKey) {
@@ -847,7 +847,7 @@ async function transfers(db: any, userId: string, method: string, body: any) {
     const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
     if (!fromAccountId || !toAccountId || fromAccountId === toAccountId ||
         !Number.isFinite(amount) || amount <= 0 || amount > 999999999999.99 ||
-        !dateIsValid(occurredOn) || occurredOn > today || !idempotencyKey || idempotencyKey.length > 128 || !/^[\\p{L}\\p{N}._:-]+$/u.test(idempotencyKey) ||
+        !dateIsValid(occurredOn) || occurredOn > today || !idempotencyKey || idempotencyKey.length > 128 || !/^[\p{L}\p{N}._:-]+$/u.test(idempotencyKey) ||
         description && description.length > 180) {
       throw new HttpError("Indica dos cuentas distintas, un importe positivo, una fecha válida y una clave de operación.");
     }
