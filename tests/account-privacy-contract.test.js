@@ -78,5 +78,5 @@ test('el CSV neutraliza celdas que Excel podría interpretar como fórmulas', ()
       transactions: [{ id: 'tx-2', description: '=HYPERLINK("https://example.com","abrir")' }],
     },
   })
-  assert.match(csv, /'="HYPERLINK/)
+  assert.match(csv, /"'=HYPERLINK\(/)
 })
