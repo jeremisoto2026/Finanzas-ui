@@ -32,8 +32,9 @@ La creación del gasto requiere una cuenta activa y una categoría válida. Se u
 ## Privacidad y seguridad
 
 - El permiso de lectura de notificaciones lo concede el usuario desde los ajustes de Android.
-- Se procesan Revolut, BBVA, Google Wallet y otras apps Android candidatas, filtrando localmente los avisos que no parecen pagos.
-- El texto original de la notificación se interpreta localmente y no se sincroniza. Para comercios desconocidos, la Edge Function puede enviar a Cloudflare Workers AI únicamente el nombre del comercio y los nombres de las categorías de gasto permitidas por el usuario; nunca envía el texto original, importe, fecha, cuenta ni datos de tarjeta. La sugerencia de IA queda siempre pendiente de revisión y nunca provoca un registro automático.
+- La captura nativa admite las aplicaciones bancarias que el usuario autorice, actualmente BBVA y Revolut. Google Wallet está excluida y no se inspecciona.
+- El parser y los clasificadores deterministas trabajan en el dispositivo con el aviso original. Antes de guardar la cola local, un redactor elimina IBAN, números de tarjeta, teléfonos, correos, secuencias numéricas largas y líneas de saldo; opcionalmente oculta nombres claros de Bizum/transferencias (activado por defecto).
+- El trabajador Android consulta el consentimiento explícito `profiles.ai_processing_consent`. Si está desactivado o no puede verificarse, omite por completo el campo `notificationText` del payload. Con consentimiento activo, envía solo el texto ya redactado; la Edge Function vuelve a redactarlo antes de cualquier llamada a Cloudflare Workers AI. La IA solo propone dirección/categoría y la captura sigue pendiente de revisión; nunca autoriza contabilizar automáticamente.
 - No se extraen, solicitan, envían ni almacenan sufijos o números de tarjetas.
 - La cola local permanece cifrada con Android Keystore. Al leer capturas guardadas por versiones anteriores, la APK nueva reescribe la cola sin el campo retirado.
 - La Edge Function valida la sesión del usuario y usa su JWT con RLS; no usa la clave `service_role`.
@@ -58,14 +59,14 @@ El cuerpo contiene únicamente campos interpretados:
       "occurredAtMillis": 1794955320000,
       "accountName": "Revolut",
       "categorySuggestion": "Alimentación",
-      "sources": ["revolut", "google_wallet"],
+      "sources": ["revolut"],
       "isPaired": true
     }
   ]
 }
 ```
 
-No se transmite el título o cuerpo original, identificadores internos de Android ni datos de tarjetas. El backend genera huellas SHA-256 por usuario, captura y aplicación, y actualiza los eventos de forma idempotente.
+No se transmite el título o cuerpo original sin redactar, identificadores internos de Android ni datos de tarjetas. El campo opcional `notificationText` solo se incluye tras verificar consentimiento y contiene texto previamente redactado; se omite si no hay consentimiento. El backend genera huellas SHA-256 por usuario, captura y aplicación, y actualiza los eventos de forma idempotente.
 
 ## Persistencia
 
