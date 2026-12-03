@@ -65,3 +65,22 @@ test('cuentas, transferencias y reservas usan la Edge Function común para escri
   assert.match(edge, /async function accountOperations/)
   assert.match(edge, /async function reservations/)
 })
+
+
+test('Android no mantiene una segunda implementación de escrituras financieras', async () => {
+  const transport = await read('../src/lib/supabase.js')
+  assert.match(transport, /ANDROID_MANAGEMENT_WRITE_PATHS\.has\(parsedUrl\.pathname\)/)
+  assert.match(transport, /return forwardManagementWrite\(parsedUrl, method, init, sourceRequest\)/)
+  for (const legacyHandler of [
+    'createAndroidTransaction',
+    'updateAndroidTransaction',
+    'createAndroidAccount',
+    'updateAndroidAccount',
+    'deleteAndroidAccount',
+    'resolveAndroidCategory',
+  ]) {
+    assert.doesNotMatch(transport, new RegExp('function ' + legacyHandler + '\\s*\\('))
+  }
+  assert.match(transport, /async function handleAndroidReservations\(\)/)
+  assert.match(transport, /async function handleAndroidTransfers\(\)/)
+})
