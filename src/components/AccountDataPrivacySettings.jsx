@@ -58,7 +58,7 @@ export default function AccountDataPrivacySettings() {
       const user = authData.user
       const { data: profile, error: profileError } = await supabase
         .from('profiles')
-        .select('id, created_at, ai_processing_consent, ai_processing_consent_at')
+        .select('id, display_name, currency_code, created_at, ai_processing_consent, ai_processing_consent_at')
         .eq('id', user.id)
         .maybeSingle()
       if (profileError) throw profileError
