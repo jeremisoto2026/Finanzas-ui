@@ -20,13 +20,13 @@ jobs:
   evaluate:
     if: github.ref == 'refs/heads/mejoras/fase-7b-evaluacion-ia' && (github.event_name == 'push' || inputs.confirm_preview == 'preview')
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     env:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_PREVIEW_ACCOUNT_ID }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PREVIEW_API_TOKEN }}
       FINANCE_AI_EVAL_ENV: preview
       FINANCE_AI_ALLOW_EXTERNAL_EVAL: "true"
-      FINANCE_AI_EVAL_MODELS: ${{ vars.FINANCE_AI_EVAL_MODELS || '@cf/google/gemma-4-26b-a4b-it,@cf/meta/llama-3.3-70b-instruct-fp8-fast' }}
+      FINANCE_AI_EVAL_MODELS: ${{ vars.FINANCE_AI_EVAL_MODELS || '@cf/meta/llama-3.3-70b-instruct-fp8-fast' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
