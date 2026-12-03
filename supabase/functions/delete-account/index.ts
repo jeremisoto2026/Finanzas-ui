@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.0"
 import { corsHeaders, handleCors } from "../_shared/cors.ts"
-import { ACCOUNT_DELETION_ORDER, hasRecentAuthentication, hasValidDeletionConfirmation } from "./guards.js"
+import { ACCOUNT_DELETION_ORDER, getTokenAuthTime, hasRecentAuthentication, hasValidDeletionConfirmation } from "./guards.js"
 
 function reply(body: Record<string, unknown>, status: number, origin: string) {
   return new Response(JSON.stringify(body), {
@@ -43,7 +43,7 @@ Deno.serve(async (req: Request) => {
       return reply({ error: "Tu sesión no es válida. Inicia sesión de nuevo." }, 401, origin)
     }
 
-    const authTime = tokenAuthTime(token)
+    const authTime = getTokenAuthTime(token)
     const nowSeconds = Math.floor(Date.now() / 1000)
     if (!hasRecentAuthentication(authTime, nowSeconds)) {
       return reply({ error: "Por seguridad, cierra sesión e inicia sesión de nuevo antes de eliminar la cuenta." }, 401, origin)
@@ -65,7 +65,7 @@ Deno.serve(async (req: Request) => {
 
     // Remove dependent rows first: several finance tables deliberately use RESTRICT
     // references to protect the ledger from accidental account/category deletion.
-    for (const table of ACCOUNT_DELETION_ORDER)    for (const table of deletionOrder) {
+    for (const table of ACCOUNT_DELETION_ORDER) {
       const { error } = await admin.from(table).delete().eq("user_id", userId)
       if (error) {
         console.error("delete-account could not remove owned records from table:", table, error.code || "unknown")
