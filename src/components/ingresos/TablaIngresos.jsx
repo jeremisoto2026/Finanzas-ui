@@ -1,4 +1,4 @@
-import { apiFetch } from '@/lib/api'
+import { apiFetch, getIngresos } from '@/lib/api'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import { DEFAULT_INCOME_CATEGORIES } from '@/lib/category-catalog'
@@ -68,9 +68,7 @@ export default function TablaIngresos() {
       try {
         setLoading(true);
         setError(null);
-        const res = await apiFetch('/api/ingresos');
-        if (!res.ok) throw new Error('No se pudieron cargar los ingresos.');
-        const data = await res.json();
+        const data = await getIngresos();
         if (!Array.isArray(data)) throw new Error('La respuesta de ingresos no tiene el formato esperado.');
         setIngresosMensuales(data);
       } catch (err) {
