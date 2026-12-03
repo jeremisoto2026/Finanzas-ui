@@ -30,3 +30,10 @@ grant select, insert, update, delete on public.merchant_ai_suggestions to authen
 
 comment on table public.merchant_ai_suggestions is
   'Unconfirmed AI merchant-category suggestions. This table is never used as a confirmed merchant rule; confidence remains below 0.90 and entries expire after 30 days.';
+
+comment on column public.merchant_ai_suggestions.merchant_key is
+  'Normalized merchant key used for per-user suggestion cache lookups.';
+comment on column public.merchant_ai_suggestions.confidence is
+  'AI suggestion confidence below 0.90; it must not become an automatically confirmed merchant rule.';
+comment on column public.merchant_ai_suggestions.expires_at is
+  'Suggestions past this timestamp are ignored and may be refreshed by a later AI result.';
