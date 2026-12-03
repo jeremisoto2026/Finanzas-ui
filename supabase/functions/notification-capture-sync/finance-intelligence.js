@@ -15,8 +15,8 @@ export function normalizeFinanceText(value) {
 export function classifyExplicitBankNotificationDirection(notificationText) {
   const value = normalizeFinanceText(notificationText);
   if (!value) return null;
-  const incoming = /\b(?:te ha[n]? enviado|te ha[n]? transferido|te ha[n]? mandado|has recibido|ha recibido|recibiste|recibimos|transferencia recibida|transferencia entrante|bizum recibido|ingreso recibido|abono recibido|te han ingresado|te han abonado|received from|sent you|has sent you|you have received|you ve received|incoming transfer|transfer received|payment received|credited to your account)\b/.test(value);
-  const outgoing = /\b(?:has enviado|has transferido|has mandado|enviaste|transferencia enviada|bizum enviado|has pagado|has gastado|compra realizada|cargo realizado|outgoing transfer|money sent|you paid|you sent)\b/.test(value);
+  const incoming = /\b(?:te ha[n]? enviado|te ha[n]? transferido|te ha[n]? mandado|has recibido|ha recibido|recibiste|recibimos|transferencia recibida|transferencia entrante|bizum recibido|ingreso recibido|abono recibido|te han ingresado|te han abonado|reembolsad[oa] a tu cuenta|reembolso abonado|devolucion abonada|refund(?:ed)? to your account|refund credited|received from|sent you|has sent you|you have received|you ve received|incoming transfer|transfer received|payment received|credited to your account)\b/.test(value);
+  const outgoing = /\b(?:has enviado|has transferido|has mandado|enviaste|transferencia enviada|bizum enviado|has pagado|has gastado|compra realizada|compra aceptada|pago aceptado(?: con bizum)?|cargo realizado|transferencia enviada|outgoing transfer|money sent|you paid|you sent)\b/.test(value);
   if (incoming && outgoing) return null;
   return incoming ? "income" : outgoing ? "expense" : null;
 }
@@ -90,7 +90,7 @@ export function classifyIncomeNotice(reason, categories = []) {
     wanted = "Nómina"; confidence = 0.97;
   } else if (/\b(te ha devuelto|ha devuelto|devuelve|devolvio|devolucion (?:del )?prestamo|prestamo anterior|dinero prestado|prestamo que (?:le )?hiciste)\b/.test(value) && /\bprestamo\b/.test(value)) {
     wanted = "Devolución de préstamo"; confidence = 0.94;
-  } else if (/\b(cashback|reembolso|devolucion|refund|reintegro|devuelto)\b/.test(value)) {
+  } else if (/\b(cashback|reembolso|reembolsad[oa]|devolucion|refund|reintegro|devuelto)\b/.test(value)) {
     wanted = "Devoluciones"; confidence = 0.94;
   } else if (/\b(interes(?:es)?|interest(?:s)?)\b/.test(value)) {
     wanted = "Ingresos financieros"; confidence = 0.94;
