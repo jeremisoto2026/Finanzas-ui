@@ -81,6 +81,10 @@ android {
     namespace = "com.finanzas.companion"
     compileSdk = 36
 
+    sourceSets {
+        getByName("test").resources.srcDir("../../tests/fixtures")
+    }
+
     defaultConfig {
         applicationId = "com.finanzas.mobile"
         minSdk = 26
