@@ -11,9 +11,9 @@ class NotificationParserTest {
 
     @Test
     fun usesTheSharedMerchantNormalizationCorpus() {
-        val fixtureDirectory = System.getProperty("finanzas.test.fixtures.dir")
-            ?: error("No se configuró el directorio compartido de normalización.")
-        val fixture = java.io.File(fixtureDirectory, "merchant-normalization-cases.json").inputStream()
+        val fixture = javaClass.classLoader!!
+            .getResourceAsStream("merchant-normalization-cases.json")
+            ?: error("No se encontró el corpus compartido de normalización.")
         val cases = org.json.JSONArray(fixture.bufferedReader().use { it.readText() })
         for (index in 0 until cases.length()) {
             val item = cases.getJSONObject(index)
