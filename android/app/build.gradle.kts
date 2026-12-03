@@ -79,7 +79,9 @@ if (previewBuildRequested) {
 
 android {
     sourceSets {
-        getByName("test").resources.srcDir("../../tests/fixtures")
+        getByName("test").resources.srcDir(
+            rootProject.projectDir.parentFile.resolve("tests/fixtures")
+        )
     }
 
     namespace = "com.finanzas.companion"
@@ -158,16 +160,10 @@ android {
 
     testOptions { unitTests.isIncludeAndroidResources = false }
 
-    sourceSets {
-        getByName("test").resources.srcDir("../../tests/fixtures")
-    }
 }
-
-val sharedFixtureDirectory = rootProject.projectDir.parentFile.resolve("tests/fixtures")
 
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
     workingDir = rootProject.projectDir.parentFile
-    systemProperty("finanzas.test.fixtures.dir", sharedFixtureDirectory.absolutePath)
 }
 
 dependencies {
