@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { AlertCircle, BrainCircuit, CheckCircle2, Loader2, ShieldCheck } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
-import { setNativeAiProcessingConsent } from '@/lib/native-captures'
+import { getNativeNotificationPrivacySettings, setNativeAiProcessingConsent, setNativeRedactTransferNames } from '@/lib/native-captures'
 
 export default function AiProcessingConsentSettings() {
   const [userId, setUserId] = useState(null)
   const [consent, setConsent] = useState(false)
   const [consentAt, setConsentAt] = useState(null)
+  const [redactTransferNames, setRedactTransferNamesState] = useState(true)
+  const [privacySaving, setPrivacySaving] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -34,6 +36,8 @@ export default function AiProcessingConsentSettings() {
           setConsent(data.ai_processing_consent === true)
           setConsentAt(data.ai_processing_consent_at || null)
           await setNativeAiProcessingConsent(data.ai_processing_consent === true)
+          const privacySettings = await getNativeNotificationPrivacySettings()
+          setRedactTransferNamesState(privacySettings?.redactTransferNames !== false)
         }
       } catch (loadError) {
         if (active) setError(loadError?.message || 'No se pudo leer el consentimiento de IA.')
@@ -45,6 +49,24 @@ export default function AiProcessingConsentSettings() {
     void loadConsent()
     return () => { active = false }
   }, [])
+
+  async function saveNameRedaction(nextValue) {
+    if (privacySaving) return
+    setPrivacySaving(true)
+    setError('')
+    setMessage('')
+    try {
+      await setNativeRedactTransferNames(nextValue)
+      setRedactTransferNamesState(nextValue)
+      setMessage(nextValue
+        ? 'Los nombres detectados en Bizum y transferencias se anonimizarán antes de guardar o enviar el texto.'
+        : 'Has desactivado la anonimización de nombres. Los demás identificadores sensibles seguirán redactándose.')
+    } catch (saveError) {
+      setError(saveError?.message || 'No se pudo guardar la preferencia de anonimización.')
+    } finally {
+      setPrivacySaving(false)
+    }
+  }
 
   async function saveConsent(nextValue) {
     if (!userId || saving || loading) return
@@ -106,6 +128,23 @@ export default function AiProcessingConsentSettings() {
           <p className="mt-3 text-[11px] leading-5 text-slate-400">
             La IA solo propone una clasificación. Los movimientos bancarios siguen pendientes de tu confirmación y no se contabilizan automáticamente.
           </p>
+        </div>
+
+        <div className="flex items-center justify-between gap-4 rounded-xl border border-slate-700/80 p-3.5">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-slate-100">Anonimizar nombres en Bizum y transferencias</p>
+            <p className="mt-1 text-[11px] leading-5 text-slate-400">Activado por defecto. Los verbos que indican si el dinero entra o sale se conservan.</p>
+          </div>
+          <label className="inline-flex shrink-0 items-center gap-2 text-xs text-slate-300">
+            <input
+              type="checkbox"
+              checked={redactTransferNames}
+              disabled={loading || privacySaving}
+              onChange={(event) => saveNameRedaction(event.target.checked)}
+              className="h-4 w-4 rounded border-slate-600 bg-slate-900 text-violet-500 focus:ring-violet-500"
+            />
+            {redactTransferNames ? 'Activado' : 'Desactivado'}
+          </label>
         </div>
 
         <div className="flex flex-col gap-3 rounded-xl border border-slate-700/80 p-3.5 sm:flex-row sm:items-center sm:justify-between">
