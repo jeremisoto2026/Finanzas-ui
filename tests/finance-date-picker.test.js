@@ -33,6 +33,13 @@ test('FinanceDatePicker presenta un calendario propio con tema oscuro y acento e
   assert.match(source, /Seleccionar fecha/)
 })
 
+test('FinanceDatePicker conserva Tab y ofrece foco visible en sus controles', () => {
+  const source = read('src/components/ui/FinanceDatePicker.jsx')
+  assert.match(source, /onKeyDown=\{\(event\) => \{ if \(event\.key === 'Enter' \|\| event\.key === ' '\) \{ event\.preventDefault\(\); show\(\) \} \}\}/)
+  assert.match(source, /focus-visible:ring-2 focus-visible:ring-emerald-400/)
+  assert.doesNotMatch(source, /onKeyDown=\{\(event\) => \{ event\.preventDefault\(\); if/)
+})
+
 test('Preview y Producción comparten el pack de iconos actualizado', () => {
   const gradle = read('android/app/build.gradle.kts')
   const manifest = read('android/app/src/main/AndroidManifest.xml')
