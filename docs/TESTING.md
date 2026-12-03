@@ -30,3 +30,7 @@ Las pruebas de comportamiento importan y ejecutan funciones/componentes; no debe
 
 
 `source-contract-allowlist.test.js` impide que se añadan nuevos tests que lean código de producción como texto sin justificarlo y documentarlo en esta tabla.
+
+- `dark-theme-contrast.test.js`: mantiene un cálculo real de contraste y escanea una lista cerrada de pantallas para evitar regresar a colores de texto insuficientes.
+- `no-alert-calls.test.js`: guardia de regresión deliberada que recorre `src/` para prohibir llamadas a `alert()`.
+- `pagination-contract.test.js`: comprueba que cada ruta financiera y el lector Deno usan el helper de paginación; la lógica de paginación se prueba por separado con datos simulados.

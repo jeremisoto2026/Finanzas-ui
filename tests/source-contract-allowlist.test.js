@@ -15,6 +15,9 @@ const justifiedContracts = new Set([
   'tests/debt-account-ledger.test.js',
   'tests/api-client-contract.test.js',
   'tests/supabase-config.test.js',
+  'tests/dark-theme-contrast.test.js',
+  'tests/no-alert-calls.test.js',
+  'tests/pagination-contract.test.js',
 ])
 
 async function collectTestFiles(directory) {
