@@ -41,6 +41,7 @@ internal fun isSameSourceDuplicate(item: LocalCapture, payment: ParsedPayment): 
 }
 
 class CaptureStore(context: Context) {
+    private val appContext = context.applicationContext
     private val encrypted = EncryptedPreferences(
         context = context,
         namespace = "finanzas_local_captures",
@@ -179,7 +180,7 @@ class CaptureStore(context: Context) {
                             isPaired = item.optBoolean("isPaired"),
                             rawNotificationText = NotificationRedactor.redact(
                                 item.optString("rawNotificationText").take(4_000),
-                                NotificationRedactor.shouldRedactPeople(encrypted.context)
+                                NotificationRedactor.shouldRedactPeople(appContext)
                             )
                         )
                     )
