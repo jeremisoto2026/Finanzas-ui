@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.119.0"
 import { corsHeaders, handleCors } from "../_shared/cors.ts"
+import { classifyLiteralBankMovementDirection, normalizeAiLabDirection } from "../_shared/finance-ai-lab-direction.js"
 import { hasAiProcessingConsent } from "../_shared/ai-consent.js"
 
 function response(body: unknown, status: number, origin: string) {
@@ -128,20 +129,17 @@ Deno.serve(async (req: Request) => {
         }
       }
 
-      const ownTransfer = /\b(transferencia .* desde tu cuenta|transferencia .* a tu cuenta|desde tu cuenta \w+|a tu cuenta \w+|entre mis cuentas|cuenta propia|misma titularidad|transferencia interna)\b/.test(value)
       const cashWithdrawal = /\b(has retirado|has sacado|retirada de efectivo|retirado .* cajero|cash withdrawal|withdrawal at an atm)\b/.test(value)
       const cashDeposit = /\b(ingresad[oa].*efectivo.*cuenta|ingreso de efectivo.*cuenta|cash deposit|deposited cash)\b/.test(value)
-      if (ownTransfer || cashWithdrawal || cashDeposit) {
+      if (cashWithdrawal || cashDeposit) {
         return {
-          direction: "transfer",
+          direction: "unknown",
           category: "__none__",
           amount: explicitAmount,
-          confidence: 0.89,
+          confidence: 0.49,
           explanation: cashWithdrawal
-            ? "Retirada de efectivo: cambia la ubicación del dinero y no constituye un gasto."
-            : cashDeposit
-              ? "Ingreso de efectivo en una cuenta propia: el dinero pasa del efectivo a la cuenta y no es un ingreso nuevo."
-              : "Transferencia entre cuentas propias: no crea un ingreso ni un gasto nuevo.",
+            ? "Una retirada de efectivo no demuestra por sí sola que el dinero se haya gastado."
+            : "Un ingreso de efectivo no demuestra por sí solo que sea un ingreso nuevo.",
           classificationSource: "bank-notification-rule",
           ruleOverride: true,
         }
@@ -178,13 +176,16 @@ Deno.serve(async (req: Request) => {
         }
       }
 
-      if (/\b(has recibido|transferencia recibida|bizum recibido|recibido de|recibida de)\b/.test(value)) {
+      const literalDirection = classifyLiteralBankMovementDirection(raw)
+      if (literalDirection) {
         return {
-          direction: "income",
+          direction: literalDirection,
           category: "__none__",
           amount: explicitAmount,
           confidence: 0.89,
-          explanation: "Transferencia recibida de otra persona o entidad. No hay evidencia de que sea una nómina.",
+          explanation: literalDirection === "income"
+            ? "El aviso indica que el dinero entra en la cuenta. No se infiere quién es titular de la cuenta de origen."
+            : "El aviso indica que el dinero sale de la cuenta. No se infiere quién es titular de la cuenta de destino.",
           classificationSource: "bank-notification-rule",
           ruleOverride: true,
         }
@@ -326,11 +327,11 @@ Deno.serve(async (req: Request) => {
           text: [
             "Eres un analista de movimientos de una aplicación de finanzas personales. Interpreta el movimiento completo a partir del texto, sin que el usuario te indique si es ingreso o gasto.",
             "Responde en español y devuelve exclusivamente los campos del esquema JSON.",
-            "Determina direction como income si entra dinero desde fuera, expense si sale dinero, transfer si es un movimiento entre cuentas propias, o unknown si no hay información suficiente.",
-            "Reglas prioritarias para notificaciones bancarias: reembolso, devolución, reintegro o importe devuelto significan dinero recuperado (income), nunca un gasto; una devolución de préstamo es income y nunca nómina; solo clasifica como nómina si aparece explícitamente nómina, salario o payroll; una transferencia desde o hacia tu propia cuenta, una retirada de cajero o un ingreso de efectivo en tu propia cuenta son transfer, no income ni expense; una transferencia recibida de otra persona es income pero nunca nómina sin señal explícita; una compra anulada con importe devuelto es un reembolso, no una operación fallida.",
+            "Determina direction como income si entra dinero en la cuenta, expense si sale dinero de la cuenta, o unknown si no hay información suficiente. No existe una categoría de transferencia interna y no debes inferir si las cuentas pertenecen a la misma persona.",
+            "Reglas prioritarias para notificaciones bancarias: reembolso, devolución, reintegro o importe devuelto significan dinero recuperado (income), nunca un gasto; una devolución de préstamo es income y nunca nómina; solo clasifica como nómina si aparece explícitamente nómina, salario o payroll; una transferencia recibida se clasifica como income y una enviada como expense por su dirección literal, sin inferir si las cuentas son propias; una retirada de cajero o un ingreso de efectivo sin evidencia de compra o ingreso externo son unknown; una compra anulada con importe devuelto es un reembolso, no una operación fallida.",
             "Extrae amount solo cuando el importe aparezca explícitamente en el texto. Devuelve 0 si no aparece; nunca inventes ni calcules importes.",
             "Si una descripción contiene dos o más movimientos distintos, direction debe ser unknown y amount debe ser 0; no elijas ni sumes uno de los importes.",
-            "Elige una categoría exacta de la lista permitida y compatible con el tipo: income solo admite categorías income o both; expense solo admite expense o both. Para transfer o unknown, o si no hay coincidencia, usa __none__.",
+            "Elige una categoría exacta de la lista permitida y compatible con el tipo: income solo admite categorías income o both; expense solo admite expense o both. Para unknown, o si no hay coincidencia, usa __none__.",
             "No inventes comercios, fechas, identidad ni detalles que no aparezcan en el texto.",
             "La explicación debe ser breve y mencionar la pista textual utilizada. La confianza debe ser prudente, entre 0 y 1.",
             "Esto es solo una sugerencia para revisión humana; nunca autoriza un registro automático.",
@@ -351,7 +352,7 @@ Deno.serve(async (req: Request) => {
             type: "OBJECT",
             properties: {
               id: { type: "STRING" },
-              direction: { type: "STRING", enum: ["income", "expense", "transfer", "unknown"] },
+              direction: { type: "STRING", enum: ["income", "expense", "unknown"] },
               category: { type: "STRING", enum: [...categories.map((item: any) => item.name), "__none__"] },
               amount: { type: "NUMBER" },
               confidence: { type: "NUMBER" },
@@ -362,7 +363,7 @@ Deno.serve(async (req: Request) => {
         } : {
           type: "OBJECT",
           properties: {
-            direction: { type: "STRING", enum: ["income", "expense", "transfer", "unknown"] },
+            direction: { type: "STRING", enum: ["income", "expense", "unknown"] },
             category: { type: "STRING", enum: [...categories.map((item: any) => item.name), "__none__"] },
             amount: { type: "NUMBER" },
             confidence: { type: "NUMBER" },
@@ -561,7 +562,7 @@ Deno.serve(async (req: Request) => {
     if (notificationRule) parsed = { ...parsed, ...notificationRule }
 
     function normalizeResult(item: any) {
-      const direction = ["income", "expense", "transfer", "unknown"].includes(item.direction) ? item.direction : "unknown"
+      const direction = normalizeAiLabDirection(item.direction)
       const selected = categories.find((categoryItem: any) => categoryItem.name === item.category) || null
       const categoryAllowed = selected && (
         direction === "income" ? ["income", "both"].includes(selected.direction)
