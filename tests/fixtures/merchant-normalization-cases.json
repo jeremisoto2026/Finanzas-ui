@@ -1,0 +1,9 @@
+[
+  { "input": "MERCADONA 0421 TPV", "expected": "MERCADONA" },
+  { "input": "SUPERMER-CADO ALTET", "expected": "SUPERMERCADO-ALTET" },
+  { "input": "COMPRA CAFÉ-BAR 24 REVOLUT", "expected": "CAFEBAR" },
+  { "input": "PAGO IKEA 123456", "expected": "IKEA" },
+  { "input": "GOOGLE WALLET SUPERMERCADO 01", "expected": "SUPERMERCADO-01" },
+  { "input": "Farmacia López 0091", "expected": "FARMACIA-LOPEZ" },
+  { "input": "Pago 7-Eleven 123", "expected": "7-ELEVEN" }
+]
