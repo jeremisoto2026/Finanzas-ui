@@ -810,7 +810,8 @@ async function fetchAndroidApi(parsedUrl, method, input, init, sourceRequest) {
   }
 
   if (parsedUrl.pathname === '/api/compromisos' && parsedUrl.searchParams.get('resource') === 'reservations') {
-    if (method === 'GET' || ['POST', 'PATCH', 'DELETE'].includes(method)) return handleAndroidReservations(method, init, sourceRequest)
+    if (['POST', 'PATCH', 'DELETE'].includes(method)) return forwardManagementWrite(parsedUrl, method, init, sourceRequest)
+    if (method === 'GET') return handleAndroidReservations(method, init, sourceRequest)
     return jsonResponse({ error: 'Método no permitido.' }, 405)
   }
 
