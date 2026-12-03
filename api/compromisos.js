@@ -62,32 +62,34 @@ async function handleReservations(req, res, supabase, user) {
   }
 
   if (req.method === 'GET') {
-    const [rows, { data: accounts, error: accountsError }] = await Promise.all([
+    const [rows, accounts] = await Promise.all([
       fetchAllSupabaseRows(() => supabase.from('reservations')
         .select('id, account_id, name, amount, status, reserved_on, notes')
         .eq('user_id', user.id)
         .order('reserved_on', { ascending: false })
         .order('created_at', { ascending: false })
         .order('id', { ascending: true })),
-      supabase.from('accounts')
+      fetchAllSupabaseRows(() => supabase.from('accounts')
         .select('id, name, currency_code, is_active')
-        .eq('user_id', user.id),
+        .eq('user_id', user.id)
+        .order('id', { ascending: true })),
     ])
-    if (accountsError) throw accountsError
-    const accountMap = new Map((accounts || []).map((account) => [account.id, account]))
+    const accountMap = new Map(accounts.map((account) => [account.id, account]))
     return res.status(200).json(rows.map((row) => mapReservationRow(row, accountMap)))
   }
 
   if (req.method === 'POST' || req.method === 'PATCH') {
     const body = req.body || {}
     const isUpdate = req.method === 'PATCH'
-    if (isUpdate && !body.id) return res.status(400).json({ error: 'Falta el identificador de la reserva.' })
+    const id = isUpdate
+      ? validateText(body.id, { field: 'El identificador de la reserva', required: true, maxLength: 128 })
+      : null
 
     let current = null
     if (isUpdate) {
       const { data, error } = await supabase.from('reservations')
         .select('id, account_id, name, amount, status, reserved_on, notes')
-        .eq('user_id', user.id).eq('id', body.id).maybeSingle()
+        .eq('user_id', user.id).eq('id', id).maybeSingle()
       if (error) throw error
       if (!data) return res.status(404).json({ error: 'No se encontró esa reserva.' })
       current = data
@@ -136,8 +138,7 @@ async function handleReservations(req, res, supabase, user) {
     return res.status(isUpdate ? 200 : 201).json(mapReservationRow(saved, accountMap))
   }
 
-  const { id } = req.body || {}
-  if (!id) return res.status(400).json({ error: 'Falta el identificador de la reserva.' })
+  const id = validateText(req.body?.id, { field: 'El identificador de la reserva', required: true, maxLength: 128 })
   const { data, error } = await supabase.from('reservations').delete()
     .eq('user_id', user.id).eq('id', id).neq('status', 'consumed').select('id').maybeSingle()
   if (error) throw error
