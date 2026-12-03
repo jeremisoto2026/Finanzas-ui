@@ -12,7 +12,7 @@ test('la exportación incluye los conjuntos financieros y notificaciones propios
   for (const table of [
     'accounts', 'transactions', 'transfers', 'budgets', 'debts', 'reservations',
     'fixed_payments', 'installments', 'financial_items', 'notification_capture_events',
-    'notification_income_candidates', 'merchant_category_rules',
+    'notification_income_candidates', 'merchant_category_rules', 'ai_merchant_suggestion_cache',
   ]) {
     assert.ok(ACCOUNT_EXPORT_TABLES.includes(table), `Falta la tabla ${table}`)
   }
