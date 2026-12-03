@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { CalendarDays, ChevronLeft, ChevronRight, X } from 'lucide-react'
 
 const pad = (n) => String(n).padStart(2, '0')
@@ -15,6 +15,10 @@ const label = (d, mode) => d ? d.toLocaleDateString('es-ES', mode === 'month' ? 
 
 export default function FinanceDatePicker({ value = '', onChange, type = 'date', min, max, required, disabled, className = '', placeholder, id, name }) {
   const mode = type === 'month' ? 'month' : 'date'
+  const dialogTitleId = useId()
+  const triggerRef = useRef(null)
+  const dialogRef = useRef(null)
+  const closeButtonRef = useRef(null)
   const selected = parse(value, mode)
   const [open, setOpen] = useState(false)
   const [view, setView] = useState(selected || new Date())
@@ -32,9 +36,43 @@ export default function FinanceDatePicker({ value = '', onChange, type = 'date',
   }
   const show = () => { if (!disabled) { setView(selected || new Date()); setYearsOpen(false); setOpen(true) } }
   const shown = label(selected, mode)
+
+  useEffect(() => {
+    if (!open) return undefined
+    const previousFocus = document.activeElement
+    closeButtonRef.current?.focus()
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setOpen(false)
+        return
+      }
+      if (event.key !== 'Tab') return
+      const focusable = Array.from(dialogRef.current?.querySelectorAll('button:not(:disabled), input:not(:disabled), [tabindex]:not([tabindex="-1"])') || [])
+      if (!focusable.length) return
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown)
+      if (previousFocus && typeof previousFocus.focus === 'function') previousFocus.focus()
+      else triggerRef.current?.focus()
+    }
+  }, [open])
+
   return <>
     <div className="relative">
-      <input id={id} type="text" value={shown} required={required} disabled={disabled} autoComplete="off" inputMode="none"
+      <input ref={triggerRef} id={id} name={name} type="text" value={shown} readOnly required={required} disabled={disabled} autoComplete="off" inputMode="none"
         placeholder={placeholder || (mode === 'month' ? 'Seleccionar mes' : 'Seleccionar fecha')}
         onChange={() => {}} onClick={show}
         onKeyDown={(event) => { event.preventDefault(); if (event.key === 'Enter' || event.key === ' ') show() }}
@@ -43,10 +81,10 @@ export default function FinanceDatePicker({ value = '', onChange, type = 'date',
       <CalendarDays className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-400" />
     </div>
     {open && <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/70 p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) setOpen(false) }}>
-      <section role="dialog" aria-modal="true" aria-label="Seleccionar fecha" className="w-full max-w-sm rounded-2xl border border-slate-700 bg-slate-900 p-4 shadow-2xl">
+      <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={dialogTitleId} className="w-full max-w-sm rounded-2xl border border-slate-700 bg-slate-900 p-4 shadow-2xl">
         <header className="mb-4 flex items-center justify-between">
-          <div><p className="text-xs font-semibold uppercase tracking-widest text-emerald-400">{mode === 'month' ? 'Seleccionar mes' : 'Seleccionar fecha'}</p><h3 className="mt-1 text-lg font-semibold capitalize text-white">{label(view, 'month')}</h3></div>
-          <button type="button" onClick={() => setOpen(false)} aria-label="Cerrar" className="rounded-lg p-2 text-slate-400 hover:bg-slate-800"><X className="h-5 w-5" /></button>
+          <div><p className="text-xs font-semibold uppercase tracking-widest text-emerald-400">{mode === 'month' ? 'Seleccionar mes' : 'Seleccionar fecha'}</p><h3 id={dialogTitleId} className="mt-1 text-lg font-semibold capitalize text-white">{label(view, 'month')}</h3></div>
+          <button ref={closeButtonRef} type="button" onClick={() => setOpen(false)} aria-label="Cerrar" className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"><X className="h-5 w-5" aria-hidden="true" /></button>
         </header>
         <div className="mb-3 flex items-center justify-between">
           <button type="button" onClick={() => setView(new Date(view.getFullYear(), view.getMonth() - (mode === 'month' ? 12 : 1), 1))} aria-label="Anterior" className="rounded-lg p-2 text-slate-300 hover:bg-slate-800"><ChevronLeft className="h-4 w-4" /></button>
