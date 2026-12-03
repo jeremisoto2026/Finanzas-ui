@@ -666,7 +666,7 @@ async function transactions(db: any, userId: string, method: string, body: any, 
     if (!description || description.length > 180 || !Number.isFinite(amount) || amount <= 0 ||
         amount > 999999999999.99 || !dateIsValid(occurredOn) || !accountIdValue ||
         categoryName.length > 80 || paymentMethod && paymentMethod.length > 80 ||
-        idempotencyKey && idempotencyKey.length > 160) {
+        idempotencyKey && (idempotencyKey.length > 128 || !/^[\\p{L}\\p{N}._:-]+$/u.test(idempotencyKey))) {
       throw new HttpError("Revisa el concepto, el importe, la fecha, la categoría y la cuenta del movimiento.");
     }
     if (idempotencyKey) {
@@ -768,6 +768,7 @@ async function transactions(db: any, userId: string, method: string, body: any, 
 
 
 async function reservations(db: any, userId: string, method: string, body: any) {
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   const select = "id, account_id, name, amount, status, reserved_on, notes";
   if (method === "POST" || method === "PATCH") {
     const isUpdate = method === "PATCH";
@@ -785,7 +786,7 @@ async function reservations(db: any, userId: string, method: string, body: any) 
     const name = body.name !== undefined ? String(body.name || "").trim() : current?.name;
     const amount = body.amount !== undefined ? Number(body.amount) : Number(current?.amount || 0);
     const accountIdValue = body.accountId !== undefined ? String(body.accountId || "").trim() : current?.account_id;
-    const reservedOn = body.reservedOn !== undefined ? String(body.reservedOn || "").slice(0, 10) : (current?.reserved_on || new Date().toISOString().slice(0, 10));
+    const reservedOn = body.reservedOn !== undefined ? String(body.reservedOn || "").slice(0, 10) : (current?.reserved_on || today);
     const notes = body.notes !== undefined ? String(body.notes || "").trim() || null : (current?.notes || null);
     const status = body.status !== undefined ? body.status : (current?.status || "active");
     if (!name || name.length > 120) throw new HttpError("Escribe un concepto válido para la reserva.");
@@ -846,7 +847,7 @@ async function transfers(db: any, userId: string, method: string, body: any) {
     const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
     if (!fromAccountId || !toAccountId || fromAccountId === toAccountId ||
         !Number.isFinite(amount) || amount <= 0 || amount > 999999999999.99 ||
-        !dateIsValid(occurredOn) || occurredOn > today || !idempotencyKey || idempotencyKey.length > 160 ||
+        !dateIsValid(occurredOn) || occurredOn > today || !idempotencyKey || idempotencyKey.length > 128 || !/^[\\p{L}\\p{N}._:-]+$/u.test(idempotencyKey) ||
         description && description.length > 180) {
       throw new HttpError("Indica dos cuentas distintas, un importe positivo, una fecha válida y una clave de operación.");
     }
