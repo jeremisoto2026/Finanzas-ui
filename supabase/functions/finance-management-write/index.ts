@@ -34,49 +34,27 @@ const frequencyFromDb = (value: string) => ({
 }[value] || value || "mensual");
 const dateOnly = (value: unknown) => value ? String(value).slice(0, 10) : null;
 
-async function categoryId(db: any, userId: string, label: unknown) {
+async function categoryId(db: any, _userId: string, label: unknown) {
   const name = String(label || "").normalize("NFKC").trim().replace(/\s+/g, " ");
   if (!name) return null;
-  const { data, error } = await db.from("categories").select("id, name, direction")
-    .eq("user_id", userId).order("created_at", { ascending: true });
+  const { data, error } = await db.rpc("get_or_create_category", {
+    p_name: name,
+    p_direction: "expense",
+  });
   if (error) throw error;
-  const reconcileDirection = async (category: any) => {
-    if (!category) return null;
-    if (category.direction !== "expense" && category.direction !== "both") {
-      const { error: updateError } = await db.from("categories").update({ direction: "both" })
-        .eq("id", category.id).eq("user_id", userId);
-      if (updateError) throw updateError;
-    }
-    return category.id;
-  };
-  const found = (data || []).find((row: any) => normalize(row.name) === normalize(name));
-  if (found) return reconcileDirection(found);
-  const { data: inserted, error: insertError } = await db.from("categories")
-    .insert({ user_id: userId, name, direction: "expense" }).select("id").single();
-  if (insertError) {
-    if (insertError.code === "23505") {
-      const retry = await db.from("categories").select("id, name, direction").eq("user_id", userId);
-      if (retry.error) throw retry.error;
-      const existing = (retry.data || []).find((row: any) => normalize(row.name) === normalize(name));
-      if (existing) return reconcileDirection(existing);
-    }
-    throw insertError;
-  }
-  return inserted.id;
+  if (!data) throw new Error("No se pudo preparar la categoría del movimiento.");
+  return data;
 }
-async function accountId(db: any, userId: string, label: unknown) {
-  const name = String(label || "").trim();
+async function accountId(db: any, _userId: string, label: unknown) {
+  const name = String(label || "").normalize("NFKC").trim().replace(/\s+/g, " ");
   if (!name) return null;
-  const { data, error } = await db.from("accounts").select("id")
-    .eq("user_id", userId).eq("name", name).maybeSingle();
+  const { data, error } = await db.rpc("get_or_create_account", {
+    p_name: name,
+    p_opening_balance_date: new Date().toISOString().slice(0, 10),
+  });
   if (error) throw error;
-  if (data?.id) return data.id;
-  const { data: inserted, error: insertError } = await db.from("accounts").insert({
-    user_id: userId, name, opening_balance: 0,
-    opening_balance_date: new Date().toISOString().slice(0, 10),
-  }).select("id").single();
-  if (insertError) throw insertError;
-  return inserted.id;
+  if (!data) throw new Error("No se pudo preparar la cuenta del movimiento.");
+  return data;
 }
 function mapBudget(row: any) {
   return { id: row.id, month: String(row.period_start).slice(0, 7),
