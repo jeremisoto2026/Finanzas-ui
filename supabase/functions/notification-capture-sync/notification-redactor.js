@@ -4,7 +4,7 @@ const CARD = /(?<!\d)(?:\d[ -]?){13,19}(?!\d)/g
 const PHONE = /(?<!\w)\+?\d[\d .()/-]{7,}\d(?!\w)/g
 const LONG_DIGITS = /(?<!\d)\d{7,}(?!\d)/g
 const BALANCE_LINE = /\b(saldo|balance|disponible|available|l[ií]mite|limit|saldo actual|available balance)\b/i
-const PERSON_AFTER_TRANSFER = /(\b(?:bizum\s+(?:de|a)|te\s+ha[n]?\s+(?:enviado|transferido)|has\s+(?:enviado|transferido)|from|to)\s+)([A-ZÁÉÍÓÚÑ][\p{L}'’.-]+(?:\s+[A-ZÁÉÍÓÚÑ][\p{L}'’.-]+){0,2})/giu
+const PERSON_AFTER_TRANSFER = /(\b(?:bizum\s+(?:de|a)|te\s+ha[n]?\s+(?:enviado|transferido)|from|to)\s+)([A-ZÁÉÍÓÚÑ][\p{L}'’.-]+(?:\s+[A-ZÁÉÍÓÚÑ][\p{L}'’.-]+){0,2})/giu
 const PERSON_AFTER_RECEIVED = /(\b(?:recibido\s+de|received\s+from|enviado\s+a)\s+)([A-ZÁÉÍÓÚÑ][\p{L}'’.-]+(?:\s+[A-ZÁÉÍÓÚÑ][\p{L}'’.-]+){0,2})/giu
 
 const PERSON_BEFORE_INCOMING = /([A-ZÁÉÍÓÚÑ][\p{L}'’.-]+(?:\s+[A-ZÁÉÍÓÚÑ][\p{L}'’.-]+){0,2})(\s+te\s+ha[n]?\s+(?:enviado|transferido))/giu
