@@ -11,6 +11,20 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: corsHeaders });
 
 const dateOnly = (value: unknown) => value ? String(value).slice(0, 10) : null;
+const PAGE_SIZE = 1000;
+async function fetchAllRows(buildQuery: () => any) {
+  const rows: any[] = [];
+  for (let page = 0; page < 10_000; page += 1) {
+    const from = page * PAGE_SIZE;
+    const { data, error } = await buildQuery().range(from, from + PAGE_SIZE - 1);
+    if (error) throw error;
+    const pageRows = Array.isArray(data) ? data : [];
+    rows.push(...pageRows);
+    if (pageRows.length < PAGE_SIZE) return rows;
+  }
+  throw new Error("La consulta supera el límite de páginas permitido.");
+}
+
 
 const frequencyFromDb = (value: string) => ({
   monthly: "mensual", biweekly: "quincenal", weekly: "semanal",
@@ -99,45 +113,38 @@ Deno.serve(async (req) => {
   const userId = userData.user.id;
 
   try {
-    const [plansResult, fixedResult, budgetsResult, debtsResult, replenishmentsResult, incomesResult, expensesResult] = await Promise.all([
-      supabase.from("installment_plans")
+    const [plans, fixedPayments, budgets, debts, replenishments, incomes, expenses] = await Promise.all([
+      fetchAllRows(() => supabase.from("installment_plans")
         .select("id, name, total_amount, installments_total, start_on, frequency, status, payment_method, notes, start_date_precision, categories(name)")
-        .eq("user_id", userId).neq("status", "cancelled").order("start_on", { ascending: true }),
-      supabase.from("fixed_payments")
+        .eq("user_id", userId).neq("status", "cancelled").order("start_on", { ascending: true }).order("id", { ascending: true })),
+      fetchAllRows(() => supabase.from("fixed_payments")
         .select("id, name, amount, payment_method, frequency, next_due_on, status, notification_enabled, notes, categories(name), accounts(name)")
-        .eq("user_id", userId).neq("status", "cancelled").order("next_due_on", { ascending: true }),
-      supabase.from("budgets")
+        .eq("user_id", userId).neq("status", "cancelled").order("next_due_on", { ascending: true }).order("id", { ascending: true })),
+      fetchAllRows(() => supabase.from("budgets")
         .select("id, period_start, planned_amount, notes, categories(name)")
-        .eq("user_id", userId).order("period_start", { ascending: false }),
-      supabase.from("debts")
+        .eq("user_id", userId).order("period_start", { ascending: false }).order("id", { ascending: true })),
+      fetchAllRows(() => supabase.from("debts")
         .select("id, direction, person_name, description, original_amount, outstanding_amount, due_on, status")
-        .eq("user_id", userId).order("created_at", { ascending: false }),
-      supabase.from("financial_items")
+        .eq("user_id", userId).order("created_at", { ascending: false }).order("id", { ascending: true })),
+      fetchAllRows(() => supabase.from("financial_items")
         .select("id, item_kind, title, amount, outstanding_amount, status, beneficiary, effective_on, due_on, notes")
-        .eq("user_id", userId).eq("item_kind", "replenishment").order("title", { ascending: true }),
-      supabase.from("transactions")
+        .eq("user_id", userId).eq("item_kind", "replenishment").order("title", { ascending: true }).order("id", { ascending: true })),
+      fetchAllRows(() => supabase.from("transactions")
         .select("id, account_id, amount, occurred_on, description, payment_method, categories(name), accounts(name)")
         .eq("user_id", userId).eq("kind", "income").eq("status", "posted")
-        .order("occurred_on", { ascending: false }),
-      supabase.from("transactions")
+        .order("occurred_on", { ascending: false }).order("id", { ascending: true })),
+      fetchAllRows(() => supabase.from("transactions")
         .select("id, account_id, amount, occurred_on, description, payment_method, categories(name), accounts(name)")
         .eq("user_id", userId).eq("kind", "expense").eq("status", "posted")
-        .order("occurred_on", { ascending: false }),
+        .order("occurred_on", { ascending: false }).order("id", { ascending: true })),
     ]);
-
-    for (const result of [plansResult, fixedResult, budgetsResult, debtsResult, replenishmentsResult, incomesResult, expensesResult]) {
-      if (result.error) throw result.error;
-    }
-
-    const plans = plansResult.data || [];
     const planIds = plans.map((plan) => plan.id);
     let installments: any[] = [];
     if (planIds.length) {
-      const result = await supabase.from("installments")
+      installments = await fetchAllRows(() => supabase.from("installments")
         .select("id, user_id, plan_id, installment_number, amount, due_on, paid_on, status, transaction_id, notes, due_date_precision")
-        .eq("user_id", userId).in("plan_id", planIds).order("installment_number", { ascending: true });
-      if (result.error) throw result.error;
-      installments = result.data || [];
+        .eq("user_id", userId).in("plan_id", planIds)
+        .order("installment_number", { ascending: true }).order("id", { ascending: true }));
     }
 
     const grouped = new Map<string, any[]>();
@@ -147,18 +154,18 @@ Deno.serve(async (req) => {
     }
 
     return json({
-      budgets: (budgetsResult.data || []).map((row) => ({
+      budgets: budgets.map((row) => ({
         id: row.id,
         month: String(row.period_start).slice(0, 7),
         amount: Number(row.planned_amount || 0),
         category: row.categories?.name || "Otros",
         notes: row.notes || "",
       })),
-      incomes: (incomesResult.data || []).map(transactionForUi),
-      expenses: (expensesResult.data || []).map(transactionForUi),
+      incomes: incomes.map(transactionForUi),
+      expenses: expenses.map(transactionForUi),
       installmentPlans: plans.map((plan) => installmentPlanForUi(plan, grouped.get(plan.id) || [])),
-      fixedPayments: (fixedResult.data || []).map(fixedPaymentForUi),
-      debts: (debtsResult.data || []).map((row) => ({
+      fixedPayments: (fixedPayments).map(fixedPaymentForUi),
+      debts: debts.map((row) => ({
         id: row.id,
         direction: row.direction,
         personName: row.person_name,
@@ -168,7 +175,7 @@ Deno.serve(async (req) => {
         dueOn: row.due_on || null,
         status: row.status,
       })),
-      replenishments: (replenishmentsResult.data || []).map((row) => ({
+      replenishments: replenishments.map((row) => ({
         id: row.id,
         kind: row.item_kind,
         title: row.title,
