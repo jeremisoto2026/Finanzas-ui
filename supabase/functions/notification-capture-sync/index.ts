@@ -621,9 +621,8 @@ Deno.serve(async (req: Request) => {
         ? categoryIds.get(normalizeText(capture.categorySuggestion)) || null
         : null
       const deterministic = classifyExpenseMerchant(capture.merchant, categories || [])
-      // For unknown merchants, Cloudflare Workers AI receives only the merchant
-      // label and this user's allowed expense category names. The original alert,
-      // amount, date, account and card data never leave the device.
+      // For unknown merchants, Cloudflare Workers AI receives only the merchant label
+      // and allowed categories; redacted alert text is used only by direction analysis.
       const directionCategoryId = resolvedDirection === "expense" && notificationAnalysis?.category
         ? categoryIds.get(normalizeText(notificationAnalysis.category)) || null
         : null
@@ -733,7 +732,7 @@ Deno.serve(async (req: Request) => {
           package_name: source.packageName,
           fingerprint,
           notification_title: (amountResolution.mismatch ? "Discrepancia de importe · " : "") + (notificationAnalysis?.description || capture.merchant),
-          // Raw notification text is sent only to Cloudflare for classification and is never persisted.
+          // Redacted notification text may be sent to Cloudflare only after consent verification; it is never persisted.
           notification_text: (amountResolution.mismatch ? "La IA sugirió un importe distinto; prevalece el importe extraído por el parser · " : "") + (notificationAnalysis
             ? "IA: " + notificationAnalysis.direction + " · confianza " + notificationAnalysis.confidence.toFixed(2) + " · "
             : "IA no disponible; revisar dirección · ") +
@@ -888,11 +887,15 @@ Deno.serve(async (req: Request) => {
         amount: candidate.amountCents === null ? null : candidate.amountCents / 100,
         currency_code: "EUR",
         occurred_at: candidate.occurredAt,
-        reason: !explicitDirection && notificationAnalysis?.direction === "unknown"
+        reason: (!explicitDirection && notificationAnalysis?.direction === "unknown"
           ? "La IA no pudo determinar con seguridad la dirección. " + candidate.reason
           : notificationAnalysis?.description || (explicitDirection === "income"
             ? "Entrada de dinero detectada; confirma el origen antes de registrarla."
-            : candidate.reason),
+            : candidate.reason)) +
+          (candidate.amountCents !== null && notificationAnalysis?.amount != null &&
+            Math.round(notificationAnalysis.amount * 100) !== candidate.amountCents
+            ? " La IA sugirió un importe distinto; prevalece el importe extraído por el parser y requiere revisión."
+            : ""),
         suggested_category: suggestedCategory,
         classification_confidence: classificationConfidence,
         classification_source: classificationSource,
