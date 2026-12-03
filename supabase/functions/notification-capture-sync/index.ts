@@ -585,6 +585,7 @@ Deno.serve(async (req: Request) => {
       },
     ]))
 
+    const scheduledMerchantKeys = new Set<string>()
     const merchantTasks = captures.flatMap((capture) => {
       const analysis = directionById.get(capture.id)
       const direction = classifyExplicitBankNotificationDirection(capture.notificationText) || analysis?.direction || null
@@ -600,7 +601,9 @@ Deno.serve(async (req: Request) => {
         categoryIds.has(normalizeText(analysis.category)))
       if (!aiProcessingConsent || direction !== "expense" || hasConfirmedRule ||
         hasCategorySuggestion || hasDeterministicCategory || hasDirectionCategory ||
-        cachedSuggestionsByKey.has(merchantKey) || merchantKey.length < 2) return []
+        cachedSuggestionsByKey.has(merchantKey) || merchantKey.length < 2 ||
+        scheduledMerchantKeys.has(merchantKey)) return []
+      scheduledMerchantKeys.add(merchantKey)
       return [{ id: capture.id, merchantKey, merchant: capture.merchant }]
     })
     const merchantBatch = await runWithConcurrencyBudget(
@@ -614,7 +617,7 @@ Deno.serve(async (req: Request) => {
       },
     )
     aiClassificationsUsed += merchantBatch.started
-    const merchantSuggestionsByCaptureId = new Map<string, { categoryId: string; confidence: number; source: string; requiresReview: true }>()
+    const merchantSuggestionsByKey = new Map<string, { categoryId: string; confidence: number; source: string; requiresReview: true }>()
     const cacheWrites: Record<string, unknown>[] = []
     merchantTasks.forEach((item, index) => {
       const suggestion = merchantBatch.results[index]
@@ -626,7 +629,7 @@ Deno.serve(async (req: Request) => {
         source: "cloudflare-workers-ai",
         requiresReview: true as const,
       }
-      merchantSuggestionsByCaptureId.set(item.id, value)
+      merchantSuggestionsByKey.set(item.merchantKey, value)
       cacheWrites.push({
         user_id: userId,
         merchant_key: item.merchantKey,
@@ -719,7 +722,7 @@ Deno.serve(async (req: Request) => {
         ? categoryIds.get(normalizeText(notificationAnalysis.category)) || null
         : null
       const cachedMerchantSuggestion = cachedSuggestionsByKey.get(merchantKey)
-      const freshMerchantSuggestion = merchantSuggestionsByCaptureId.get(capture.id)
+      const freshMerchantSuggestion = merchantSuggestionsByKey.get(merchantKey)
       const aiSuggestion = freshMerchantSuggestion || (cachedMerchantSuggestion
         ? {
             category: (categories || []).find((item) => item.id === cachedMerchantSuggestion.categoryId)?.name || null,
