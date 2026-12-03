@@ -464,6 +464,7 @@ Deno.serve(async (req: Request) => {
     if (!body || typeof body !== "object") {
       return json({ error: "El contenido de sincronización no es válido." }, 400, origin)
     }
+    const redactPersonNames = body.redactPersonNames !== false
     const rawCaptures = Array.isArray(body.captures) ? body.captures : []
     const rawIncomeCandidates = Array.isArray(body.incomeCandidates) ? body.incomeCandidates : []
     if (rawCaptures.length > 100 || rawIncomeCandidates.length > 100) {
@@ -480,7 +481,7 @@ Deno.serve(async (req: Request) => {
     let rejectedCaptures = 0
     for (const rawCapture of rawCaptures) {
       try {
-        captures.push(validateCapture(rawCapture))
+        captures.push(validateCapture(rawCapture, redactPersonNames))
       } catch (captureError) {
         rejectedCaptures++
         console.warn(
@@ -489,7 +490,7 @@ Deno.serve(async (req: Request) => {
         )
       }
     }
-    const incomeCandidates = rawIncomeCandidates.map(validateIncomeCandidate)
+    const incomeCandidates = rawIncomeCandidates.map((candidate) => validateIncomeCandidate(candidate, redactPersonNames))
     const userId = authData.user.id
 
     const { data: categories, error: categoryError } = await supabase
