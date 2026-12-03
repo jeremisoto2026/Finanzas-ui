@@ -162,6 +162,7 @@ export default async function handler(req, res) {
   try {
     const { supabase, user } = await createAuthenticatedClient(req)
     if (req.query?.resource === 'reservations') {
+      if (await forwardManagementWrite(req, res, '/api/compromisos')) return
       if (req.method !== 'GET') await enforceUserRateLimit(supabase)
       return await handleReservations(req, res, supabase, user)
     }
