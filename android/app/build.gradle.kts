@@ -163,8 +163,11 @@ android {
     }
 }
 
+val sharedFixtureDirectory = rootProject.projectDir.parentFile.resolve("tests/fixtures")
+
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
     workingDir = rootProject.projectDir.parentFile
+    systemProperty("finanzas.test.fixtures.dir", sharedFixtureDirectory.absolutePath)
 }
 
 dependencies {
