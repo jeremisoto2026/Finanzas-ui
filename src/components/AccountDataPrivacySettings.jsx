@@ -1,0 +1,187 @@
+import { useState } from 'react'
+import { AlertTriangle, Download, Loader2, ShieldCheck, Trash2 } from 'lucide-react'
+import { supabase } from '@/lib/supabase'
+
+const EXPORT_TABLES = [
+  'accounts',
+  'categories',
+  'import_batches',
+  'transfers',
+  'transactions',
+  'fixed_payments',
+  'fixed_payment_records',
+  'installment_plans',
+  'installments',
+  'debts',
+  'reservations',
+  'budgets',
+  'monthly_closings',
+  'financial_items',
+  'notification_preferences',
+  'notifications',
+  'account_notification_sources',
+  'merchant_category_rules',
+  'merchant_lookup_cache',
+  'notification_capture_events',
+  'notification_income_candidates',
+]
+
+function downloadJson(data) {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = `finanzas-exportacion-${new Date().toISOString().slice(0, 10)}.json`
+  document.body.appendChild(anchor)
+  anchor.click()
+  anchor.remove()
+  URL.revokeObjectURL(url)
+}
+
+export default function AccountDataPrivacySettings() {
+  const [exporting, setExporting] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
+  const [showDelete, setShowDelete] = useState(false)
+  const [email, setEmail] = useState('')
+  const [phrase, setPhrase] = useState('')
+
+  async function exportAccountData() {
+    if (exporting) return
+    setExporting(true)
+    setError('')
+    setMessage('')
+    try {
+      const { data: authData, error: authError } = await supabase.auth.getUser()
+      if (authError || !authData?.user) throw new Error('Inicia sesión para exportar tus datos.')
+      const user = authData.user
+      const { data: profile, error: profileError } = await supabase
+        .from('profiles')
+        .select('id, created_at, ai_processing_consent, ai_processing_consent_at')
+        .eq('id', user.id)
+        .maybeSingle()
+      if (profileError) throw profileError
+
+      const records = {}
+      for (const table of EXPORT_TABLES) {
+        const { data, error: queryError } = await supabase
+          .from(table)
+          .select('*')
+          .eq('user_id', user.id)
+        if (queryError) throw new Error(`No se pudo exportar ${table}. No se ha generado un archivo parcial.`)
+        records[table] = data || []
+      }
+
+      const payload = {
+        format: 'finanzas-account-export',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        account: { id: user.id, email: user.email || null, createdAt: user.created_at || null },
+        profile: profile || null,
+        data: records,
+        excluded: ['credenciales', 'sesiones de autenticación', 'tokens de notificaciones push', 'claves de proveedores'],
+      }
+      downloadJson(payload)
+      setMessage('Exportación preparada. Se ha descargado un archivo JSON con tus datos financieros y preferencias.')
+    } catch (exportError) {
+      setError(exportError?.message || 'No se pudo exportar la cuenta. Inténtalo de nuevo.')
+    } finally {
+      setExporting(false)
+    }
+  }
+
+  async function deleteAccount() {
+    if (deleting || phrase !== 'ELIMINAR MI CUENTA' || !email.trim()) return
+    setDeleting(true)
+    setError('')
+    setMessage('')
+    try {
+      const { data: authData, error: authError } = await supabase.auth.getUser()
+      if (authError || !authData?.user) throw new Error('Tu sesión ha caducado. Inicia sesión de nuevo.')
+      if (email.trim().toLocaleLowerCase('es') !== String(authData.user.email || '').toLocaleLowerCase('es')) {
+        throw new Error('El correo no coincide con el de la cuenta autenticada.')
+      }
+      const { data, error: functionError } = await supabase.functions.invoke('delete-account', {
+        body: { confirmationPhrase: phrase, confirmationEmail: email.trim() },
+      })
+      if (functionError) {
+        const detail = functionError.context?.body?.error
+        throw new Error(detail || functionError.message || 'No se pudo eliminar la cuenta.')
+      }
+      if (!data?.success) throw new Error(data?.error || 'No se pudo confirmar la eliminación de la cuenta.')
+      await supabase.auth.signOut({ scope: 'local' })
+      window.location.assign('/login')
+    } catch (deleteError) {
+      setError(deleteError?.message || 'No se pudo eliminar la cuenta. No cierres la pantalla e inténtalo de nuevo.')
+      setDeleting(false)
+    }
+  }
+
+  return (
+    <section aria-labelledby="account-data-heading" className="overflow-hidden rounded-[20px] border border-slate-800/90 bg-slate-900/55 shadow-[0_8px_30px_-20px_rgba(0,0,0,0.65)]">
+      <header className="flex items-start gap-3.5 border-b border-slate-800/70 px-4 py-5 sm:px-5">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-400/20 bg-emerald-400/[0.08] text-emerald-300">
+          <ShieldCheck className="h-[18px] w-[18px]" strokeWidth={1.8} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 id="account-data-heading" className="text-sm font-semibold text-slate-100">Privacidad y datos</h2>
+          <p className="mt-1 text-[11px] leading-5 text-slate-400">Descarga una copia de tu información o solicita la eliminación permanente de tu cuenta.</p>
+        </div>
+      </header>
+
+      <div className="space-y-4 px-4 py-4 sm:px-5">
+        <div className="flex flex-col gap-3 rounded-xl border border-slate-700/80 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-slate-100">Exportar mis datos</p>
+            <p className="mt-1 text-[11px] leading-5 text-slate-400">Descarga tus cuentas, movimientos, presupuestos, deudas, reservas, pagos y preferencias en un archivo JSON.</p>
+          </div>
+          <button type="button" onClick={exportAccountData} disabled={exporting || deleting} className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-emerald-400/30 px-3 py-2 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-400/10 disabled:opacity-50">
+            {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+            Descargar mis datos
+          </button>
+        </div>
+
+        <div className="rounded-xl border border-rose-400/20 bg-rose-400/[0.035] p-3.5">
+          <div className="flex items-start gap-2">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" />
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold text-rose-100">Eliminar mi cuenta permanentemente</p>
+              <p className="mt-1 text-[11px] leading-5 text-slate-400">Se eliminarán tu perfil y los datos asociados a esta cuenta. La acción no se puede deshacer. Descarga antes una copia si deseas conservarla.</p>
+              <button type="button" onClick={() => { setShowDelete(true); setError(''); setEmail(''); setPhrase('') }} disabled={exporting || deleting} className="mt-3 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-rose-400/30 px-3 py-2 text-xs font-semibold text-rose-200 transition hover:bg-rose-400/10 disabled:opacity-50">
+                <Trash2 className="h-4 w-4" />
+                Continuar con la eliminación
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {showDelete && (
+          <div role="dialog" aria-modal="true" aria-labelledby="delete-account-title" className="space-y-3 rounded-xl border border-rose-400/30 bg-slate-950/80 p-4">
+            <h3 id="delete-account-title" className="text-sm font-semibold text-rose-100">Confirmación definitiva</h3>
+            <p className="text-[11px] leading-5 text-slate-300">Por seguridad, vuelve a iniciar sesión si tu sesión tiene más de 15 minutos. Para continuar, escribe el correo exacto de tu cuenta y la frase indicada.</p>
+            <label className="block space-y-1.5 text-[11px] text-slate-300">
+              Correo de la cuenta
+              <input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className="min-h-10 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 text-sm text-slate-100 outline-none focus:border-rose-400" placeholder="tu correo" />
+            </label>
+            <label className="block space-y-1.5 text-[11px] text-slate-300">
+              Escribe exactamente: <strong className="text-rose-200">ELIMINAR MI CUENTA</strong>
+              <input value={phrase} onChange={(event) => setPhrase(event.target.value)} className="min-h-10 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 text-sm text-slate-100 outline-none focus:border-rose-400" placeholder="ELIMINAR MI CUENTA" />
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => setShowDelete(false)} disabled={deleting} className="min-h-10 rounded-xl border border-slate-700 px-3 py-2 text-xs font-semibold text-slate-300">Cancelar</button>
+              <button type="button" onClick={deleteAccount} disabled={deleting || phrase !== 'ELIMINAR MI CUENTA' || !email.trim()} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-rose-600 px-3 py-2 text-xs font-semibold text-white hover:bg-rose-500 disabled:opacity-50">
+                {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                Confirmar eliminación definitiva
+              </button>
+            </div>
+          </div>
+        )}
+
+        {message && <p role="status" className="text-[11px] leading-5 text-emerald-200">{message}</p>}
+        {error && <p role="alert" className="text-[11px] leading-5 text-rose-200">{error}</p>}
+        <p className="text-[10px] leading-5 text-slate-500">La exportación excluye credenciales y tokens técnicos. La eliminación se procesa en el servidor tras verificar la sesión y las dos confirmaciones.</p>
+      </div>
+    </section>
+  )
+}
