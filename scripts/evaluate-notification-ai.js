@@ -59,7 +59,11 @@ const mapLimit = async (items, limit, fn) => {
   return results
 }
 let consecutiveRateLimits = 0
+let quotaExhausted = false
 async function classify(model, item) {
+  if (quotaExhausted) {
+    return { error: 'Cuota diaria gratuita de Workers AI agotada (código 4006); no se enviaron más solicitudes.', latencyMs: 0, output: null, usage: null }
+  }
   if (consecutiveRateLimits >= 3) {
     return { error: 'Circuit breaker: 3 casos consecutivos limitados por HTTP 429; evaluación detenida para evitar más llamadas inútiles.', latencyMs: 0, output: null, usage: null }
   }
@@ -119,7 +123,15 @@ async function classify(model, item) {
           body: requestBody,
         },
       )
-      if (response.status !== 429 || attempt === 2) break
+      if (response.status !== 429) break
+      const rateLimitBody = await response.clone().text().catch(() => '')
+      if (/daily free allocation|code\\?\"?\\?s*:\\?\"?4006/i.test(rateLimitBody)) {
+        quotaExhausted = true
+        consecutiveRateLimits = 3
+        console.log('Cuota diaria gratuita de Workers AI agotada (código 4006); se detiene la evaluación sin más reintentos.')
+        break
+      }
+      if (attempt === 2) break
       const retryAfter = Number(response.headers.get('retry-after'))
       const delayMs = Number.isFinite(retryAfter) && retryAfter > 0
         ? Math.min(15000, retryAfter * 1000)
@@ -129,8 +141,9 @@ async function classify(model, item) {
     }
     const latencyMs = Math.round(performance.now() - started)
     if (!response.ok) {
-      if (response.status === 429) consecutiveRateLimits++
-      else consecutiveRateLimits = 0
+      if (response.status === 429) {
+        if (!quotaExhausted) consecutiveRateLimits++
+      } else consecutiveRateLimits = 0
       const errorBody = (await response.text().catch(() => '')).slice(0, 500)
       return { error: `HTTP ${response.status}: ${errorBody}`, latencyMs, output: null, usage: null }
     }
