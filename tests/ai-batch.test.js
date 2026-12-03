@@ -29,19 +29,19 @@ test('AI batch runs concurrently within the configured maximum', async () => {
 
 test('AI batch stops when the total time budget expires', async () => {
   const started = Date.now()
-  const budget = createAiBudget({ budgetMs: 45, maxCalls: 20 })
+  const budget = createAiBudget({ budgetMs: 250, maxCalls: 20, minCallWindowMs: 20 })
   let calls = 0
   const results = await runBoundedAiBatch(
     Array.from({ length: 20 }, (_, index) => index),
     async (_value, { timeoutMs }) => {
       calls += 1
-      await new Promise((resolve) => setTimeout(resolve, Math.max(1, timeoutMs + 10)))
+      await new Promise((resolve) => setTimeout(resolve, timeoutMs + 10))
       return 'late'
     },
     { budget, concurrency: 3 },
   )
-  assert.ok(Date.now() - started < 180)
-  assert.ok(calls <= 3)
+  assert.ok(Date.now() - started < 500)
+  assert.equal(calls, 3)
   assert.equal(results.every((result) => result === null), true)
   assert.equal(budget.remainingMs, 0)
 })
