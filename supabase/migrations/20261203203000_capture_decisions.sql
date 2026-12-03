@@ -11,6 +11,7 @@ create table if not exists public.capture_decisions (
     check (direction_ai is null or direction_ai in ('income', 'expense', 'unknown')),
   ai_confidence numeric(4,3)
     check (ai_confidence is null or (ai_confidence >= 0 and ai_confidence <= 1)),
+  category_ai text,
   disagreed boolean not null default false,
   ai_model text,
   ai_latency_ms integer check (ai_latency_ms is null or ai_latency_ms between 0 and 120000),
