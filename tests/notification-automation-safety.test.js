@@ -127,7 +127,7 @@ test('las apps autorizadas registran gastos salientes y mantienen los ingresos e
   assert.match(service, /NotificationParser\.parse\(/)
   assert.match(read('src/components/BankAppAuthorizationSetup.jsx'), /saldo real de cada cuenta antes de guardar/)
   assert.match(reviewUi, /Gastos pendientes/)
-  assert.match(screen, /Ingresos pendientes/)
+  assert.match(reviewUi, /Ingresos pendientes/)
   assert.match(screen, /BankAppAuthorizationSetup/)
 })
 
