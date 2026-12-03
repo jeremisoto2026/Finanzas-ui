@@ -14,7 +14,8 @@
       "merchant": "Mercadona",
       "category": "Alimentación",
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -32,7 +33,8 @@
       "merchant": "Consum",
       "category": "Alimentación",
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -50,7 +52,8 @@
       "merchant": "Lidl",
       "category": "Alimentación",
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -68,7 +71,8 @@
       "merchant": "Carrefour",
       "category": "Alimentación",
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -86,7 +90,8 @@
       "merchant": "Farmacia Central",
       "category": "Salud e higiene",
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -104,7 +109,8 @@
       "merchant": "Druni",
       "category": "Salud e higiene",
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -122,7 +128,8 @@
       "merchant": "Repsol",
       "category": "Transporte",
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -140,7 +147,8 @@
       "merchant": "BP",
       "category": "Transporte",
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -158,7 +166,8 @@
       "merchant": "Orange",
       "category": "Telefonía",
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -176,7 +185,8 @@
       "merchant": "Vodafone",
       "category": "Telefonía",
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -194,7 +204,8 @@
       "merchant": "Netflix",
       "category": "Suscripciones",
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -212,7 +223,8 @@
       "merchant": "Spotify",
       "category": "Suscripciones",
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -230,7 +242,8 @@
       "merchant": "Zara",
       "category": "Ropa",
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -248,7 +261,8 @@
       "merchant": "Primark",
       "category": "Ropa",
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -266,7 +280,8 @@
       "merchant": "MediaMarkt",
       "category": "Tecnología",
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -284,7 +299,8 @@
       "merchant": "FNAC",
       "category": "Tecnología",
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -302,7 +318,8 @@
       "merchant": "Renfe",
       "category": "Transporte",
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -320,7 +337,8 @@
       "merchant": "Metrovalencia",
       "category": "Transporte",
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -338,7 +356,8 @@
       "merchant": "Shell",
       "category": "Transporte",
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -356,7 +375,8 @@
       "merchant": "Mango",
       "category": "Ropa",
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -374,7 +394,8 @@
       "merchant": "PcComponentes",
       "category": "Tecnología",
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -392,7 +413,8 @@
       "merchant": "Carrefour",
       "category": "Alimentación",
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -410,7 +432,8 @@
       "merchant": "Farmacia López",
       "category": "Salud e higiene",
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -428,7 +451,8 @@
       "merchant": "Galp",
       "category": "Transporte",
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -446,7 +470,8 @@
       "merchant": null,
       "category": "Nómina",
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": "Nómina"
     }
   },
   {
@@ -464,7 +489,8 @@
       "merchant": null,
       "category": "Nómina",
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": "Nómina"
     }
   },
   {
@@ -482,7 +508,8 @@
       "merchant": null,
       "category": "Nómina",
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": "Nómina"
     }
   },
   {
@@ -500,7 +527,8 @@
       "merchant": null,
       "category": null,
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -518,7 +546,8 @@
       "merchant": null,
       "category": null,
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -536,7 +565,8 @@
       "merchant": null,
       "category": null,
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -554,7 +584,8 @@
       "merchant": null,
       "category": null,
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -572,7 +603,8 @@
       "merchant": null,
       "category": "Devoluciones",
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": "Devoluciones"
     }
   },
   {
@@ -590,7 +622,8 @@
       "merchant": null,
       "category": "Devoluciones",
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": "Devoluciones"
     }
   },
   {
@@ -608,7 +641,8 @@
       "merchant": null,
       "category": "Devoluciones",
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": "Devoluciones"
     }
   },
   {
@@ -626,7 +660,8 @@
       "merchant": null,
       "category": "Devolución de préstamo",
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": "Devolución de préstamo"
     }
   },
   {
@@ -644,7 +679,8 @@
       "merchant": null,
       "category": "Ingresos financieros",
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": "Ingresos financieros"
     }
   },
   {
@@ -662,7 +698,8 @@
       "merchant": null,
       "category": "Prestaciones",
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": "Prestaciones"
     }
   },
   {
@@ -680,7 +717,8 @@
       "merchant": null,
       "category": "Prestaciones",
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": "Prestaciones"
     }
   },
   {
@@ -698,7 +736,8 @@
       "merchant": null,
       "category": "Otros ingresos",
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -716,7 +755,8 @@
       "merchant": null,
       "category": null,
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -734,7 +774,8 @@
       "merchant": null,
       "category": null,
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -752,7 +793,8 @@
       "merchant": null,
       "category": null,
       "ignore": false,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -770,7 +812,8 @@
       "merchant": null,
       "category": null,
       "ignore": true,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -788,7 +831,8 @@
       "merchant": null,
       "category": null,
       "ignore": true,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -806,7 +850,8 @@
       "merchant": null,
       "category": null,
       "ignore": true,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -824,7 +869,8 @@
       "merchant": null,
       "category": null,
       "ignore": true,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -842,7 +888,8 @@
       "merchant": null,
       "category": null,
       "ignore": true,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -860,7 +907,8 @@
       "merchant": null,
       "category": null,
       "ignore": true,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -878,7 +926,8 @@
       "merchant": null,
       "category": null,
       "ignore": true,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -896,7 +945,8 @@
       "merchant": null,
       "category": null,
       "ignore": true,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -914,7 +964,8 @@
       "merchant": null,
       "category": null,
       "ignore": true,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -932,7 +983,8 @@
       "merchant": null,
       "category": null,
       "ignore": true,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -950,7 +1002,8 @@
       "merchant": null,
       "category": null,
       "ignore": true,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -968,7 +1021,8 @@
       "merchant": null,
       "category": null,
       "ignore": true,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -986,7 +1040,8 @@
       "merchant": null,
       "category": null,
       "ignore": true,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -1004,7 +1059,8 @@
       "merchant": null,
       "category": null,
       "ignore": true,
-      "skipExpense": true
+      "skipExpense": true,
+      "androidCategory": ""
     }
   },
   {
@@ -1022,7 +1078,8 @@
       "merchant": null,
       "category": null,
       "ignore": true,
-      "skipExpense": true
+      "skipExpense": true,
+      "androidCategory": ""
     }
   },
   {
@@ -1040,7 +1097,8 @@
       "merchant": null,
       "category": null,
       "ignore": true,
-      "skipExpense": true
+      "skipExpense": true,
+      "androidCategory": ""
     }
   },
   {
@@ -1058,7 +1116,8 @@
       "merchant": null,
       "category": null,
       "ignore": true,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   },
   {
@@ -1076,7 +1135,8 @@
       "merchant": null,
       "category": null,
       "ignore": true,
-      "skipExpense": false
+      "skipExpense": false,
+      "androidCategory": ""
     }
   }
 ]
