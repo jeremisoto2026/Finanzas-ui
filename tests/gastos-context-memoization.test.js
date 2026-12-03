@@ -76,6 +76,7 @@ test('GastosProvider mantiene la identidad del contexto si sus datos no cambian'
     ]
     await ReactTestRenderer.act(async () => {
       queryClient.setQueryData(['transactions', 'expenses'], newExpenses)
+      renderer.update(React.createElement(Harness, { revision: 2 }))
     })
 
     const updatedValue = snapshots.at(-1)?.value
