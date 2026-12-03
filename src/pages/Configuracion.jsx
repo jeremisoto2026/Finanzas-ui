@@ -1340,21 +1340,22 @@ export default function Configuracion() {
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-full">
+                  <caption className="sr-only">Historial de pagos fijos</caption>
                   <thead className="bg-slate-800/50">
                     <tr>
-                      <th className="px-4 py-2 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
+                      <th scope="col" className="px-4 py-2 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
                         Nombre
                       </th>
-                      <th className="px-4 py-2 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
+                      <th scope="col" className="px-4 py-2 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
                         Monto
                       </th>
-                      <th className="px-4 py-2 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
+                      <th scope="col" className="px-4 py-2 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
                         Categoría
                       </th>
-                      <th className="px-4 py-2 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
+                      <th scope="col" className="px-4 py-2 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
                         Estado
                       </th>
-                      <th className="px-4 py-2 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
+                      <th scope="col" className="px-4 py-2 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
                         Acciones
                       </th>
                     </tr>

@@ -208,7 +208,7 @@ export default function FinanceSelect({
   }
 
   const renderMenuItems = (items) => items.map((item) => item.type === 'group' ? (
-    <div key={item.key} className="finance-select-group">
+    <div key={item.key} role="group" aria-label={item.label || undefined} className="finance-select-group">
       {item.label && <div className="finance-select-group-label">{item.label}</div>}
       <div className="space-y-1">{item.options.map(renderOption)}</div>
     </div>
