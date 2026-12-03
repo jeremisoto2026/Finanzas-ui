@@ -1,4 +1,3 @@
-import { apiFetch } from '@/lib/api'
 import { accountBalanceNeedsUpdate, parseAccountBalance } from './account-balance-input.js'
 
 const KNOWN_BANK_APPS = Object.freeze({
@@ -107,8 +106,8 @@ function todayInSpain(now = new Date()) {
   }).format(now);
 }
 
-async function accountsApiRequest(method = 'GET', body = null) {
-  const response = await apiFetch('/api/cuentas', {
+async function accountsApiRequest(method = 'GET', body = null, request = fetch) {
+  const response = await request('/api/cuentas', {
     method,
     cache: 'no-store',
     headers: body == null
@@ -140,6 +139,7 @@ export async function provisionBankAppAccounts({
   authorizedPackages = [],
   previousAuthorizedPackages = [],
   balanceInputsByPackage = {},
+  apiRequest = fetch,
   now = new Date(),
 } = {}) {
   if (!supabase || !userId) throw new Error('No se pudo identificar tu sesión financiera.');
@@ -156,7 +156,7 @@ export async function provisionBankAppAccounts({
     supabase.from('account_notification_sources')
       .select('id, source_app, source_label, account_id, is_active')
       .eq('user_id', userId),
-    accountsApiRequest('GET'),
+    accountsApiRequest('GET', null, apiRequest),
   ]);
   if (accountsResult.error) throw accountsResult.error;
   if (mappingsResult.error) throw mappingsResult.error;
@@ -205,7 +205,7 @@ export async function provisionBankAppAccounts({
           accountId: account.id,
           ...(balanceChanged ? { balance: desiredBalance } : {}),
           ...(needsReactivation ? { isActive: true } : {}),
-        });
+        }, apiRequest);
         account = updated;
         if (balanceChanged) {
           result.balanceUpdated.push({
@@ -228,7 +228,7 @@ export async function provisionBankAppAccounts({
         openingBalance: desiredBalance,
         openingBalanceDate: todayInSpain(now),
       };
-      account = await accountsApiRequest('POST', payload);
+      account = await accountsApiRequest('POST', payload, apiRequest);
       result.created.push({
         sourceLabel: entry.sourceLabel,
         account,
