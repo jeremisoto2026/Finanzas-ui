@@ -1,5 +1,28 @@
 import { test, expect } from '@playwright/test'
 
+async function cleanupE2eExpenses(page) {
+  const expensesNavigation = page.getByRole('button', { name: /Gastos/ }).first()
+  if (!(await expensesNavigation.isVisible().catch(() => false))) return
+
+  await expensesNavigation.click()
+  const staleButtons = page.locator('button[aria-label^="Anular gasto E2E Finanzas "]')
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    const staleButton = staleButtons.first()
+    if (!(await staleButton.isVisible().catch(() => false))) break
+    const label = await staleButton.getAttribute('aria-label')
+    await staleButton.click()
+    const confirmation = page.getByRole('alertdialog')
+    await confirmation.getByRole('button', { name: 'Anular gasto' }).click()
+    await expect(page.locator('button[aria-label="' + label + '"]')).toHaveCount(0)
+  }
+}
+
+test.afterEach(async ({ page }) => {
+  // Si el flujo falla tras crear el movimiento, retira solo los registros
+  // identificados con el prefijo exclusivo de esta prueba E2E en Preview.
+  await cleanupE2eExpenses(page).catch(() => {})
+})
+
 test('inicia sesión, crea, edita, filtra por mes y anula un gasto en Preview', async ({ page }) => {
   const email = process.env.PREVIEW_E2E_EMAIL
   const password = process.env.PREVIEW_E2E_PASSWORD
@@ -30,9 +53,14 @@ test('inicia sesión, crea, edita, filtra por mes y anula un gasto en Preview', 
   }
 
   const summaryMetric = () => page.locator('article').filter({ hasText: 'Gastos totales del mes' }).first()
+
+  // Limpia únicamente residuos de ejecuciones anteriores del mismo test antes
+  // de capturar el total inicial del dashboard.
+  await cleanupE2eExpenses(page)
+  await page.getByRole('button', { name: /Resumen general/ }).first().click()
   const initialSummary = await summaryMetric().innerText()
 
-  await page.getByRole('button', { name: 'Gastos' }).first().click()
+  await page.getByRole('button', { name: /Gastos/ }).first().click()
   await expect(page.getByRole('button', { name: 'Nuevo gasto' })).toBeVisible()
   await page.getByRole('button', { name: 'Nuevo gasto' }).click()
 
@@ -100,10 +128,10 @@ test('inicia sesión, crea, edita, filtra por mes y anula un gasto en Preview', 
   await expect(movement).toBeVisible()
   await expect(page.locator('[aria-label="Filtros de gastos"]')).toContainText('1 filtro activo')
 
-  await page.getByRole('button', { name: 'Inicio' }).first().click()
+  await page.getByRole('button', { name: /Resumen general/ }).first().click()
   await expect.poll(async () => summaryMetric().innerText()).not.toBe(initialSummary)
 
-  await page.getByRole('button', { name: 'Gastos' }).first().click()
+  await page.getByRole('button', { name: /Gastos/ }).first().click()
   await page.getByRole('button', { name: 'Editar gasto ' + description }).click()
   const editDialog = page.getByRole('dialog')
   await editDialog.getByLabel('Importe (€)').fill('0.14')
@@ -129,6 +157,6 @@ test('inicia sesión, crea, edita, filtra por mes y anula un gasto en Preview', 
   await confirmation.getByRole('button', { name: 'Anular gasto' }).click()
   await expect(page.getByRole('listitem').filter({ hasText: description })).toHaveCount(0)
 
-  await page.getByRole('button', { name: 'Inicio' }).first().click()
+  await page.getByRole('button', { name: /Resumen general/ }).first().click()
   await expect.poll(async () => summaryMetric().innerText()).toBe(initialSummary)
 })
