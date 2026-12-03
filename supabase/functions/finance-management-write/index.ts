@@ -659,7 +659,7 @@ async function transactions(db: any, userId: string, method: string, body: any, 
     const description = String(body.concepto || "").trim();
     const amount = Number(body.monto);
     const occurredOn = String(body.fecha || "").slice(0, 10);
-    const categoryName = String(body.categoria || (kind === "income" ? "Otros ingresos" : "Otros gastos")).trim();
+    const categoryName = String(body.categoria || "").normalize("NFKC").trim().replace(/\\s+/g, " ") || (kind === "income" ? "Otros ingresos" : "Otros gastos");
     const accountIdValue = String(body.cuentaId || "").trim();
     const paymentMethod = String(body.metodo || "").trim() || null;
     const idempotencyKey = String(body.idempotencyKey || "").trim() || null;
@@ -698,7 +698,7 @@ async function transactions(db: any, userId: string, method: string, body: any, 
   }
   if (method === "PATCH") {
     const id = String(body.id || "").trim();
-    if (!id) throw new HttpError("Falta el identificador del movimiento.");
+    if (!id || id.length > 128) throw new HttpError("Falta un identificador válido del movimiento.");
     if (kind === "expense") {
       const { data: linked, error: linkedError } = await db.from("installments").select("id")
         .eq("user_id", userId).eq("transaction_id", id).limit(1).maybeSingle();
@@ -861,7 +861,7 @@ async function transfers(db: any, userId: string, method: string, body: any) {
   }
   if (method === "DELETE") {
     const id = String(body.id || "").trim();
-    if (!id) throw new HttpError("Falta el identificador de la transferencia.");
+    if (!id || id.length > 128) throw new HttpError("Falta un identificador válido de la transferencia.");
     const { data, error } = await db.rpc("cancel_account_transfer", { p_transfer_id: id });
     if (error) throw error;
     return { status: 200, body: { success: true, transfer: data } };
