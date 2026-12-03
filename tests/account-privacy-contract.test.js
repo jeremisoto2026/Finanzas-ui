@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { ACCOUNT_EXPORT_TABLES, buildAccountExportPayload } from '../src/lib/account-data-export.js'
+import { fetchAllSupabaseRows } from '../src/lib/supabase-pagination.js'
 import {
   ACCOUNT_DELETION_ORDER,
   getTokenAuthTime,
@@ -67,4 +68,13 @@ test('extrae la hora de autenticación del JWT verificado y rechaza tokens invá
   const payload = Buffer.from(JSON.stringify({ auth_time: 1_800_000_000 })).toString('base64url')
   assert.equal(getTokenAuthTime(`header.${payload}.signature`), 1_800_000_000)
   assert.equal(getTokenAuthTime('not-a-jwt'), null)
+})
+
+test('la exportación pagina todos los registros y no se limita a las primeras 1000 filas', async () => {
+  const expected = Array.from({ length: 2105 }, (_, id) => ({ id }))
+  const actual = await fetchAllSupabaseRows(() => ({
+    range: async (from, to) => ({ data: expected.slice(from, to + 1), error: null }),
+  }))
+  assert.equal(actual.length, 2105)
+  assert.equal(actual[2104].id, 2104)
 })
