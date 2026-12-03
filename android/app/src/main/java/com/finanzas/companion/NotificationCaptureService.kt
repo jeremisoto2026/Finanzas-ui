@@ -117,7 +117,7 @@ class NotificationCaptureService : NotificationListenerService() {
                 classification = incomeClassification,
                 occurredAtMillis = sbn.postTime,
                 notificationKey = notificationKey,
-                rawNotificationText = (title.orEmpty() + "\n" + combinedText).take(4_000),
+                rawNotificationText = NotificationRedactor.redact(title.orEmpty() + "\n" + combinedText),
                 candidateId = candidateId
             )
             if (added) {
@@ -135,7 +135,7 @@ class NotificationCaptureService : NotificationListenerService() {
         // Only cash withdrawals are excluded; transfers between accounts are now captured.
         if (IncomeNotificationClassifier.shouldSkipExpense(title, combinedText)) return
 
-        val rawNotificationText = (title.orEmpty() + "\n" + combinedText).take(4_000)
+        val rawNotificationText = NotificationRedactor.redact(title.orEmpty() + "\n" + combinedText)
         val parsed = NotificationParser.parse(
             source = source,
             title = title,
