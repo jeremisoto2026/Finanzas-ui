@@ -6,6 +6,7 @@ import FinanceSelect from '@/components/ui/FinanceSelect'
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { monthKeyFromDate, sumMoney } from '@/lib/finance-core';
 import { useConfirmationDialog } from '@/components/ui/ConfirmationDialog';
+import { useDialogFocus } from '@/lib/useDialogFocus';
 import { uniqueCategoryNames } from '@/lib/category-utils';
 import { DEFAULT_EXPENSE_CATEGORIES } from '@/lib/category-catalog';
 import { 
@@ -58,7 +59,8 @@ export default function TablaGastos() {
   const loading = gastosQuery.isPending;
   const error = gastosQuery.error?.message || null;
   const [formOpen, setFormOpen] = useState(false);
-  const formDialogRef = useDialogFocus(formOpen);
+  const closeExpenseForm = useCallback(() => setFormOpen(false), []);
+  const formDialogRef = useDialogFocus(formOpen, closeExpenseForm);
   const [editingGastoId, setEditingGastoId] = useState(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');

@@ -9,6 +9,7 @@ import { uniqueCategoryNames } from '@/lib/category-utils'
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { localDateInputValue, monthKeyFromDate, parseDateOnlyLocal, sumMoney, sumMoneyBy } from '@/lib/finance-core';
 import { useConfirmationDialog } from '@/components/ui/ConfirmationDialog';
+import { useDialogFocus } from '@/lib/useDialogFocus';
 
 // ICONOS LUCIDE REACT para ingresos (paleta verde unificada)
 import {
@@ -49,7 +50,8 @@ export default function TablaIngresos() {
   const loading = ingresosQuery.isPending;
   const error = ingresosQuery.error?.message || null;
   const [formOpen, setFormOpen] = useState(false);
-  const formDialogRef = useDialogFocus(formOpen);
+  const closeIncomeForm = useCallback(() => setFormOpen(false), []);
+  const formDialogRef = useDialogFocus(formOpen, closeIncomeForm);
   const [editingIngresoId, setEditingIngresoId] = useState(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
