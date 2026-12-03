@@ -72,6 +72,6 @@ Si se selecciona Gemini, configura `GEMINI_API_KEY` como secreto de Edge Functio
 
 1. Las tres migraciones de Preview ya están aplicadas y registradas.
 2. La allowlist CORS de Vercel Preview ya está configurada. Si se prueba el Laboratorio IA desde la web, configura también `CORS_ALLOWED_ORIGINS` en Supabase Preview; Cloudflare es el proveedor por defecto.
-3. La Edge Function `finance-management-write` ya está desplegada en Supabase Preview, versión 14. Fusiona el PR de Fase 2 cuando los checks estén verdes.
+3. La Edge Function `finance-management-write` ya está desplegada en Supabase Preview, versión 15. Fusiona el PR de Fase 2 cuando los checks estén verdes.
 4. Comprueba login, creación de categoría, gasto/ingreso, cuentas, transferencias, reservas, deudas, dashboard y captura de notificaciones en la APK Preview.
 5. No promociones estos cambios a Production sin autorización expresa y sin repetir la preparación de variables y migraciones en Production.
