@@ -80,3 +80,16 @@ test('Los diálogos financieros gestionan foco y permiten cerrar con Escape', ()
   assert.match(settings, /useDialogFocus\(Boolean\(pagoFijoDialog\), closePagoFijoDialog\)/)
   assert.match(settings, /useDialogFocus\(Boolean\(pagoCuotaDialog\), closePagoCuotaDialog\)/)
 })
+
+
+test('Configuración mantiene formularios separados de pagos fijos y compras a cuotas', () => {
+  const fixedForm = read('src/components/configuracion/PagoFijoForm.jsx')
+  const installmentForm = read('src/components/configuracion/CompraCuotasForm.jsx')
+
+  assert.match(fixedForm, /pago-fijo-notificacion/)
+  assert.match(fixedForm, /Recordarme este pago/)
+  assert.match(installmentForm, /ref=\{cuotasFormRef\}/)
+  assert.match(installmentForm, /aria-busy=\{guardandoCompraCuotas\}/)
+  assert.match(installmentForm, /Sistema de cuotas variables/)
+  assert.match(installmentForm, /guardarCompraCuotas/)
+})
