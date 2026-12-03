@@ -19,6 +19,10 @@ test('removes balance-only lines and masks clear transfer counterparties without
   assert.match(output, /\[PERSONA\] te ha enviado/i)
   assert.match(output, /25,00 EUR/)
   assert.equal(/Ana|Saldo disponible|425,00/.test(output), false)
+  const outgoing = redactNotificationText('Has enviado un Bizum a Juan Pérez de 10,00 EUR')
+  assert.match(outgoing, /Has enviado/i)
+  assert.equal(outgoing.includes('Juan'), false)
+  assert.match(outgoing, /10,00 EUR/)
 })
 
 test('handles empty and oversized input safely', () => {
