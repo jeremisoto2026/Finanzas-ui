@@ -99,7 +99,7 @@ export default function AiProcessingConsentSettings() {
             Qué se puede enviar cuando autorizas
           </div>
           <ul className="mt-2 list-disc space-y-1.5 pl-5 text-[11px] leading-5 text-slate-400">
-            <li>En la captura bancaria: el texto de la notificación recibido por Finanzas y los nombres de tus categorías, para identificar si es ingreso o gasto y sugerir una categoría. El texto puede contener datos personales que el banco incluya en el aviso.</li>
+            <li>En la captura bancaria: el texto de la notificación después de redactar identificadores de cuenta y tarjeta, teléfonos, correos, saldos y nombres detectados en transferencias, junto con los nombres de tus categorías, para identificar si es ingreso o gasto y sugerir una categoría.</li>
             <li>En el Laboratorio IA: la descripción que escribas (hasta 180 caracteres) y los nombres de tus categorías.</li>
             <li>El destinatario es el proveedor configurado para el entorno: Cloudflare Workers AI o Gemini.</li>
           </ul>
