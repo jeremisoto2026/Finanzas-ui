@@ -1,4 +1,3 @@
-
 name: Preview end-to-end tests
 
 on:
@@ -10,6 +9,7 @@ on:
       - "api/**"
       - "server/**"
       - "e2e/**"
+      - "playwright.config.js"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/preview-e2e.yml"
