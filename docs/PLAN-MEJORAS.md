@@ -255,6 +255,16 @@ Objetivo: que la detección de ingresos y gastos acierte más, filtre menos dato
 
   - **Verificación realizada:** el normalizador de `src/lib/notification-parser.js` se usa desde `server/merchant-capture.js` en la ruta de captura del servidor; no es solo un espejo de tests. La implementación JS y la Edge comparten `supabase/functions/_shared/merchant-normalizer.js`; Kotlin pasa el mismo corpus JSON. El redactor JS/Edge y Kotlin también pasan el corpus común `android/app/src/test/resources/notification-redaction-cases.json`.
 
+### Informe de 7A
+
+- La redacción sensible se aplica en Android antes de persistir, y otra vez en la Edge Function. La preferencia de anonimización de nombres se respeta tanto para ingresos como para gastos; sin consentimiento de IA no se envía el texto de la notificación.
+- El parser conserva la autoridad sobre el importe. La sugerencia de IA y la discrepancia se muestran en revisión; un importe exclusivamente sugerido por IA exige introducirlo o confirmarlo manualmente.
+- La clasificación usa concurrencia máxima 3, límite de 20 llamadas por sincronización, presupuesto temporal compartido de 20 segundos y caché privada RLS de sugerencias con confianza inferior a 0,9.
+- Se retiró el fallback OpenAI inactivo. Los corpus comunes de normalización y redacción se comparten físicamente entre JavaScript y Kotlin.
+- GitHub Actions sobre el commit `2297c613ec8897278a418e68d5bb0116d16e5bed`: Finanzas-ui checks `47209933262` (correcto), Android APK CI `47209933278` (tests Kotlin, APK minificada y firma correctos), Preview E2E `47209933267` (correcto) y migraciones/RLS `47209933346` (correcto).
+- APK Preview generado como artefacto `15774564275`; SHA-256 del APK: `7e5335e25ca13863cee968940e8508a18259a2b0c1a6860af823721f79ef3585`.
+- Las migraciones solo se probaron en la base de datos local efímera de CI. No se aplicaron a Supabase Preview ni a Producción. La prueba manual de la APK Preview en el dispositivo queda pendiente.
+
 ### 7B · Medir antes de cambiar el modelo
 
 - [ ] **7.6 Corpus de evaluación y arnés.**
