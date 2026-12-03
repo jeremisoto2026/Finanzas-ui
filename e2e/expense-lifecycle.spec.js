@@ -1,19 +1,30 @@
 import { test, expect } from '@playwright/test'
 
 async function cleanupE2eExpenses(page) {
+  // Close an unfinished expense form/confirmation first so its overlay cannot
+  // intercept the navigation or cleanup clicks after a failed test.
+  const pendingConfirmation = page.getByRole('alertdialog')
+  if (await pendingConfirmation.isVisible().catch(() => false)) {
+    await pendingConfirmation.getByRole('button', { name: 'Anular gasto' }).click({ timeout: 4_000 }).catch(() => {})
+  }
+  const closeForm = page.getByRole('button', { name: 'Cerrar formulario' })
+  if (await closeForm.isVisible().catch(() => false)) {
+    await closeForm.click({ timeout: 4_000 }).catch(() => {})
+  }
+
   const expensesNavigation = page.getByRole('button', { name: /Gastos/ }).first()
   if (!(await expensesNavigation.isVisible().catch(() => false))) return
+  await expensesNavigation.click({ timeout: 4_000 })
 
-  await expensesNavigation.click()
   const staleButtons = page.locator('button[aria-label^="Anular gasto E2E Finanzas "]')
   for (let attempt = 0; attempt < 10; attempt += 1) {
     const staleButton = staleButtons.first()
     if (!(await staleButton.isVisible().catch(() => false))) break
     const label = await staleButton.getAttribute('aria-label')
-    await staleButton.click()
+    await staleButton.click({ timeout: 4_000 })
     const confirmation = page.getByRole('alertdialog')
-    await confirmation.getByRole('button', { name: 'Anular gasto' }).click()
-    await expect(page.locator('button[aria-label="' + label + '"]')).toHaveCount(0)
+    await confirmation.getByRole('button', { name: 'Anular gasto' }).click({ timeout: 4_000 })
+    await expect(page.locator('button[aria-label="' + label + '"]')).toHaveCount(0, { timeout: 4_000 })
   }
 }
 
@@ -24,6 +35,7 @@ test.afterEach(async ({ page }) => {
 })
 
 test('inicia sesión, crea, edita, filtra por mes y anula un gasto en Preview', async ({ page }) => {
+  test.setTimeout(60_000)
   const email = process.env.PREVIEW_E2E_EMAIL
   const password = process.env.PREVIEW_E2E_PASSWORD
   expect(email, 'Falta PREVIEW_E2E_EMAIL').toBeTruthy()
@@ -136,6 +148,7 @@ test('inicia sesión, crea, edita, filtra por mes y anula un gasto en Preview', 
   const editDialog = page.getByRole('dialog')
   await editDialog.getByLabel('Importe (€)').fill('0.14')
   await editDialog.getByRole('button', { name: 'Guardar cambios' }).click()
+  await expect(editDialog, 'El formulario de edición debe cerrarse tras guardar').toBeHidden({ timeout: 15_000 })
   await expect(page.getByRole('listitem').filter({ hasText: description })).toBeVisible()
 
   const period = page.locator('[aria-label="Filtros de gastos"] label').filter({ hasText: 'Periodo' }).getByRole('button')
