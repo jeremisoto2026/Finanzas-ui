@@ -1,5 +1,6 @@
 import { handleCors } from '../server/cors.js'
 import { createAuthenticatedClient, sendApiError } from '../server/supabase.js'
+import { fetchAllSupabaseRows } from '../server/supabase-pagination.js'
 
 const ACCOUNT_TYPES = new Set([
   'bank',
@@ -73,15 +74,15 @@ async function getOwnedAccount(supabase, userId, accountId) {
 }
 
 async function getAccountLedger(supabase, userId, accountId, openingDate, today) {
-  const { data, error } = await supabase.from('transactions')
+  return fetchAllSupabaseRows(() => supabase.from('transactions')
     .select('account_id, occurred_on, kind, amount')
     .eq('user_id', userId)
     .eq('account_id', accountId)
     .eq('status', 'posted')
     .gte('occurred_on', openingDate || '0001-01-01')
     .lte('occurred_on', today)
-  if (error) throw error
-  return data || []
+    .order('occurred_on', { ascending: false })
+    .order('id', { ascending: true }))
 }
 
 export default async function handler(req, res) {
@@ -100,23 +101,22 @@ export default async function handler(req, res) {
 
     if (isTransfersResource) {
       if (req.method === 'GET') {
-        const [{ data: rows, error }, { data: accounts, error: accountsError }, { data: entries, error: entriesError }] = await Promise.all([
-          supabase.from('transfers').select('id, from_account_id, to_account_id, amount, occurred_on, description, created_at')
-            .eq('user_id', user.id).order('occurred_on', { ascending: false }).order('created_at', { ascending: false }),
-          supabase.from('accounts').select('id, name, currency_code').eq('user_id', user.id),
-          supabase.from('transactions').select('transfer_id, status').eq('user_id', user.id).not('transfer_id', 'is', null),
+        const [rows, accounts, entries] = await Promise.all([
+          fetchAllSupabaseRows(() => supabase.from('transfers').select('id, from_account_id, to_account_id, amount, occurred_on, description, created_at')
+            .eq('user_id', user.id).order('occurred_on', { ascending: false }).order('created_at', { ascending: false }).order('id', { ascending: true })),
+          fetchAllSupabaseRows(() => supabase.from('accounts').select('id, name, currency_code')
+            .eq('user_id', user.id).order('id', { ascending: true })),
+          fetchAllSupabaseRows(() => supabase.from('transactions').select('transfer_id, status')
+            .eq('user_id', user.id).not('transfer_id', 'is', null).order('id', { ascending: true })),
         ])
-        if (error) throw error
-        if (accountsError) throw accountsError
-        if (entriesError) throw entriesError
         const accountMap = new Map((accounts || []).map((account) => [account.id, account]))
         const statusMap = new Map()
-        for (const entry of entries || []) {
+        for (const entry of entries) {
           const list = statusMap.get(entry.transfer_id) || []
           list.push(entry.status)
           statusMap.set(entry.transfer_id, list)
         }
-        return res.status(200).json((rows || []).map((row) => ({
+        return res.status(200).json(rows.map((row) => ({
           id: row.id, fromAccountId: row.from_account_id, toAccountId: row.to_account_id,
           fromAccount: accountMap.get(row.from_account_id)?.name || 'Cuenta no disponible',
           toAccount: accountMap.get(row.to_account_id)?.name || 'Cuenta no disponible',
@@ -153,24 +153,21 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'GET') {
-      const [accountsResult, transactionsResult] = await Promise.all([
-        supabase.from('accounts')
+      const [accounts, transactions] = await Promise.all([
+        fetchAllSupabaseRows(() => supabase.from('accounts')
           .select('id, name, institution, account_type, currency_code, opening_balance, opening_balance_date, is_active')
           .eq('user_id', user.id)
-          .order('name', { ascending: true }),
-        supabase.from('transactions')
+          .order('name', { ascending: true })
+          .order('id', { ascending: true })),
+        fetchAllSupabaseRows(() => supabase.from('transactions')
           .select('account_id, occurred_on, kind, amount')
           .eq('user_id', user.id)
           .eq('status', 'posted')
           .lte('occurred_on', today)
-          .order('occurred_on', { ascending: false }),
+          .order('occurred_on', { ascending: false })
+          .order('id', { ascending: true })),
       ])
-
-      if (accountsResult.error) throw accountsResult.error
-      if (transactionsResult.error) throw transactionsResult.error
-      return res.status(200).json((accountsResult.data || []).map((account) =>
-        accountBalance(account, transactionsResult.data || [], today)
-      ))
+      return res.status(200).json(accounts.map((account) => accountBalance(account, transactions, today)))
     }
 
     if (req.method === 'POST') {
