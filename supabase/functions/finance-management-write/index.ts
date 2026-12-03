@@ -22,6 +22,23 @@ const dateIsValid = (value: unknown) => {
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
 };
 const cents = (value: unknown) => Math.round((Number(value || 0) + Number.EPSILON) * 100);
+
+function validateMoneyValue(value: unknown, options: { allowZero?: boolean; allowNegative?: boolean } = {}) {
+  const { allowZero = false, allowNegative = false } = options;
+  if (typeof value !== "number" && typeof value !== "string") throw new HttpError("El importe debe ser un número válido.");
+  if (typeof value === "string" && !value.trim()) throw new HttpError("El importe debe ser un número válido.");
+  const amount = Number(value);
+  const max = 999999999999.99;
+  if (!Number.isFinite(amount) || (allowNegative ? amount < -max : allowZero ? amount < 0 : amount <= 0) || amount > max) {
+    throw new HttpError("El importe está fuera del rango permitido.");
+  }
+  const valueCents = Math.round((amount + Number.EPSILON) * 100);
+  if (!Number.isSafeInteger(valueCents) || Math.abs(amount - valueCents / 100) > 0.000001) {
+    throw new HttpError("El importe no puede tener más de dos decimales.");
+  }
+  return valueCents / 100;
+}
+
 const normalize = (value: unknown) => String(value || "").normalize("NFKC")
   .trim().replace(/\s+/g, " ").toLocaleLowerCase("es");
 const frequencyToDb = (value: unknown) => {
@@ -126,7 +143,7 @@ async function budgets(db: any, userId: string, method: string, body: any) {
       patch.period_start = match[0] + "-01";
     }
     if (method === "POST" || body.amount !== undefined) {
-      const amount = Number(body.amount);
+      const amount = validateMoneyValue(body.amount);
       if (!Number.isFinite(amount) || amount < 0) throw new HttpError("El presupuesto debe ser igual o mayor que cero.");
       patch.planned_amount = amount;
     }
@@ -194,7 +211,7 @@ async function fixedPayments(db: any, userId: string, method: string, body: any)
       patch.name = name;
     }
     if (!partial || body.monto !== undefined) {
-      const amount = Number(body.monto);
+      const amount = validateMoneyValue(body.monto);
       if (!Number.isFinite(amount) || amount <= 0) throw new HttpError("El importe debe ser mayor que cero.");
       patch.amount = amount;
     }
@@ -460,7 +477,7 @@ async function replenishments(db: any, userId: string, method: string, body: any
       current = data;
     }
     const title = body.title !== undefined ? String(body.title || "").trim() : current?.title;
-    const amount = body.amount !== undefined ? Number(body.amount) : Number(current?.amount || 0);
+    const amount = body.amount !== undefined ? validateMoneyValue(body.amount) : Number(current?.amount || 0);
     const outstanding = body.outstandingAmount !== undefined ? Number(body.outstandingAmount)
       : method === "POST" ? amount : Number(current?.outstanding_amount || 0);
     if (!title) throw new HttpError("Indica un concepto para la reposición.");
@@ -712,7 +729,7 @@ async function transactions(db: any, userId: string, method: string, body: any, 
       patch.description = value;
     }
     if (body.monto !== undefined) {
-      const value = Number(body.monto);
+      const value = validateMoneyValue(body.monto);
       if (!Number.isFinite(value) || value <= 0 || value > 999999999999.99) throw new HttpError("El importe debe ser mayor que cero y válido.");
       patch.amount = value;
     }
@@ -911,7 +928,7 @@ async function accountOperations(db: any, userId: string, method: string, body: 
     const institution = String(body.institution || "").trim() || null;
     const accountType = String(body.accountType || "bank");
     const currencyCode = String(body.currencyCode || "EUR").trim().toUpperCase();
-    const openingBalance = Number(body.openingBalance ?? 0);
+    const openingBalance = validateMoneyValue(body.openingBalance ?? 0, { allowZero: true, allowNegative: true });
     const openingBalanceDate = String(body.openingBalanceDate || today).slice(0, 10);
     if (!name || name.length > 120) throw new HttpError("Escribe un nombre válido para la cuenta.");
     if (!types.includes(accountType)) throw new HttpError("Selecciona un tipo de cuenta válido.");
@@ -975,7 +992,7 @@ async function accountOperations(db: any, userId: string, method: string, body: 
   }
   let ledger: any[] = [];
   if (body.balance !== undefined) {
-    const targetBalance = Number(body.balance);
+    const targetBalance = validateMoneyValue(body.balance, { allowZero: true, allowNegative: true });
     if (!Number.isFinite(targetBalance) || Math.abs(targetBalance) > 999999999999.99) throw new HttpError("El saldo de la cuenta no es válido.");
     ledger = await fetchAllRows(() => db.from("transactions").select("account_id, occurred_on, kind, amount")
       .eq("user_id", userId).eq("account_id", account.id).eq("status", "posted")
