@@ -2,7 +2,7 @@
 
 **Estado: diseño aprobado; primera migración de operaciones implementada en la Fase 2**
 
-**Decisión aprobada por el propietario:** ampliar la Edge Function existente `finance-management-write` (no crear una función nueva) y migrar operaciones por grupos pequeños. La primera entrega unifica el transporte y las escrituras de presupuestos, pagos fijos, compras a cuotas, reposiciones y deudas. Las rutas Vercel permanecen como adaptadores compatibles y delegan esas escrituras en la misma Edge Function.
+**Decisión aprobada por el propietario:** ampliar la Edge Function existente `finance-management-write` (no crear una función nueva) y migrar operaciones por grupos pequeños. La primera entrega unifica el transporte y las escrituras de presupuestos, pagos fijos, compras a cuotas, reposiciones, deudas, gastos e ingresos. Las rutas Vercel permanecen como adaptadores compatibles y delegan esas escrituras en la misma Edge Function.
 
 ## 1. Inventario actual
 
@@ -79,4 +79,4 @@ Cada paso se entregaría en un PR independiente o en una serie pequeña de commi
 - `src/lib/api.js` expone el transporte autenticado explícito. Se eliminó el reemplazo global de `window.fetch`.
 - Web, Android y las rutas Vercel antiguas delegan en la misma Edge Function para presupuestos, pagos fijos, compras a cuotas, reposiciones y deudas.
 - Las rutas Vercel siguen disponibles para compatibilidad; las operaciones migradas ya no mantienen una segunda implementación activa para esos clientes.
-- La migración restante (gastos/ingresos, cuentas, transferencias y reservas) se mantiene separada para preservar las operaciones históricas y las invariantes de saldo. No se debe retirar su lógica existente hasta migrar cada grupo con pruebas de contrato.
+- La migración restante (cuentas, transferencias y reservas) se mantiene separada para preservar las operaciones históricas y las invariantes de saldo. No se debe retirar su lógica existente hasta migrar cada grupo con pruebas de contrato.
