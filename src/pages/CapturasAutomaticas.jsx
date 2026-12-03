@@ -10,6 +10,7 @@ import { DEFAULT_INCOME_CATEGORIES } from '@/lib/category-catalog'
 import { findFixedPaymentReconciliation } from '@/lib/fixed-payment-reconciliation'
 import BankAppAuthorizationSetup from '@/components/BankAppAuthorizationSetup'
 import { parsePositiveIncomeAmount } from '@/lib/income-amount'
+import { recordCaptureDecision } from '@/lib/capture-decisions'
 
 
 const formatAmount = (amount, currencyCode = 'EUR') => new Intl.NumberFormat('es-ES', {
@@ -259,6 +260,15 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
         .eq('user_id', userId)
         .in('id', item.eventIds)
       if (updateError) throw updateError
+      await recordCaptureDecision({
+        supabase,
+        userId,
+        captureIds: item.eventIds,
+        merchant: item.merchant,
+        direction: 'expense',
+        categoryName: categories.find((category) => category.id === recordedCategoryId)?.name,
+        confirmed: true,
+      }).catch(() => console.warn('No se pudo guardar la métrica de revisión del gasto.'))
 
       let linkedPayment = null
       let suggestions = []
@@ -465,6 +475,15 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
         .eq('user_id', userId)
         .eq('id', item.id)
       if (updateError) throw updateError
+      await recordCaptureDecision({
+        supabase,
+        userId,
+        captureIds: [item.id],
+        merchant: null,
+        direction: 'income',
+        categoryName,
+        confirmed: true,
+      }).catch(() => console.warn('No se pudo guardar la métrica de revisión del ingreso.'))
       setNotice(`Ingreso de ${formatAmount(amount, item.currency_code)} registrado en ${accounts.find((account) => account.id === accountId)?.name || 'la cuenta seleccionada'}.`)
       await loadCaptures(false)
     } catch (saveError) {
@@ -487,6 +506,14 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
         .eq('user_id', authData.user.id)
         .eq('id', item.id)
       if (updateError) throw updateError
+      await recordCaptureDecision({
+        supabase,
+        userId: authData.user.id,
+        captureIds: [item.id],
+        direction: 'unknown',
+        confirmed: false,
+        discarded: true,
+      }).catch(() => console.warn('No se pudo guardar la métrica de descarte del ingreso.'))
       setNotice('Posible ingreso descartado. No se creó ningún movimiento.')
       await loadCaptures(false)
     } catch (ignoreError) {
@@ -509,6 +536,15 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
         .eq('user_id', authData.user.id)
         .in('id', item.eventIds)
       if (updateError) throw updateError
+      await recordCaptureDecision({
+        supabase,
+        userId: authData.user.id,
+        captureIds: item.eventIds,
+        merchant: item.merchant,
+        direction: 'unknown',
+        confirmed: false,
+        discarded: true,
+      }).catch(() => console.warn('No se pudo guardar la métrica de descarte del gasto.'))
       setNotice('Compra descartada de la bandeja de revisión.')
       await loadCaptures(false)
     } catch (ignoreError) {
