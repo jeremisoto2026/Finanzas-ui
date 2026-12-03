@@ -6,7 +6,7 @@ const LONG_DIGITS = /(?<!\d)\+?\d(?:[\s().-]*\d){6,}(?!\d)/gu
 const CARD_SUFFIX = /\b((?:tarjeta|card)(?:\s+(?:terminada|acabada|finalizada|ending)(?:\s+en|\s+in)?)\s*)\d{4}\b/giu
 const NAME_TOKEN = String.raw`[A-ZÁÉÍÓÚÜÑ][A-Za-zÁÉÍÓÚÜÑáéíóúüñ'’.-]+`
 const LEADING_PERSON = new RegExp(String.raw`(^|\n)(${NAME_TOKEN}(?:\s+${NAME_TOKEN}){0,2})(?=\s+(?:te ha enviado|te han enviado|te ha transferido|te han transferido|te ha mandado|te han mandado|te envió|te transfirió|te ha ingresado|te han ingresado))`, 'gu')
-const BIZUM_PERSON = new RegExp(String.raw`((?:bizum|transferencia|transfer)\s+(?:de|a|from|to)\s+)(${NAME_TOKEN}(?:\s+${NAME_TOKEN}){0,2})(?=\s+(?:por|de|por importe|\d|€|eur|usd|gbp)|$)`, 'giu')
+const BIZUM_PERSON = new RegExp(String.raw`((?:bizum|transferencia|transfer)\s+(?:de|a|from|to)\s+)(${NAME_TOKEN}(?:\s+${NAME_TOKEN}){0,1})(?=\s+(?:por|de|por importe|\d|€|eur|usd|gbp)|$)`, 'giu')
 
 export function redactNotificationText(value, { redactPeople = true } = {}) {
   let text = String(value || '').replace(/\u0000/g, '').replace(/\r/g, '')
