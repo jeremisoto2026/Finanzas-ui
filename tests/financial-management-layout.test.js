@@ -61,3 +61,22 @@ test('Mis cuentas permite eliminar solo cuentas sin registros asociados', () => 
   assert.ok(api.includes("deleteError?.code === '23503'"))
   assert.match(api, /Desactívala para conservar todo su historial/)
 })
+
+
+test('Los diálogos financieros gestionan foco y permiten cerrar con Escape', () => {
+  const focusHook = read('src/lib/useDialogFocus.js')
+  const expenses = read('src/components/gastos/TablaGastos.jsx')
+  const incomes = read('src/components/ingresos/TablaIngresos.jsx')
+  const settings = read('src/pages/Configuracion.jsx')
+
+  assert.match(focusHook, /event\.key === 'Escape'/)
+  assert.match(focusHook, /onClose\(\)/)
+  assert.match(focusHook, /last\.focus\(\)/)
+  assert.match(focusHook, /previousFocus\?\.focus\?\.\(\)/)
+  assert.match(expenses, /import \{ useDialogFocus \} from '@\/lib\/useDialogFocus'/)
+  assert.match(expenses, /useDialogFocus\(formOpen, closeExpenseForm\)/)
+  assert.match(incomes, /import \{ useDialogFocus \} from '@\/lib\/useDialogFocus'/)
+  assert.match(incomes, /useDialogFocus\(formOpen, closeIncomeForm\)/)
+  assert.match(settings, /useDialogFocus\(Boolean\(pagoFijoDialog\), closePagoFijoDialog\)/)
+  assert.match(settings, /useDialogFocus\(Boolean\(pagoCuotaDialog\), closePagoCuotaDialog\)/)
+})
