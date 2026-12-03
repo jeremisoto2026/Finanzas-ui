@@ -227,7 +227,7 @@ Objetivo: que la detección de ingresos y gastos acierte más, filtre menos dato
 
 ### 7A · Correcciones rápidas de privacidad y precisión
 
-- [ ] **7.1 Redactar datos sensibles antes de enviar y corregir la documentación.**
+- [x] **7.1 Redactar datos sensibles antes de enviar y corregir la documentación.**
   - **Problema:** la Edge Function acepta hasta 4.000 caracteres de `notificationText` (`validateCapture` y `validateIncomeCandidate` en `index.ts`) y los envía a Cloudflare (`classifyBankNotificationWithCloudflare`, `finance-ai.js`). Ese texto puede incluir nombres de Bizum, IBAN parciales y saldos. En cambio, `docs/fase4-deteccion-prudente-ingresos.md` (línea 8), `docs/android-notification-capture.md` (líneas ≈36 y ≈68) y el comentario de `src/lib/native-captures.js` (línea ≈74) afirman que el texto o cuerpo original no se envía ni se sincroniza.
   - **Qué hacer:**
     1. Crea un redactor determinista en Kotlin (por ejemplo `NotificationRedactor.kt`) que se aplique **antes** de guardar o enviar `notificationText`. Debe sustituir IBAN y números de cuenta, dígitos de tarjeta, teléfonos, correos, secuencias largas de dígitos y las líneas de saldo o límite disponible. Para nombres de personas (Bizum y transferencias) añade una opción de ajustes, por defecto activada, que los sustituya por `[PERSONA]` cuando el patrón sea claro. La dirección debe seguir deduciéndose de los verbos ("te ha enviado", "has enviado").
@@ -235,16 +235,16 @@ Objetivo: que la detección de ingresos y gastos acierte más, filtre menos dato
     3. Si no hay consentimiento para IA (tarea 6.1), no envíes `notificationText` y usa solo regex y reglas.
     4. Corrige `docs/fase4-deteccion-prudente-ingresos.md`, `docs/android-notification-capture.md` y el comentario de `src/lib/native-captures.js` para que describan lo que realmente se envía y a quién. Revisa también que los comentarios de `finance-ai.js` sigan siendo ciertos tras tus cambios.
   - **Criterios:** tests con textos de ejemplo (IBAN, tarjeta, teléfono, saldo, nombres) que demuestran que el payload no los contiene; la documentación coincide con el código.
-- [ ] **7.2 El importe determinista manda sobre el de la IA.**
+- [x] **7.2 El importe determinista manda sobre el de la IA.**
   - **Problema:** en `index.ts` se usa `notificationAnalysis?.amount ?? capture.amountCents / 100` (líneas ≈575 y ≈732) y `notificationAnalysis?.amount ?? ...` en el gasto de candidato (≈823). Un modelo de 8B puede sobrescribir el importe extraído por regex, que es el que acaba en el saldo.
   - **Qué hacer:** extrae una función pura `resolveAmount({ parserCents, aiAmount })` testeable en Node. Si hay importe del parser, usa ese. Si la IA difiere, marca la discrepancia y deja el movimiento en revisión con aviso visible. Si solo hay importe de la IA, guárdalo como sugerido (`amount_source = 'ai'`) y **no permitas registrarlo sin que el usuario lo confirme o lo escriba**, en línea con la regla de Fase 4 ("importe ausente o ambiguo: no se registra"). Requiere migración nueva (`amount_source`, `amount_mismatch`) y mostrar el aviso en `CapturasAutomaticas.jsx` y en la revisión de ingresos.
   - **Criterios:** tests de `resolveAmount` (coincide, difiere, solo IA, solo parser); la pantalla de revisión muestra el aviso cuando hay discrepancia.
-- [ ] **7.3 Una sola llamada a la IA por captura, en paralelo y con caché.**
+- [x] **7.3 Una sola llamada a la IA por captura, en paralelo y con caché.**
   - **Problema 1:** `canUseAi` (≈línea 612 de `index.ts`) no tiene en cuenta `directionCategoryId`, así que se hace la segunda llamada de comercio aunque la primera ya haya devuelto categoría.
   - **Problema 2:** las llamadas se hacen una detrás de otra con hasta 8 s de espera cada una y un máximo de 20 por sincronización; en el peor caso la función se acerca a sus límites de tiempo.
   - **Qué hacer:** omite la llamada de comercio si el análisis de la notificación ya trae categoría válida para la dirección. Ejecuta las llamadas con concurrencia limitada (3 o 4) y un presupuesto de tiempo total; lo que no entre se queda solo con regex y reglas. Cachea por `(user_id, merchant_key)` la sugerencia de IA para no repetirla; esa caché **no** es una regla confirmada (confianza < 0,9, para que no se aplique sola).
   - **Criterios:** test con `fetch` simulado que cuenta llamadas (máximo una por captura salvo que no haya categoría) y que comprueba el presupuesto de tiempo.
-- [ ] **7.12 Limpieza.**
+- [x] **7.12 Limpieza.**
   - Elimina `classifyUnknownWithOpenAI` y `OPENAI_ENABLED` de `finance-ai.js` (hoy nadie los importa; verifica con búsqueda y revisa docs y tests).
   - La normalización de comercios está repetida en `src/lib/notification-parser.js`, `src/lib/merchant-classifier.js`, `server/merchant-capture.js`, `notification-capture-sync/index.ts`, `NotificationParser.kt` y `CaptureStore.kt`. Comprueba si `src/lib/notification-parser.js` se usa en producción o solo como espejo para tests. Como el código no se puede compartir entre JS, TypeScript y Kotlin, añade un fichero común de casos `entrada → clave esperada` y haz que cada implementación lo pase.
   - **Criterios:** cero referencias a OpenAI en código vivo; la misma tabla de casos pasa en JS, TS y Kotlin.
@@ -288,10 +288,11 @@ Objetivo: que la detección de ingresos y gastos acierte más, filtre menos dato
   - **Problema:** el parser Kotlin exige `€` o `EUR` y fija `currencyCode = "EUR"` (`NotificationParser.kt`, `amountPattern` y `ParsedPayment`); `BankNotificationAiFallback.moneySignal` y `IncomeNotificationClassifier.amountPattern` tienen la misma limitación. Un pago en USD o GBP con Revolut se descarta antes de llegar a la IA.
   - **Qué hacer:** reconoce símbolos (`$`, `£`, `CHF`…) y códigos ISO, conserva la moneda detectada y envíala al servidor (que ya valida tres letras). Si la moneda difiere de la de la cuenta, la revisión debe mostrarlo y pedir el importe en la moneda de la cuenta; **no conviertas ni modifiques saldos automáticamente**. **Propón el diseño del manejo de cambio de divisa y espera mi OK antes de implementarlo.** El comportamiento actual con euros no puede cambiar.
   - **Criterios:** tests Kotlin con `$12.50`, `12,50 USD`, `£8`, `1.234,56 €` y los casos en euros existentes en verde; el corpus de 7.6 incluye casos en otras monedas.
-- [ ] **7.10 Transferencias entre cuentas propias.**
-  - **Problema:** hay tres políticas contradictorias. `docs/fase4-deteccion-prudente-ingresos.md` dice que se ignoran. El prompt de `classifyBankNotificationWithCloudflare` dice que no se descarten. El código Kotlin las captura.
-  - **Qué hacer:** **propón primero el diseño y espera mi OK.** La propuesta base: si sale un importe de la cuenta A y entra el mismo importe en la cuenta B (ambas con `account_notification_sources`) dentro de un margen configurable (por ejemplo 10 minutos), ofrecer **una transferencia** en lugar de un gasto más un ingreso, con confirmación en un toque. Reutiliza la lógica de emparejamiento existente (`pair_key` y la comparación por origen, importe y marca de tiempo que hace `index.ts` entre capturas y candidatos de ingreso) y las RPC de transferencias. Si hay ambigüedad (dos movimientos idénticos), no emparejes: pregunta.
-  - **Criterios:** tests de emparejamiento (coincidencia, fuera de margen, ambigüedad, cuentas no vinculadas); la documentación refleja la política final.
+- [x] **7.10 Clasificación literal de avisos entre cuentas propias (política del propietario).**
+  - **Decisión expresa del propietario (2026-11-29):** no detectar ni emparejar transferencias internas desde las notificaciones bancarias. Clasificar únicamente por el sentido que expresa el aviso: dinero recibido = `income`; dinero enviado = `expense`; sentido ambiguo = `unknown`. No se infiere quién es titular de las cuentas.
+  - **Implementación verificada en 7A:** Android captura ambos sentidos; la Edge Function y el Laboratorio IA devuelven solo `income`, `expense` o `unknown`. No se crea una transferencia interna ni se emparejan avisos de entrada/salida. Todo queda pendiente de revisión manual (`autoPost = false`).
+  - **Criterios:** tests de comportamiento para entrada, salida y sentido ambiguo; sin estado `transfer`; la documentación refleja la política.
+  - Cualquier futura reconciliación automática de cuentas propias requerirá una nueva petición y aprobación escrita del propietario.
 - [ ] **7.11 Unificar las dos rutas de sincronización.**
   - **Problema:** `NotificationCaptureSync.jsx` sincroniza desde la interfaz con `syncLocalCaptures` y `NotificationCaptureSyncWorker.kt` lo hace en segundo plano. Por lo que se lee, solo el worker envía el texto de la notificación; y como el servidor usa `ignoreDuplicates: true`, gana el primero que llegue y el otro no aporta nada.
   - **Qué hacer:** confirma qué campos envía cada ruta, haz que el payload sea idéntico (mismo texto redactado y mismo consentimiento) y deja que el servidor complete la clasificación cuando la fila siga en `needs_review` y aún no tenga análisis, sin degradar nunca una fila ya revisada (`posted` o `ignored`).
@@ -337,14 +338,14 @@ Un agente no puede ni debe hacer esto: apúntalos aquí según vayan apareciendo
 - Restringir la API key de Firebase en Google Cloud Console (paquetes `com.finanzas.mobile` y `com.finanzas.mobile.preview` + SHA-1 de ambos keystores).
 - Configurar las variables GitHub Actions `FINANZAS_PREVIEW_SUPABASE_URL`, `FINANZAS_PREVIEW_SUPABASE_PUBLISHABLE_KEY`, `FINANZAS_PROD_SUPABASE_URL`, `FINANZAS_PROD_SUPABASE_PUBLISHABLE_KEY` y `FINANZAS_GOOGLE_WEB_CLIENT_ID`, además de los secretos de firma existentes.
 - Aplicar la migración de consentimiento de IA `20261203183000_ai_processing_consent.sql` en Preview después de revisar y fusionar el PR de Fase 6; desplegar `finance-ai-lab` y `notification-capture-sync` en Preview y probar consentimiento activado/desactivado. No aplicar en Producción sin autorización expresa.
-- Aplicar las migraciones nuevas de Fase 7 en Preview, validarlas y solo después decidir si corresponde Producción.
+- Aplicar en Preview las migraciones de 7A `20261203191500_capture_amount_sources.sql` y `20261203194000_merchant_ai_suggestions.sql`, después de fusionar PR #75 y PR #76. Desplegar `notification-capture-sync` en Preview y validar consentimiento, redacción, discrepancias de importe y revisión manual. No aplicar en Producción.
 - Configurar `supabase/config.toml`/secretos de las Edge Functions en cada entorno.
 - Decidir la visibilidad del repositorio y la rotación de claves.
 - Revisión legal de `docs/POLITICA-PRIVACIDAD-BORRADOR.md` y definición de plazos de conservación, responsable y procedimiento de derechos.
 - **Fase 7:** aportar ejemplos bancarios sintéticos o notificaciones reales completamente anonimizadas (sin nombres, IBAN ni cifras identificables) para ampliar el corpus de evaluación.
 - **Fase 7:** configurar `FINANCE_AI_MODEL` y los secretos de Cloudflare en Preview, y lanzar a mano el workflow de evaluación de la IA.
 - **Fase 7:** aplicar las migraciones nuevas (`capture_decisions`, importe y reglas de comercio) en Preview, validarlas y solo después en Producción.
-- **Fase 7:** decidir la política de transferencias entre cuentas propias y el tratamiento de divisas (7.9 y 7.10), y probar en el dispositivo real los flujos de captura, revisión y reglas de comercio en la APK.
+- **Fase 7:** la política de movimientos entre cuentas propias (7.10) ya está decidida: no emparejar; clasificar entrada/salida por dirección literal. Falta probarlo en el dispositivo. Para multimoneda (7.9), revisar la propuesta y aprobarla antes de implementar.
 
 ## Entregable final
 
