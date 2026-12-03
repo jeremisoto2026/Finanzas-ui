@@ -6,19 +6,19 @@ Este documento evita que el código de la Fase 2 se despliegue antes de que su b
 
 **Proyecto de Preview:** `brkckgaicoqkqdcwwftm`
 
-Antes de fusionar el PR de Fase 2, aplica en Preview y en este orden las tres migraciones nuevas:
+Las tres migraciones ya se aplicaron correctamente en el proyecto Preview en este orden. Los nombres locales se alinearon con las versiones registradas por Supabase:
 
-1. `supabase/migrations/20261203010000_rpc_category_account_lookup.sql`
+1. `supabase/migrations/20261203005835_rpc_category_account_lookup.sql`
    - Crea `get_or_create_category` y `get_or_create_account`.
    - Añade un índice de búsqueda normalizada para cuentas.
-2. `supabase/migrations/20261203020000_user_rate_limits.sql`
+2. `supabase/migrations/20261203005843_user_rate_limits.sql`
    - Crea el contador privado por usuario y ámbito.
    - Publica `consume_user_rate_limit(text)` con límites fijos dentro de SQL.
-3. `supabase/migrations/20261203030000_auth_user_profile_category_trigger.sql`
+3. `supabase/migrations/20261203005845_auth_user_profile_category_trigger.sql`
    - Crea el trigger de alta de usuario.
    - Rellena perfiles y catálogo universal para usuarios existentes sin borrar categorías personalizadas.
 
-No he ejecutado estas migraciones ni he conectado a la base de datos. Revisa cada archivo y confirma que se aplicó correctamente en Preview antes de fusionar: el cliente y las Edge Functions nuevas dependen de estos RPC y del trigger. No las apliques en Production como parte de esta fase.
+Se verificó el registro de las tres versiones en el historial de migraciones de Preview. No se ha aplicado ninguna migración en Production.
 
 Comprobaciones sugeridas en el SQL Editor de Preview:
 
@@ -70,7 +70,7 @@ Si se selecciona Gemini, configura `GEMINI_API_KEY` como secreto de Edge Functio
 
 ## 4. Orden de despliegue
 
-1. Revisa y aplica las tres migraciones solo en Preview.
+1. Las tres migraciones de Preview ya están aplicadas y registradas.
 2. Configura `CORS_ALLOWED_ORIGINS` y `FINANCE_AI_PROVIDER` en Preview.
 3. Fusiona el PR de Fase 2 cuando los checks estén verdes.
 4. Comprueba login, creación de categoría, gasto/ingreso, cuentas, transferencias, reservas, deudas, dashboard y captura de notificaciones en la APK Preview.
