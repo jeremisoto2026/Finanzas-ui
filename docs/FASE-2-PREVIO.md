@@ -1,6 +1,6 @@
 # Requisitos manuales para desplegar la Fase 2 en Preview
 
-Este documento evita que el código de la Fase 2 se despliegue antes de que su base de datos y su allowlist CORS estén preparados.
+Este documento registra la preparación del entorno Preview para la Fase 2. Producción permanece intacta.
 
 ## 1. Migraciones de Supabase
 
@@ -48,14 +48,14 @@ Deben aparecer las cuatro funciones, `relrowsecurity = true` y el trigger `on_au
 
 ## 2. CORS en Vercel y Supabase
 
-La allowlist ya no está escrita en el código. Antes de desplegar la versión nueva, configura `CORS_ALLOWED_ORIGINS` en los dos lados:
+La allowlist ya no está escrita en el código. La variable `CORS_ALLOWED_ORIGINS` ya está creada en Vercel para Preview. El secreto equivalente de Supabase Preview queda pendiente únicamente si se necesita invocar Edge Functions directamente desde el navegador; la APK usa `capacitor://localhost`, ya permitido por defecto.
 
 - **Vercel Preview (ya configurado):** `https://finanzas-ui-preview.vercel.app,https://finanzas-*-jeremis-projects-53da5f18.vercel.app,capacitor://localhost,https://localhost,http://localhost:5173,http://localhost:4173`
 - **Vercel Production:** `https://finanzas-ui-seven.vercel.app,capacitor://localhost,https://localhost`
 - **Supabase Preview Edge Functions (pendiente para llamadas web directas):** `https://finanzas-ui-preview.vercel.app,https://finanzas-*-jeremis-projects-53da5f18.vercel.app,capacitor://localhost,https://localhost`
 - **Supabase Production Edge Functions:** `https://finanzas-ui-seven.vercel.app,capacitor://localhost,https://localhost`
 
-La lista admite varios orígenes separados por comas. El patrón de Preview está acotado al subdominio del proyecto Vercel; no uses `*` como origen completo. Mantén las entradas móviles `capacitor://localhost` y `https://localhost`.
+La lista admite varios orígenes separados por comas. El patrón de Preview está acotado al subdominio del proyecto Vercel; no uses `*` como origen completo. Mantén las entradas móviles `capacitor://localhost` y `https://localhost`. Las listas de Production se documentan como referencia, pero no se han aplicado.
 
 No se ha cambiado ningún valor de Production. El proveedor de IA por defecto sigue siendo Cloudflare; solo hace falta crear el secreto `FINANCE_AI_PROVIDER=gemini` si se decide cambiar a Gemini. El secreto CORS de Supabase Preview se puede configurar desde Dashboard → Edge Functions → Secrets.
 
