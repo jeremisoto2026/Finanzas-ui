@@ -19,6 +19,11 @@ export async function getLocalCaptureState() {
   return LocalCaptures.getCaptureState()
 }
 
+export async function setNativeAiProcessingConsent(enabled) {
+  if (!isFinanzasAndroid()) return
+  return registerPlugin('LocalCaptures').setAiProcessingConsent({ enabled: enabled === true })
+}
+
 export async function updateNativeAuthSession(session) {
   if (!isFinanzasAndroid()) return
   if (!session?.access_token || !session?.refresh_token || !session?.user?.id) return
@@ -71,8 +76,8 @@ export function listenForCaptureChanges(callback) {
 
 /**
  * Uploads parsed local payment captures to the authenticated inbox.
- * The original notification text is never sent; only normalized purchase
- * fields already extracted by the Android listener are synchronized.
+ * The Android worker sends redacted notification text only when external-AI
+ * consent is explicitly enabled; otherwise no notification text is sent.
  */
 export async function syncLocalCaptures(captures = [], incomeCandidates = []) {
   if (!isFinanzasAndroid()) {
