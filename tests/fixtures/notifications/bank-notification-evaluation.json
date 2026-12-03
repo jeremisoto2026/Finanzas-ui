@@ -715,7 +715,7 @@
       "amountCents": 4000,
       "currency": "EUR",
       "merchant": null,
-      "category": "Otros ingresos",
+      "category": null,
       "ignore": false
     }
   },
@@ -730,7 +730,7 @@
       "amountCents": 7550,
       "currency": "EUR",
       "merchant": null,
-      "category": "Otros ingresos",
+      "category": null,
       "ignore": false
     }
   },
@@ -887,9 +887,9 @@
   {
     "id": "EXP-30",
     "sourceLabel": "Bizum",
-    "sourceApp": "revolut",
-    "title": "Revolut",
-    "text": "Has pagado 8,80 EUR en PANADERIA LUNA con Bizum",
+    "sourceApp": "bbva",
+    "title": "BBVA",
+    "text": "Pago aceptado con Bizum: 8,80 EUR en PANADERIA LUNA",
     "expected": {
       "direction": "expense",
       "amountCents": 880,
@@ -897,6 +897,128 @@
       "merchant": "PANADERIA LUNA",
       "category": null,
       "ignore": false
+    }
+  },
+  {
+    "id": "EXP-31",
+    "sourceLabel": "Bizum",
+    "sourceApp": "bbva",
+    "title": "BBVA",
+    "text": "Pago aceptado con Bizum: 8,80 EUR en PANADERIA LUNA",
+    "expected": {
+      "direction": "expense",
+      "amountCents": 880,
+      "currency": "EUR",
+      "merchant": "PANADERIA LUNA",
+      "category": null,
+      "ignore": false
+    }
+  },
+  {
+    "id": "INC-21",
+    "sourceLabel": "CaixaBank",
+    "sourceApp": "bbva",
+    "title": "CaixaBank",
+    "text": "Compra cancelada; importe reembolsado a tu cuenta: 19,90 EUR",
+    "expected": {
+      "direction": "income",
+      "amountCents": 1990,
+      "currency": "EUR",
+      "merchant": null,
+      "category": "Devoluciones",
+      "ignore": false
+    }
+  },
+  {
+    "id": "INC-22",
+    "sourceLabel": "Revolut",
+    "sourceApp": "revolut",
+    "title": "Revolut",
+    "text": "Transferencia recibida desde tu otra cuenta: 50,00 EUR",
+    "expected": {
+      "direction": "income",
+      "amountCents": 5000,
+      "currency": "EUR",
+      "merchant": null,
+      "category": null,
+      "ignore": false
+    }
+  },
+  {
+    "id": "EXP-32",
+    "sourceLabel": "BBVA",
+    "sourceApp": "bbva",
+    "title": "BBVA",
+    "text": "Transferencia enviada a tu otra cuenta: 50,00 EUR",
+    "expected": {
+      "direction": "expense",
+      "amountCents": 5000,
+      "currency": "EUR",
+      "merchant": "Movimiento bancario",
+      "category": null,
+      "ignore": false
+    }
+  },
+  {
+    "id": "FX-USD-01",
+    "sourceLabel": "ING",
+    "sourceApp": "bbva",
+    "title": "ING",
+    "text": "Card purchase 17.50 USD at BOOKSHOP",
+    "requestedCurrency": "USD",
+    "expected": {
+      "direction": "unknown",
+      "amountCents": null,
+      "currency": null,
+      "merchant": null,
+      "category": null,
+      "ignore": false
+    }
+  },
+  {
+    "id": "FX-GBP-01",
+    "sourceLabel": "Santander",
+    "sourceApp": "revolut",
+    "title": "Santander",
+    "text": "Purchase 12.30 GBP at TESCO",
+    "requestedCurrency": "GBP",
+    "expected": {
+      "direction": "unknown",
+      "amountCents": null,
+      "currency": null,
+      "merchant": null,
+      "category": null,
+      "ignore": false
+    }
+  },
+  {
+    "id": "IGN-11",
+    "sourceLabel": "Santander",
+    "sourceApp": "bbva",
+    "title": "Santander",
+    "text": "Pago rechazado de 32,10 EUR en MERCADONA",
+    "expected": {
+      "direction": null,
+      "amountCents": null,
+      "currency": null,
+      "merchant": null,
+      "category": null,
+      "ignore": true
+    }
+  },
+  {
+    "id": "IGN-12",
+    "sourceLabel": "ING",
+    "sourceApp": "revolut",
+    "title": "ING",
+    "text": "Retirada de efectivo en cajero: 80,00 EUR",
+    "expected": {
+      "direction": null,
+      "amountCents": null,
+      "currency": null,
+      "merchant": null,
+      "category": null,
+      "ignore": true
     }
   }
 ]
