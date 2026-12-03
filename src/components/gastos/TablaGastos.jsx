@@ -120,7 +120,7 @@ export default function TablaGastos() {
     void cargarCuentasUsuario()
   }, [cargarCuentasUsuario])
 
-  const abrirNuevoGasto = () => {
+  const abrirNuevoGasto = useCallback(() => {
     setEditingGastoId(null)
     setNuevoGasto({
       concepto: '',
@@ -133,13 +133,13 @@ export default function TablaGastos() {
     })
     setFormError('')
     setFormOpen(true)
-  }
+  }, [categoriasDisponibles])
 
   useEffect(() => {
     const handleQuickCreate = () => abrirNuevoGasto()
     window.addEventListener('finanzas:open-new-expense', handleQuickCreate)
     return () => window.removeEventListener('finanzas:open-new-expense', handleQuickCreate)
-  }, [categoriasDisponibles])
+  }, [abrirNuevoGasto])
   useEffect(() => {
     const applyFocus = (detail = {}) => {
       setFocusedExpense({

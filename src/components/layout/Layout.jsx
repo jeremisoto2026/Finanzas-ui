@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { Home, Receipt, TrendingUp, Landmark, MoreHorizontal, X, ChevronRight, ArrowLeftRight, Wallet, CalendarDays, CircleDollarSign, ArrowDownCircle, BellRing, Settings, BrainCircuit } from 'lucide-react'
 import Sidebar from './Sidebar'
 import Navbar from './Navbar'
@@ -114,7 +114,7 @@ export default function Layout({ onSignOut }) {
     markViewed(activePage)
   }, [activePage, attentionReady, markViewed])
 
-  const abrirMenuMas = () => {
+  const abrirMenuMas = useCallback(() => {
     if (mobileMoreOpen) return
     window.history.pushState(
       { ...(window.history.state || {}), finanzasMoreMenu: true },
@@ -122,14 +122,14 @@ export default function Layout({ onSignOut }) {
       window.location.href,
     )
     setMobileMoreOpen(true)
-  }
+  }, [mobileMoreOpen])
 
-  const cerrarMenuMas = () => {
+  const cerrarMenuMas = useCallback(() => {
     if (window.history.state?.finanzasMoreMenu) {
       window.history.back()
     }
     setMobileMoreOpen(false)
-  }
+  }, [])
 
   useEffect(() => {
     if (!mobileMoreOpen) return undefined
@@ -148,9 +148,9 @@ export default function Layout({ onSignOut }) {
       window.removeEventListener('popstate', onBack)
       window.removeEventListener('keydown', onKeyDown)
     }
-  }, [mobileMoreOpen])
+  }, [mobileMoreOpen, cerrarMenuMas])
 
-  const cambiarPagina = (page) => {
+  const cambiarPagina = useCallback((page) => {
     if (page === 'Mas') {
       if (mobileMoreOpen) cerrarMenuMas()
       else abrirMenuMas()
@@ -170,7 +170,7 @@ export default function Layout({ onSignOut }) {
         window.dispatchEvent(new Event(eventName))
       }))
     }
-  }
+  }, [mobileMoreOpen, abrirMenuMas, cerrarMenuMas])
   useEffect(() => {
     if (!isFinanzasAndroid()) return undefined
     let active = true
@@ -223,7 +223,7 @@ export default function Layout({ onSignOut }) {
       window.removeEventListener('focus', consumeRoute)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [])
+  }, [cambiarPagina])
 
 
   const abrirNuevoMovimiento = async (tipo = 'expense') => {

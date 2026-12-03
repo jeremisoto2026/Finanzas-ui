@@ -176,7 +176,7 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
     } finally {
       setLoading(false)
     }
-  }, [isNative])
+  }, [])
 
   useEffect(() => {
     let active = true
