@@ -439,6 +439,14 @@ Deno.serve(async (req: Request) => {
       return json({ error: "La sesión no es válida o ha caducado." }, 401, origin)
     }
 
+    const { data: rateAllowed, error: rateError } = await supabase.rpc("consume_user_rate_limit", {
+      p_scope: "notification-sync",
+    })
+    if (rateError) throw rateError
+    if (!rateAllowed) {
+      return json({ error: "Has alcanzado el límite de sincronización. Inténtalo más tarde." }, 429, origin)
+    }
+
     const body = await req.json().catch(() => null)
     if (!body || typeof body !== "object") {
       return json({ error: "El contenido de sincronización no es válido." }, 400, origin)
