@@ -1,4 +1,3 @@
-
 import { test, expect } from '@playwright/test'
 
 test('inicia sesión, crea, edita, filtra por mes y anula un gasto en Preview', async ({ page }) => {
@@ -6,6 +5,15 @@ test('inicia sesión, crea, edita, filtra por mes y anula un gasto en Preview', 
   const password = process.env.PREVIEW_E2E_PASSWORD
   expect(email, 'Falta PREVIEW_E2E_EMAIL').toBeTruthy()
   expect(password, 'Falta PREVIEW_E2E_PASSWORD').toBeTruthy()
+
+  const browserDiagnostics = []
+  page.on('pageerror', (error) => browserDiagnostics.push('pageerror: ' + error.message))
+  page.on('console', (message) => {
+    if (message.type() === 'error') browserDiagnostics.push('console: ' + message.text())
+  })
+  page.on('requestfailed', (request) => {
+    browserDiagnostics.push('requestfailed: ' + request.method() + ' ' + request.url() + ' ' + (request.failure()?.errorText || ''))
+  })
 
   await page.goto('/')
   await page.getByLabel('Correo electrónico').fill(email)
@@ -39,6 +47,21 @@ test('inicia sesión, crea, edita, filtra por mes y anula un gasto en Preview', 
   await expect(accountOptions.first(), 'El usuario E2E debe tener una cuenta activa en Preview').toBeVisible()
   await accountOptions.first().click()
 
+  const formState = await dialog.evaluate((form) => ({
+    valid: form.checkValidity(),
+    invalidFields: Array.from(form.querySelectorAll(':invalid')).map((field) => ({
+      tag: field.tagName,
+      type: field.getAttribute('type'),
+      name: field.getAttribute('name'),
+      value: field.value,
+      required: field.required,
+      validationMessage: field.validationMessage,
+      ariaLabel: field.getAttribute('aria-label'),
+    })),
+    submitDisabled: Boolean(form.querySelector('button[type="submit"]')?.disabled),
+  }))
+  expect(formState.valid, 'El formulario no supera la validación HTML: ' + JSON.stringify({ formState, browserDiagnostics })).toBeTruthy()
+
   const [createResponse] = await Promise.all([
     page.waitForResponse((response) => {
       const request = response.request()
@@ -51,7 +74,21 @@ test('inicia sesión, crea, edita, filtra por mes y anula un gasto en Preview', 
       } catch {
         return false
       }
-    }, { timeout: 20_000 }),
+    }, { timeout: 15_000 }).catch(async (error) => {
+      const liveState = await dialog.evaluate((form) => ({
+        text: form.innerText(),
+        valid: form.checkValidity(),
+        invalidFields: Array.from(form.querySelectorAll(':invalid')).map((field) => ({
+          tag: field.tagName,
+          type: field.getAttribute('type'),
+          name: field.getAttribute('name'),
+          value: field.value,
+          validationMessage: field.validationMessage,
+        })),
+        submitText: form.querySelector('button[type="submit"]')?.innerText,
+      })).catch(() => null)
+      throw new Error('No apareció la petición segura al registrar el gasto. ' + JSON.stringify({ formState, liveState, browserDiagnostics, cause: error.message }))
+    }),
     dialog.getByRole('button', { name: 'Registrar gasto' }).click(),
   ])
   const createResult = await createResponse.json()
