@@ -1,3 +1,4 @@
+import { apiFetch } from '@/lib/api'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import { useEffect, useMemo, useState } from 'react'
 import { merchantKeyFromName } from '@/lib/merchant-classifier'
@@ -102,9 +103,9 @@ export default function Automatizaciones({ onNavigate }) {
 
       try {
         const [categoriesResponse, rulesResponse, capturesResponse] = await Promise.all([
-          fetch('/api/gastos?resource=categories', { cache: 'no-store' }),
-          fetch('/api/gastos?resource=merchant-rules', { cache: 'no-store' }),
-          fetch('/api/gastos?resource=notification-captures', { cache: 'no-store' }),
+          apiFetch('/api/gastos?resource=categories', { cache: 'no-store' }),
+          apiFetch('/api/gastos?resource=merchant-rules', { cache: 'no-store' }),
+          apiFetch('/api/gastos?resource=notification-captures', { cache: 'no-store' }),
         ])
 
         if (!categoriesResponse.ok) throw new Error('No se pudieron cargar tus categorías.')
@@ -193,7 +194,7 @@ export default function Automatizaciones({ onNavigate }) {
         return
       }
 
-      const response = await fetch('/api/gastos?resource=merchant-lookup', {
+      const response = await apiFetch('/api/gastos?resource=merchant-lookup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ merchant: value }),
@@ -245,7 +246,7 @@ export default function Automatizaciones({ onNavigate }) {
     }
 
     try {
-      const response = await fetch('/api/gastos?resource=merchant-rules', {
+      const response = await apiFetch('/api/gastos?resource=merchant-rules', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ merchantName: merchant.trim(), category: selectedCategory }),
@@ -286,7 +287,7 @@ export default function Automatizaciones({ onNavigate }) {
         return
       }
 
-      const response = await fetch('/api/gastos?resource=merchant-rules', {
+      const response = await apiFetch('/api/gastos?resource=merchant-rules', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: rule.id }),
