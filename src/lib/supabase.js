@@ -798,7 +798,8 @@ async function handleAndroidTransfers(method, init, sourceRequest) {
 
 async function fetchAndroidApi(parsedUrl, method, input, init, sourceRequest) {
   if (parsedUrl.pathname === '/api/cuentas' && parsedUrl.searchParams.get('resource') === 'transfers') {
-    if (method === 'GET' || ['POST', 'DELETE'].includes(method)) return handleAndroidTransfers(method, init, sourceRequest)
+    if (['POST', 'DELETE'].includes(method)) return forwardManagementWrite(parsedUrl, method, init, sourceRequest)
+    if (method === 'GET') return handleAndroidTransfers(method, init, sourceRequest)
     return jsonResponse({ error: 'Método no permitido.' }, 405)
   }
 
