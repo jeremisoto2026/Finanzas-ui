@@ -534,7 +534,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (typeof text !== "string" || !text.trim()) {
-      return response({ error: provider === "Gemini" ? "No se pudo completar el análisis de IA en este momento." : "No se pudo completar el análisis de IA en este momento." }, 502, origin)
+      return response({ error: "No se pudo completar el análisis de IA en este momento." }, 502, origin)
     }
 
     let parsed: any
