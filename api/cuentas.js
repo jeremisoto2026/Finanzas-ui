@@ -93,7 +93,7 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store')
   try {
     const { supabase, user } = await createAuthenticatedClient(req)
-    if (isTransfersResource && await forwardManagementWrite(req, res, '/api/cuentas')) return
+    if (await forwardManagementWrite(req, res, '/api/cuentas')) return
     if (req.method !== 'GET') await enforceUserRateLimit(supabase)
     const today = localTodayKey()
 
