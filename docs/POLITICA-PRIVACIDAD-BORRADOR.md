@@ -25,9 +25,9 @@ La aplicación debe limitar la captura a aplicaciones autorizadas por el usuario
 
 En Android el usuario concede el permiso de acceso a notificaciones y elige las aplicaciones bancarias que desea autorizar. Parte de la interpretación se realiza en el dispositivo y la cola local de capturas utiliza almacenamiento cifrado con Android Keystore.
 
-La sincronización autenticada transmite datos interpretados a Supabase. El texto original no se persiste como texto íntegro en la bandeja remota; no obstante, la versión actual de la función de sincronización puede recibir temporalmente el texto original para clasificarlo. Por ello, no debe afirmarse que el texto nunca sale del dispositivo.
+La sincronización autenticada transmite datos interpretados a Supabase. Antes de persistir la cola local, Android aplica redacción determinista: oculta IBAN, números de tarjeta, teléfonos, correos, secuencias largas de dígitos y líneas de saldo/límite. La ocultación de nombres claros de Bizum/transferencias está activada por defecto y el usuario puede modificar ese ajuste.
 
-La tarea 7A del plan contempla añadir redacción determinista de datos sensibles antes de utilizar texto en el procesamiento de IA.
+El worker Android consulta el consentimiento explícito `profiles.ai_processing_consent` antes de incluir `notificationText`. Si está desactivado o no puede verificarse, omite ese campo por completo. Con consentimiento activo, solo puede incluir el texto ya redactado localmente; la Edge Function vuelve a redactarlo antes de utilizarlo con Cloudflare Workers AI. La ruta de sincronización desde la app abierta no envía el texto original. El texto sin redactar no debe persistirse ni aparecer en logs.
 
 ## 4. Procesamiento mediante inteligencia artificial
 
@@ -35,9 +35,9 @@ El procesamiento externo está controlado por un consentimiento explícito, opci
 
 Cuando el consentimiento está activo:
 
-- Captura bancaria: el texto de notificación recibido por el servidor y los nombres de las categorías disponibles pueden enviarse al proveedor configurado para clasificar el movimiento.
-- Laboratorio IA: se envía la descripción escrita por el usuario (máximo actual de 180 caracteres) y los nombres de sus categorías.
-- El proveedor puede ser Cloudflare Workers AI o Gemini, según la configuración del entorno.
+- Captura bancaria: puede enviarse a Cloudflare Workers AI el texto previamente redactado en el dispositivo y vuelto a redactar en la Edge Function, junto con los nombres de las categorías disponibles. La redacción elimina IBAN, números de tarjeta, teléfonos, correos, secuencias numéricas largas y líneas de saldo/límite; los nombres claros de Bizum/transferencias se ocultan por defecto, salvo que el usuario desactive esa opción. La redacción reduce datos personales, pero no garantiza que el resto del texto no contenga ningún dato identificativo.
+- Laboratorio IA: se envía la descripción que escriba el usuario (máximo actual de 180 caracteres) y los nombres de sus categorías. El usuario debe introducir ejemplos ficticios o anonimizados; este texto no se debe confundir con el aviso bancario ya redactado.
+- El proveedor del Laboratorio IA puede ser Cloudflare Workers AI o Gemini, según la configuración del entorno.
 
 Cuando el consentimiento está desactivado o no puede verificarse, las funciones deben abstenerse de llamar a proveedores de IA y utilizar únicamente reglas y clasificación determinista. Un error al consultar el consentimiento debe resolverse de forma cerrada: no autorizar la llamada.
 
