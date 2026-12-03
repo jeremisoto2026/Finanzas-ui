@@ -29,7 +29,7 @@ test('web and Android management writes share the same Edge Function route', asy
   assert.match(transport, /ANDROID_MANAGEMENT_WRITE_PATHS\.has\(parsedUrl\.pathname\)/)
   assert.match(transport, /functions\/v1\/finance-management-write/)
   assert.match(edge, /consume_user_rate_limit/)
-  for (const path of ['/api/presupuestos', '/api/pagos-fijos', '/api/compras-cuotas', '/api/compromisos', '/api/deudas', '/api/gastos', '/api/ingresos']) {
+  for (const path of ['/api/presupuestos', '/api/pagos-fijos', '/api/compras-cuotas', '/api/compromisos', '/api/deudas', '/api/gastos', '/api/ingresos', '/api/cuentas']) {
     assert.ok(edge.includes(path), `La Edge Function no enruta ${path}`)
   }
 })
@@ -45,4 +45,23 @@ test('gastos e ingresos delegan sus escrituras en la Edge Function común', asyn
   assert.match(transport, /'\/api\/gastos'/)
   assert.match(transport, /'\/api\/ingresos'/)
   assert.match(transport, /body = \{ \.\.\.Object\.fromEntries\(parsedUrl\.searchParams\.entries\(\)\), \.\.\.body \}/)
+})
+
+test('cuentas, transferencias y reservas usan la Edge Function común para escrituras', async () => {
+  const [accounts, commitments, adapter, transport, edge] = await Promise.all([
+    read('../api/cuentas.js'),
+    read('../api/compromisos.js'),
+    read('../server/edge-management-write.js'),
+    read('../src/lib/supabase.js'),
+    read('../supabase/functions/finance-management-write/index.ts'),
+  ])
+  assert.match(accounts, /forwardManagementWrite\(req, res, '\/api\/cuentas'\)/)
+  assert.match(commitments, /forwardManagementWrite\(req, res, '\/api\/compromisos'\)/)
+  assert.doesNotMatch(adapter, /delete query\.resource/)
+  assert.match(transport, /resource') === 'transfers'[\s\S]*?forwardManagementWrite/)
+  assert.match(transport, /resource') === 'reservations'[\s\S]*?forwardManagementWrite/)
+  assert.match(edge, /body\.resource === "transfers"/)
+  assert.match(edge, /body\.resource === "reservations"/)
+  assert.match(edge, /async function accountOperations/)
+  assert.match(edge, /async function reservations/)
 })
