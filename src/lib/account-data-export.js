@@ -74,8 +74,9 @@ export function buildAccountExportCsv(payload) {
   }
 
   const escapeCell = (value) => {
-    const text = String(value ?? '')
-    return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
+    const raw = String(value ?? '')
+    const text = /^[\\t\\r ]*[=+@-]/.test(raw) ? `'${raw}` : raw
+    return /[",\\r\\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
   }
   return '\uFEFF' + rows.map((row) => row.map(escapeCell).join(',')).join('\r\n')
 }
