@@ -130,7 +130,7 @@ jobs:
       - name: Verify Preview APK signature
         run: |
           set -euo pipefail
-          apksigner verify --verbose --print-certs android/app/build/outputs/apk/preview/app-preview.apk
+          apksigner verify --verbose --print-certs app/build/outputs/apk/preview/app-preview.apk
 
       - name: Upload minified Preview APK
         uses: actions/upload-artifact@v7.0.2
