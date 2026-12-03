@@ -1,7 +1,7 @@
 import { getGastos, getIngresos } from '@/lib/api'
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { transactionQueryKeys } from '@/lib/transaction-queries'
+import { EMPTY_MOVEMENTS, transactionQueryKeys } from '@/lib/transaction-queries'
 import {
   PieChart,
   Pie,
@@ -63,7 +63,7 @@ export default function GraficoDistribucion({ kind, month, modo = 'mesActual' })
     queryKey: isIncome ? transactionQueryKeys.incomes : transactionQueryKeys.expenses,
     queryFn: ({ signal }) => (isIncome ? getIngresos({ signal }) : getGastos({ signal })),
   })
-  const movements = Array.isArray(movementQuery.data) ? movementQuery.data : []
+  const movements = Array.isArray(movementQuery.data) ? movementQuery.data : EMPTY_MOVEMENTS
   const loading = movementQuery.isPending
   const error = movementQuery.error?.message || ''
 

@@ -1,6 +1,6 @@
 import { apiFetch, getIngresos } from '@/lib/api'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { transactionQueryKeys } from '@/lib/transaction-queries'
+import { EMPTY_MOVEMENTS, transactionQueryKeys } from '@/lib/transaction-queries'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import { DEFAULT_INCOME_CATEGORIES } from '@/lib/category-catalog'
@@ -40,7 +40,7 @@ export default function TablaIngresos() {
   // Estados para los ingresos registrados en Supabase
   const queryClient = useQueryClient();
   const ingresosQuery = useQuery({ queryKey: transactionQueryKeys.incomes, queryFn: ({ signal }) => getIngresos({ signal }) });
-  const ingresosMensuales = Array.isArray(ingresosQuery.data) ? ingresosQuery.data : [];
+  const ingresosMensuales = Array.isArray(ingresosQuery.data) ? ingresosQuery.data : EMPTY_MOVEMENTS;
   const [categoriasCatalogo, setCategoriasCatalogo] = useState(DEFAULT_INCOME_CATEGORIES);
   const [cuentasUsuario, setCuentasUsuario] = useState([]);
   const [cuentasLoading, setCuentasLoading] = useState(true);

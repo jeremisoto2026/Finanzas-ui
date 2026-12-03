@@ -40,6 +40,7 @@ export default function FinanceDatePicker({ value = '', onChange, type = 'date',
   useEffect(() => {
     if (!open) return undefined
     const previousFocus = document.activeElement
+    const triggerElement = triggerRef.current
     closeButtonRef.current?.focus()
 
     const handleKeyDown = (event) => {
@@ -66,7 +67,7 @@ export default function FinanceDatePicker({ value = '', onChange, type = 'date',
     return () => {
       document.removeEventListener('keydown', handleKeyDown)
       if (previousFocus && typeof previousFocus.focus === 'function') previousFocus.focus()
-      else triggerRef.current?.focus()
+      else triggerElement?.focus()
     }
   }, [open])
 

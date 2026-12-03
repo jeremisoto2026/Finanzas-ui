@@ -1,6 +1,6 @@
 import { apiFetch, getGastos } from '@/lib/api'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { transactionQueryKeys } from '@/lib/transaction-queries'
+import { EMPTY_MOVEMENTS, transactionQueryKeys } from '@/lib/transaction-queries'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import { useState, useMemo, useEffect, useCallback } from 'react';
@@ -50,7 +50,7 @@ export default function TablaGastos() {
   // Movimientos de gasto contabilizados procedentes del libro mayor.
   const queryClient = useQueryClient();
   const gastosQuery = useQuery({ queryKey: transactionQueryKeys.expenses, queryFn: ({ signal }) => getGastos({ signal }) });
-  const gastosMensuales = Array.isArray(gastosQuery.data) ? gastosQuery.data : [];
+  const gastosMensuales = Array.isArray(gastosQuery.data) ? gastosQuery.data : EMPTY_MOVEMENTS;
   const [categoriasDisponibles, setCategoriasDisponibles] = useState(DEFAULT_EXPENSE_CATEGORIES);
   const [cuentasUsuario, setCuentasUsuario] = useState([]);
   const [cuentasLoading, setCuentasLoading] = useState(true);

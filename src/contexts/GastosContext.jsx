@@ -1,7 +1,7 @@
 import { getGastos } from '@/lib/api'
 import { createContext, useContext, useState, useMemo, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { transactionQueryKeys } from '@/lib/transaction-queries';
+import { EMPTY_MOVEMENTS, transactionQueryKeys } from '@/lib/transaction-queries';
 import { monthKeyFromDate, sumMoney, sumMoneyBy } from '@/lib/finance-core';
 
 const GastosContext = createContext();
@@ -9,7 +9,7 @@ const GastosContext = createContext();
 export function GastosProvider({ children }) {
   // Movimientos de gasto contabilizados del libro financiero.
   const gastosQuery = useQuery({ queryKey: transactionQueryKeys.expenses, queryFn: ({ signal }) => getGastos({ signal }) });
-  const gastosMensuales = Array.isArray(gastosQuery.data) ? gastosQuery.data : [];
+  const gastosMensuales = Array.isArray(gastosQuery.data) ? gastosQuery.data : EMPTY_MOVEMENTS;
   const loading = gastosQuery.isPending;
   const error = gastosQuery.error?.message || null;
 
