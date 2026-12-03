@@ -10,6 +10,19 @@ import org.junit.Test
 class NotificationParserTest {
 
     @Test
+    fun usesTheSharedMerchantNormalizationCorpus() {
+        val fixture = java.io.File("../../tests/fixtures/merchant-normalization-cases.json")
+        val cases = org.json.JSONArray(fixture.readText())
+        for (index in 0 until cases.length()) {
+            val item = cases.getJSONObject(index)
+            assertEquals(
+                item.getString("expected"),
+                NotificationParser.normalizeMerchantKey(item.getString("input"))
+            )
+        }
+    }
+
+    @Test
     fun bbvaAcceptedBizumTaxPaymentRoutesToExpenseParserNotIncomeReview() {
         val title = "Pago aceptado ✅"
         val text = "Aceptado el pago de 8,67 EUR en PAGO DE IMPUESTOS AEAT con Bizum"
