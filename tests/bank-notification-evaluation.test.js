@@ -85,6 +85,7 @@ test('JS deterministic classifiers meet direction, amount, category and ignore t
     key,
     { ...value, accuracy: value.total ? Number((value.correct / value.total).toFixed(4)) : null },
   ]))
+  console.log('Evaluación determinista JS:', JSON.stringify(rates, null, 2))
   assert.deepEqual(failures, [], JSON.stringify({ rates, failures }, null, 2))
   assert.ok(rates.direction.accuracy >= 0.9)
   assert.ok(rates.amount.accuracy >= 0.9)
