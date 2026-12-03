@@ -3,6 +3,7 @@ import FinanceSelect from '@/components/ui/FinanceSelect'
 import { Save, X } from 'lucide-react'
 
 export default function IncomeFormDialog({
+  formOpen,
   formDialogRef,
   setFormOpen,
   saving,
@@ -20,7 +21,7 @@ export default function IncomeFormDialog({
   setFormError,
 }) {
   return (
-      {true && (
+      {formOpen && (
         <div
           ref={formDialogRef} className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/80 p-3 backdrop-blur-sm sm:p-6"
           role="presentation"

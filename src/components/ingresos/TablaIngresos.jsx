@@ -3,8 +3,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { EMPTY_MOVEMENTS, transactionQueryKeys } from '@/lib/transaction-queries'
 import IncomeFilters from '@/components/ingresos/IncomeFilters'
 import IncomeFormDialog from '@/components/ingresos/IncomeFormDialog'
-import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
-import FinanceSelect from '@/components/ui/FinanceSelect'
 import { DEFAULT_INCOME_CATEGORIES } from '@/lib/category-catalog'
 import { uniqueCategoryNames } from '@/lib/category-utils'
 import { useState, useMemo, useEffect, useCallback } from 'react';
@@ -15,22 +13,14 @@ import { useDialogFocus } from '@/lib/useDialogFocus';
 // ICONOS LUCIDE REACT para ingresos (paleta verde unificada)
 import {
   Download,
-  Filter,
-  Calendar,
-  CreditCard,
-  Database,
-  Tag,
   TrendingUp,
   TrendingDown,
-  ChevronDown,
   Wallet,
   AlertCircle,
   RefreshCw,
   Shield,
   PieChart,
   Plus,
-  Save,
-  X,
   Pencil,
   Trash2,
 } from 'lucide-react';
@@ -776,6 +766,7 @@ export default function TablaIngresos() {
       </section>
 
       <IncomeFormDialog
+        formOpen={formOpen}
         formDialogRef={formDialogRef}
         setFormOpen={setFormOpen}
         saving={saving}
