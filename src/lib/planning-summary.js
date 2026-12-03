@@ -1,4 +1,4 @@
-import { sumMoney, sumMonthlyEquivalent } from '@/lib/finance-core'
+import { sumMoney, sumMonthlyEquivalent } from './finance-core.js'
 
 /**
  * Computes the summary metrics shown by the financial planning screen.
