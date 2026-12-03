@@ -63,7 +63,7 @@ test('AI-only amount stays advisory and does not become the review amount', () =
     status: 'needs_review',
   }])
 
-  assert.equal(item.amount, 0)
+  assert.equal(item.amount, null)
   assert.equal(item.suggestedAmount, 15)
   assert.equal(item.amountSource, 'ai')
   assert.equal(item.amountMismatch, false)
