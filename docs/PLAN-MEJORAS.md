@@ -205,7 +205,7 @@ Fase 6.1, 6.2, 6.4 y 6.5 integradas en `main` mediante PR #75 (merge `6c86bcafc3
 - La migración de consentimiento `ai_processing_consent` y las Edge Functions `finance-ai-lab` y `notification-capture-sync` ya se aplicaron/desplegaron en Supabase Preview (verificación técnica: migración registrada y funciones activas). No se tocó Supabase Producción.
 - Las casillas 5.1, 5.3 y 5.4 permanecen sin marcar por instrucción del propietario: son pasos manuales, ya confirmados por él y descritos en el informe de la Fase 5.
 - La migración `account_data_deletion` está registrada en Supabase Preview (versión `20261203192503`); `delete_user_finance_data` usa `SECURITY INVOKER`, solo `service_role` puede ejecutarla, y se verificó que `anon` y `authenticated` no tienen permiso.
-- `delete-account` está desplegada en Supabase Preview como versión 1 (`verify_jwt=false` porque valida el JWT y la autenticación reciente en el propio código). No se ha ejecutado ningún borrado real.
+- `delete-account` está desplegada en Supabase Preview como versión 2 (`verify_jwt=false` porque valida el JWT y la autenticación reciente en el propio código). No se ha ejecutado ningún borrado real.
 - La CI web y de migraciones/RLS está en verde; Android Preview APK se ha ensamblado y firmado. La verificación manual de JSON/CSV en el dispositivo queda para el propietario. Producción permanece intacta.
 
 ---
