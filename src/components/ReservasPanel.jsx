@@ -1,3 +1,4 @@
+import { apiFetch } from '@/lib/api'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import { useEffect, useMemo, useState } from 'react'
 import { Banknote, Plus, SquarePen, LockOpen, Trash2, X, RefreshCw } from 'lucide-react'
@@ -31,8 +32,8 @@ export default function ReservasPanel() {
       setLoading(true)
       setError('')
       const [reservationsResponse, accountsResponse] = await Promise.all([
-        fetch('/api/compromisos?resource=reservations', { cache: 'no-store' }),
-        fetch('/api/cuentas', { cache: 'no-store' }),
+        apiFetch('/api/compromisos?resource=reservations', { cache: 'no-store' }),
+        apiFetch('/api/cuentas', { cache: 'no-store' }),
       ])
       if (!reservationsResponse.ok) throw new Error('No se pudieron cargar las reservas.')
       if (!accountsResponse.ok) throw new Error('No se pudieron cargar tus cuentas. Inténtalo de nuevo.')
@@ -92,7 +93,7 @@ export default function ReservasPanel() {
     try {
       setSaving(true)
       setError('')
-      const response = await fetch('/api/compromisos?resource=reservations', {
+      const response = await apiFetch('/api/compromisos?resource=reservations', {
         method: editingId ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...(editingId ? { id: editingId } : {}), ...form, amount }),
@@ -116,7 +117,7 @@ export default function ReservasPanel() {
     try {
       setSaving(true)
       setError('')
-      const response = await fetch('/api/compromisos?resource=reservations', {
+      const response = await apiFetch('/api/compromisos?resource=reservations', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: item.id, status }),
@@ -142,7 +143,7 @@ export default function ReservasPanel() {
     try {
       setSaving(true)
       setError('')
-      const response = await fetch('/api/compromisos?resource=reservations', {
+      const response = await apiFetch('/api/compromisos?resource=reservations', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: item.id }),
