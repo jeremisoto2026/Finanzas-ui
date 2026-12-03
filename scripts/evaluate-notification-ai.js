@@ -120,9 +120,14 @@ async function classify(model, item) {
     const rawDirection = output?.direction
     const confidence = Number(output?.confidence)
     const evidence = typeof output?.evidence === 'string' ? output.evidence.trim() : ''
-    const validEvidence = evidence.length >= 3 && item.text.includes(evidence) && evidenceSupports(evidence, rawDirection)
+    // La dirección se valida contra el aviso completo: el modelo puede citar solo
+    // el importe o el comercio como evidence, aunque el aviso completo contenga
+    // la expresión inequívoca que identifica el ingreso o gasto.
+    const validEvidence = evidence.length >= 3 && item.text.includes(evidence)
+    const sourceSupportsDirection = evidenceSupports(item.text, rawDirection)
     const direction = ['income', 'expense', 'unknown'].includes(rawDirection) &&
-      Number.isFinite(confidence) && confidence >= 0.65 && (rawDirection === 'unknown' || validEvidence)
+      Number.isFinite(confidence) && confidence >= 0.65 &&
+      (rawDirection === 'unknown' || (validEvidence && sourceSupportsDirection))
       ? rawDirection
       : 'unknown'
     const amount = direction === 'unknown' || output?.amount == null ? null : Number(output.amount)
