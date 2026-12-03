@@ -17,25 +17,58 @@ import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
 
 class NotificationCaptureSyncWorker(
     context: Context,
     params: WorkerParameters
 ) : CoroutineWorker(context, params) {
+    private fun hasAiProcessingConsent(token: String, userId: String): Boolean {
+        val encodedUserId = URLEncoder.encode(userId, "UTF-8")
+        val connection = (URL(
+            BuildConfig.SUPABASE_URL.trimEnd('/') +
+                "/rest/v1/profiles?select=ai_processing_consent&id=eq." + encodedUserId
+        ).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 5_000
+            readTimeout = 5_000
+            setRequestProperty("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
+            setRequestProperty("Authorization", "Bearer $token")
+            setRequestProperty("Accept", "application/json")
+        }
+        return try {
+            if (connection.responseCode !in 200..299) return false
+            val body = connection.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
+            val rows = JSONArray(body)
+            rows.optJSONObject(0)?.optBoolean("ai_processing_consent", false) == true
+        } catch (_: Exception) {
+            false
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         try {
             val captures = CaptureStore(applicationContext).readAll()
             val incomeCandidates = IncomeCaptureStore(applicationContext).readAll()
             if (captures.isEmpty() && incomeCandidates.isEmpty()) return@withContext Result.success()
 
-            val token = SupabaseAuthRepository(applicationContext).validAccessTokenForFutureSync()
+            val authRepository = SupabaseAuthRepository(applicationContext)
+            val token = authRepository.validAccessTokenForFutureSync()
                 ?: return@withContext Result.success()
+            val userId = authRepository.currentUser()?.id
+                ?: return@withContext Result.success()
+            // If consent cannot be confirmed, the raw notification text is omitted from the payload.
+            val aiConsent = hasAiProcessingConsent(token, userId)
+            val redactPeople = NotificationRedactor.shouldRedactPeople(applicationContext)
 
             val payload = JSONObject()
+                .put("redactPersonNames", redactPeople)
                 .put("captures", JSONArray().apply {
                 captures.forEach { capture ->
-                    put(JSONObject()
+                    val captureJson = JSONObject()
                         .put("id", capture.id)
                         .put("merchant", capture.merchant)
                         .put("merchantKey", capture.merchantKey)
@@ -54,11 +87,14 @@ class NotificationCaptureSyncWorker(
                             }
                         })
                         .put("isPaired", capture.isPaired)
-                        .put("notificationText", capture.rawNotificationText))
+                    if (aiConsent && capture.rawNotificationText.isNotBlank()) {
+                        captureJson.put("notificationText", capture.rawNotificationText)
+                    }
+                    put(captureJson)
                 }})
                 .put("incomeCandidates", JSONArray().apply {
                     incomeCandidates.forEach { candidate ->
-                        put(JSONObject()
+                        val candidateJson = JSONObject()
                             .put("id", candidate.id)
                             .put("sourceApp", candidate.source.sourceApp)
                             .put("packageName", candidate.source.packageName)
@@ -67,7 +103,10 @@ class NotificationCaptureSyncWorker(
                             .put("currencyCode", candidate.currencyCode)
                             .put("occurredAtMillis", candidate.occurredAtMillis)
                             .put("reason", candidate.reason)
-                            .put("notificationText", candidate.rawNotificationText))
+                        if (aiConsent && candidate.rawNotificationText.isNotBlank()) {
+                            candidateJson.put("notificationText", candidate.rawNotificationText)
+                        }
+                        put(candidateJson)
                     }
                 })
 
