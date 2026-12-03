@@ -41,6 +41,8 @@ jobs:
         run: npm run typecheck
       - name: Run tests
         run: npm test
+      - name: Enforce minimum coverage for finance logic and API helpers
+        run: npm run test:coverage
       - name: Build application
         run: npm run build
       - name: Verify clean working tree

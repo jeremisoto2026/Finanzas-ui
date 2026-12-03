@@ -1,0 +1,70 @@
+
+import { test, expect } from '@playwright/test'
+
+test('inicia sesión, crea, edita, filtra por mes y anula un gasto en Preview', async ({ page }) => {
+  const email = process.env.PREVIEW_E2E_EMAIL
+  const password = process.env.PREVIEW_E2E_PASSWORD
+  expect(email, 'Falta PREVIEW_E2E_EMAIL').toBeTruthy()
+  expect(password, 'Falta PREVIEW_E2E_PASSWORD').toBeTruthy()
+
+  await page.goto('/')
+  await page.getByLabel('Correo electrónico').fill(email)
+  await page.getByLabel('Contraseña').fill(password)
+  await page.getByRole('button', { name: 'Iniciar sesión' }).last().click()
+  await expect(page.getByRole('heading', { name: 'Inicio' })).toBeVisible({ timeout: 60_000 })
+
+  const summaryMetric = () => page.locator('article').filter({ hasText: 'Gastos totales del mes' }).first()
+  const initialSummary = await summaryMetric().innerText()
+
+  await page.getByRole('button', { name: 'Gastos' }).first().click()
+  await expect(page.getByRole('button', { name: 'Nuevo gasto' })).toBeVisible()
+  await page.getByRole('button', { name: 'Nuevo gasto' }).click()
+
+  const dialog = page.getByRole('dialog')
+  const description = 'E2E Finanzas ' + Date.now()
+  await dialog.getByLabel('Concepto').fill(description)
+  await dialog.getByLabel('Importe (€)').fill('0.13')
+
+  const account = dialog.getByRole('button', { name: /¿De qué cuenta salió el dinero/ })
+  await account.click()
+  const accountOptions = page.getByRole('option')
+  await expect(accountOptions.first(), 'El usuario E2E debe tener una cuenta activa en Preview').toBeVisible()
+  await accountOptions.first().click()
+
+  await dialog.getByRole('button', { name: 'Registrar gasto' }).click()
+  const movement = page.getByRole('listitem').filter({ hasText: description })
+  await expect(movement).toBeVisible()
+  await expect(page.locator('[aria-label="Filtros de gastos"]')).toContainText('1 filtro activo')
+
+  await page.getByRole('button', { name: 'Inicio' }).first().click()
+  await expect.poll(async () => summaryMetric().innerText()).not.toBe(initialSummary)
+
+  await page.getByRole('button', { name: 'Gastos' }).first().click()
+  await page.getByRole('button', { name: 'Editar gasto ' + description }).click()
+  const editDialog = page.getByRole('dialog')
+  await editDialog.getByLabel('Importe (€)').fill('0.14')
+  await editDialog.getByRole('button', { name: 'Guardar cambios' }).click()
+  await expect(page.getByRole('listitem').filter({ hasText: description })).toBeVisible()
+
+  const period = page.locator('[aria-label="Filtros de gastos"]').getByRole('button').first()
+  await period.click()
+  await page.getByRole('option', { name: 'Todos los meses' }).click()
+  await expect(page.getByRole('listitem').filter({ hasText: description })).toBeVisible()
+  await period.click()
+  const currentMonth = new Intl.DateTimeFormat('es-ES', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Europe/Madrid',
+  }).format(new Date())
+  await page.getByRole('option', { name: new RegExp(currentMonth, 'i') }).click()
+  await expect(page.getByRole('listitem').filter({ hasText: description })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Anular gasto ' + description }).click()
+  const confirmation = page.getByRole('dialog').last()
+  await expect(confirmation).toBeVisible()
+  await confirmation.getByRole('button', { name: /Anular/ }).last().click()
+  await expect(page.getByRole('listitem').filter({ hasText: description })).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Inicio' }).first().click()
+  await expect.poll(async () => summaryMetric().innerText()).toBe(initialSummary)
+})
