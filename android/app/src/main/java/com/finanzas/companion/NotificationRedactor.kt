@@ -11,6 +11,9 @@ object NotificationRedactor {
     private val personAfterTransfer = Regex("""(?i)(\b(?:bizum\s+(?:de|a)|te\s+ha[n]?\s+(?:enviado|transferido)|has\s+(?:enviado|transferido)|from|to)\s+)([\p{Lu}ÁÉÍÓÚÑ][\p{L}'’.-]+(?:\s+[\p{Lu}ÁÉÍÓÚÑ][\p{L}'’.-]+){0,2})""")
     private val personAfterReceived = Regex("""(?i)(\b(?:recibido\s+de|received\s+from|enviado\s+a)\s+)([\p{Lu}ÁÉÍÓÚÑ][\p{L}'’.-]+(?:\s+[\p{Lu}ÁÉÍÓÚÑ][\p{L}'’.-]+){0,2})""")
 
+    private val personBeforeIncoming = Regex("""(?i)([\p{Lu}ÁÉÍÓÚÑ][\p{L}'’.-]+(?:\s+[\p{Lu}ÁÉÍÓÚÑ][\p{L}'’.-]+){0,2})(\s+te\s+ha[n]?\s+(?:enviado|transferido))""")
+    private val personAfterBizum = Regex("""(?i)(\bbizum\s+a\s+)([\p{Lu}ÁÉÍÓÚÑ][\p{L}'’.-]+(?:\s+[\p{Lu}ÁÉÍÓÚÑ][\p{L}'’.-]+){0,2})""")
+
     fun redact(value: String?, redactPeople: Boolean = true): String {
         if (value.isNullOrBlank()) return ""
         val lines = value.take(4_000).lines().filterNot { balanceLine.containsMatchIn(it) }
@@ -23,6 +26,8 @@ object NotificationRedactor {
         if (redactPeople) {
             result = personAfterTransfer.replace(result) { it.groupValues[1] + "[PERSONA]" }
             result = personAfterReceived.replace(result) { it.groupValues[1] + "[PERSONA]" }
+            result = personBeforeIncoming.replace(result) { "[PERSONA]" + it.groupValues[2] }
+            result = personAfterBizum.replace(result) { it.groupValues[1] + "[PERSONA]" }
         }
         return result.replace(Regex("""[ \t]{2,}"""), " ").trim().take(4_000)
     }
