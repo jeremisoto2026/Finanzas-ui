@@ -23,7 +23,11 @@ export async function downloadAccountExport(data, fileName, mimeType) {
     if (!result?.success || !result?.uri) {
       throw new Error('Android no confirmó que el archivo se guardara.')
     }
-    return { fileName: result.fileName || fileName, native: true }
+    return {
+      fileName: result.fileName || fileName,
+      native: true,
+      notificationShown: result.notificationShown === true,
+    }
   }
 
   const url = URL.createObjectURL(blob)
