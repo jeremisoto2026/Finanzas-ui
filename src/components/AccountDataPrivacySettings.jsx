@@ -1,23 +1,39 @@
 import { useState } from 'react'
-import { AlertTriangle, Download, Loader2, ShieldCheck, Trash2 } from 'lucide-react'
+import { AlertTriangle, Download, FileSpreadsheet, Loader2, ShieldCheck, Trash2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { fetchAllSupabaseRows } from '@/lib/supabase-pagination'
-import { ACCOUNT_EXPORT_TABLES, buildAccountExportPayload } from '@/lib/account-data-export'
+import { ACCOUNT_EXPORT_TABLES, buildAccountExportCsv, buildAccountExportPayload } from '@/lib/account-data-export'
 
-function downloadJson(data) {
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' })
+function downloadFile(data, filename, type) {
+  const blob = new Blob([data], { type })
   const url = URL.createObjectURL(blob)
   const anchor = document.createElement('a')
   anchor.href = url
-  anchor.download = `finanzas-exportacion-${new Date().toISOString().slice(0, 10)}.json`
+  anchor.download = filename
   document.body.appendChild(anchor)
   anchor.click()
   anchor.remove()
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
+function downloadJson(data) {
+  downloadFile(
+    JSON.stringify(data, null, 2),
+    `finanzas-exportacion-${new Date().toISOString().slice(0, 10)}.json`,
+    'application/json;charset=utf-8'
+  )
+}
+
+function downloadCsv(data) {
+  downloadFile(
+    buildAccountExportCsv(data),
+    `finanzas-exportacion-${new Date().toISOString().slice(0, 10)}.csv`,
+    'text/csv;charset=utf-8'
+  )
+}
+
 export default function AccountDataPrivacySettings() {
-  const [exporting, setExporting] = useState(false)
+  const [exporting, setExporting] = useState('')
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
@@ -25,9 +41,9 @@ export default function AccountDataPrivacySettings() {
   const [email, setEmail] = useState('')
   const [phrase, setPhrase] = useState('')
 
-  async function exportAccountData() {
+  async function exportAccountData(format) {
     if (exporting) return
-    setExporting(true)
+    setExporting(format)
     setError('')
     setMessage('')
     try {
@@ -54,12 +70,17 @@ export default function AccountDataPrivacySettings() {
       }
 
       const payload = buildAccountExportPayload({ user, profile, data: records })
-      downloadJson(payload)
-      setMessage('Exportación preparada. Se ha descargado un archivo JSON con tus datos financieros y preferencias.')
+      if (format === 'csv') {
+        downloadCsv(payload)
+        setMessage('Se ha descargado el CSV UTF-8 con tus registros y sus datos completos.')
+      } else {
+        downloadJson(payload)
+        setMessage('Se ha descargado el archivo JSON completo con tus datos financieros y preferencias.')
+      }
     } catch (exportError) {
       setError(exportError?.message || 'No se pudo exportar la cuenta. Inténtalo de nuevo.')
     } finally {
-      setExporting(false)
+      setExporting('')
     }
   }
 
@@ -108,10 +129,16 @@ export default function AccountDataPrivacySettings() {
             <p className="text-xs font-semibold text-slate-100">Exportar mis datos</p>
             <p className="mt-1 text-[11px] leading-5 text-slate-400">Descarga tus cuentas, movimientos, presupuestos, deudas, reservas, pagos y preferencias en un archivo JSON.</p>
           </div>
-          <button type="button" onClick={exportAccountData} disabled={exporting || deleting} className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-emerald-400/30 px-3 py-2 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-400/10 disabled:opacity-50">
-            {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-            Descargar mis datos
-          </button>
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <button type="button" onClick={() => exportAccountData('json')} disabled={Boolean(exporting) || deleting} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-emerald-400/30 px-3 py-2 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-400/10 disabled:opacity-50">
+              {exporting === 'json' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+              Descargar JSON
+            </button>
+            <button type="button" onClick={() => exportAccountData('csv')} disabled={Boolean(exporting) || deleting} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-600 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-700/40 disabled:opacity-50">
+              {exporting === 'csv' ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileSpreadsheet className="h-4 w-4" />}
+              Descargar CSV
+            </button>
+          </div>
         </div>
 
         <div className="rounded-xl border border-rose-400/20 bg-rose-400/[0.035] p-3.5">
@@ -120,7 +147,7 @@ export default function AccountDataPrivacySettings() {
             <div className="min-w-0 flex-1">
               <p className="text-xs font-semibold text-rose-100">Eliminar mi cuenta permanentemente</p>
               <p className="mt-1 text-[11px] leading-5 text-slate-400">Se eliminarán tu perfil y los datos asociados a esta cuenta. La acción no se puede deshacer. Descarga antes una copia si deseas conservarla.</p>
-              <button type="button" onClick={() => { setShowDelete(true); setError(''); setEmail(''); setPhrase('') }} disabled={exporting || deleting} className="mt-3 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-rose-400/30 px-3 py-2 text-xs font-semibold text-rose-200 transition hover:bg-rose-400/10 disabled:opacity-50">
+              <button type="button" onClick={() => { setShowDelete(true); setError(''); setEmail(''); setPhrase('') }} disabled={Boolean(exporting) || deleting} className="mt-3 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-rose-400/30 px-3 py-2 text-xs font-semibold text-rose-200 transition hover:bg-rose-400/10 disabled:opacity-50">
                 <Trash2 className="h-4 w-4" />
                 Continuar con la eliminación
               </button>
