@@ -152,7 +152,7 @@ class NotificationCaptureService : NotificationListenerService() {
             // Do not let a local parsing miss prevent the bank-notice AI from
             // deciding whether this is income, expense, or genuinely ambiguous.
             if (BankNotificationAiFallback.shouldForward(title, combinedText)) {
-                Log.i(TAG, "Aviso bancario no reconocido localmente; se envía a revisión IA.")
+                Log.i(TAG, "Aviso bancario no reconocido localmente; queda pendiente de revisión.")
                 val pendingClassification = IncomeNoticeClassification(
                     decision = IncomeNoticeDecision.NEEDS_REVIEW,
                     amountCents = null,
