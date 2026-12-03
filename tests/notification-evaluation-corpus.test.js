@@ -1,16 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { resolve, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import {
   classifyExpenseMerchant,
   classifyIncomeNotice,
   classifyExplicitBankNotificationDirection,
 } from '../supabase/functions/notification-capture-sync/finance-intelligence.js'
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const corpus = JSON.parse(readFileSync(resolve(root, 'android/app/src/test/resources/notification-evaluation-corpus.json'), 'utf8'))
+import corpus from '../android/app/src/test/resources/notification-evaluation-corpus.json' with { type: 'json' }
 const categoryNames = [
   'Alimentación', 'Salud e higiene', 'Transporte', 'Telefonía',
   'Suscripciones', 'Ropa', 'Tecnología', 'Nómina', 'Devoluciones',
