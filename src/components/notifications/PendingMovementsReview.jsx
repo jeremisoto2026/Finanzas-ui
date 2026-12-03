@@ -21,6 +21,8 @@ export default function PendingMovementsReview({
   accounts,
   categorySelections,
   setCategorySelections,
+  amountSelections,
+  setAmountSelections,
   categories,
   ignorePendingPurchase,
   savingReviewId,
@@ -145,7 +147,33 @@ export default function PendingMovementsReview({
                     {item.isPaired ? 'Avisos unidos' : 'Pendiente de revisión'}
                   </span>
                 </div>
-                <p className="mt-3 text-2xl font-bold text-emerald-300">{formatAmount(item.amount, item.currencyCode)}</p>
+                <div className="mt-3">
+                  {item.amount > 0
+                    ? <p className="text-2xl font-bold text-emerald-300">{formatAmount(item.amount, item.currencyCode)}</p>
+                    : <p className="text-sm font-semibold text-amber-300">Importe no extraído por el banco · requiere confirmación manual</p>}
+                  {item.amountMismatch && item.suggestedAmount != null && (
+                    <p role="status" className="mt-2 text-xs text-amber-300">
+                      La IA sugirió {formatAmount(item.suggestedAmount, item.currencyCode)}; prevalece el importe extraído por el banco ({formatAmount(item.amount, item.currencyCode)}).
+                    </p>
+                  )}
+                  {item.amountSource === 'ai' && item.suggestedAmount != null && (
+                    <p role="status" className="mt-2 text-xs text-amber-300">
+                      La IA sugiere {formatAmount(item.suggestedAmount, item.currencyCode)}. Escríbelo o corrígelo para confirmar el gasto.
+                    </p>
+                  )}
+                </div>
+                <label className="mt-3 block text-xs font-medium text-slate-300">Importe del gasto (€)
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    pattern="[0-9]+([,.][0-9]{1,2})?"
+                    required
+                    value={amountSelections[item.id] ?? (item.amount > 0 ? String(item.amount) : '')}
+                    onChange={(event) => setAmountSelections((current) => ({ ...current, [item.id]: event.target.value }))}
+                    placeholder="0,00"
+                    className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-white"
+                  />
+                </label>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {item.sources.map((source) => (
                     <span key={source} className="rounded-md bg-slate-800 px-2 py-1 text-[11px] text-slate-300">
@@ -218,6 +246,16 @@ export default function PendingMovementsReview({
                   <span className="text-xs text-slate-400">{item.amount == null ? 'Importe no identificado · introdúcelo manualmente' : 'Importe detectado · puedes corregirlo'}</span>
                   <span className="rounded-full bg-sky-500/10 px-2.5 py-1 text-[11px] font-semibold text-sky-300">Revisión manual</span>
                 </div>
+                {item.amount_mismatch && item.suggested_amount != null && (
+                  <p role="status" className="mt-2 text-xs text-amber-300">
+                    La IA sugirió {formatAmount(item.suggested_amount, item.currency_code)}; prevalece el importe extraído por el banco ({formatAmount(item.amount, item.currency_code)}).
+                  </p>
+                )}
+                {item.amount_source === 'ai' && item.suggested_amount != null && (
+                  <p role="status" className="mt-2 text-xs text-amber-300">
+                    La IA sugiere {formatAmount(item.suggested_amount, item.currency_code)}. Escríbelo o corrígelo para confirmar el ingreso.
+                  </p>
+                )}
                 <p className="mt-2 text-xs text-slate-400">{item.reason}</p>
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                   <label className="text-xs font-medium text-slate-300">Importe del ingreso (€)
@@ -261,9 +299,9 @@ export default function PendingMovementsReview({
           <div>
             <h2 className="text-sm font-semibold text-white">Privacidad y seguridad</h2>
             <p className="mt-1 text-xs leading-relaxed text-slate-400">
-              Solo se sincronizan el nombre de la aplicación emisora, comercio, importe, fecha y categoría sugerida.
-              No se envía el texto completo del aviso ni se solicitan o almacenan datos de tarjetas bancarias.
-              Finanzas asocia cada app autorizada a su cuenta correspondiente para evitar asignaciones incorrectas.
+              El texto del aviso solo se envía a Cloudflare cuando has dado consentimiento para IA y siempre después de redactar identificadores sensibles.
+              La anonimización de nombres de Bizum y transferencias está activada por defecto y se puede cambiar en Ajustes; sin consentimiento, el texto no se envía.
+              No se solicitan ni almacenan datos completos de tarjetas bancarias. Finanzas asocia cada app autorizada a su cuenta correspondiente.
               Los casos ambiguos quedan pendientes de revisión. Todo se guarda bajo tu sesión y RLS.
             </p>
           </div>

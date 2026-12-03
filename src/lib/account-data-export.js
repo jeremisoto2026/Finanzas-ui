@@ -18,6 +18,7 @@ export const ACCOUNT_EXPORT_TABLES = Object.freeze([
   'account_notification_sources',
   'merchant_category_rules',
   'merchant_lookup_cache',
+  'ai_merchant_suggestion_cache',
   'notification_capture_events',
   'notification_income_candidates',
 ])

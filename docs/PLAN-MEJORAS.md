@@ -231,7 +231,7 @@ Objetivo: que la detección de ingresos y gastos acierte más, filtre menos dato
 
 ### 7A · Correcciones rápidas de privacidad y precisión
 
-- [ ] **7.1 Redactar datos sensibles antes de enviar y corregir la documentación.**
+- [x] **7.1 Redactar datos sensibles antes de enviar y corregir la documentación.**
   - **Problema:** la Edge Function acepta hasta 4.000 caracteres de `notificationText` (`validateCapture` y `validateIncomeCandidate` en `index.ts`) y los envía a Cloudflare (`classifyBankNotificationWithCloudflare`, `finance-ai.js`). Ese texto puede incluir nombres de Bizum, IBAN parciales y saldos. En cambio, `docs/fase4-deteccion-prudente-ingresos.md` (línea 8), `docs/android-notification-capture.md` (líneas ≈36 y ≈68) y el comentario de `src/lib/native-captures.js` (línea ≈74) afirman que el texto o cuerpo original no se envía ni se sincroniza.
   - **Qué hacer:**
     1. Crea un redactor determinista en Kotlin (por ejemplo `NotificationRedactor.kt`) que se aplique **antes** de guardar o enviar `notificationText`. Debe sustituir IBAN y números de cuenta, dígitos de tarjeta, teléfonos, correos, secuencias largas de dígitos y las líneas de saldo o límite disponible. Para nombres de personas (Bizum y transferencias) añade una opción de ajustes, por defecto activada, que los sustituya por `[PERSONA]` cuando el patrón sea claro. La dirección debe seguir deduciéndose de los verbos ("te ha enviado", "has enviado").
@@ -239,19 +239,21 @@ Objetivo: que la detección de ingresos y gastos acierte más, filtre menos dato
     3. Si no hay consentimiento para IA (tarea 6.1), no envíes `notificationText` y usa solo regex y reglas.
     4. Corrige `docs/fase4-deteccion-prudente-ingresos.md`, `docs/android-notification-capture.md` y el comentario de `src/lib/native-captures.js` para que describan lo que realmente se envía y a quién. Revisa también que los comentarios de `finance-ai.js` sigan siendo ciertos tras tus cambios.
   - **Criterios:** tests con textos de ejemplo (IBAN, tarjeta, teléfono, saldo, nombres) que demuestran que el payload no los contiene; la documentación coincide con el código.
-- [ ] **7.2 El importe determinista manda sobre el de la IA.**
+- [x] **7.2 El importe determinista manda sobre el de la IA.**
   - **Problema:** en `index.ts` se usa `notificationAnalysis?.amount ?? capture.amountCents / 100` (líneas ≈575 y ≈732) y `notificationAnalysis?.amount ?? ...` en el gasto de candidato (≈823). Un modelo de 8B puede sobrescribir el importe extraído por regex, que es el que acaba en el saldo.
   - **Qué hacer:** extrae una función pura `resolveAmount({ parserCents, aiAmount })` testeable en Node. Si hay importe del parser, usa ese. Si la IA difiere, marca la discrepancia y deja el movimiento en revisión con aviso visible. Si solo hay importe de la IA, guárdalo como sugerido (`amount_source = 'ai'`) y **no permitas registrarlo sin que el usuario lo confirme o lo escriba**, en línea con la regla de Fase 4 ("importe ausente o ambiguo: no se registra"). Requiere migración nueva (`amount_source`, `amount_mismatch`) y mostrar el aviso en `CapturasAutomaticas.jsx` y en la revisión de ingresos.
   - **Criterios:** tests de `resolveAmount` (coincide, difiere, solo IA, solo parser); la pantalla de revisión muestra el aviso cuando hay discrepancia.
-- [ ] **7.3 Una sola llamada a la IA por captura, en paralelo y con caché.**
+- [x] **7.3 Una sola llamada a la IA por captura, en paralelo y con caché.**
   - **Problema 1:** `canUseAi` (≈línea 612 de `index.ts`) no tiene en cuenta `directionCategoryId`, así que se hace la segunda llamada de comercio aunque la primera ya haya devuelto categoría.
   - **Problema 2:** las llamadas se hacen una detrás de otra con hasta 8 s de espera cada una y un máximo de 20 por sincronización; en el peor caso la función se acerca a sus límites de tiempo.
   - **Qué hacer:** omite la llamada de comercio si el análisis de la notificación ya trae categoría válida para la dirección. Ejecuta las llamadas con concurrencia limitada (3 o 4) y un presupuesto de tiempo total; lo que no entre se queda solo con regex y reglas. Cachea por `(user_id, merchant_key)` la sugerencia de IA para no repetirla; esa caché **no** es una regla confirmada (confianza < 0,9, para que no se aplique sola).
   - **Criterios:** test con `fetch` simulado que cuenta llamadas (máximo una por captura salvo que no haya categoría) y que comprueba el presupuesto de tiempo.
-- [ ] **7.12 Limpieza.**
+- [x] **7.12 Limpieza.**
   - Elimina `classifyUnknownWithOpenAI` y `OPENAI_ENABLED` de `finance-ai.js` (hoy nadie los importa; verifica con búsqueda y revisa docs y tests).
   - La normalización de comercios está repetida en `src/lib/notification-parser.js`, `src/lib/merchant-classifier.js`, `server/merchant-capture.js`, `notification-capture-sync/index.ts`, `NotificationParser.kt` y `CaptureStore.kt`. Comprueba si `src/lib/notification-parser.js` se usa en producción o solo como espejo para tests. Como el código no se puede compartir entre JS, TypeScript y Kotlin, añade un fichero común de casos `entrada → clave esperada` y haz que cada implementación lo pase.
   - **Criterios:** cero referencias a OpenAI en código vivo; la misma tabla de casos pasa en JS, TS y Kotlin.
+
+  - **Verificación realizada:** el normalizador de `src/lib/notification-parser.js` se usa desde `server/merchant-capture.js` en la ruta de captura del servidor; no es solo un espejo de tests. La implementación JS y la Edge comparten `supabase/functions/_shared/merchant-normalizer.js`; Kotlin pasa el mismo corpus JSON. El redactor JS/Edge y Kotlin también pasan el corpus común `android/app/src/test/resources/notification-redaction-cases.json`.
 
 ### 7B · Medir antes de cambiar el modelo
 

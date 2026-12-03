@@ -186,6 +186,39 @@ class LocalCapturesPlugin : Plugin() {
     }
 
     @PluginMethod
+    fun setAiProcessingConsent(call: PluginCall) {
+        try {
+            AiProcessingConsentStore(getContext().applicationContext)
+                .setEnabled(call.getBoolean("enabled") == true)
+            CaptureSyncScheduler.enqueue(getContext().applicationContext)
+            call.resolve(JSObject().apply { put("success", true) })
+        } catch (error: Exception) {
+            call.reject("No se pudo actualizar el consentimiento local de IA.", error)
+        }
+    }
+
+    @PluginMethod
+    fun getNotificationPrivacySettings(call: PluginCall) {
+        try {
+            val enabled = NotificationPrivacySettingsStore(getContext().applicationContext).shouldRedactPeople()
+            call.resolve(JSObject().apply { put("redactTransferNames", enabled) })
+        } catch (error: Exception) {
+            call.reject("No se pudieron leer los ajustes de privacidad de notificaciones.", error)
+        }
+    }
+
+    @PluginMethod
+    fun setRedactTransferNames(call: PluginCall) {
+        try {
+            NotificationPrivacySettingsStore(getContext().applicationContext)
+                .setRedactPeople(call.getBoolean("enabled") != false)
+            call.resolve(JSObject().apply { put("success", true) })
+        } catch (error: Exception) {
+            call.reject("No se pudo actualizar la anonimización de nombres.", error)
+        }
+    }
+
+    @PluginMethod
     fun updateAuthSession(call: PluginCall) {
         try {
             authRepository.persistSession(

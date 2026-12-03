@@ -1,3 +1,5 @@
+const hasSuggestedAmount = (item) => item.suggested_amount != null
+
 /**
  * Groups notification events that represent the same bank movement.
  * Pairing across two authorized apps prevents a mirrored notification from
@@ -17,6 +19,8 @@ export function groupRemoteEvents(events = []) {
     .map((items) => {
       const first = items[0]
       const sources = [...new Set(items.map((item) => item.source_app))]
+      const suggestedItem = items.find(hasSuggestedAmount)
+      const suggestedAmount = suggestedItem?.suggested_amount ?? null
       return {
         id: first.pair_key || first.id,
         accountId: items.find((item) => item.account_id)?.account_id || null,
@@ -25,6 +29,9 @@ export function groupRemoteEvents(events = []) {
           first.notification_title ||
           'Comercio no identificado',
         amount: Number(first.parsed_amount || 0),
+        suggestedAmount,
+        amountSource: first.amount_source || 'parser',
+        amountMismatch: items.some((item) => item.amount_mismatch === true),
         currencyCode: String(first.currency_code || 'EUR').trim(),
         occurredAt: first.occurred_at,
         sources,
