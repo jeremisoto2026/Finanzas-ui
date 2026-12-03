@@ -3,6 +3,7 @@ import { createAuthenticatedClient, findOrCreateCategory, sendApiError } from '.
 import { frequencyToDb, installmentPlanForUi } from '../server/finance.js'
 import { toCents } from '../src/lib/finance-core.js'
 import { fetchAllSupabaseRows } from '../server/supabase-pagination.js'
+import { ApiValidationError, validateDateOnly, validateEnum, validateMoney, validateText } from '../server/validation.js'
 
 function validDateOnly(value) {
   const date = String(value || '').slice(0, 10)
@@ -13,24 +14,24 @@ function validDateOnly(value) {
 
 function normalizeInstallment(item, userId, planId, fallbackNumber) {
   const installmentNumber = Number(item.numero ?? item.installment_number ?? fallbackNumber)
-  const amount = Number(item.monto ?? item.amount)
-  const dueOn = item.fecha ?? item.due_on
-  if (!Number.isInteger(installmentNumber) || installmentNumber < 1 || !Number.isFinite(amount) || amount <= 0 || !validDateOnly(dueOn)) {
-    throw new Error('El historial contiene una cuota incompleta o con importe inválido.')
+  const amount = validateMoney(item.monto ?? item.amount, { field: 'El importe de la cuota' })
+  const dueOn = validateDateOnly(String(item.fecha ?? item.due_on ?? ''), { field: 'La fecha de la cuota' })
+  if (!Number.isInteger(installmentNumber) || installmentNumber < 1 || installmentNumber > 1200) {
+    throw new ApiValidationError('El número de cuota no es válido.')
   }
-  const paid = Boolean(item.pagada ?? item.status === 'paid')
-  const paidOn = paid ? String(item.fechaPago ?? item.paid_on ?? '').slice(0, 10) : null
-  if (paid && !validDateOnly(paidOn)) throw new Error('Cada cuota pagada debe incluir una fecha real de pago.')
+  if (item.pagada !== undefined && typeof item.pagada !== 'boolean') throw new ApiValidationError('El estado de pago de la cuota no es válido.')
+  const paid = item.pagada !== undefined ? item.pagada : item.status === 'paid'
+  const paidOn = paid ? validateDateOnly(String(item.fechaPago ?? item.paid_on ?? ''), { field: 'La fecha real de pago' }) : null
   return {
     user_id: userId,
     plan_id: planId,
     installment_number: installmentNumber,
     amount,
-    due_on: String(dueOn).slice(0, 10),
+    due_on: dueOn,
     paid_on: paidOn,
     status: paid ? 'paid' : 'scheduled',
     due_date_precision: item.fechaPrecision || 'day',
-    notes: String(item.notas || '').trim() || null,
+    notes: validateText(item.notas, { field: 'Las notas de la cuota', maxLength: 1000 }),
   }
 }
 
@@ -74,19 +75,22 @@ export default async function handler(req, res) {
     if (req.method === 'POST') {
       const body = req.body || {}
       if (body.action === 'pay_installment') {
-        if (!body.installmentId || !body.planId) return res.status(400).json({ error: 'Falta el identificador del plan o de la cuota.' })
-        if (!body.existingTransactionId && (!body.accountId || !validDateOnly(body.paidOn))) {
-          return res.status(400).json({ error: 'Selecciona la cuenta y la fecha real del pago.' })
-        }
+        const installmentId = validateText(body.installmentId, { field: 'La cuota', required: true, maxLength: 128 })
+        const planId = validateText(body.planId, { field: 'El plan de cuotas', required: true, maxLength: 128 })
+        const existingTransactionId = body.existingTransactionId
+          ? validateText(body.existingTransactionId, { field: 'El movimiento existente', required: true, maxLength: 128 })
+          : null
+        const accountId = existingTransactionId ? null : validateText(body.accountId, { field: 'La cuenta', required: true, maxLength: 128 })
+        const paidOn = existingTransactionId ? null : validateDateOnly(body.paidOn, { field: 'La fecha real del pago' })
         const { data: payment, error: paymentError } = await supabase.rpc('register_installment_payment', {
-          p_installment_id: body.installmentId,
-          p_account_id: body.accountId || null,
-          p_paid_on: body.paidOn || null,
-          p_existing_transaction_id: body.existingTransactionId || null,
+          p_installment_id: installmentId,
+          p_account_id: accountId,
+          p_paid_on: paidOn,
+          p_existing_transaction_id: existingTransactionId,
         })
         if (paymentError) throw paymentError
         const plans = await readPlans(supabase, user.id)
-        const plan = plans.find((item) => item.id === body.planId)
+        const plan = plans.find((item) => item.id === planId)
         if (!plan) return res.status(404).json({ error: 'La compra a cuotas no se encontró después de registrar el movimiento.' })
         return res.status(200).json({
           success: true,
@@ -95,15 +99,19 @@ export default async function handler(req, res) {
           alreadyRecorded: Boolean(payment?.alreadyRecorded),
         })
       }
-      const name = String(body.concepto || '').trim()
-      const totalAmount = Number(body.montoTotal)
+      const name = validateText(body.concepto, { field: 'El concepto de la compra', required: true, maxLength: 180 })
+      const totalAmount = validateMoney(body.montoTotal, { field: 'El importe total' })
       const totalInstallments = Number(body.cuotasTotales)
-      const startOn = body.fechaInicio
-      if (!name || !Number.isFinite(totalAmount) || totalAmount <= 0 || !Number.isInteger(totalInstallments) || totalInstallments < 1 || !validDateOnly(startOn)) {
-        return res.status(400).json({ error: 'Revisa concepto, importe, número de cuotas y fecha de inicio.' })
+      if (!Number.isInteger(totalInstallments) || totalInstallments < 1 || totalInstallments > 1200) {
+        throw new ApiValidationError('El número de cuotas debe estar entre 1 y 1.200.')
       }
+      const startOn = validateDateOnly(body.fechaInicio, { field: 'La fecha de inicio' })
 
-      const history = Array.isArray(body.historialCuotas) ? body.historialCuotas : []
+      if (!Array.isArray(body.historialCuotas) || body.historialCuotas.length > 1200 ||
+          body.historialCuotas.some((item) => !item || typeof item !== 'object' || Array.isArray(item))) {
+        throw new ApiValidationError('El calendario de cuotas no tiene un formato válido.')
+      }
+      const history = body.historialCuotas
       if (history.length !== totalInstallments) {
         return res.status(400).json({ error: 'El número de cuotas del calendario debe coincidir con el total indicado.' })
       }
@@ -137,10 +145,7 @@ export default async function handler(req, res) {
       if (scheduledTotalCents !== toCents(totalAmount)) {
         return res.status(400).json({ error: 'La suma de las cuotas no coincide con el importe total de la compra.' })
       }
-      const frequency = frequencyToDb(body.frecuenciaPago)
-      if (!['weekly', 'biweekly', 'monthly', 'quarterly'].includes(frequency)) {
-        return res.status(400).json({ error: 'La frecuencia indicada no está admitida para planes de cuotas.' })
-      }
+      const frequency = validateEnum(frequencyToDb(body.frecuenciaPago), ['weekly', 'biweekly', 'monthly', 'quarterly'], { field: 'La frecuencia de pago' })
 
       // Evita crear dos planes para la misma compra si se repite el envío,
       // incluso cuando el primer registro se haya cancelado posteriormente.
@@ -178,7 +183,8 @@ export default async function handler(req, res) {
         });
       }
 
-      const categoryId = await findOrCreateCategory(supabase, user.id, body.categoria, 'expense')
+      const categoryName = validateText(body.categoria, { field: 'La categoría', required: true, maxLength: 80 })
+      const categoryId = await findOrCreateCategory(supabase, user.id, categoryName, 'expense')
       const { data: plan, error: planError } = await supabase.from('installment_plans').insert({
         user_id: user.id,
         name,
@@ -188,9 +194,9 @@ export default async function handler(req, res) {
         frequency,
         status: 'active',
         category_id: categoryId,
-        payment_method: body.metodo || null,
-        notes: String(body.notas || '').trim() || null,
-        start_date_precision: body.fechaInicioPrecision || 'day',
+        payment_method: validateText(body.metodo, { field: 'El método de pago', maxLength: 80 }),
+        notes: validateText(body.notas, { field: 'Las notas', maxLength: 1000 }),
+        start_date_precision: validateText(body.fechaInicioPrecision || 'day', { field: 'La precisión de fecha', required: true, maxLength: 20 }),
       }).select('id').single()
       if (planError) throw planError
 
@@ -221,62 +227,56 @@ export default async function handler(req, res) {
         start_on: String(startOn).slice(0, 10),
         frequency,
         status: 'active',
-        payment_method: body.metodo || null,
-        notes: String(body.notas || '').trim() || null,
-        start_date_precision: body.fechaInicioPrecision || 'day',
-        categories: { name: String(body.categoria || '').trim() },
+        payment_method: validateText(body.metodo, { field: 'El método de pago', maxLength: 80 }),
+        notes: validateText(body.notas, { field: 'Las notas', maxLength: 1000 }),
+        start_date_precision: validateText(body.fechaInicioPrecision || 'day', { field: 'La precisión de fecha', required: true, maxLength: 20 }),
+        categories: { name: categoryName },
       }, insertedRows)
       return res.status(201).json(created)
     }
 
     if (req.method === 'PATCH') {
       const body = req.body || {}
-      if (!body.id) return res.status(400).json({ error: 'Falta el identificador del plan.' })
+      const id = validateText(body.id, { field: 'El identificador del plan', required: true, maxLength: 128 })
 
       const { data: currentPlan, error: readPlanError } = await supabase.from('installment_plans')
         .select('id, name, total_amount, installments_total, start_on, frequency, status, category_id, payment_method, notes, start_date_precision')
-        .eq('id', body.id).eq('user_id', user.id).maybeSingle()
+        .eq('id', id).eq('user_id', user.id).maybeSingle()
       if (readPlanError) throw readPlanError
       if (!currentPlan) return res.status(404).json({ error: 'No se encontró la compra a cuotas.' })
 
       const planPatch = {}
-      if (body.activo !== undefined) planPatch.status = body.activo ? 'active' : 'paused'
+      if (body.activo !== undefined) {
+        if (typeof body.activo !== 'boolean') throw new ApiValidationError('El estado activo debe ser verdadero o falso.')
+        planPatch.status = body.activo ? 'active' : 'paused'
+      }
       if (body.concepto !== undefined) {
-        const name = String(body.concepto || '').trim()
-        if (!name) return res.status(400).json({ error: 'El concepto no puede estar vacío.' })
-        planPatch.name = name
+        planPatch.name = validateText(body.concepto, { field: 'El concepto', required: true, maxLength: 180 })
       }
       if (body.montoTotal !== undefined) {
-        const amount = Number(body.montoTotal)
-        if (!Number.isFinite(amount) || amount <= 0) return res.status(400).json({ error: 'El importe total debe ser mayor que cero.' })
-        planPatch.total_amount = amount
+        planPatch.total_amount = validateMoney(body.montoTotal, { field: 'El importe total' })
       }
       if (body.cuotasTotales !== undefined) {
         const count = Number(body.cuotasTotales)
-        if (!Number.isInteger(count) || count < 1) return res.status(400).json({ error: 'El número de cuotas no es válido.' })
+        if (!Number.isInteger(count) || count < 1 || count > 1200) throw new ApiValidationError('El número de cuotas debe estar entre 1 y 1.200.')
         planPatch.installments_total = count
       }
       if (body.fechaInicio !== undefined) {
-        if (!validDateOnly(body.fechaInicio)) return res.status(400).json({ error: 'La fecha de inicio no es válida.' })
-        planPatch.start_on = body.fechaInicio
+        planPatch.start_on = validateDateOnly(body.fechaInicio, { field: 'La fecha de inicio' })
       }
       if (body.frecuenciaPago !== undefined) {
-        const frequency = frequencyToDb(body.frecuenciaPago)
-        if (!['weekly', 'biweekly', 'monthly', 'quarterly'].includes(frequency)) {
-          return res.status(400).json({ error: 'La frecuencia indicada no está admitida para planes de cuotas.' })
-        }
-        planPatch.frequency = frequency
+        planPatch.frequency = validateEnum(frequencyToDb(body.frecuenciaPago), ['weekly', 'biweekly', 'monthly', 'quarterly'], { field: 'La frecuencia de pago' })
       }
-      if (body.categoria !== undefined) planPatch.category_id = await findOrCreateCategory(supabase, user.id, body.categoria, 'expense')
-      if (body.metodo !== undefined) planPatch.payment_method = String(body.metodo || '').trim() || null
-      if (body.notas !== undefined) planPatch.notes = String(body.notas || '').trim() || null
-      if (body.fechaInicioPrecision !== undefined) planPatch.start_date_precision = body.fechaInicioPrecision || 'day'
+      if (body.categoria !== undefined) planPatch.category_id = await findOrCreateCategory(supabase, user.id, validateText(body.categoria, { field: 'La categoría', required: true, maxLength: 80 }), 'expense')
+      if (body.metodo !== undefined) planPatch.payment_method = validateText(body.metodo, { field: 'El método de pago', maxLength: 80 })
+      if (body.notas !== undefined) planPatch.notes = validateText(body.notas, { field: 'Las notas', maxLength: 1000 })
+      if (body.fechaInicioPrecision !== undefined) planPatch.start_date_precision = validateText(body.fechaInicioPrecision, { field: 'La precisión de fecha', required: true, maxLength: 20 })
 
       let currentInstallments = []
       if (Array.isArray(body.historialCuotas)) {
         const { data, error } = await supabase.from('installments')
           .select('id, installment_number, amount, due_on, paid_on, status, transaction_id')
-          .eq('user_id', user.id).eq('plan_id', body.id)
+          .eq('user_id', user.id).eq('plan_id', id)
           .order('installment_number', { ascending: true })
         if (error) throw error
         currentInstallments = data || []
@@ -289,7 +289,7 @@ export default async function handler(req, res) {
 
         let rows
         try {
-          rows = body.historialCuotas.map((item, index) => normalizeInstallment(item, user.id, body.id, index + 1))
+          rows = body.historialCuotas.map((item, index) => normalizeInstallment(item, user.id, id, index + 1))
         } catch (error) {
           return res.status(400).json({ error: error.message })
         }
@@ -327,7 +327,7 @@ export default async function handler(req, res) {
           const previous = currentByNumber.get(row.installment_number)
           const result = previous
             ? await supabase.from('installments').update(row)
-                .eq('id', previous.id).eq('user_id', user.id).eq('plan_id', body.id)
+                .eq('id', previous.id).eq('user_id', user.id).eq('plan_id', id)
             : await supabase.from('installments').insert(row)
           if (result.error) throw result.error
         }
@@ -337,7 +337,7 @@ export default async function handler(req, res) {
           .map((item) => item.id)
         if (removeIds.length) {
           const { error } = await supabase.from('installments').delete()
-            .eq('user_id', user.id).eq('plan_id', body.id).in('id', removeIds)
+            .eq('user_id', user.id).eq('plan_id', id).in('id', removeIds)
           if (error) throw error
         }
       }
@@ -345,17 +345,16 @@ export default async function handler(req, res) {
       if (Object.keys(planPatch).length) {
         const { error } = await supabase.from('installment_plans')
           .update({ ...planPatch, updated_at: new Date().toISOString() })
-          .eq('id', body.id).eq('user_id', user.id)
+          .eq('id', id).eq('user_id', user.id)
         if (error) throw error
       }
 
       const allPlans = await readPlans(supabase, user.id)
-      return res.status(200).json(allPlans.find((item) => item.id === body.id) || { success: true, id: body.id })
+      return res.status(200).json(allPlans.find((item) => item.id === id) || { success: true, id })
     }
 
     if (req.method === 'DELETE') {
-      const { id } = req.body || {}
-      if (!id) return res.status(400).json({ error: 'Falta el identificador del plan.' })
+      const id = validateText(req.body?.id, { field: 'El identificador del plan', required: true, maxLength: 128 })
       const { data, error } = await supabase.from('installment_plans')
         .update({ status: 'cancelled' }).eq('id', id).eq('user_id', user.id).select('id').maybeSingle()
       if (error) throw error
