@@ -1,9 +1,9 @@
 -- Transactionally remove a user's finance data before the Auth Admin API deletes
--- the identity. Kept in the non-exposed private schema and callable only by service_role.
-create or replace function private.delete_user_finance_data(p_user_id uuid)
+-- the identity. Kept in public with EXECUTE restricted to service_role only.
+create or replace function public.delete_user_finance_data(p_user_id uuid)
 returns void
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $$
 begin
@@ -43,10 +43,10 @@ begin
 end;
 $$;
 
-revoke all on function private.delete_user_finance_data(uuid)
+revoke all on function public.delete_user_finance_data(uuid)
   from public, anon, authenticated;
-grant execute on function private.delete_user_finance_data(uuid)
+grant execute on function public.delete_user_finance_data(uuid)
   to service_role;
 
-comment on function private.delete_user_finance_data(uuid) is
+comment on function public.delete_user_finance_data(uuid) is
   'Atomically removes one user’s finance data. Server-only; Auth identity is deleted separately through the Auth Admin API.';
