@@ -27,7 +27,7 @@ test('el formulario de ingresos exige la cuenta receptora', () => {
 test('las API de gasto e ingreso validan la pertenencia de la cuenta', () => {
   for (const path of ['api/gastos.js', 'api/ingresos.js']) {
     const source = read(path)
-    assert.match(source, /findOwnedAccountId\(supabase, user\.id, body\.cuentaId\)/)
+    assert.match(source, /findOwnedAccountId\(supabase, user\.id, validateText\(body\.cuentaId/)
   }
   const helper = read('server/supabase.js')
   assert.match(helper, /\.eq\('user_id', userId\)/)
