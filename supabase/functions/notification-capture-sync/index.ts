@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.119.0"
 import { corsHeaders as sharedCorsHeaders, handleCors } from "../_shared/cors.ts"
 import { hasAiProcessingConsent } from "../_shared/ai-consent.js"
+import { redactNotificationText } from "../_shared/redact-notification.js"
 import { classifyExpenseMerchant, classifyIncomeNotice, classifyExplicitBankNotificationDirection } from "./finance-intelligence.js"
 import { classifyUnknownMerchantWithCloudflare, classifyBankNotificationWithCloudflare } from "./finance-ai.js"
 
@@ -251,7 +252,7 @@ type ValidIncomeCandidate = {
   notificationText: string
 }
 
-function validateIncomeCandidate(value: unknown): ValidIncomeCandidate {
+function validateIncomeCandidate(value: unknown, redactPersonNames = true): ValidIncomeCandidate {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new Error("Un posible ingreso tiene un formato incorrecto.")
   }
@@ -301,11 +302,11 @@ function validateIncomeCandidate(value: unknown): ValidIncomeCandidate {
     reason,
     suggestedCategory,
     classificationConfidence,
-    notificationText: String(item.notificationText || "").trim().slice(0, 4_000),
+    notificationText: redactNotificationText(String(item.notificationText || "").trim().slice(0, 4_000), { redactPeople: redactPersonNames }),
   }
 }
 
-function validateCapture(value: unknown): ValidCapture {
+function validateCapture(value: unknown, redactPersonNames = true): ValidCapture {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new Error("Una captura tiene un formato incorrecto.")
   }
@@ -395,7 +396,7 @@ function validateCapture(value: unknown): ValidCapture {
     categorySuggestion,
     sources,
     isPaired: sources.length > 1 && item.isPaired === true,
-    notificationText: String(item.notificationText || "").trim().slice(0, 4_000),
+    notificationText: redactNotificationText(String(item.notificationText || "").trim().slice(0, 4_000), { redactPeople: redactPersonNames }),
   }
 }
 
