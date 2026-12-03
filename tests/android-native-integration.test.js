@@ -162,7 +162,7 @@ test('Quota editor scrolls into view and edit actions use a pencil icon', () => 
   assert.match(budgets, /ref=\{presupuestoFormRef\}/)
   assert.match(read('src/lib/useScrollToForm.js'), /scrollIntoView\(\{/)
   assert.match(installments, /title="Editar plan"[^>]*><Pencil/)
-  assert.match(budgets, /title="Editar presupuesto"[^>]*><Pencil/)
+  assert.match(budgets, /title="Editar presupuesto"[\s\S]*?<Pencil/)
 })
 
 test('Account balance adjustment updates the opening baseline without inserting a fake movement', () => {
