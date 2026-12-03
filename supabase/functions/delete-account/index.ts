@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.0"
 import { corsHeaders, handleCors } from "../_shared/cors.ts"
+import { ACCOUNT_DELETION_ORDER, hasRecentAuthentication, hasValidDeletionConfirmation } from "./guards.js"
 
 function reply(body: Record<string, unknown>, status: number, origin: string) {
   return new Response(JSON.stringify(body), {
@@ -10,18 +11,6 @@ function reply(body: Record<string, unknown>, status: number, origin: string) {
       "Cache-Control": "no-store",
     },
   })
-}
-
-function tokenAuthTime(token: string): number | null {
-  try {
-    const payload = token.split(".")[1]
-    if (!payload) return null
-    const normalized = payload.replace(/-/g, "+").replace(/_/g, "/")
-    const claims = JSON.parse(atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=")))
-    return Number.isFinite(Number(claims.auth_time)) ? Number(claims.auth_time) : null
-  } catch {
-    return null
-  }
 }
 
 Deno.serve(async (req: Request) => {
@@ -56,14 +45,16 @@ Deno.serve(async (req: Request) => {
 
     const authTime = tokenAuthTime(token)
     const nowSeconds = Math.floor(Date.now() / 1000)
-    if (authTime === null || authTime > nowSeconds + 60 || nowSeconds - authTime > 15 * 60) {
+    if (!hasRecentAuthentication(authTime, nowSeconds)) {
       return reply({ error: "Por seguridad, cierra sesión e inicia sesión de nuevo antes de eliminar la cuenta." }, 401, origin)
     }
 
     const body = await req.json().catch(() => null)
-    if (!body || body.confirmationPhrase !== "ELIMINAR MI CUENTA" ||
-      typeof body.confirmationEmail !== "string" ||
-      body.confirmationEmail.trim().toLocaleLowerCase("es") !== String(authData.user.email || "").toLocaleLowerCase("es")) {
+    if (!body || !hasValidDeletionConfirmation({
+      confirmationPhrase: body.confirmationPhrase,
+      confirmationEmail: body.confirmationEmail,
+      userEmail: authData.user.email,
+    })) {
       return reply({ error: "No se han completado correctamente las dos confirmaciones." }, 400, origin)
     }
 
@@ -74,34 +65,7 @@ Deno.serve(async (req: Request) => {
 
     // Remove dependent rows first: several finance tables deliberately use RESTRICT
     // references to protect the ledger from accidental account/category deletion.
-    const deletionOrder = [
-      "notification_capture_events",
-      "notification_income_candidates",
-      "fixed_payment_records",
-      "installments",
-      "account_notification_sources",
-      "merchant_category_rules",
-      "transactions",
-      "transfers",
-      "fixed_payments",
-      "installment_plans",
-      "merchant_lookup_cache",
-      "notifications",
-      "notification_preferences",
-      "push_subscriptions",
-      "fcm_push_tokens",
-      "financial_items",
-      "debts",
-      "reservations",
-      "budgets",
-      "monthly_closings",
-      "import_batches",
-      "user_api_rate_limits",
-      "accounts",
-      "categories",
-    ]
-
-    for (const table of deletionOrder) {
+    for (const table of ACCOUNT_DELETION_ORDER)    for (const table of deletionOrder) {
       const { error } = await admin.from(table).delete().eq("user_id", userId)
       if (error) {
         console.error("delete-account could not remove owned records from table:", table, error.code || "unknown")
