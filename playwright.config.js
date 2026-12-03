@@ -1,4 +1,3 @@
-
 import { defineConfig } from '@playwright/test'
 
 export default defineConfig({
@@ -9,7 +8,9 @@ export default defineConfig({
   workers: 1,
   reporter: process.env.CI ? 'line' : 'list',
   use: {
-    baseURL: 'http://127.0.0.1:5173',
+    // Supabase Preview Edge Functions explicitly allow localhost:5173 for local E2E.
+    // Using 127.0.0.1 here causes the browser's CORS preflight to be rejected.
+    baseURL: 'http://localhost:5173',
     headless: true,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
