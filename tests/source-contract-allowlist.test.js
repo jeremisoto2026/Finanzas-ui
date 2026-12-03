@@ -1,4 +1,3 @@
-
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readdir, readFile } from 'node:fs/promises'
@@ -34,8 +33,8 @@ test('los tests nuevos no inspeccionan código de producción como texto sin jus
   for (const file of files) {
     if (file === guardPath) continue
     const source = await readFile(file, 'utf8')
-    if (/\\b(?:readFileSync|readFile)\\s*\\(/.test(source)) {
-      const relativePath = relative(projectRoot, file).replaceAll('\\\\', '/')
+    if (/\b(?:readFileSync|readFile)\s*\(/.test(source)) {
+      const relativePath = relative(projectRoot, file).replaceAll('\\', '/')
       if (!justifiedContracts.has(relativePath)) offenders.push(relativePath)
     }
   }
