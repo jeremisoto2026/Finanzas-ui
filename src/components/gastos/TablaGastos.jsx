@@ -1,3 +1,4 @@
+import { apiFetch } from '@/lib/api'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import { useState, useMemo, useEffect, useCallback } from 'react';
@@ -79,7 +80,7 @@ export default function TablaGastos() {
       try {
         setLoading(true)
         setError(null)
-        const response = await fetch('/api/gastos', { cache: 'no-store' })
+        const response = await apiFetch('/api/gastos', { cache: 'no-store' })
         if (!response.ok) throw new Error('No se pudieron cargar los gastos.')
         const data = await response.json()
         if (!Array.isArray(data)) throw new Error('La respuesta de gastos no tiene el formato esperado.')
@@ -105,7 +106,7 @@ export default function TablaGastos() {
   }, [])
   useEffect(() => {
     let cancelled = false
-    fetch('/api/gastos?resource=categories', { cache: 'no-store' })
+    apiFetch('/api/gastos?resource=categories', { cache: 'no-store' })
       .then((response) => {
         if (!response.ok) throw new Error('No se pudieron cargar las categorías.')
         return response.json()
@@ -121,7 +122,7 @@ export default function TablaGastos() {
     setCuentasLoading(true)
     setCuentasError('')
     try {
-      const response = await fetch('/api/cuentas', { cache: 'no-store' })
+      const response = await apiFetch('/api/cuentas', { cache: 'no-store' })
       if (!response.ok) throw new Error('No se pudieron cargar tus cuentas.')
       const data = await response.json()
       if (!Array.isArray(data)) throw new Error('La lista de cuentas recibida no es válida.')
@@ -220,7 +221,7 @@ export default function TablaGastos() {
     try {
       setSaving(true)
       setFormError('')
-      const response = await fetch('/api/gastos', {
+      const response = await apiFetch('/api/gastos', {
         method: editingGastoId ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -259,7 +260,7 @@ export default function TablaGastos() {
     try {
       setSaving(true)
       setFormError('')
-      const response = await fetch('/api/gastos', {
+      const response = await apiFetch('/api/gastos', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: gasto.id }),
