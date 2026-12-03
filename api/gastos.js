@@ -65,7 +65,7 @@ export default async function handler(req, res) {
       const categoryName = validateText(body.categoria, { field: 'La categoría', maxLength: 80 }) || 'Otros gastos'
 
       const categoryId = await findOrCreateCategory(supabase, user.id, categoryName, 'expense')
-      const accountId = await findOwnedAccountId(supabase, user.id, body.cuentaId)
+      const accountId = await findOwnedAccountId(supabase, user.id, validateText(body.cuentaId, { field: 'La cuenta', required: true, maxLength: 128 }))
       const { data, error } = await supabase.from('transactions').insert({
         user_id: user.id,
         account_id: accountId,
