@@ -99,7 +99,11 @@ export default function AccountDataPrivacySettings() {
         body: { confirmationPhrase: phrase, confirmationEmail: email.trim() },
       })
       if (functionError) {
-        const detail = functionError.context?.body?.error
+        let detail = functionError.context?.body?.error
+        if (!detail && typeof functionError.context?.json === 'function') {
+          const responseBody = await functionError.context.json().catch(() => null)
+          detail = responseBody?.error
+        }
         throw new Error(detail || functionError.message || 'No se pudo eliminar la cuenta.')
       }
       if (!data?.success) throw new Error(data?.error || 'No se pudo confirmar la eliminación de la cuenta.')
