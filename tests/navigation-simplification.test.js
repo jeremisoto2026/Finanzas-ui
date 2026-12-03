@@ -42,10 +42,10 @@ test('presupuestos y reservas tienen efectos diferentes', () => {
 
 test('los movimientos pendientes tienen una bandeja compacta sin controles de permisos', () => {
   const captures = read('src/pages/CapturasAutomaticas.jsx')
-  assert.match(captures, /Movimientos pendientes/)
-  const reviewMarkup = captures.slice(captures.lastIndexOf('\n  return (\n    <section'))
+  const review = read('src/components/notifications/PendingMovementsReview.jsx')
+  assert.match(review, /Movimientos pendientes/)
   assert.match(captures, /mode === 'settings'/)
-  assert.doesNotMatch(reviewMarkup, /Aplicaciones autorizadas|Vincular aplicaciones con tus cuentas/)
+  assert.doesNotMatch(review, /Aplicaciones autorizadas|Vincular aplicaciones con tus cuentas/)
   const automation = read('src/pages/Automatizaciones.jsx')
   const settings = read('src/pages/Ajustes.jsx')
   assert.doesNotMatch(automation, /CapturasAutomaticas mode="settings"/)
@@ -54,9 +54,9 @@ test('los movimientos pendientes tienen una bandeja compacta sin controles de pe
   assert.match(review, /Gastos pendientes/)
   assert.match(review, /Ingresos pendientes/)
   assert.match(review, /pendingMovementCount/)
-  assert.doesNotMatch(captures, /Acceso a notificaciones/)
-  assert.doesNotMatch(captures, /Ajustes de notificaciones/)
-  assert.doesNotMatch(captures, /Sincronizar ahora/)
+  assert.doesNotMatch(review, /Acceso a notificaciones/)
+  assert.doesNotMatch(review, /Ajustes de notificaciones/)
+  assert.doesNotMatch(review, /Sincronizar ahora/)
 })
 
 test('la barra móvil fija Calendario y organiza las herramientas secundarias en Más', () => {
