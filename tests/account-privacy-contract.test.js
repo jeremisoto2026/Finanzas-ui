@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { ACCOUNT_EXPORT_TABLES, buildAccountExportPayload } from '../src/lib/account-data-export.js'
 import {
   ACCOUNT_DELETION_ORDER,
+  getTokenAuthTime,
   hasRecentAuthentication,
   hasValidDeletionConfirmation,
 } from '../supabase/functions/delete-account/guards.js'
@@ -60,4 +61,10 @@ test('la eliminación ordena primero dependencias del libro mayor y deja cuentas
   assert.ok(index('debts') < index('accounts'))
   assert.ok(index('reservations') < index('accounts'))
   assert.ok(index('budgets') < index('categories'))
+})
+
+test('extrae la hora de autenticación del JWT verificado y rechaza tokens inválidos', () => {
+  const payload = Buffer.from(JSON.stringify({ auth_time: 1_800_000_000 })).toString('base64url')
+  assert.equal(getTokenAuthTime(`header.${payload}.signature`), 1_800_000_000)
+  assert.equal(getTokenAuthTime('not-a-jwt'), null)
 })
