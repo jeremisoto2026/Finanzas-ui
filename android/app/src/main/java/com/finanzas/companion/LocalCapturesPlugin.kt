@@ -270,6 +270,24 @@ class LocalCapturesPlugin : Plugin() {
     }
 
     @PluginMethod
+    fun getNotificationRedactionSettings(call: PluginCall) {
+        call.resolve(JSObject().apply {
+            put("redactPeople", NotificationRedactor.shouldRedactPeople(getContext()))
+        })
+    }
+
+    @PluginMethod
+    fun setNotificationRedactionSettings(call: PluginCall) {
+        val redactPeople = call.getBoolean("redactPeople")
+        if (redactPeople == null) {
+            call.reject("Indica si quieres ocultar los nombres personales en los avisos.")
+            return
+        }
+        NotificationRedactor.setRedactPeople(getContext(), redactPeople)
+        call.resolve(JSObject().apply { put("redactPeople", redactPeople) })
+    }
+
+    @PluginMethod
     fun clearCaptures(call: PluginCall) {
         try {
             captureStore.clear()
