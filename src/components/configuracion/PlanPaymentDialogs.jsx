@@ -22,7 +22,10 @@ export default function PlanPaymentDialogs({
   return (
     <>
       {pagoFijoDialog && (
-        <div className="fixed inset-0 z-[85] flex items-center justify-center bg-black/70 p-4" role="presentation">
+        <div
+          className="fixed inset-0 z-[85] flex items-center justify-center bg-black/70 p-4"
+          role="presentation"
+        >
           <form
             ref={pagoFijoDialogRef}
             onSubmit={onSubmitPagoFijo}
@@ -33,11 +36,26 @@ export default function PlanPaymentDialogs({
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-amber-400">Registrar gasto real</p>
-                <h2 id="fixed-payment-dialog-title" className="mt-1 text-lg font-bold text-white">{pagoFijoDialog.pago.nombre}</h2>
-                <p className="mt-1 text-sm text-slate-400">€{Number(pagoFijoDialog.pago.monto).toFixed(2)} · Vencimiento {pagoFijoDialog.pago.fechaInicio}</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-amber-400">
+                  Registrar gasto real
+                </p>
+                <h2
+                  id="fixed-payment-dialog-title"
+                  className="mt-1 text-lg font-bold text-white"
+                >
+                  {pagoFijoDialog.pago.nombre}
+                </h2>
+                <p className="mt-1 text-sm text-slate-400">
+                  €{Number(pagoFijoDialog.pago.monto).toFixed(2)} · Vencimiento{' '}
+                  {pagoFijoDialog.pago.fechaInicio}
+                </p>
               </div>
-              <button type="button" onClick={onClosePagoFijo} className="rounded-lg p-2 text-slate-400 hover:bg-slate-800" aria-label="Cerrar">
+              <button
+                type="button"
+                onClick={onClosePagoFijo}
+                className="rounded-lg p-2 text-slate-400 hover:bg-slate-800"
+                aria-label="Cerrar"
+              >
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -46,11 +64,17 @@ export default function PlanPaymentDialogs({
               <FinanceSelect
                 required
                 value={pagoFijoDialog.accountId}
-                onChange={(event) => onChangePagoFijo({ accountId: event.target.value })}
+                onChange={(event) =>
+                  onChangePagoFijo({ accountId: event.target.value })
+                }
                 className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-white"
               >
                 <option value="">Seleccionar cuenta</option>
-                {cuentasDisponibles.map((cuenta) => <option key={cuenta.id} value={cuenta.id}>{cuenta.name}</option>)}
+                {cuentasDisponibles.map((cuenta) => (
+                  <option key={cuenta.id} value={cuenta.id}>
+                    {cuenta.name}
+                  </option>
+                ))}
               </FinanceSelect>
             </label>
             <label className="block text-sm text-slate-300">
@@ -58,15 +82,31 @@ export default function PlanPaymentDialogs({
               <FinanceDatePicker
                 required
                 value={pagoFijoDialog.paidOn}
-                onChange={(event) => onChangePagoFijo({ paidOn: event.target.value })}
+                onChange={(event) =>
+                  onChangePagoFijo({ paidOn: event.target.value })
+                }
                 className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-white"
                 type="date"
               />
             </label>
-            <p className="text-xs leading-5 text-slate-400">Se registrará un gasto real por el importe del pago fijo. Puedes pagarlo antes del vencimiento. El mismo periodo no podrá descontarse dos veces.</p>
+            <p className="text-xs leading-5 text-slate-400">
+              Se registrará un gasto real por el importe del pago fijo. Puedes
+              pagarlo antes del vencimiento. El mismo periodo no podrá
+              descontarse dos veces.
+            </p>
             <div className="flex justify-end gap-2 border-t border-slate-800 pt-4">
-              <button type="button" onClick={onClosePagoFijo} className="rounded-lg bg-slate-800 px-4 py-2 text-sm text-slate-300">Cancelar</button>
-              <button type="submit" disabled={guardandoPagoFijo || cuentasDisponibles.length === 0} className="rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+              <button
+                type="button"
+                onClick={onClosePagoFijo}
+                className="rounded-lg bg-slate-800 px-4 py-2 text-sm text-slate-300"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={guardandoPagoFijo || cuentasDisponibles.length === 0}
+                className="rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+              >
                 {guardandoPagoFijo ? 'Registrando…' : 'Marcar como pagado'}
               </button>
             </div>
@@ -75,7 +115,10 @@ export default function PlanPaymentDialogs({
       )}
 
       {pagoCuotaDialog && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4" role="presentation">
+        <div
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4"
+          role="presentation"
+        >
           <form
             ref={pagoCuotaDialogRef}
             onSubmit={onSubmitPagoCuota}
@@ -86,28 +129,55 @@ export default function PlanPaymentDialogs({
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-emerald-400">Registrar movimiento</p>
-                <h2 id="installment-payment-dialog-title" className="mt-1 text-lg font-bold text-white">{pagoCuotaDialog.compra.concepto}</h2>
-                <p className="mt-1 text-sm text-slate-400">Cuota {pagoCuotaDialog.cuota.numero} · €{Number(pagoCuotaDialog.cuota.monto).toFixed(2)}</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
+                  Registrar movimiento
+                </p>
+                <h2
+                  id="installment-payment-dialog-title"
+                  className="mt-1 text-lg font-bold text-white"
+                >
+                  {pagoCuotaDialog.compra.concepto}
+                </h2>
+                <p className="mt-1 text-sm text-slate-400">
+                  Cuota {pagoCuotaDialog.cuota.numero} · €
+                  {Number(pagoCuotaDialog.cuota.monto).toFixed(2)}
+                </p>
               </div>
-              <button type="button" onClick={onClosePagoCuota} className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white" aria-label="Cerrar">
+              <button
+                type="button"
+                onClick={onClosePagoCuota}
+                className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white"
+                aria-label="Cerrar"
+              >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            {pagoCuotaDialog.cuota.pagada && !pagoCuotaDialog.cuota.transactionId && (
-              <div className="rounded-lg border border-amber-700/50 bg-amber-950/20 p-3 text-xs leading-5 text-amber-200">
-                Esta cuota ya figura como pagada, pero no tiene movimiento asociado. Primero comprueba si ya registraste el gasto para no descontarlo dos veces.
-              </div>
-            )}
+            {pagoCuotaDialog.cuota.pagada &&
+              !pagoCuotaDialog.cuota.transactionId && (
+                <div className="rounded-lg border border-amber-700/50 bg-amber-950/20 p-3 text-xs leading-5 text-amber-200">
+                  Esta cuota ya figura como pagada, pero no tiene movimiento
+                  asociado. Primero comprueba si ya registraste el gasto para no
+                  descontarlo dos veces.
+                </div>
+              )}
             <label className="block text-sm text-slate-300">
               Cómo quieres contabilizarla
               <FinanceSelect
                 value={pagoCuotaDialog.modo}
-                onChange={(event) => onChangePagoCuota({ modo: event.target.value, existingTransactionId: '' })}
+                onChange={(event) =>
+                  onChangePagoCuota({
+                    modo: event.target.value,
+                    existingTransactionId: '',
+                  })
+                }
                 className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-white"
               >
-                <option value="nuevo">Crear automáticamente un gasto nuevo</option>
-                <option value="existente">Vincular un gasto que ya registré</option>
+                <option value="nuevo">
+                  Crear automáticamente un gasto nuevo
+                </option>
+                <option value="existente">
+                  Vincular un gasto que ya registré
+                </option>
               </FinanceSelect>
             </label>
             {pagoCuotaDialog.modo === 'nuevo' ? (
@@ -117,11 +187,17 @@ export default function PlanPaymentDialogs({
                   <FinanceSelect
                     required
                     value={pagoCuotaDialog.accountId}
-                    onChange={(event) => onChangePagoCuota({ accountId: event.target.value })}
+                    onChange={(event) =>
+                      onChangePagoCuota({ accountId: event.target.value })
+                    }
                     className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-white"
                   >
                     <option value="">Seleccionar cuenta</option>
-                    {cuentasDisponibles.map((cuenta) => <option key={cuenta.id} value={cuenta.id}>{cuenta.name}</option>)}
+                    {cuentasDisponibles.map((cuenta) => (
+                      <option key={cuenta.id} value={cuenta.id}>
+                        {cuenta.name}
+                      </option>
+                    ))}
                   </FinanceSelect>
                 </label>
                 <label className="block text-sm text-slate-300">
@@ -129,12 +205,18 @@ export default function PlanPaymentDialogs({
                   <FinanceDatePicker
                     required
                     value={pagoCuotaDialog.paidOn}
-                    onChange={(event) => onChangePagoCuota({ paidOn: event.target.value })}
+                    onChange={(event) =>
+                      onChangePagoCuota({ paidOn: event.target.value })
+                    }
                     className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-white"
                     type="date"
                   />
                 </label>
-                <p className="text-xs leading-5 text-slate-400">Se creará un gasto por el importe exacto de la cuota y quedará vinculado al calendario. Volver a pulsar no creará un segundo cargo.</p>
+                <p className="text-xs leading-5 text-slate-400">
+                  Se creará un gasto por el importe exacto de la cuota y quedará
+                  vinculado al calendario. Volver a pulsar no creará un segundo
+                  cargo.
+                </p>
               </>
             ) : (
               <label className="block text-sm text-slate-300">
@@ -142,21 +224,59 @@ export default function PlanPaymentDialogs({
                 <FinanceSelect
                   required
                   value={pagoCuotaDialog.existingTransactionId}
-                  onChange={(event) => onChangePagoCuota({ existingTransactionId: event.target.value })}
+                  onChange={(event) =>
+                    onChangePagoCuota({
+                      existingTransactionId: event.target.value,
+                    })
+                  }
                   className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-white"
                 >
                   <option value="">Seleccionar gasto existente</option>
                   {gastosRegistrados
-                    .filter((gasto) => Number(gasto.monto) === Number(pagoCuotaDialog.cuota.monto))
-                    .filter((gasto) => !comprasCuotas.some((plan) => plan.historialCuotas?.some((cuota) => cuota.transactionId === gasto.id)))
-                    .map((gasto) => <option key={gasto.id} value={gasto.id}>{gasto.fecha} · {gasto.concepto} · {gasto.cuenta} · €{Number(gasto.monto).toFixed(2)}</option>)}
+                    .filter(
+                      (gasto) =>
+                        Number(gasto.monto) ===
+                        Number(pagoCuotaDialog.cuota.monto),
+                    )
+                    .filter(
+                      (gasto) =>
+                        !comprasCuotas.some((plan) =>
+                          plan.historialCuotas?.some(
+                            (cuota) => cuota.transactionId === gasto.id,
+                          ),
+                        ),
+                    )
+                    .map((gasto) => (
+                      <option key={gasto.id} value={gasto.id}>
+                        {gasto.fecha} · {gasto.concepto} · {gasto.cuenta} · €
+                        {Number(gasto.monto).toFixed(2)}
+                      </option>
+                    ))}
                 </FinanceSelect>
               </label>
             )}
             <div className="flex justify-end gap-2 border-t border-slate-800 pt-4">
-              <button type="button" onClick={onClosePagoCuota} className="rounded-lg bg-slate-800 px-4 py-2 text-sm text-slate-300">Cancelar</button>
-              <button type="submit" disabled={guardandoPagoCuota || (pagoCuotaDialog.modo === 'nuevo' && cuentasDisponibles.length === 0)} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50">
-                {guardandoPagoCuota ? 'Registrando…' : pagoCuotaDialog.modo === 'existente' ? 'Vincular gasto' : 'Registrar pago'}
+              <button
+                type="button"
+                onClick={onClosePagoCuota}
+                className="rounded-lg bg-slate-800 px-4 py-2 text-sm text-slate-300"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={
+                  guardandoPagoCuota ||
+                  (pagoCuotaDialog.modo === 'nuevo' &&
+                    cuentasDisponibles.length === 0)
+                }
+                className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {guardandoPagoCuota
+                  ? 'Registrando…'
+                  : pagoCuotaDialog.modo === 'existente'
+                    ? 'Vincular gasto'
+                    : 'Registrar pago'}
               </button>
             </div>
           </form>
