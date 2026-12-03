@@ -4,6 +4,7 @@ import { hasAiProcessingConsent } from "../_shared/ai-consent.js"
 import { redactNotificationText } from "../_shared/redact-notification.js"
 import { resolveAmount } from "./amount-resolution.js"
 import { normalizeMerchantKey } from "./normalize-merchant-key.js"
+import { createAiBudget, runBoundedAiBatch, shouldRequestMerchantSuggestion } from "./ai-batch.js"
 import { classifyExpenseMerchant, classifyIncomeNotice, classifyExplicitBankNotificationDirection } from "./finance-intelligence.js"
 import { classifyUnknownMerchantWithCloudflare, classifyBankNotificationWithCloudflare } from "./finance-ai.js"
 
@@ -533,21 +534,160 @@ Deno.serve(async (req: Request) => {
     const rows: Record<string, unknown>[] = []
     let autoPosted = 0
     let pendingReview = 0
-    let aiClassificationsUsed = 0
-    const MAX_AI_CLASSIFICATIONS_PER_SYNC = 20
     const aiIncomeRows: Record<string, unknown>[] = []
     const reclassifiedIncomeCaptures: ValidCapture[] = []
+    const aiBudget = createAiBudget({ budgetMs: 12_000, maxCalls: 20 })
+
+    const analysisJobs = [
+      ...captures.map((capture) => ({
+        key: "capture:" + capture.id,
+        notificationText: capture.notificationText,
+      })),
+      ...incomeCandidates.map((candidate) => ({
+        key: "income:" + candidate.id,
+        notificationText: candidate.notificationText,
+      })),
+    ].filter((item) => aiProcessingConsent && item.notificationText.trim().length >= 3)
+
+    const analysisResults = await runBoundedAiBatch(
+      analysisJobs,
+      (item, { timeoutMs }) => classifyBankNotificationWithCloudflare({
+        notificationText: item.notificationText,
+        expenseCategories: categories || [],
+        incomeCategories: incomeCategories || [],
+        timeoutMs,
+      }),
+      { budget: aiBudget, concurrency: 3 },
+    )
+    const notificationAnalyses = new Map(
+      analysisJobs.map((item, index) => [item.key, analysisResults[index] || null]),
+    )
+
+    // Decide which captures genuinely need a second, merchant-only suggestion.
+    // A valid category from notification analysis always suppresses that second call.
+    const merchantContexts = new Map()
+    const merchantJobs = []
+    for (const capture of captures) {
+      const notificationAnalysis = notificationAnalyses.get("capture:" + capture.id) || null
+      const explicitDirection = classifyExplicitBankNotificationDirection(capture.notificationText)
+      const resolvedDirection = explicitDirection || notificationAnalysis?.direction || null
+      const merchantKey = normalizeMerchantKey(notificationAnalysis?.description || capture.merchant)
+      const savedRule = rulesByKey.get(merchantKey)
+      const ruleCategoryId = savedRule &&
+        Number(savedRule.confidence || 0) >= 0.9 &&
+        expenseCategoryIds.has(savedRule.category_id)
+        ? savedRule.category_id
+        : null
+      const suggestedCategoryId = capture.categorySuggestion
+        ? categoryIds.get(normalizeText(capture.categorySuggestion)) || null
+        : null
+      const deterministic = classifyExpenseMerchant(capture.merchant, categories || [])
+      const directionCategoryId = resolvedDirection === "expense" && notificationAnalysis?.category
+        ? categoryIds.get(normalizeText(notificationAnalysis.category)) || null
+        : null
+      const needsMerchantSuggestion = shouldRequestMerchantSuggestion({
+        hasConsent: aiProcessingConsent,
+        direction: resolvedDirection,
+        notificationCategoryId: directionCategoryId,
+        savedRuleCategoryId: ruleCategoryId,
+        deviceCategoryId: suggestedCategoryId,
+        deterministicCategoryId: deterministic.category?.id || null,
+        cachedSuggestionCategoryId: null,
+      })
+
+      merchantContexts.set(capture.id, {
+        merchantKey,
+        ruleCategoryId,
+        suggestedCategoryId,
+        deterministic,
+        directionCategoryId,
+        needsMerchantSuggestion,
+      })
+      if (needsMerchantSuggestion && merchantKey) {
+        merchantJobs.push({
+          captureId: capture.id,
+          merchantKey,
+          merchant: capture.merchant,
+        })
+      }
+    }
+
+    // Read only unconfirmed AI suggestions from this user's private cache.
+    const cachedMerchantSuggestions = new Map()
+    const uniqueMerchantKeys = [...new Set(merchantJobs.map((item) => item.merchantKey))]
+    if (aiProcessingConsent && uniqueMerchantKeys.length > 0) {
+      const { data: cachedRows, error: cacheReadError } = await supabase
+        .from("merchant_ai_suggestions")
+        .select("merchant_key, category_id, confidence")
+        .eq("user_id", userId)
+        .in("merchant_key", uniqueMerchantKeys)
+        .gt("expires_at", new Date().toISOString())
+      if (cacheReadError) throw cacheReadError
+      for (const cached of cachedRows || []) {
+        const confidence = Number(cached.confidence || 0)
+        if (confidence >= 0.65 && confidence < 0.9 && expenseCategoryIds.has(cached.category_id)) {
+          cachedMerchantSuggestions.set(cached.merchant_key, cached.category_id)
+        }
+      }
+    }
+
+    const merchantJobsToClassify = merchantJobs.filter((job) =>
+      shouldRequestMerchantSuggestion({
+        hasConsent: aiProcessingConsent,
+        direction: merchantContexts.get(job.captureId)?.directionCategoryId ? "expense" :
+          (merchantContexts.get(job.captureId)?.needsMerchantSuggestion ? null : "unknown"),
+        notificationCategoryId: merchantContexts.get(job.captureId)?.directionCategoryId,
+        savedRuleCategoryId: merchantContexts.get(job.captureId)?.ruleCategoryId,
+        deviceCategoryId: merchantContexts.get(job.captureId)?.suggestedCategoryId,
+        deterministicCategoryId: merchantContexts.get(job.captureId)?.deterministic?.category?.id || null,
+        cachedSuggestionCategoryId: cachedMerchantSuggestions.get(job.merchantKey) || null,
+      }),
+    )
+
+    const merchantSuggestionResults = await runBoundedAiBatch(
+      merchantJobsToClassify,
+      (job, { timeoutMs }) => classifyUnknownMerchantWithCloudflare({
+        merchant: job.merchant,
+        categories: categories || [],
+        timeoutMs,
+      }),
+      { budget: aiBudget, concurrency: 3 },
+    )
+
+    const merchantSuggestionByCapture = new Map()
+    const newMerchantSuggestions = []
+    for (const job of merchantJobs) {
+      const cachedCategoryId = cachedMerchantSuggestions.get(job.merchantKey)
+      if (cachedCategoryId) {
+        merchantSuggestionByCapture.set(job.captureId, { categoryId: cachedCategoryId, cached: true })
+      }
+    }
+    merchantJobsToClassify.forEach((job, index) => {
+      const suggestion = merchantSuggestionResults[index]
+      const categoryId = suggestion ? categoryIds.get(normalizeText(suggestion.category)) || null : null
+      if (!categoryId || Number(suggestion?.confidence || 0) >= 0.9) return
+      merchantSuggestionByCapture.set(job.captureId, { categoryId, cached: false })
+      newMerchantSuggestions.push({
+        user_id: userId,
+        merchant_key: job.merchantKey,
+        merchant_name: String(job.merchant || job.merchantKey).trim().slice(0, 160),
+        category_id: categoryId,
+        confidence: Math.min(0.89, Math.max(0.65, Number(suggestion.confidence))),
+        source: "cloudflare-workers-ai",
+        expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+    })
+    if (newMerchantSuggestions.length > 0) {
+      const { error: cacheWriteError } = await supabase
+        .from("merchant_ai_suggestions")
+        .upsert(newMerchantSuggestions, { onConflict: "user_id,merchant_key" })
+      if (cacheWriteError) throw cacheWriteError
+    }
 
     for (const capture of captures) {
       const pairKey = await sha256(userId + "|" + capture.id)
-      const notificationAnalysis = aiProcessingConsent && capture.notificationText && aiClassificationsUsed < MAX_AI_CLASSIFICATIONS_PER_SYNC
-        ? await classifyBankNotificationWithCloudflare({
-            notificationText: capture.notificationText,
-            expenseCategories: categories || [],
-            incomeCategories: incomeCategories || [],
-          })
-        : null
-      if (aiProcessingConsent && capture.notificationText && aiClassificationsUsed < MAX_AI_CLASSIFICATIONS_PER_SYNC) aiClassificationsUsed += 1
+      const notificationAnalysis = notificationAnalyses.get("capture:" + capture.id) || null
       const captureAmount = resolveAmount({
         parserCents: capture.amountCents,
         aiAmount: notificationAnalysis?.amount,
@@ -607,36 +747,15 @@ Deno.serve(async (req: Request) => {
         }
         continue
       }
-      const merchantKey = normalizeMerchantKey(notificationAnalysis?.description || capture.merchant)
-      const savedRule = rulesByKey.get(merchantKey)
-      const ruleCategoryId = savedRule &&
-        Number(savedRule.confidence || 0) >= 0.9 &&
-        expenseCategoryIds.has(savedRule.category_id)
-        ? savedRule.category_id
-        : null
-      const suggestedCategoryId = capture.categorySuggestion
-        ? categoryIds.get(normalizeText(capture.categorySuggestion)) || null
-        : null
-      const deterministic = classifyExpenseMerchant(capture.merchant, categories || [])
-      // For unknown merchants, Cloudflare Workers AI receives only the merchant
-      // label and this user's allowed expense category names. The original alert,
-      // amount, date, account and card data never leave the device.
-      const canUseAi = aiProcessingConsent && !ruleCategoryId && !suggestedCategoryId && !deterministic.category &&
-        aiClassificationsUsed < MAX_AI_CLASSIFICATIONS_PER_SYNC
-      if (canUseAi) aiClassificationsUsed += 1
-      const aiSuggestion = canUseAi
-        ? await classifyUnknownMerchantWithCloudflare({
-            merchant: capture.merchant,
-            categories: categories || [],
-          })
-        : null
-      const aiCategoryId = aiSuggestion
-        ? categoryIds.get(normalizeText(aiSuggestion.category)) || null
-        : null
+      const merchantContext = merchantContexts.get(capture.id)
+      const merchantKey = merchantContext?.merchantKey || normalizeMerchantKey(capture.merchant)
+      const ruleCategoryId = merchantContext?.ruleCategoryId || null
+      const suggestedCategoryId = merchantContext?.suggestedCategoryId || null
+      const deterministic = merchantContext?.deterministic || classifyExpenseMerchant(capture.merchant, categories || [])
+      const directionCategoryId = merchantContext?.directionCategoryId || null
+      const aiSuggestion = merchantSuggestionByCapture.get(capture.id) || null
+      const aiCategoryId = aiSuggestion?.categoryId || null
       // Automatic posting is disabled: every newly captured expense requires manual confirmation.
-      const directionCategoryId = resolvedDirection === "expense" && notificationAnalysis?.category
-        ? categoryIds.get(normalizeText(notificationAnalysis.category)) || null
-        : null
       const categoryId = resolvedDirection === "unknown"
         ? null
         : directionCategoryId || ruleCategoryId || suggestedCategoryId ||
@@ -782,14 +901,7 @@ Deno.serve(async (req: Request) => {
           Math.abs(new Date(capture.occurredAt).getTime() - new Date(candidate.occurredAt).getTime()) <= 2_000
         )
         if (duplicateOfReclassifiedCapture) return null
-        const notificationAnalysis = aiProcessingConsent && candidate.notificationText && aiClassificationsUsed < MAX_AI_CLASSIFICATIONS_PER_SYNC
-          ? await classifyBankNotificationWithCloudflare({
-              notificationText: candidate.notificationText,
-              expenseCategories: categories || [],
-              incomeCategories: incomeCategories || [],
-            })
-          : null
-        if (aiProcessingConsent && candidate.notificationText && aiClassificationsUsed < MAX_AI_CLASSIFICATIONS_PER_SYNC) aiClassificationsUsed += 1
+        const notificationAnalysis = notificationAnalyses.get("income:" + candidate.id) || null
         const candidateAmount = resolveAmount({
           parserCents: candidate.amountCents,
           aiAmount: notificationAnalysis?.amount,
