@@ -4,7 +4,7 @@
 
 Finanzas reconoce avisos compatibles de Revolut, BBVA y Google Wallet mediante el identificador del paquete de Android. El usuario concede el permiso de notificaciones del sistema y después vincula cada aplicación bancaria con una cuenta de Finanzas.
 
-La configuración es directa: **una aplicación bancaria → una cuenta de Finanzas por defecto**. No se solicitan ni se guardan datos de tarjetas bancarias. El sistema interpreta localmente el aviso y sincroniza únicamente el comercio, importe, moneda, fecha, aplicación de origen y categoría sugerida. El texto original se redacta en el dispositivo antes de guardarse: se eliminan líneas de saldo, identificadores de cuenta/tarjeta, teléfonos, correos, secuencias largas de dígitos y nombres detectados en transferencias.
+La configuración es directa: **una aplicación bancaria → una cuenta de Finanzas por defecto**. No se solicitan ni se guardan datos de tarjetas bancarias. El sistema interpreta localmente el aviso y sincroniza únicamente el comercio, importe, moneda, fecha, aplicación de origen y categoría sugerida. El texto original se redacta en el dispositivo antes de guardarse: se eliminan líneas de saldo, identificadores de cuenta/tarjeta, teléfonos, correos, secuencias largas de dígitos y nombres detectados en transferencias (opción activada por defecto y configurable en Ajustes).
 
 ## Identificación de la aplicación
 
