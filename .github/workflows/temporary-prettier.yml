@@ -1,0 +1,31 @@
+name: Temporary Prettier formatting
+
+on:
+  push:
+    branches:
+      - mejoras/fase-3-frontend
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Format checked files
+        run: npx prettier --write jsconfig.json src/lib/useDialogFocus.js
+      - name: Commit formatting
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+actions@users.noreply.github.com'
+          git add jsconfig.json src/lib/useDialogFocus.js
+          if ! git diff --cached --quiet; then
+            git commit -m 'Formatea configuración y hook de foco'
+            git push
+          fi
