@@ -467,6 +467,7 @@ Deno.serve(async (req: Request) => {
     // Validate captures independently. One stale/legacy local item (for example,
     // a Wallet capture left on-device after Wallet was disabled) must not reject
     // every valid BBVA/Revolut movement in the same synchronization batch.
+    const redactTransferNames = body.redactTransferNames !== false
     const captures: ValidCapture[] = []
     let rejectedCaptures = 0
     for (const rawCapture of rawCaptures) {
@@ -480,7 +481,6 @@ Deno.serve(async (req: Request) => {
         )
       }
     }
-    const redactTransferNames = body.redactTransferNames !== false
     const incomeCandidates = rawIncomeCandidates.map((item) => validateIncomeCandidate(item, redactTransferNames))
     const userId = authData.user.id
 
