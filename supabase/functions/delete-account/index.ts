@@ -27,8 +27,8 @@ Deno.serve(async (req: Request) => {
     if (!token) return reply({ error: "Debes iniciar sesión de nuevo para continuar." }, 401, origin)
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")
-    const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY")
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SECRET_KEY")
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY")
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
     if (!supabaseUrl || !anonKey || !serviceKey) {
       console.error("delete-account missing required server configuration")
       return reply({ error: "El servicio de eliminación no está configurado. Contacta con soporte." }, 503, origin)
@@ -63,7 +63,7 @@ Deno.serve(async (req: Request) => {
     })
     const userId = authData.user.id
 
-    // The private RPC removes all dependent financial rows in one database transaction.
+    // The service-role-only RPC removes all dependent financial rows in one transaction.
     const { error: cleanupError } = await admin.rpc("delete_user_finance_data", {
       p_user_id: userId,
     })
