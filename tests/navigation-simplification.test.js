@@ -22,12 +22,11 @@ test('la navegación separa movimientos, planificación, deudas y reservas', () 
 })
 
 test('presupuestos y reservas tienen efectos diferentes', () => {
-  const settings = read('src/pages/Configuracion.jsx')
   const budgets = read('src/components/configuracion/PresupuestosSection.jsx')
   const dashboard = read('src/components/dashboard/DineroDisponible.jsx')
   const monthlySummary = read('src/components/dashboard/ResumenMensual.jsx')
   const commitments = read('src/pages/Compromisos.jsx')
-  assert.match(budgets, /No aparta dinero, no modifica el saldo de una cuenta ni genera un movimiento/)
+  assert.match(budgets, /No aparta dinero,\s*no modifica el saldo de una cuenta ni genera un movimiento/)
   assert.doesNotMatch(dashboard, /Previsión de cierre/)
   assert.match(monthlySummary, /Gastos totales del mes/)
   assert.match(monthlySummary, /Ingresos totales del mes/)

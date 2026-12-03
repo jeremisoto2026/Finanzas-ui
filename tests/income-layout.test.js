@@ -6,14 +6,15 @@ import { dirname, resolve } from 'node:path'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const income = readFileSync(resolve(root, 'src/components/ingresos/TablaIngresos.jsx'), 'utf8')
+const filters = readFileSync(resolve(root, 'src/components/ingresos/IncomeFilters.jsx'), 'utf8')
 
 test('Ingresos comparte la estructura visual compacta de Gastos', () => {
   assert.match(income, /Control de entradas/)
   assert.match(income, /bg-gradient-to-br from-\[#101b2d\]/)
-  assert.match(income, /aria-label="Filtros de ingresos"/)
+  assert.match(filters, /aria-label="Filtros de ingresos"/)
   assert.match(income, /const filtrosActivos = \[filtroMes, filtroMetodo, filtroCuenta, filtroCategoria\]/)
-  assert.match(income, /xl:grid-cols-4/)
-  assert.match(income, /Limpiar filtros/)
+  assert.match(filters, /xl:grid-cols-4/)
+  assert.match(filters, /Limpiar filtros/)
   assert.match(income, /De dónde vienen tus ingresos/)
   assert.match(income, /resumenCategorias\.map/)
   assert.match(income, /item\.tipo === 'fijo'/)

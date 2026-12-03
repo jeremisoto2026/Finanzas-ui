@@ -154,14 +154,15 @@ test('Automatic capture accepts bank-only alerts and rejects Google Wallet at ev
 test('Quota editor scrolls into view and edit actions use a pencil icon', () => {
   const page = read('src/pages/Configuracion.jsx')
   const budgets = read('src/components/configuracion/PresupuestosSection.jsx')
+  const installments = read('src/components/configuracion/ComprasCuotasSection.jsx')
 
   assert.match(page, /useScrollToForm\(mostrarFormCuotas, editingCompraCuotasId\)/)
   assert.match(page, /useScrollToForm\(mostrarFormPresupuesto, editingPresupuestoId\)/)
   assert.match(page, /ref=\{cuotasFormRef\}/)
   assert.match(budgets, /ref=\{presupuestoFormRef\}/)
   assert.match(read('src/lib/useScrollToForm.js'), /scrollIntoView\(\{/)
-  assert.match(page, /title="Editar plan"[^>]*><Pencil/)
-  assert.match(page, /title="Editar presupuesto"[^>]*><Pencil/)
+  assert.match(installments, /title="Editar plan"[^>]*><Pencil/)
+  assert.match(budgets, /title="Editar presupuesto"[^>]*><Pencil/)
 })
 
 test('Account balance adjustment updates the opening baseline without inserting a fake movement', () => {
