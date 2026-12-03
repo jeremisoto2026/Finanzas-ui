@@ -549,7 +549,7 @@ export default function TablaGastos() {
             <p className="mt-1 text-xs text-slate-400">Un listado claro de tus salidas registradas</p>
           </div>
           <div className="flex items-center justify-between gap-3 sm:justify-end">
-            <span className="text-xs text-slate-500">Total del listado</span>
+            <span className="text-xs text-slate-400">Total del listado</span>
             <strong className="text-sm font-bold tabular-nums text-rose-300">−€{total.toFixed(2)}</strong>
           </div>
         </div>
@@ -560,7 +560,7 @@ export default function TablaGastos() {
               <Receipt className="h-5 w-5" />
             </span>
             <p className="mt-3 text-sm font-semibold text-slate-200">No hay gastos para mostrar</p>
-            <p className="mt-1 text-xs text-slate-500">Prueba a cambiar los filtros o registra un nuevo gasto.</p>
+            <p className="mt-1 text-xs text-slate-400">Prueba a cambiar los filtros o registra un nuevo gasto.</p>
           </div>
         ) : (
           <div className="divide-y divide-slate-800/80">
@@ -583,7 +583,7 @@ export default function TablaGastos() {
                       <p className="max-w-full truncate text-sm font-semibold text-slate-100">{gasto.concepto}</p>
                       <span className="max-w-full truncate rounded-md bg-slate-800 px-2 py-0.5 text-[10px] font-medium text-slate-300">{gasto.categoria || 'Sin categoría'}</span>
                     </div>
-                    <p className="mt-1 truncate text-[11px] text-slate-500">
+                    <p className="mt-1 truncate text-[11px] text-slate-400">
                       <span>{String(gasto.fecha || '').slice(0, 10)}</span>
                       <span className="px-1.5 text-slate-700">·</span>
                       <span aria-label="Cuenta de salida">{cuentaNombre || 'Sin cuenta registrada'}</span>
@@ -622,7 +622,7 @@ export default function TablaGastos() {
           </div>
         )}
         <div className="border-t border-slate-800/80 bg-slate-950/30 px-4 py-2.5 sm:px-5">
-          <p className="text-[11px] text-slate-500">Solo se muestran cargos contabilizados en tus cuentas. Las cuotas y vencimientos pendientes no aparecen como gastos.</p>
+          <p className="text-[11px] text-slate-400">Solo se muestran cargos contabilizados en tus cuentas. Las cuotas y vencimientos pendientes no aparecen como gastos.</p>
         </div>
       </section>
     </div>
