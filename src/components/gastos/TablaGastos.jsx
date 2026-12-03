@@ -5,7 +5,8 @@ import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import ExpenseFilters from '@/components/gastos/ExpenseFilters'
 import { useState, useMemo, useEffect, useCallback } from 'react';
-import { monthKeyFromDate, sumMoney } from '@/lib/finance-core';
+import { monthKeyFromDate } from '@/lib/finance-core';
+import { calculateExpenseSummary } from '@/lib/expense-analytics'
 import { useConfirmationDialog } from '@/components/ui/ConfirmationDialog';
 import { useDialogFocus } from '@/lib/useDialogFocus';
 import { uniqueCategoryNames } from '@/lib/category-utils';
@@ -303,35 +304,12 @@ export default function TablaGastos() {
     });
   }, [todosLosGastos, filtroMes, filtroMetodo, filtroCategoria]);
 
-  // ========== CÁLCULOS ==========
-
-  // 1. Total
-  const total = useMemo(() => {
-    return sumMoney(gastosFiltrados, (gasto) => gasto.monto || 0);
-  }, [gastosFiltrados]);
-
-  // Distribución visual de los gastos filtrados, sin alterar los movimientos del libro mayor.
-  const resumenCategorias = useMemo(() => {
-    const importesPorCategoria = new Map();
-    gastosFiltrados.forEach((gasto) => {
-      const categoria = String(gasto.categoria || 'Sin categoría').trim() || 'Sin categoría';
-      importesPorCategoria.set(categoria, (importesPorCategoria.get(categoria) || 0) + Number(gasto.monto || 0));
-    });
-    return Array.from(importesPorCategoria, ([categoria, importe]) => ({ categoria, importe }))
-      .sort((a, b) => b.importe - a.importe)
-      .slice(0, 4);
-  }, [gastosFiltrados]);
-
-  const filtrosActivos = [filtroMes, filtroMetodo, filtroCategoria].filter(Boolean).length;
-
-  // 2. Estadísticas por tipo de gasto
-  const estadisticasPorTipo = useMemo(() => ({
-    normal: {
-      total: sumMoney(gastosFiltrados, (gasto) => gasto.monto || 0),
-      count: gastosFiltrados.length,
-      label: 'Gastos registrados',
-    },
-  }), [gastosFiltrados]);
+  const expenseSummary = useMemo(
+    () => calculateExpenseSummary(gastosFiltrados),
+    [gastosFiltrados],
+  )
+  const { total, resumenCategorias, estadisticasPorTipo } = expenseSummary
+  const filtrosActivos = [filtroMes, filtroMetodo, filtroCategoria].filter(Boolean).length
 
   // 3. Exportar CSV
   const exportarCSV = () => {
