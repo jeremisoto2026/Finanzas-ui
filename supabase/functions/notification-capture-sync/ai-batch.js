@@ -73,8 +73,7 @@ export function shouldRequestMerchantSuggestion({
   cachedSuggestionCategoryId,
 }) {
   return hasConsent === true &&
-    direction !== 'income' &&
-    direction !== 'unknown' &&
+    direction === 'expense' &&
     !notificationCategoryId &&
     !savedRuleCategoryId &&
     !deviceCategoryId &&
