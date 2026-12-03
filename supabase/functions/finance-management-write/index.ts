@@ -915,7 +915,7 @@ function mapAccount(account: any, ledger: any[], today: string) {
     balance: Math.round((balance + Number.EPSILON) * 100) / 100,
     openingBalance: Math.round((Number(account.opening_balance || 0) + Number.EPSILON) * 100) / 100,
     openingBalanceDate: account.opening_balance_date || null,
-    lastMovementOn: movements.reduce((latest, item) => !latest || item.occurred_on > latest ? item.occurred_on : latest, null),
+    lastMovementOn: movements.reduce<string | null>((latest, item) => !latest || item.occurred_on > latest ? item.occurred_on : latest, null),
     isActive: account.is_active !== false,
   };
 }
