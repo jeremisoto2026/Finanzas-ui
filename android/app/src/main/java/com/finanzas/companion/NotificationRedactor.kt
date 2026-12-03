@@ -28,7 +28,7 @@ object NotificationRedactor {
         """(^|\n)([A-ZÁÉÍÓÚÜÑ][A-Za-zÁÉÍÓÚÜÑáéíóúüñ'’.-]+(?:\s+[A-ZÁÉÍÓÚÜÑ][A-Za-zÁÉÍÓÚÜÑáéíóúüñ'’.-]+){0,2})(?=\s+(?:te ha enviado|te han enviado|te ha transferido|te han transferido|te ha mandado|te han mandado|te envió|te transfirió|te ha ingresado|te han ingresado))"""
     )
     private val bizumPerson = Regex(
-        """(?i)((?:bizum|transferencia|transfer)\s+(?:de|a|from|to)\s+)([A-ZÁÉÍÓÚÜÑ][A-Za-zÁÉÍÓÚÜÑáéíóúüñ'’.-]+(?:\s+[A-ZÁÉÍÓÚÜÑ][A-Za-zÁÉÍÓÚÜÑáéíóúüñ'’.-]+){0,2})(?=\s+(?:por|de|por importe|\d|€|eur|usd|gbp)|$)"""
+        """(?i)((?:bizum|transferencia|transfer)\s+(?:de|a|from|to)\s+)([A-ZÁÉÍÓÚÜÑ][A-Za-zÁÉÍÓÚÜÑáéíóúüñ'’.-]+(?:\s+[A-ZÁÉÍÓÚÜÑ][A-Za-zÁÉÍÓÚÜÑáéíóúüñ'’.-]+){0,1})(?=\s+(?:por|de|por importe|\d|€|eur|usd|gbp)|$)"""
     )
 
     fun shouldRedactPeople(context: Context): Boolean =
