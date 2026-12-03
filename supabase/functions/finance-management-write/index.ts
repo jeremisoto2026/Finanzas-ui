@@ -143,7 +143,7 @@ async function budgets(db: any, userId: string, method: string, body: any) {
       patch.period_start = match[0] + "-01";
     }
     if (method === "POST" || body.amount !== undefined) {
-      const amount = validateMoneyValue(body.amount);
+      const amount = validateMoneyValue(body.amount, { allowZero: true });
       if (!Number.isFinite(amount) || amount < 0) throw new HttpError("El presupuesto debe ser igual o mayor que cero.");
       patch.planned_amount = amount;
     }
@@ -449,7 +449,7 @@ async function replenishments(db: any, userId: string, method: string, body: any
     if (!body.id || !body.accountId || !body.idempotencyKey) {
       throw new HttpError("Selecciona la reposición, la cuenta y confirma la operación.");
     }
-    const amount = Number(body.amount);
+    const amount = validateMoneyValue(body.amount);
     const occurredOn = String(body.occurredOn || "").slice(0, 10);
     if (!Number.isFinite(amount) || amount <= 0 || !dateIsValid(occurredOn)) {
       throw new HttpError("Indica un importe válido y la fecha en que recibiste el dinero.");
@@ -857,7 +857,7 @@ async function transfers(db: any, userId: string, method: string, body: any) {
   if (method === "POST") {
     const fromAccountId = String(body.fromAccountId || "").trim();
     const toAccountId = String(body.toAccountId || "").trim();
-    const amount = Number(body.amount);
+    const amount = validateMoneyValue(body.amount);
     const occurredOn = String(body.date || "").slice(0, 10);
     const description = String(body.description || "").trim() || null;
     const idempotencyKey = String(body.idempotencyKey || "").trim();
