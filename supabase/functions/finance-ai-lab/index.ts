@@ -29,15 +29,27 @@ Deno.serve(async (req: Request) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")
     const supabaseKey = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY")
     if (!supabaseUrl || !supabaseKey) throw new Error("La función no tiene la configuración de Supabase.")
-    const supabase = createClient(supabaseUrl, supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } })
+    const supabase = createClient(supabaseUrl, supabaseKey, {
+      global: { headers: { Authorization: "Bearer " + token } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    })
     const { data: authData, error: authError } = await supabase.auth.getUser(token)
     if (authError || !authData?.user) return response({ error: "Tu sesión no es válida. Vuelve a iniciar sesión." }, 401, origin)
 
-    // Preview remains Cloudflare-forced until the bank-notification test battery is accepted.
-    const forceCloudflarePreviewTest = true
+    const { data: rateAllowed, error: rateError } = await supabase.rpc("consume_user_rate_limit", {
+      p_scope: "finance-ai-lab",
+    })
+    if (rateError) throw rateError
+    if (!rateAllowed) return response({ error: "Has alcanzado el límite de análisis. Inténtalo más tarde." }, 429, origin)
+
+    const configuredProvider = (Deno.env.get("FINANCE_AI_PROVIDER") || "cloudflare").trim().toLowerCase()
+    if (!["cloudflare", "gemini"].includes(configuredProvider)) {
+      return response({ error: "La configuración del análisis no es válida." }, 503, origin)
+    }
+    const forceCloudflareProvider = configuredProvider === "cloudflare"
     const apiKey = Deno.env.get("GEMINI_API_KEY")
-    if (!forceCloudflarePreviewTest && !apiKey) {
-      return response({ error: "El proveedor Gemini no está configurado en Supabase Preview." }, 503, origin)
+    if (!forceCloudflareProvider && !apiKey) {
+      return response({ error: "No se puede completar el análisis de IA en este momento." }, 503, origin)
     }
 
     const body = await req.json().catch(() => null)
@@ -266,7 +278,7 @@ Deno.serve(async (req: Request) => {
     }
     const freeModelPreference = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite"]
     let availableModels = new Set<string>()
-    if (!forceCloudflarePreviewTest && apiKey) {
+    if (!forceCloudflareProvider && apiKey) {
       const listController = new AbortController()
       const listTimeout = setTimeout(() => listController.abort(), 5000)
       try {
@@ -286,11 +298,11 @@ Deno.serve(async (req: Request) => {
         clearTimeout(listTimeout)
       }
     }
-    const candidateModels = forceCloudflarePreviewTest
+    const candidateModels = forceCloudflareProvider
       ? []
       : freeModelPreference.filter((name) => availableModels.size === 0 || availableModels.has(name))
-    if (!forceCloudflarePreviewTest && candidateModels.length === 0) {
-      return response({ error: "La clave de Gemini no tiene modelos gratuitos de texto compatibles habilitados." }, 503, origin)
+    if (!forceCloudflareProvider && candidateModels.length === 0) {
+      return response({ error: "No hay un modelo de análisis disponible en este momento." }, 503, origin)
     }
 
     const requestPayload = {
@@ -368,7 +380,7 @@ Deno.serve(async (req: Request) => {
         console.warn("Gemini model attempt failed", { model: candidate, status: attempt.status, body: providerError.slice(0, 700) })
         if (attempt.status === 503 || attempt.status === 404) continue
         if (attempt.status === 429) break
-        if (attempt.status === 400 || attempt.status === 403) return response({ error: "Google rechazó la solicitud. Revisa que la clave pertenezca a un proyecto con acceso a Gemini API." }, 502, origin)
+        if (attempt.status === 400 || attempt.status === 403) return response({ error: "No se pudo completar el análisis de IA en este momento." }, 502, origin)
         break
       } catch (error) {
         lastProviderStatus = 0
@@ -390,8 +402,8 @@ Deno.serve(async (req: Request) => {
         const status = lastProviderStatus === 429 || lastProviderStatus === 503 || lastProviderStatus === 404 ? 503 : 502
         return response({
           error: status === 503
-            ? "Gemini no está disponible y Cloudflare Workers AI todavía no está configurado con sus dos secretos en Preview."
-            : "No se pudo completar la solicitud con Gemini y no hay un proveedor de respaldo disponible.",
+            ? "No se puede completar el análisis de IA en este momento."
+            : "No se puede completar el análisis de IA en este momento.",
         }, status, origin)
       }
 
@@ -466,10 +478,10 @@ Deno.serve(async (req: Request) => {
           })
           return response({
             error: cloudflareResponse.status === 401 || cloudflareResponse.status === 403
-              ? "Cloudflare rechazó la conexión. Comprueba el permiso Workers AI del token y que la cuenta siga en el plan gratuito."
+              ? "No se pudo completar el análisis de IA en este momento."
               : cloudflareResponse.status === 429 || cloudflareResponse.status >= 500
-                ? "Gemini alcanzó su límite y Cloudflare Workers AI también está temporalmente limitado o no disponible. Prueba más tarde."
-                : "Cloudflare Workers AI no pudo analizar esta solicitud. Revisa la configuración del proveedor.",
+                ? "El análisis está temporalmente limitado o no disponible. Inténtalo más tarde."
+                : "No se pudo completar el análisis de IA en este momento.",
           }, cloudflareResponse.status === 429 || cloudflareResponse.status >= 500 ? 503 : 502, origin)
         }
 
@@ -486,12 +498,12 @@ Deno.serve(async (req: Request) => {
           try {
             cloudflareOutput = JSON.parse(cleaned)
           } catch {
-            return response({ error: "Cloudflare respondió, pero el resultado no tenía un JSON válido." }, 502, origin)
+            return response({ error: "No se pudo interpretar el análisis. Inténtalo de nuevo." }, 502, origin)
           }
         }
 
         if (!cloudflareOutput || typeof cloudflareOutput !== "object") {
-          return response({ error: "Cloudflare no devolvió un análisis utilizable." }, 502, origin)
+          return response({ error: "No se pudo completar el análisis de IA en este momento." }, 502, origin)
         }
 
         if ((cloudflareOutput as any).response && typeof (cloudflareOutput as any).response === "object") {
@@ -508,8 +520,8 @@ Deno.serve(async (req: Request) => {
         console.error("Cloudflare Workers AI fallback exception", error instanceof Error ? error.message : String(error))
         return response({
           error: error instanceof Error && error.name === "AbortError"
-            ? "Cloudflare Workers AI tardó demasiado en responder. Vuelve a intentarlo."
-            : "No se pudo conectar con Cloudflare Workers AI. Comprueba sus secretos en Supabase Preview.",
+            ? "El análisis tardó demasiado en responder. Inténtalo de nuevo."
+            : "No se pudo completar el análisis de IA en este momento.",
         }, 503, origin)
       } finally {
         clearTimeout(cloudflareTimeout)
@@ -522,12 +534,12 @@ Deno.serve(async (req: Request) => {
     }
 
     if (typeof text !== "string" || !text.trim()) {
-      return response({ error: provider === "Gemini" ? "Gemini no devolvió un análisis utilizable." : "Cloudflare no devolvió un análisis utilizable." }, 502, origin)
+      return response({ error: provider === "Gemini" ? "No se pudo completar el análisis de IA en este momento." : "No se pudo completar el análisis de IA en este momento." }, 502, origin)
     }
 
     let parsed: any
     try { parsed = JSON.parse(text) } catch {
-      return response({ error: "El proveedor de IA devolvió una respuesta que no se pudo interpretar." }, 502, origin)
+      return response({ error: "No se pudo interpretar el análisis. Inténtalo de nuevo." }, 502, origin)
     }
 
     // Deterministic safeguards override model guesses for unambiguous bank alerts.
@@ -565,11 +577,11 @@ Deno.serve(async (req: Request) => {
     }
 
     if (batchMode) {
-      if (!Array.isArray(parsed)) return response({ error: "El proveedor de IA devolvió un lote que no se pudo interpretar." }, 502, origin)
+      if (!Array.isArray(parsed)) return response({ error: "No se pudo interpretar el análisis. Inténtalo de nuevo." }, 502, origin)
       const byId = new Map(parsed.map((item: any) => [String(item?.id), item]))
       const results = batchItems.map((item: any) => {
         const candidate: any = byId.get(item.id)
-        if (!candidate) return { id: item.id, error: "El proveedor de IA no devolvió este caso." }
+        if (!candidate) return { id: item.id, error: "No se pudo analizar este caso. Inténtalo de nuevo." }
         const notificationRule = explicitNotificationRule(item.description)
         const classified = notificationRule ? { ...candidate, ...notificationRule } : candidate
         return { id: item.id, ...normalizeResult(classified) }
@@ -584,7 +596,7 @@ Deno.serve(async (req: Request) => {
   } catch (error) {
     console.error("finance-ai-lab execution error", error instanceof Error ? error.message : String(error))
     const message = error instanceof Error && error.name === "AbortError"
-      ? "El proveedor de IA tardó demasiado en responder. Vuelve a intentarlo."
+      ? "El análisis tardó demasiado en responder. Inténtalo de nuevo."
       : "No se pudo completar la prueba de IA."
     return response({ error: message }, 500, origin)
   }
