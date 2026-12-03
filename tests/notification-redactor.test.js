@@ -16,7 +16,7 @@ test('redacts IBAN, card, phone, email and long numeric identifiers while keepin
 
 test('removes balance-only lines and masks clear transfer counterparties without removing direction verbs', () => {
   const output = redactNotificationText('Ana te ha enviado 25,00 EUR por Bizum\nSaldo disponible: 425,00 EUR')
-  assert.match(output, /\\[PERSONA\\] te ha enviado/i)
+  assert.match(output, /\[PERSONA\] te ha enviado/i)
   assert.match(output, /25,00 EUR/)
   assert.equal(/Ana|Saldo disponible|425,00/.test(output), false)
 })
