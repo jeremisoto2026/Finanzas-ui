@@ -39,7 +39,7 @@ object IncomeNotificationClassifier {
     )
     // Cash deposits are not new income; this exclusion does not apply to bank transfers.
     private val cashDepositSignal = Regex(
-        """\b(ingresad[oa]s?\s+.{0,30}efectivo|ingresado\s+.{0,30}cajero|cash\s+deposit)\b""",
+        """\b(ingreso\s+de\s+efectivo|ingresad[oa]s?\s+.{0,30}efectivo|ingresado\s+.{0,30}cajero|cash\s+deposit)\b""",
         RegexOption.IGNORE_CASE
     )
     private val explicitRefundSignal = Regex(
