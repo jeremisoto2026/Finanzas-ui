@@ -1340,7 +1340,7 @@ export default function Configuracion() {
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-full">
-                  <caption className="sr-only">Historial de pagos fijos</caption>
+                  <caption className="sr-only">Pagos fijos configurados</caption>
                   <thead className="bg-slate-800/50">
                     <tr>
                       <th scope="col" className="px-4 py-2 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
