@@ -768,10 +768,10 @@ export default function Configuracion() {
       <Toast message={error} onDismiss={() => setError(null)} />
       {pagoFijoDialog && (
         <div className="fixed inset-0 z-[85] flex items-center justify-center bg-black/70 p-4" role="presentation">
-          <form onSubmit={registrarPagoFijo} className="w-full max-w-lg space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl">
+          <form onSubmit={registrarPagoFijo} role="dialog" aria-modal="true" aria-labelledby="fixed-payment-dialog-title" className="w-full max-w-lg space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl">
             <div className="flex items-start justify-between gap-4">
               <div><p className="text-xs font-semibold uppercase tracking-wider text-amber-400">Registrar gasto real</p>
-                <h2 className="mt-1 text-lg font-bold text-white">{pagoFijoDialog.pago.nombre}</h2>
+                <h2 id="fixed-payment-dialog-title" className="mt-1 text-lg font-bold text-white">{pagoFijoDialog.pago.nombre}</h2>
                 <p className="mt-1 text-sm text-slate-400">€{Number(pagoFijoDialog.pago.monto).toFixed(2)} · Vencimiento {pagoFijoDialog.pago.fechaInicio}</p></div>
               <button type="button" onClick={() => setPagoFijoDialog(null)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-800" aria-label="Cerrar"><X className="h-5 w-5" /></button>
             </div>
@@ -793,11 +793,11 @@ export default function Configuracion() {
       )}
       {pagoCuotaDialog && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4" role="presentation">
-          <form onSubmit={registrarPagoCuota} className="w-full max-w-lg space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl">
+          <form onSubmit={registrarPagoCuota} role="dialog" aria-modal="true" aria-labelledby="installment-payment-dialog-title" className="w-full max-w-lg space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-emerald-400">Registrar movimiento</p>
-                <h2 className="mt-1 text-lg font-bold text-white">{pagoCuotaDialog.compra.concepto}</h2>
+                <h2 id="installment-payment-dialog-title" className="mt-1 text-lg font-bold text-white">{pagoCuotaDialog.compra.concepto}</h2>
                 <p className="mt-1 text-sm text-slate-400">Cuota {pagoCuotaDialog.cuota.numero} · €{Number(pagoCuotaDialog.cuota.monto).toFixed(2)}</p>
               </div>
               <button type="button" onClick={() => setPagoCuotaDialog(null)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white" aria-label="Cerrar"><X className="h-5 w-5" /></button>

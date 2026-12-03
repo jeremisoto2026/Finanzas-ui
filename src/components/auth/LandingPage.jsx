@@ -339,11 +339,11 @@ export default function LandingPage({ signIn, signUp, signInWithGoogle }) {
               <form onSubmit={submit} className="space-y-4">
                 <label className="block text-sm font-medium text-slate-300">
                   Correo electrónico
-                  <input type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none transition focus:border-emerald-500 focus-visible:ring-2 focus-visible:ring-emerald-400/70 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950" placeholder="tu correo" />
+                  <input type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none transition focus:border-emerald-500" placeholder="tu correo" />
                 </label>
                 <label className="block text-sm font-medium text-slate-300">
                   Contraseña
-                  <input type="password" autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none transition focus:border-emerald-500 focus-visible:ring-2 focus-visible:ring-emerald-400/70 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950" placeholder="Mínimo 8 caracteres" />
+                  <input type="password" autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none transition focus:border-emerald-500" placeholder="Mínimo 8 caracteres" />
                 </label>
                 {error && <p role="alert" className="rounded-xl border border-rose-800/60 bg-rose-950/35 p-3 text-sm leading-5 text-rose-200">{error}</p>}
                 {notice && <p role="status" className="rounded-xl border border-emerald-800/60 bg-emerald-950/35 p-3 text-sm leading-5 text-emerald-200">{notice}</p>}
