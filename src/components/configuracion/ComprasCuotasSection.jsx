@@ -85,7 +85,7 @@ export default function ComprasCuotasSection({
 
             {comprasCuotas.length === 0 ? (
               <div className="text-center py-8">
-                <Receipt className="h-12 w-12 text-slate-600 mx-auto mb-3" />
+                <Receipt className="h-12 w-12 text-slate-400 mx-auto mb-3" />
                 <p className="text-slate-400 text-sm">No hay compras a cuotas configuradas</p>
                 <p className="text-slate-400 text-xs mt-1">Usa el botón "Nueva compra a cuotas" para agregar una</p>
               </div>
