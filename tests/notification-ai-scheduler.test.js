@@ -48,18 +48,15 @@ test('enforces the per-sync call cap even when many captures are queued', async 
   assert.equal(result.deferred, 25)
 })
 
-test('one simulated provider fetch per capture unless the direction classifier has no category', () => {
+test('simulated provider fetch is called once per capture, with one fallback only when category is absent', async () => {
   let fetchCalls = 0
-  const simulatedFetch = async () => {
+  const simulatedFetch = async (result) => {
     fetchCalls += 1
-    return { ok: true, json: async () => ({ category: null }) }
+    return { ok: true, json: async () => result }
   }
-  const directionResults = [
-    { direction: 'expense', category: 'Alimentación' },
-    { direction: 'expense', category: null },
-  ]
-  const requests = directionResults.map((analysis, index) =>
-    shouldRequestMerchantSuggestion({
+  async function classifyCapture(analysis, index) {
+    await simulatedFetch(analysis)
+    const shouldFallback = shouldRequestMerchantSuggestion({
       aiConsent: true,
       direction: analysis.direction,
       hasDirectionCategory: Boolean(analysis.category),
@@ -69,10 +66,16 @@ test('one simulated provider fetch per capture unless the direction classifier h
       hasCachedSuggestion: false,
       merchantKey: 'COMERCIO-' + index,
     })
-  )
-  assert.deepEqual(requests, [false, true])
-  assert.equal(fetchCalls, 0)
-  assert.equal(directionResults.length, 2)
+    if (shouldFallback) await simulatedFetch({ category: 'Otros gastos' })
+    return shouldFallback
+  }
+
+  const fallbackFlags = await Promise.all([
+    classifyCapture({ direction: 'expense', category: 'Alimentación' }, 1),
+    classifyCapture({ direction: 'expense', category: null }, 2),
+  ])
+  assert.deepEqual(fallbackFlags, [false, true])
+  assert.equal(fetchCalls, 3)
   assert.equal(shouldRequestMerchantSuggestion({
     aiConsent: true, direction: 'expense', hasDirectionCategory: false,
     hasConfirmedRule: true, merchantKey: 'COMERCIO',
