@@ -67,7 +67,7 @@ jobs:
           # Vite embeds VITE_* values into the APK at build time; they are not server secrets.
           VITE_SUPABASE_URL: ${{ vars.FINANZAS_PREVIEW_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.FINANZAS_PREVIEW_SUPABASE_PUBLISHABLE_KEY }}
-          VITE_WEB_PUSH_PUBLIC_KEY: ${{ vars.FINANZAS_WEB_PUSH_PUBLIC_KEY }}
+          VITE_WEB_PUSH_PUBLIC_KEY: "BCCG0oqkafAUE2lXK9FsIWkT-qWSCQtwNk9PWCFYJa071-aZ9m7K1HsI-jc4JjTwMfX37dFPGlpIoXK58pUfBeQ"
           VITE_FINANCE_AI_LAB_ENABLED: "true"
 
       - name: Sync web assets and native Capacitor plugins into Android
@@ -119,10 +119,18 @@ jobs:
           FINANZAS_PREVIEW_SUPABASE_PUBLISHABLE_KEY: ${{ vars.FINANZAS_PREVIEW_SUPABASE_PUBLISHABLE_KEY }}
           FINANZAS_GOOGLE_WEB_CLIENT_ID: ${{ vars.FINANZAS_GOOGLE_WEB_CLIENT_ID }}
 
+      - name: Add Android build-tools to PATH
+        shell: bash
+        run: |
+          set -euo pipefail
+          build_tools_dir="$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          test -x "$build_tools_dir/apksigner"
+          echo "$build_tools_dir" >> "$GITHUB_PATH"
+
       - name: Verify Preview APK signature
         run: |
           set -euo pipefail
-          apksigner verify --verbose android/app/build/outputs/apk/preview/app-preview.apk
+          apksigner verify --verbose --print-certs android/app/build/outputs/apk/preview/app-preview.apk
 
       - name: Upload minified Preview APK
         uses: actions/upload-artifact@v7.0.2
