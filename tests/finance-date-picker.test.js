@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 const dateFields = [
-  'src/components/ingresos/TablaIngresos.jsx',
+  'src/components/ingresos/IncomeFormDialog.jsx',
   'src/components/gastos/TablaGastos.jsx',
   'src/pages/Cuentas.jsx',
   'src/pages/Transferencias.jsx',

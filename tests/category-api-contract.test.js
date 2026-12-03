@@ -22,7 +22,7 @@ test('las APIs web exponen solo categorías activas propias y compatibles con su
 test('los formularios utilizan el catálogo dinámico', () => {
   const page = read('src/components/ingresos/TablaIngresos.jsx')
   const form = read('src/components/ingresos/IncomeFormDialog.jsx')
-  assert.match(page, /apiFetch\('\\/api\\/ingresos\\?resource=categories'/)
+  assert.ok(page.includes("apiFetch('/api/ingresos?resource=categories'"))
   assert.match(form, /categoriasDisponibles\.map\(\(categoria\)/)
   assert.doesNotMatch(form, /<optgroup label="Ingresos habituales">/)
 })
