@@ -681,7 +681,7 @@ async function transactions(db: any, userId: string, method: string, body: any, 
     const paymentMethod = String(body.metodo || "").trim() || null;
     const idempotencyKey = String(body.idempotencyKey || "").trim() || null;
     if (!description || description.length > 180 || !Number.isFinite(amount) || amount <= 0 ||
-        amount > 999999999999.99 || !dateIsValid(occurredOn) || !accountIdValue ||
+        amount > 999999999999.99 || !dateIsValid(occurredOn) || !accountIdValue || accountIdValue.length > 128 ||
         categoryName.length > 80 || paymentMethod && paymentMethod.length > 80 ||
         idempotencyKey && (idempotencyKey.length > 128 || !/^[\p{L}\p{N}._:-]+$/u.test(idempotencyKey))) {
       throw new HttpError("Revisa el concepto, el importe, la fecha, la categoría y la cuenta del movimiento.");
@@ -744,7 +744,7 @@ async function transactions(db: any, userId: string, method: string, body: any, 
     }
     if (body.cuentaId !== undefined) {
       const accountIdValue = String(body.cuentaId || "").trim();
-      if (!accountIdValue) throw new HttpError("Selecciona una cuenta válida.");
+      if (!accountIdValue || accountIdValue.length > 128) throw new HttpError("Selecciona una cuenta válida.");
       const { data: account, error } = await db.from("accounts").select("id, is_active")
         .eq("user_id", userId).eq("id", accountIdValue).maybeSingle();
       if (error) throw error;
@@ -792,7 +792,7 @@ async function reservations(db: any, userId: string, method: string, body: any) 
     let current: any = null;
     if (isUpdate) {
       const id = String(body.id || "").trim();
-      if (!id) throw new HttpError("Falta el identificador de la reserva.");
+      if (!id || id.length > 128) throw new HttpError("Falta un identificador válido de la reserva.");
       const { data, error } = await db.from("reservations").select(select)
         .eq("user_id", userId).eq("id", id).maybeSingle();
       if (error) throw error;
@@ -823,6 +823,7 @@ async function reservations(db: any, userId: string, method: string, body: any) 
     if (saveError) {
       if (String(saveError.message || "").startsWith("Saldo insuficiente:")) throw new HttpError(saveError.message, 409);
       if (String(saveError.message || "").includes("No se encontró esa reserva.")) throw new HttpError("No se encontró esa reserva.", 404);
+      if (String(saveError.message || "").includes("cuenta desactivada")) throw new HttpError(saveError.message, 409);
       throw saveError;
     }
     const saved = Array.isArray(savedRow) ? savedRow[0] : savedRow;
@@ -862,7 +863,7 @@ async function transfers(db: any, userId: string, method: string, body: any) {
     const description = String(body.description || "").trim() || null;
     const idempotencyKey = String(body.idempotencyKey || "").trim();
     const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-    if (!fromAccountId || !toAccountId || fromAccountId === toAccountId ||
+    if (!fromAccountId || fromAccountId.length > 128 || !toAccountId || toAccountId.length > 128 || fromAccountId === toAccountId ||
         !Number.isFinite(amount) || amount <= 0 || amount > 999999999999.99 ||
         !dateIsValid(occurredOn) || occurredOn > today || !idempotencyKey || idempotencyKey.length > 128 || !/^[\p{L}\p{N}._:-]+$/u.test(idempotencyKey) ||
         description && description.length > 180) {
@@ -945,7 +946,7 @@ async function accountOperations(db: any, userId: string, method: string, body: 
     return { status: 201, body: mapAccount(data, [], today) };
   }
   const accountIdValue = String(body.accountId || body.id || "").trim();
-  if (!accountIdValue) throw new HttpError("Falta seleccionar la cuenta.");
+  if (!accountIdValue || accountIdValue.length > 128) throw new HttpError("Falta seleccionar la cuenta.");
   const { data: account, error: accountError } = await db.from("accounts").select(select)
     .eq("user_id", userId).eq("id", accountIdValue).maybeSingle();
   if (accountError) throw accountError;
