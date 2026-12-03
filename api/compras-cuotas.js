@@ -46,12 +46,10 @@ async function readPlans(supabase, userId) {
     .order('id', { ascending: true }))
 
   if (!plans.length) return []
-  const ids = plans.map((plan) => plan.id)
   const items = await fetchAllSupabaseRows(() => supabase
     .from('installments')
     .select('id, user_id, plan_id, installment_number, amount, due_on, paid_on, status, transaction_id, notes, due_date_precision')
     .eq('user_id', userId)
-    .in('plan_id', ids)
     .order('installment_number', { ascending: true })
     .order('id', { ascending: true }))
 
