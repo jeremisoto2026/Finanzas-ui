@@ -167,7 +167,8 @@ export default function BankAppAuthorizationSetup({ onComplete, compact = false 
         authorizedPackages: selectedPackages,
         previousAuthorizedPackages: authorizedPackages,
         balanceInputsByPackage: balanceInputs,
-      })
+        apiRequest: apiFetch,
+    })
 
       const saved = await saveBankAppAuthorizations(selectedPackages)
       const nextPackages = saved.authorizedPackages || selectedPackages
