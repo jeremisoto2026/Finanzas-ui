@@ -58,7 +58,7 @@ test('Manual expense forms require an account and validate ownership through the
   assert.match(form, /<FinanceSelect required value=\{nuevoGasto\.cuentaId\}/)
   assert.match(form, /const cuentaSeleccionada = cuentasUsuario\.find/)
   assert.match(form, /!editingGastoId && cuentaSeleccionada\.isActive === false/)
-  assert.match(api, /findOwnedAccountId\(supabase, user\.id, body\.cuentaId\)/)
+  assert.match(api, /findOwnedAccountId\(supabase, user\.id, validateText\(body\.cuentaId/)
 })
 
 test('Manual income forms require the account where the money was received', () => {
