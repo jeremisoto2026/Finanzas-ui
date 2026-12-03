@@ -60,12 +60,12 @@ export function parsePaymentNotification({ sourceApp, title = '', text = '', occ
   const body = String(text || '').trim()
   const combined = [heading, body].filter(Boolean).join('\n')
 
-  if (/\\b(has\\s+retirado|retirada\\s+de\\s+efectivo|cash\\s+withdrawal|withdrawal\\s+at\\s+an\\s+atm|ingreso\\s+de\\s+efectivo|cash\\s+deposit)\\b/i.test(combined)) {
+  if (/\b(has\s+retirado|retirada\s+de\s+efectivo|cash\s+withdrawal|withdrawal\s+at\s+an\s+atm|ingreso\s+de\s+efectivo|cash\s+deposit)\b/i.test(combined)) {
     return { isPayment: false, reason: 'Retirada o ingreso de efectivo: no es una compra.' }
   }
 
-  if (/\\b(rechazad[oa]|denegad[oa]|declined|rejected|failed|cancelad[oa]|cancelled|canceled|sin realizar|no se ha realizado)\\b/i.test(combined) &&
-      !/\\b(reembolsad[oa]|reembolso abonado|refund(?:ed)? to your account)\\b/i.test(combined)) {
+  if (/\b(rechazad[oa]|denegad[oa]|declined|rejected|failed|cancelad[oa]|cancelled|canceled|sin realizar|no se ha realizado)\b/i.test(combined) &&
+      !/\b(reembolsad[oa]|reembolso abonado|refund(?:ed)? to your account)\b/i.test(combined)) {
     return { isPayment: false, reason: 'Operación fallida o cancelada.' }
   }
 
