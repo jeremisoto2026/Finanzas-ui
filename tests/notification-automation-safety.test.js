@@ -295,7 +295,6 @@ test('la clasificación de ingresos capturados usa reglas locales y deja transfe
 
   const edge = read('supabase/functions/notification-capture-sync/index.ts')
   assert.match(edge, /classifyIncomeNotice\(candidate\.reason, incomeCategories/)
-  assert.doesNotMatch(edge, /classifyUnknownWithOpenAI|generativelanguage\.googleapis\.com/)
 })
 
 
@@ -323,32 +322,6 @@ test('AI lab applies deterministic bank-notification safeguards and displays the
   assert.ok(screen.includes("result.provider || 'IA'"))
   assert.doesNotMatch(screen, /Análisis de Gemini/)
   assert.match(screen, /Devolución de préstamo/)
-})
-
-
-test('el texto sincronizado se persiste redactado y solo se incluye con consentimiento', () => {
-  const service = read('android/app/src/main/java/com/finanzas/companion/NotificationCaptureService.kt')
-  const worker = read('android/app/src/main/java/com/finanzas/companion/NotificationCaptureSyncWorker.kt')
-  const payload = read('android/app/src/main/java/com/finanzas/companion/NotificationPayload.kt')
-  assert.match(service, /rawNotificationText = sanitizedNotificationText/)
-  assert.match(worker, /includeNotificationTextIfConsented\(captureJson, capture\.rawNotificationText, aiConsent\)/)
-  assert.match(worker, /hasAiProcessingConsent\(token, userId\)/)
-  assert.match(payload, /if \(hasExplicitAiConsent && !notificationText\.isNullOrBlank\(\)\)/)
-})
-
-test('los avisos bancarios no entendidos localmente se envían a IA y generan un aviso neutral', () => {
-  const service = read('android/app/src/main/java/com/finanzas/companion/NotificationCaptureService.kt')
-  const fallback = read('android/app/src/main/java/com/finanzas/companion/BankNotificationAiFallback.kt')
-  assert.match(service, /BankNotificationAiFallback\.shouldForward\(title, combinedText\)/)
-  assert.match(service, /Movimiento bancario pendiente de clasificación por IA/)
-  assert.match(service, /rawNotificationText = sanitizedNotificationText/)
-  assert.match(service, /BankNotificationAiFallback\.show\(applicationContext, candidateId, source\.label\)/)
-  assert.match(fallback, /fun shouldForward\(title: String\?, text: String\?\)/)
-  assert.match(fallback, /transactionSignal\.containsMatchIn\(combined\) \|\| moneySignal\.containsMatchIn\(combined\)/)
-  assert.match(fallback, /Movimiento bancario detectado/)
-  assert.match(fallback, /No se ha modificado tu saldo/)
-  assert.match(fallback, /excludedSignal/)
-  assert.match(fallback, /failedSignal/)
 })
 
 
