@@ -68,7 +68,7 @@ No debe prometerse una eliminación inmediata de todas las copias sin confirmar 
 
 ## 7. Derechos, exportación y eliminación
 
-El PR #77 incorpora en Ajustes una exportación unificada en JSON y CSV UTF-8, con datos de la cuenta y tablas personales filtradas por RLS. También incorpora un flujo de eliminación de autoservicio: exige sesión reciente, correo coincidente y confirmación textual; el servidor limpia los datos asociados y elimina la identidad mediante Supabase Auth Admin API. La activación en Preview está pendiente de completar; la eliminación no debe presentarse como borrado inmediato de copias de seguridad externas.
+El PR #77 incorpora en Ajustes una exportación unificada en JSON y CSV UTF-8, con datos de la cuenta y tablas personales filtradas por RLS. También incorpora un flujo de eliminación de autoservicio: exige sesión reciente, correo coincidente y confirmación textual; el servidor limpia los datos asociados y elimina la identidad mediante Supabase Auth Admin API. La implementación está desplegada en Supabase Preview y pendiente de verificación manual en el dispositivo; la eliminación no debe presentarse como borrado inmediato de copias de seguridad externas.
 
 La implementación técnica está documentada en `docs/propuestas/ELIMINACION-CUENTA-EXPORTACION.md`. El responsable debe completar el contacto y el procedimiento para otras solicitudes de derechos: **[COMPLETAR CONTACTO Y PROCEDIMIENTO]**.
 
