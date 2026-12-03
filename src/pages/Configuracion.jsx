@@ -698,10 +698,6 @@ export default function Configuracion() {
     compraCuotas.categoria,
   ])
   const mesesPresupuesto = [...new Set(presupuestos.map(item => item.month))].sort((a, b) => b.localeCompare(a))
-  const totalPresupuestoMesProximo = sumMoney(
-    presupuestos.filter((item) => item.month === mesProximo),
-    (item) => item.amount || 0
-  )
 
   const formatearPeriodo = (periodo) => {
     if (!periodo) return 'Periodo sin fecha'
