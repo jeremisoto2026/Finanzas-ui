@@ -1,4 +1,5 @@
 import { handleCors } from '../server/cors.js'
+import { enforceUserRateLimit } from '../server/rate-limit.js'
 import { createAuthenticatedClient, findOrCreateCategory, sendApiError } from '../server/supabase.js'
 import { frequencyToDb, installmentPlanForUi } from '../server/finance.js'
 import { toCents } from '../src/lib/finance-core.js'
@@ -67,6 +68,7 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store')
   try {
     const { supabase, user } = await createAuthenticatedClient(req)
+    if (req.method !== 'GET') await enforceUserRateLimit(supabase)
 
     if (req.method === 'GET') {
       return res.status(200).json(await readPlans(supabase, user.id))
