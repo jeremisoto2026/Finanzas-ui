@@ -1,7 +1,7 @@
 
 begin;
 
-select plan(6);
+select plan(10);
 
 select is(
   (
@@ -73,6 +73,52 @@ select ok(
       and pg_get_constraintdef(oid) like '%confidence < 0.900%'
   ),
   'La caché nunca debe almacenar sugerencias con confianza suficiente para convertirse en regla confirmada'
+);
+
+
+select ok(
+  (
+    select relrowsecurity and relforcerowsecurity
+    from pg_class
+    where oid = 'public.notification_capture_decisions'::regclass
+  ),
+  'Las decisiones de captura fuerzan RLS'
+);
+
+select is(
+  (
+    select count(*)::integer
+    from pg_policies
+    where schemaname = 'public'
+      and tablename = 'notification_capture_decisions'
+  ),
+  3,
+  'Las decisiones solo exponen SELECT, INSERT y UPDATE por propietario, sin DELETE directo'
+);
+
+select ok(
+  not exists (
+    select 1
+    from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'notification_capture_decisions'
+      and column_name in ('notification_text', 'raw_text', 'amount', 'parsed_amount', 'merchant_text', 'evidence')
+  ),
+  'La telemetría no conserva texto de notificación, evidencia ni importes'
+);
+
+select ok(
+  has_function_privilege(
+    'service_role',
+    'public.purge_expired_notification_capture_decisions()',
+    'EXECUTE'
+  )
+  and not has_function_privilege(
+    'authenticated',
+    'public.purge_expired_notification_capture_decisions()',
+    'EXECUTE'
+  ),
+  'Solo service_role puede ejecutar la purga de retención'
 );
 
 select * from finish();
