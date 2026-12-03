@@ -27,3 +27,6 @@ Las pruebas de comportamiento importan y ejecutan funciones/componentes; no debe
 ## Umbrales
 
 `npm run test:coverage` aplica umbrales globales sobre módulos centrales de `src/lib/` y `server/`: 90% líneas, 90% funciones y 68% ramas. Si el informe baja de cualquiera, CI falla.
+
+
+`source-contract-allowlist.test.js` impide que se añadan nuevos tests que lean código de producción como texto sin justificarlo y documentarlo en esta tabla.
