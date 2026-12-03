@@ -1,6 +1,7 @@
 import { handleCors } from '../server/cors.js'
 import { createAuthenticatedClient, sendApiError } from '../server/supabase.js'
 import { roundMoney } from '../server/finance.js'
+import { fetchAllSupabaseRows } from '../server/supabase-pagination.js'
 
 export default async function handler(req, res) {
   if (handleCors(req, res)) return;
@@ -21,21 +22,23 @@ export default async function handler(req, res) {
     const start = new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10)
     const end = new Date(Date.UTC(year, month + 1, 1)).toISOString().slice(0, 10)
 
-    const { data: movements, error: movementError } = await supabase
+    const movements = await fetchAllSupabaseRows(() => supabase
       .from('transactions')
       .select('kind, amount')
+      .eq('user_id', user.id)
       .eq('status', 'posted')
       .gte('occurred_on', start)
       .lt('occurred_on', end)
-    if (movementError) throw movementError
+      .order('occurred_on', { ascending: true })
+      .order('id', { ascending: true }))
 
-    const income = roundMoney((movements || []).filter(x => x.kind === 'income').reduce((sum, x) => sum + Number(x.amount || 0), 0))
+    const income = roundMoney(movements.filter(x => x.kind === 'income').reduce((sum, x) => sum + Number(x.amount || 0), 0))
     const expenses = roundMoney((movements || []).filter(x => x.kind === 'expense').reduce((sum, x) => sum + Number(x.amount || 0), 0))
 
-    const { data: balances, error: balanceError } = await supabase
+    const balances = await fetchAllSupabaseRows(() => supabase
       .from('account_balances').select('current_balance')
-    if (balanceError) throw balanceError
-    const closing = roundMoney((balances || []).reduce((sum, item) => sum + Number(item.current_balance || 0), 0))
+      .order('account_id', { ascending: true }))
+    const closing = roundMoney(balances.reduce((sum, item) => sum + Number(item.current_balance || 0), 0))
     const opening = roundMoney(closing - income + expenses)
 
     const { data: saved, error: saveError } = await supabase.from('monthly_closings').upsert({
