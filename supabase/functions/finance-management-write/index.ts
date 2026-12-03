@@ -834,6 +834,40 @@ async function reservations(db: any, userId: string, method: string, body: any) 
   throw new HttpError("Método no permitido.", 405);
 }
 
+
+async function transfers(db: any, userId: string, method: string, body: any) {
+  if (method === "POST") {
+    const fromAccountId = String(body.fromAccountId || "").trim();
+    const toAccountId = String(body.toAccountId || "").trim();
+    const amount = Number(body.amount);
+    const occurredOn = String(body.date || "").slice(0, 10);
+    const description = String(body.description || "").trim() || null;
+    const idempotencyKey = String(body.idempotencyKey || "").trim();
+    const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    if (!fromAccountId || !toAccountId || fromAccountId === toAccountId ||
+        !Number.isFinite(amount) || amount <= 0 || amount > 999999999999.99 ||
+        !dateIsValid(occurredOn) || occurredOn > today || !idempotencyKey || idempotencyKey.length > 160 ||
+        description && description.length > 180) {
+      throw new HttpError("Indica dos cuentas distintas, un importe positivo, una fecha válida y una clave de operación.");
+    }
+    const { data, error } = await db.rpc("create_account_transfer", {
+      p_from_account_id: fromAccountId, p_to_account_id: toAccountId,
+      p_amount: amount, p_occurred_on: occurredOn,
+      p_description: description, p_idempotency_key: idempotencyKey,
+    });
+    if (error) throw error;
+    return { status: 201, body: data };
+  }
+  if (method === "DELETE") {
+    const id = String(body.id || "").trim();
+    if (!id) throw new HttpError("Falta el identificador de la transferencia.");
+    const { data, error } = await db.rpc("cancel_account_transfer", { p_transfer_id: id });
+    if (error) throw error;
+    return { status: 200, body: { success: true, transfer: data } };
+  }
+  throw new HttpError("Método no permitido.", 405);
+}
+
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin") || "";
   const corsResponse = handleCors(req, "POST, OPTIONS");
@@ -863,12 +897,14 @@ Deno.serve(async (req: Request) => {
     const path = String(request?.path || "");
     const method = String(request?.method || "").toUpperCase();
     const body = request?.body && typeof request.body === "object" ? request.body : {};
-    if (!["/api/presupuestos", "/api/pagos-fijos", "/api/compras-cuotas", "/api/compromisos", "/api/deudas", "/api/gastos", "/api/ingresos"].includes(path)) {
+    if (!["/api/presupuestos", "/api/pagos-fijos", "/api/compras-cuotas", "/api/compromisos", "/api/deudas", "/api/gastos", "/api/ingresos", "/api/cuentas"].includes(path)) {
       throw new HttpError("Operación no disponible en Finanzas Mobile.", 404);
     }
     if (!["POST", "PATCH", "DELETE"].includes(method)) throw new HttpError("Método no permitido.", 405);
     const userId = userData.user.id;
-    const result = path === "/api/compromisos" && body.resource === "reservations"
+    const result = path === "/api/cuentas" && body.resource === "transfers"
+      ? await transfers(db, userId, method, body)
+      : path === "/api/compromisos" && body.resource === "reservations"
       ? await reservations(db, userId, method, body)
       : path === "/api/gastos" || path === "/api/ingresos"
       ? await transactions(db, userId, method, body, path === "/api/ingresos" ? "income" : "expense")
