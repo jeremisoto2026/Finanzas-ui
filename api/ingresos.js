@@ -3,13 +3,7 @@ import { createAuthenticatedClient, findOrCreateCategory, findOwnedAccountId, se
 import { transactionForUi } from '../server/finance.js'
 import { uniqueCategoryNames } from '../src/lib/category-utils.js'
 import { fetchAllSupabaseRows } from '../server/supabase-pagination.js'
-
-function isDateOnly(value) {
-  const text = String(value || '').slice(0, 10)
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false
-  const parsed = new Date(`${text}T00:00:00.000Z`)
-  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === text
-}
+import { validateDateOnly, validateIdempotencyKey, validateMoney, validateText } from '../server/validation.js'
 
 export default async function handler(req, res) {
   if (handleCors(req, res)) return;
@@ -44,14 +38,14 @@ export default async function handler(req, res) {
 
     if (req.method === 'POST') {
       const body = req.body || {}
-      const description = String(body.concepto || '').trim()
-      const amount = Number(body.monto)
-      const occurredOn = String(body.fecha || '').slice(0, 10)
-      if (!description || !Number.isFinite(amount) || amount <= 0 || !isDateOnly(occurredOn)) {
-        return res.status(400).json({ error: 'Indica concepto, importe positivo y fecha válida.' })
-      }
+      const description = validateText(body.concepto, { field: 'El concepto', required: true, maxLength: 180 })
+      const amount = validateMoney(body.monto, { field: 'El importe' })
+      const occurredOn = validateDateOnly(body.fecha, { field: 'La fecha' })
+      const paymentMethod = validateText(body.metodo, { field: 'El método de pago', maxLength: 80 })
+      const idempotencyKey = validateIdempotencyKey(body.idempotencyKey)
+      const categoryName = validateText(body.categoria, { field: 'La categoría', maxLength: 80 }) || 'Otros ingresos'
 
-      const categoryId = await findOrCreateCategory(supabase, user.id, body.categoria || 'Otros ingresos', 'income')
+      const categoryId = await findOrCreateCategory(supabase, user.id, categoryName, 'income')
       const accountId = await findOwnedAccountId(supabase, user.id, body.cuentaId)
       const { data, error } = await supabase.from('transactions').insert({
         user_id: user.id,
@@ -62,8 +56,8 @@ export default async function handler(req, res) {
         amount,
         occurred_on: occurredOn,
         description,
-        payment_method: body.metodo || null,
-        idempotency_key: body.idempotencyKey || null,
+        payment_method: paymentMethod,
+        idempotency_key: idempotencyKey,
       }).select('id, account_id, amount, occurred_on, description, payment_method, categories(name), accounts(name)').single()
       if (error) throw error
       return res.status(201).json(transactionForUi(data))
@@ -71,29 +65,20 @@ export default async function handler(req, res) {
 
     if (req.method === 'PATCH') {
       const body = req.body || {}
-      if (!body.id) return res.status(400).json({ error: 'Falta el identificador del ingreso.' })
+      const id = validateText(body.id, { field: 'El identificador del ingreso', required: true, maxLength: 128 })
       const patch = {}
-      if (body.concepto !== undefined) {
-        const value = String(body.concepto || '').trim()
-        if (!value) return res.status(400).json({ error: 'El concepto no puede estar vacío.' })
-        patch.description = value
+      if (body.concepto !== undefined) patch.description = validateText(body.concepto, { field: 'El concepto', required: true, maxLength: 180 })
+      if (body.monto !== undefined) patch.amount = validateMoney(body.monto, { field: 'El importe' })
+      if (body.fecha !== undefined) patch.occurred_on = validateDateOnly(body.fecha, { field: 'La fecha' })
+      if (body.categoria !== undefined) {
+        const categoryName = validateText(body.categoria, { field: 'La categoría', required: true, maxLength: 80 })
+        patch.category_id = await findOrCreateCategory(supabase, user.id, categoryName, 'income')
       }
-      if (body.monto !== undefined) {
-        const amount = Number(body.monto)
-        if (!Number.isFinite(amount) || amount <= 0) return res.status(400).json({ error: 'El importe debe ser mayor que cero.' })
-        patch.amount = amount
-      }
-      if (body.fecha !== undefined) {
-        const date = String(body.fecha || '').slice(0, 10)
-        if (!isDateOnly(date)) return res.status(400).json({ error: 'La fecha no es válida.' })
-        patch.occurred_on = date
-      }
-      if (body.categoria !== undefined) patch.category_id = await findOrCreateCategory(supabase, user.id, body.categoria, 'income')
-      if (body.cuentaId !== undefined) patch.account_id = await findOwnedAccountId(supabase, user.id, body.cuentaId)
-      if (body.metodo !== undefined) patch.payment_method = String(body.metodo || '').trim() || null
+      if (body.cuentaId !== undefined) patch.account_id = await findOwnedAccountId(supabase, user.id, validateText(body.cuentaId, { field: 'La cuenta', required: true, maxLength: 128 }))
+      if (body.metodo !== undefined) patch.payment_method = validateText(body.metodo, { field: 'El método de pago', maxLength: 80 })
       if (!Object.keys(patch).length) return res.status(400).json({ error: 'No hay cambios para guardar.' })
       const { data, error } = await supabase.from('transactions').update(patch)
-        .eq('id', body.id).eq('user_id', user.id).eq('kind', 'income').eq('status', 'posted')
+        .eq('id', id).eq('user_id', user.id).eq('kind', 'income').eq('status', 'posted')
         .select('id, account_id, amount, occurred_on, description, payment_method, categories(name), accounts(name)').maybeSingle()
       if (error) throw error
       if (!data) return res.status(404).json({ error: 'No se encontró el ingreso.' })
@@ -101,8 +86,7 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'DELETE') {
-      const { id } = req.body || {}
-      if (!id) return res.status(400).json({ error: 'Falta el identificador del ingreso.' })
+      const id = validateText(req.body?.id, { field: 'El identificador del ingreso', required: true, maxLength: 128 })
       const { data, error } = await supabase.from('transactions')
         .update({ status: 'void' }).eq('id', id).eq('user_id', user.id).eq('kind', 'income').eq('status', 'posted')
         .select('id').maybeSingle()
