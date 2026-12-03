@@ -74,13 +74,13 @@ Deno.serve(async (req: Request) => {
 
     const { error: deleteError } = await admin.auth.admin.deleteUser(userId)
     if (deleteError) {
-      console.error("delete-account auth deletion failed:", deleteError.message)
+      console.error("delete-account auth deletion failed:", deleteError.status || deleteError.name || "unknown")
       return reply({ error: "Los datos financieros se han eliminado, pero no se pudo cerrar la cuenta de acceso. Contacta con soporte antes de volver a intentarlo." }, 500, origin)
     }
 
     return reply({ success: true }, 200, origin)
   } catch (error) {
-    console.error("delete-account unexpected failure:", error instanceof Error ? error.message : "unknown")
+    console.error("delete-account unexpected failure:", error instanceof Error ? error.name : "unknown")
     return reply({ error: "No se pudo completar la eliminación. Tu cuenta puede seguir activa; contacta con soporte si el problema continúa." }, 500, origin)
   }
 })
