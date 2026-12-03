@@ -4,9 +4,10 @@ import { EMPTY_MOVEMENTS, transactionQueryKeys } from '@/lib/transaction-queries
 import IncomeFilters from '@/components/ingresos/IncomeFilters'
 import IncomeFormDialog from '@/components/ingresos/IncomeFormDialog'
 import { DEFAULT_INCOME_CATEGORIES } from '@/lib/category-catalog'
+import { calculateIncomeAnalytics } from '@/lib/income-analytics'
 import { uniqueCategoryNames } from '@/lib/category-utils'
 import { useState, useMemo, useEffect, useCallback } from 'react';
-import { localDateInputValue, monthKeyFromDate, parseDateOnlyLocal, sumMoney, sumMoneyBy } from '@/lib/finance-core';
+import { localDateInputValue, monthKeyFromDate } from '@/lib/finance-core';
 import { useConfirmationDialog } from '@/components/ui/ConfirmationDialog';
 import { useDialogFocus } from '@/lib/useDialogFocus';
 
@@ -284,360 +285,39 @@ export default function TablaIngresos() {
     });
   }, [ingresosMensuales, filtroMes, filtroMetodo, filtroCuenta, filtroCategoria]);
 
-  // ========== CÁLCULOS PRINCIPALES MEJORADOS ==========
-
-  // 1. Total
-  const total = sumMoney(ingresosFiltrados, (ingreso) => ingreso.monto || 0);
-
-  // 2. Calcular estadísticas por categoría con clasificación
-  const estadisticasCategorias = useMemo(() => {
-    const groupedTotals = sumMoneyBy(
-      ingresosFiltrados,
-      (ingreso) => ingreso.categoria || 'Otros',
-      (ingreso) => ingreso.monto || 0
-    );
-    const categorias = Object.fromEntries(Object.entries(groupedTotals).map(([name, value]) => [
-      name,
-      { total: value, count: ingresosFiltrados.filter((ingreso) => (ingreso.categoria || 'Otros') === name).length,
-        promedio: 0, porcentaje: 0, tipo: 'variable' }
-    ]));
-    
-    // Calcular promedio y porcentaje
-    Object.keys(categorias).forEach(categoria => {
-      categorias[categoria].promedio = categorias[categoria].total / categorias[categoria].count;
-      categorias[categoria].porcentaje = (categorias[categoria].total / total) * 100;
-      
-      // Determinar tipo de ingreso (FIJO vs VARIABLE)
-      // La categoría fija se identifica sin depender de mayúsculas o tildes.
-      // La repetición en un mismo mes nunca convierte automáticamente un ingreso en fijo.
-      categorias[categoria].tipo = FIXED_INCOME_CATEGORIES.has(normalizeIncomeCategory(categoria))
-        ? 'fijo'
-        : 'variable';
-    });
-    
-    return categorias;
-  }, [ingresosFiltrados, total]);
-  // Resumen visual de las cuatro fuentes principales del periodo filtrado.
-  const resumenCategorias = useMemo(() => Object.entries(estadisticasCategorias)
-    .map(([categoria, datos]) => ({ categoria, ...datos }))
-    .sort((a, b) => b.total - a.total)
-    .slice(0, 4), [estadisticasCategorias]);
-
-  const filtrosActivos = [filtroMes, filtroMetodo, filtroCuenta, filtroCategoria].filter(Boolean).length;
-
-
-  // 3. Análisis de ingresos FIJOS vs VARIABLES
-  const analisisTiposIngresos = useMemo(() => {
-    const categoryStats = Object.values(estadisticasCategorias)
-    const fijos = sumMoney(
-      categoryStats.filter((item) => item.tipo === 'fijo'),
-      (item) => item.total
-    )
-    const variables = sumMoney(
-      categoryStats.filter((item) => item.tipo !== 'fijo'),
-      (item) => item.total
-    )
-    const totalCalculado = sumMoney([fijos, variables])
-
-    return {
-      fijos,
-      variables,
-      porcentajeFijos: totalCalculado > 0 ? (fijos / totalCalculado) * 100 : 0,
-      porcentajeVariables: totalCalculado > 0 ? (variables / totalCalculado) * 100 : 0,
-      estabilidad: totalCalculado > 0 && fijos >= 0.6 * totalCalculado ? 'Alta' : 'Media',
-    }
-  }, [estadisticasCategorias]);
-
-  // 4. Calcular categoría principal con más detalles
-  const categoriaPrincipal = useMemo(() => {
-    const categorias = Object.entries(estadisticasCategorias);
-    if (categorias.length === 0) return { nombre: 'N/A', monto: 0, porcentaje: 0, tipo: 'N/A' };
-    
-    const [nombre, datos] = categorias.sort((a, b) => b[1].total - a[1].total)[0];
-    return { 
-      nombre, 
-      monto: datos.total,
-      porcentaje: datos.porcentaje,
-      tipo: datos.tipo
-    };
-  }, [estadisticasCategorias]);
-
-  // 5. Calcular cuenta más usada
-  const cuentaMasUsada = useMemo(() => {
-    const cuentas = ingresosFiltrados.reduce((acc, ingreso) => {
-      acc[ingreso.cuenta] = (acc[ingreso.cuenta] || 0) + 1;
-      return acc;
-    }, {});
-    
-    const cuenta = Object.entries(cuentas).sort((a, b) => b[1] - a[1])[0];
-    return cuenta ? cuenta[0] : 'N/A';
-  }, [ingresosFiltrados]);
-
-  // 6. Calcular método más común
-  const metodoMasComun = useMemo(() => {
-    const metodos = ingresosFiltrados.reduce((acc, ingreso) => {
-      acc[ingreso.metodo] = (acc[ingreso.metodo] || 0) + 1;
-      return acc;
-    }, {});
-    
-    const metodo = Object.entries(metodos).sort((a, b) => b[1] - a[1])[0];
-    return metodo ? metodo[0] : 'N/A';
-  }, [ingresosFiltrados]);
-
-  // 7. Análisis de frecuencia de ingresos
-  const analisisFrecuencia = useMemo(() => {
-    if (ingresosFiltrados.length === 0) return { promedioDiario: 0, diasConIngresos: 0, ingresoPorDia: 0 };
-    
-    const fechasUnicas = new Set();
-    let totalDias = 0;
-    
-    ingresosFiltrados.forEach(ingreso => {
-      if (ingreso.fecha) {
-        fechasUnicas.add(ingreso.fecha.split('T')[0]);
-      }
-    });
-    
-    // Calcular promedio por día con ingresos
-    const diasConIngresos = fechasUnicas.size;
-    const ingresoPorDia = total / diasConIngresos;
-    
-    // Si tenemos filtro por mes, calcular días totales del mes
-    if (filtroMes) {
-      const [año, mes] = filtroMes.split('-').map(Number);
-      const diasEnMes = new Date(año, mes, 0).getDate();
-      totalDias = diasEnMes;
-    }
-    
-    return {
-      promedioDiario: diasConIngresos > 0 ? total / diasConIngresos : 0,
-      diasConIngresos,
-      ingresoPorDia,
-      porcentajeDiasConIngresos: totalDias > 0 ? (diasConIngresos / totalDias) * 100 : 0
-    };
-  }, [ingresosFiltrados, total, filtroMes]);
-
-  // 8. Alertas de ingresos atípicos
-  const alertasIngresos = useMemo(() => {
-    if (ingresosFiltrados.length < 3) return [];
-    
-    const alertas = [];
-    
-    // Calcular promedio y desviación estándar
-    const montos = ingresosFiltrados.map(i => i.monto);
-    const promedio = montos.reduce((a, b) => a + b, 0) / montos.length;
-    const desviacion = Math.sqrt(
-      montos.reduce((sq, n) => sq + Math.pow(n - promedio, 2), 0) / montos.length
-    );
-    
-    // Buscar ingresos atípicos (más de 2 desviaciones estándar)
-    ingresosFiltrados.forEach(ingreso => {
-      if (ingreso.monto > promedio + (2 * desviacion)) {
-        alertas.push({
-          tipo: 'alto',
-          mensaje: `Ingreso inusualmente alto en ${ingreso.concepto}: €${ingreso.monto.toFixed(2)}`,
-          categoria: ingreso.categoria,
-          monto: ingreso.monto,
-          fecha: ingreso.fecha
-        });
-      }
-    });
-    
-    // Verificar dependencia excesiva de una categoría
-    Object.entries(estadisticasCategorias).forEach(([categoria, datos]) => {
-      if (datos.porcentaje > 80) {
-        alertas.push({
-          tipo: 'dependencia',
-          mensaje: `Dependes en un ${datos.porcentaje.toFixed(1)}% de ${categoria}`,
-          categoria,
-          porcentaje: datos.porcentaje
-        });
-      }
-    });
-    
-    return alertas.slice(0, 3);
-  }, [ingresosFiltrados, estadisticasCategorias]);
-
-  // 9. Sugerencia de crecimiento inteligente mejorada
-  const sugerenciaCrecimiento = useMemo(() => {
-    if (Object.keys(estadisticasCategorias).length === 0) {
-      return { categoria: null, crecimientoPotencial: 0, mensaje: '', tipo: 'diversificacion' };
-    }
-    
-    // Priorizar categorías VARIABLES para crecimiento (más fácil de aumentar)
-    const categoriasVariables = Object.entries(estadisticasCategorias)
-      .filter(([_, datos]) => datos.tipo === 'variable')
-      .sort((a, b) => b[1].promedio - a[1].promedio);
-    
-    if (categoriasVariables.length > 0) {
-      const [nombre, datos] = categoriasVariables[0];
-      const crecimientoPotencial = datos.promedio * 2;
-      
-      return {
-        categoria: nombre,
-        crecimientoPotencial,
-        mensaje: `Duplica tu actividad en ${nombre} para ganar ~€${crecimientoPotencial.toFixed(0)} extra/mes`,
-        tipo: 'variable',
-        porcentajeCrecimiento: 100
-      };
-    }
-    
-    // Si solo hay ingresos fijos, sugerir diversificación
-    const [nombre, datos] = Object.entries(estadisticasCategorias)
-      .sort((a, b) => b[1].total - a[1].total)[0];
-    const crecimientoPotencial = datos.total * 0.10;
-    
-    return {
-      categoria: nombre,
-      crecimientoPotencial,
-      mensaje: `Diversifica añadiendo nuevas fuentes de ingreso, podrías ganar ~€${crecimientoPotencial.toFixed(0)} más/mes`,
-      tipo: 'diversificacion',
-      porcentajeCrecimiento: 10
-    };
-  }, [estadisticasCategorias]);
-
-  // 10. Meta de ingresos y progreso (mantenemos esta funcionalidad única)
-  const metaIngresos = useMemo(() => {
-    // El promedio solo utiliza meses con ingresos reales registrados.
-    const meses = obtenerMesesDisponibles.slice(0, 3);
-    const movimientosRecientes = ingresosMensuales.filter((ingreso) => meses.includes(monthKeyFromDate(ingreso.fecha)));
-    const totalesPorMes = sumMoneyBy(
-      movimientosRecientes,
-      (ingreso) => monthKeyFromDate(ingreso.fecha),
-      (ingreso) => ingreso.monto || 0
-    );
-    const valores = meses.map((mes) => totalesPorMes[mes]).filter((value) => value !== undefined);
-    const promedioUltimosMeses = valores.length > 0 ? sumMoney(valores) / valores.length : 0;
-    const meta = promedioUltimosMeses * 1.1;
-    const progreso = meta > 0 ? (total / meta) * 100 : 0;
-
-    return {
-      meta: Math.round(meta * 100) / 100,
-      progreso: Math.min(progreso, 100),
-      alcanzada: meta > 0 && total >= meta,
-      diferencia: total - meta,
-    };
-  }, [ingresosMensuales, total, obtenerMesesDisponibles]);
-
-  // 11. Próximos ingresos estimados
-  const proximosIngresos = useMemo(() => {
-    const ingresosMesActual = ingresosMensuales.filter(ingreso => {
-      if (!ingreso.fecha) return false;
-      return monthKeyFromDate(ingreso.fecha) === mesActual;
-    });
-    
-    if (ingresosMesActual.length === 0) return [];
-    
-    const conceptosRecurrentes = {};
-    
-    ingresosMesActual.forEach(ingreso => {
-      const clave = `${ingreso.concepto}-${ingreso.categoria}`;
-      
-      if (!conceptosRecurrentes[clave]) {
-        conceptosRecurrentes[clave] = {
-          concepto: ingreso.concepto,
-          categoria: ingreso.categoria,
-          montos: [],
-          cuenta: ingreso.cuenta,
-          metodo: ingreso.metodo,
-          ultimaFecha: ingreso.fecha
-        };
-      } else if (String(ingreso.fecha).slice(0, 10) > String(conceptosRecurrentes[clave].ultimaFecha).slice(0, 10)) {
-        conceptosRecurrentes[clave].ultimaFecha = ingreso.fecha;
-      }
-      conceptosRecurrentes[clave].montos.push(ingreso.monto);
-    });
-    
-    const estimaciones = Object.values(conceptosRecurrentes)
-      .filter(item => item.montos.length >= 1)
-      .map(item => {
-        const montoPromedio = sumMoney(item.montos) / item.montos.length;
-        const fechaUltima = parseDateOnlyLocal(item.ultimaFecha);
-        if (!fechaUltima) return null;
-
-        const proximaFechaEstimada = new Date(fechaUltima);
-        if (item.concepto.toLowerCase().includes('salario') ||
-            item.concepto.toLowerCase().includes('nómina')) {
-          proximaFechaEstimada.setMonth(proximaFechaEstimada.getMonth() + 1, 1);
-        } else if (item.categoria === 'Freelance' || item.categoria === 'Consultoría') {
-          proximaFechaEstimada.setDate(proximaFechaEstimada.getDate() + 15);
-        } else {
-          proximaFechaEstimada.setDate(proximaFechaEstimada.getDate() + 30);
-        }
-        
-        return {
-          concepto: item.concepto,
-          categoria: item.categoria,
-          montoEstimado: montoPromedio,
-          proximaFecha: localDateInputValue(proximaFechaEstimada),
-          confianza: item.montos.length > 1 ? 'Alta' : 'Media',
-          cuenta: item.cuenta
-        };
+  // Los cálculos de análisis se mantienen fuera del componente para facilitar sus pruebas.
+  const incomeAnalytics = useMemo(() => calculateIncomeAnalytics({
+    filteredIncomes: ingresosFiltrados,
+    allIncomes: ingresosMensuales,
+    currentMonth: mesActual,
+    selectedMonth: filtroMes,
+    availableMonths: obtenerMesesDisponibles,
+    formatMonth: (monthKey) => {
+      const [year, month] = monthKey.split('-')
+      return new Date(Number(year), Number(month) - 1).toLocaleDateString('es-ES', {
+        month: 'long',
+        year: 'numeric',
       })
-      .filter(Boolean)
-      .sort((a, b) => a.proximaFecha.localeCompare(b.proximaFecha))
-      .slice(0, 3);
-    
-    return estimaciones;
-  }, [ingresosMensuales, mesActual]);
+    },
+  }), [ingresosFiltrados, ingresosMensuales, mesActual, filtroMes, obtenerMesesDisponibles])
 
-  // 12. Tendencias mensuales mejoradas (igual que TablaGastos)
-  const tendenciaMensual = useMemo(() => {
-    if (obtenerMesesDisponibles.length < 2) {
-      return { cambio: 0, mensaje: 'Datos insuficientes', tendencia: 'neutral' };
-    }
+  const {
+    total,
+    estadisticasCategorias,
+    resumenCategorias,
+    analisisTiposIngresos,
+    categoriaPrincipal,
+    cuentaMasUsada,
+    metodoMasComun,
+    analisisFrecuencia,
+    alertasIngresos,
+    sugerenciaCrecimiento,
+    metaIngresos,
+    proximosIngresos,
+    tendenciaMensual,
+  } = incomeAnalytics
 
-    const meses = obtenerMesesDisponibles.slice(0, 2);
-    const movimientos = ingresosMensuales.filter((ingreso) => meses.includes(monthKeyFromDate(ingreso.fecha)));
-    const totalesPorMes = sumMoneyBy(
-      movimientos,
-      (ingreso) => monthKeyFromDate(ingreso.fecha),
-      (ingreso) => ingreso.monto || 0
-    );
-    const categoriasPorMes = {};
-    movimientos.forEach((ingreso) => {
-      const mes = monthKeyFromDate(ingreso.fecha);
-      const categoria = ingreso.categoria || 'Otros';
-      if (!categoriasPorMes[mes]) categoriasPorMes[mes] = {};
-      categoriasPorMes[mes][categoria] = sumMoney([
-        categoriasPorMes[mes][categoria] || 0,
-        ingreso.monto || 0,
-      ]);
-    });
-
-    const [mesActualKey, mesAnteriorKey] = meses;
-    const actual = totalesPorMes[mesActualKey] || 0;
-    const anterior = totalesPorMes[mesAnteriorKey] || 0;
-
-    if (anterior === 0) return { 
-      cambio: 0, 
-      mensaje: 'Sin datos previos',
-      tendencia: 'neutral'
-    };
-    
-    const cambio = ((actual - anterior) / anterior) * 100;
-    
-    // Analizar cambio en categorías principales
-    let analisisCategorias = '';
-    if (categoriasPorMes[mesActualKey] && categoriasPorMes[mesAnteriorKey]) {
-      const categoriasActual = Object.keys(categoriasPorMes[mesActualKey]);
-      const categoriasAnterior = Object.keys(categoriasPorMes[mesAnteriorKey]);
-      
-      const nuevasCategorias = categoriasActual.filter(c => !categoriasAnterior.includes(c));
-      if (nuevasCategorias.length > 0) {
-        analisisCategorias = ` Nuevas categorías: ${nuevasCategorias.join(', ')}`;
-      }
-    }
-    
-    return {
-      cambio,
-      tendencia: cambio > 5 ? 'subiendo' : cambio < -5 ? 'bajando' : 'estable',
-      mensaje: cambio > 0 
-        ? `↑ Aumento del ${Math.abs(cambio).toFixed(1)}% vs ${formatearMesTexto(mesAnteriorKey)}${analisisCategorias}`
-        : cambio < 0
-        ? `↓ Disminución del ${Math.abs(cambio).toFixed(1)}% vs ${formatearMesTexto(mesAnteriorKey)}${analisisCategorias}`
-        : `Sin cambios significativos vs ${formatearMesTexto(mesAnteriorKey)}${analisisCategorias}`
-    };
-  }, [ingresosMensuales, obtenerMesesDisponibles]);
+  const filtrosActivos = [filtroMes, filtroMetodo, filtroCuenta, filtroCategoria].filter(Boolean).length
 
   // 13. Exportar CSV mejorado (igual que TablaGastos)
   const exportarCSV = () => {
