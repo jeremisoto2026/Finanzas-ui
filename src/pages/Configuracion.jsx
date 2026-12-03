@@ -224,7 +224,7 @@ export default function Configuracion() {
   const guardarPagoFijo = async () => {
     const amount = Number(pagoFijo.monto)
     if (!pagoFijo.nombre.trim() || !Number.isFinite(amount) || amount <= 0) {
-      alert('Completa el nombre y un importe válido mayor que cero.')
+      setError('Completa el nombre y un importe válido mayor que cero.')
       return
     }
 
@@ -250,7 +250,7 @@ export default function Configuracion() {
       setEditingPagoFijoId(null)
       setMostrarFormPagoFijo(false)
     } catch (err) {
-      alert(err.message || 'No se pudo guardar el pago fijo.')
+      setError(err.message || 'No se pudo guardar el pago fijo.')
     }
   }
 
@@ -301,7 +301,7 @@ export default function Configuracion() {
       }
     } catch (error) {
       console.error('Error actualizando pago fijo:', error)
-      alert('Error al actualizar el estado del pago fijo')
+      setError('Error al actualizar el estado del pago fijo')
     }
   }
 
@@ -595,7 +595,7 @@ export default function Configuracion() {
       }
     } catch (error) {
       console.error('Error actualizando compra a cuotas:', error)
-      alert('Error al actualizar el estado de la compra a cuotas')
+      setError('Error al actualizar el estado de la compra a cuotas')
     }
   }
 
@@ -636,7 +636,7 @@ export default function Configuracion() {
   const guardarCalendarioCuotas = async (compra) => {
     const totalCuotas = sumMoney(historialEditable, (cuota) => cuota.monto || 0)
     if (Math.round(totalCuotas * 100) !== Math.round(Number(compra.montoTotal) * 100)) {
-      alert(`La suma del calendario es ${totalCuotas.toFixed(2)} €. Debe cuadrar exactamente con el total del plan de ${Number(compra.montoTotal).toFixed(2)} €.`)
+      setError(`La suma del calendario es ${totalCuotas.toFixed(2)} €. Debe cuadrar exactamente con el total del plan de ${Number(compra.montoTotal).toFixed(2)} €.`)
       return
     }
     try {
@@ -662,7 +662,7 @@ export default function Configuracion() {
       setEditingCalendarioId(null)
       setHistorialEditable([])
     } catch (err) {
-      alert(err.message || 'No se pudo actualizar el calendario.')
+      setError(err.message || 'No se pudo actualizar el calendario.')
     }
   }
 
