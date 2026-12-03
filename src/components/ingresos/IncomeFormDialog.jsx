@@ -62,7 +62,7 @@ export default function IncomeFormDialog({
                   <option value="">{cuentasLoading ? 'Cargando cuentas…' : cuentasUsuario.length ? 'Selecciona una cuenta' : 'No hay cuentas disponibles'}</option>
                   {cuentasUsuario.filter((account) => account.isActive !== false || account.id === nuevoIngreso.cuentaId).map((account) => <option key={account.id} value={account.id} disabled={account.isActive === false}>{account.name}{account.isActive === false ? ' · Desactivada' : ''} · {account.currencyCode || 'EUR'}</option>)}
                 </FinanceSelect>
-                <span className="mt-1 block text-xs font-normal text-slate-500">El importe se sumará al saldo de esta cuenta.</span>
+                <span className="mt-1 block text-xs font-normal text-slate-400">El importe se sumará al saldo de esta cuenta.</span>
                 {cuentasError && (
                   <span role="alert" className="mt-2 flex flex-wrap items-center gap-2 text-xs font-normal text-rose-300">
                     {cuentasError}
