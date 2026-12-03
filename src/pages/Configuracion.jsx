@@ -721,7 +721,7 @@ export default function Configuracion() {
         <div className="text-center">
           <RefreshCw className="h-12 w-12 text-blue-400 animate-spin mx-auto mb-4" />
           <p className="text-slate-400 text-lg">Cargando configuración financiera...</p>
-          <p className="text-slate-500 text-sm mt-2">Conectando con tu base de datos</p>
+          <p className="text-slate-400 text-sm mt-2">Conectando con tu base de datos</p>
         </div>
       </div>
     )
@@ -787,7 +787,7 @@ export default function Configuracion() {
             </div>
           </div>
           <div className="shrink-0 rounded-xl border border-slate-800 bg-slate-900/60 px-4 py-3 sm:text-right">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">Próximo periodo</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Próximo periodo</p>
             <p className="mt-1 text-sm font-semibold capitalize text-slate-200">{mesProximoTexto}</p>
           </div>
         </div>
@@ -796,27 +796,27 @@ export default function Configuracion() {
           <article className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
             <p className="text-xs text-slate-400">Pagos fijos activos</p>
             <p className="mt-2 text-2xl font-bold tabular-nums text-white">{pagosFijos.filter((pago) => pago.activo).length}</p>
-            <p className="mt-1 text-[11px] text-slate-500">Servicios y compromisos</p>
+            <p className="mt-1 text-[11px] text-slate-400">Servicios y compromisos</p>
           </article>
           <article className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
             <p className="text-xs text-slate-400">Coste fijo mensual</p>
             <p className="mt-2 truncate text-xl font-bold tabular-nums text-amber-300">€{totalPagosMensuales.toFixed(2)}</p>
-            <p className="mt-1 text-[11px] text-slate-500">Equivalente mensual</p>
+            <p className="mt-1 text-[11px] text-slate-400">Equivalente mensual</p>
           </article>
           <article className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
             <p className="text-xs text-slate-400">Cuotas pendientes</p>
             <p className="mt-2 truncate text-xl font-bold tabular-nums text-rose-300">€{totalCuotasPendientes.toFixed(2)}</p>
-            <p className="mt-1 text-[11px] text-slate-500">Saldo por pagar</p>
+            <p className="mt-1 text-[11px] text-slate-400">Saldo por pagar</p>
           </article>
           <article className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
             <p className="text-xs text-slate-400">Cuotas del próximo mes</p>
             <p className="mt-2 truncate text-xl font-bold tabular-nums text-purple-300">€{totalCuotasProximoMes.toFixed(2)}</p>
-            <p className="mt-1 truncate text-[11px] capitalize text-slate-500">{mesProximoTexto}</p>
+            <p className="mt-1 truncate text-[11px] capitalize text-slate-400">{mesProximoTexto}</p>
           </article>
           <article className="col-span-2 min-w-0 rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:col-span-1">
             <p className="text-xs text-slate-400">Presupuesto previsto</p>
             <p className="mt-2 truncate text-xl font-bold tabular-nums text-sky-300">€{totalPresupuestoMesProximo.toFixed(2)}</p>
-            <p className="mt-1 truncate text-[11px] capitalize text-slate-500">{mesProximoTexto}</p>
+            <p className="mt-1 truncate text-[11px] capitalize text-slate-400">{mesProximoTexto}</p>
           </article>
         </div>
       </header>
@@ -843,7 +843,7 @@ export default function Configuracion() {
         <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h2 className="text-sm font-semibold text-white">Acciones rápidas</h2>
-            <p className="text-xs text-slate-500">Crea o actualiza tus elementos de planificación.</p>
+            <p className="text-xs text-slate-400">Crea o actualiza tus elementos de planificación.</p>
           </div>
           <nav aria-label="Secciones de gestión financiera" className="flex flex-wrap gap-2">
             <a href="#pagos-fijos" className="rounded-full border border-slate-700 bg-slate-900/70 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-emerald-500/40 hover:text-emerald-200">Pagos fijos</a>
