@@ -1,4 +1,4 @@
-export async function classifyUnknownMerchantWithCloudflare({ merchant, categories }) {
+export async function classifyUnknownMerchantWithCloudflare({ merchant, categories, timeoutMs = 8_000 }) {
   const accountId = Deno.env.get("CLOUDFLARE_ACCOUNT_ID")?.trim()
   const apiToken = Deno.env.get("CLOUDFLARE_API_TOKEN")?.trim()
   if (!accountId || !apiToken) return null
@@ -10,7 +10,7 @@ export async function classifyUnknownMerchantWithCloudflare({ merchant, categori
   if (cleanMerchant.length < 2 || allowedCategories.length === 0) return null
 
   const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), 8000)
+  const timeout = setTimeout(() => controller.abort(), Math.min(8_000, Math.max(1, Number(timeoutMs) || 8_000)))
   try {
     const response = await fetch(
       "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(accountId) +
@@ -91,7 +91,7 @@ export async function classifyUnknownMerchantWithCloudflare({ merchant, categori
  * function. The redacted text is sent only to the configured provider and is
  * never written to database logs or persisted as raw notification text.
  */
-export async function classifyBankNotificationWithCloudflare({ notificationText, expenseCategories, incomeCategories }) {
+export async function classifyBankNotificationWithCloudflare({ notificationText, expenseCategories, incomeCategories, timeoutMs = 8_000 }) {
   const accountId = Deno.env.get("CLOUDFLARE_ACCOUNT_ID")?.trim()
   const apiToken = Deno.env.get("CLOUDFLARE_API_TOKEN")?.trim()
   if (!accountId || !apiToken) return null
@@ -102,7 +102,7 @@ export async function classifyBankNotificationWithCloudflare({ notificationText,
   if (cleanText.length < 3 || (!expenses.length && !incomes.length)) return null
 
   const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), 8_000)
+  const timeout = setTimeout(() => controller.abort(), Math.min(8_000, Math.max(1, Number(timeoutMs) || 8_000)))
   try {
     const response = await fetch(
       "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(accountId) +
