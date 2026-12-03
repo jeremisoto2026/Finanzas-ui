@@ -1,3 +1,4 @@
+import { apiFetch } from '@/lib/api'
 import { useEffect, useMemo, useState } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import {
@@ -85,8 +86,8 @@ export default function ResumenMensual({ month, onMonthChange }) {
       setError('')
       try {
         const [expensesResponse, incomesResponse] = await Promise.all([
-          fetch('/api/gastos', { cache: 'no-store' }),
-          fetch('/api/ingresos', { cache: 'no-store' }),
+          apiFetch('/api/gastos', { cache: 'no-store' }),
+          apiFetch('/api/ingresos', { cache: 'no-store' }),
         ])
         if (!expensesResponse.ok || !incomesResponse.ok) {
           throw new Error('No se pudieron cargar los movimientos del mes.')
@@ -121,7 +122,7 @@ export default function ResumenMensual({ month, onMonthChange }) {
       setForecast((current) => ({ ...current, loading: true, error: '' }))
       try {
         const paths = ['/api/cuentas', '/api/presupuestos', '/api/gastos', '/api/pagos-fijos', '/api/compras-cuotas']
-        const responses = await Promise.all(paths.map((path) => fetch(path, { cache: 'no-store' })))
+        const responses = await Promise.all(paths.map((path) => apiFetch(path, { cache: 'no-store' })))
         if (responses.some((response) => !response.ok)) throw new Error('No se pudo calcular la previsión de cierre.')
         const [accounts, budgets, expenses, fixedPayments, installmentPlans] = await Promise.all(responses.map((response) => response.json()))
         const result = calculateMonthForecast({ budgets, expenses, fixedPayments, installmentPlans, month })
