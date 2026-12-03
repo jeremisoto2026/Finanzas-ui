@@ -383,7 +383,7 @@ export default function LandingPage({ signIn, signUp, signInWithGoogle }) {
                   <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-emerald-500/15 bg-emerald-500/[0.08] text-emerald-300">
                     <Icon className="h-5 w-5" />
                   </div>
-                  <p className="mt-5 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-600">0{index + 1}</p>
+                  <p className="mt-5 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">0{index + 1}</p>
                   <h3 className="mt-1 text-lg font-semibold text-white">{feature.title}</h3>
                   <p className="mt-2 text-sm leading-6 text-slate-400">{feature.description}</p>
                   <p className="mt-4 border-t border-slate-800 pt-3 text-[11px] font-medium text-emerald-300/80">{feature.detail}</p>
