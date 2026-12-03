@@ -1,4 +1,5 @@
 import { handleCors } from '../server/cors.js'
+import { enforceUserRateLimit } from '../server/rate-limit.js'
 import { createAuthenticatedClient, findOrCreateCategory, findOwnedAccountId, sendApiError } from '../server/supabase.js'
 import { transactionForUi } from '../server/finance.js'
 import { uniqueCategoryNames } from '../src/lib/category-utils.js'
@@ -11,6 +12,7 @@ export default async function handler(req, res) {
 
   try {
     const { supabase, user } = await createAuthenticatedClient(req)
+    if (req.method !== 'GET') await enforceUserRateLimit(supabase)
 
     if (req.method === 'GET' && req.query?.resource === 'categories') {
       const { data, error } = await supabase
