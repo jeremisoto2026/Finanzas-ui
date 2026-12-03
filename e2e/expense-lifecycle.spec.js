@@ -40,10 +40,18 @@ test('inicia sesión, crea, edita, filtra por mes y anula un gasto en Preview', 
   await accountOptions.first().click()
 
   const [createResponse] = await Promise.all([
-    page.waitForResponse((response) =>
-      response.url().includes('/api/gastos') && response.request().method() === 'POST',
-      { timeout: 20_000 },
-    ),
+    page.waitForResponse((response) => {
+      const request = response.request()
+      if (!response.url().includes('/functions/v1/finance-management-write') || request.method() !== 'POST') {
+        return false
+      }
+      try {
+        const payload = request.postDataJSON()
+        return payload?.path === '/api/gastos' && payload?.method === 'POST'
+      } catch {
+        return false
+      }
+    }, { timeout: 20_000 }),
     dialog.getByRole('button', { name: 'Registrar gasto' }).click(),
   ])
   const createResult = await createResponse.json()
