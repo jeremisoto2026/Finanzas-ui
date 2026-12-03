@@ -55,7 +55,8 @@ test('Supabase CLI config declares every Edge Function and explicit JWT verifica
     'notification-capture-sync',
     'send-reminders',
   ]) {
-    assert.match(config, new RegExp('\\\\[functions\\\\.' + name + '\\\\]\\\\s+verify_jwt = false'))
+    const section = config.split(`[functions.${name}]`)[1]?.split('\n[' )[0] || ''
+    assert.match(section, /verify_jwt = false/)
   }
   assert.match(config, /project_id = "finanzas-ui"/)
   assert.match(config, /max_rows = 1000/)
