@@ -1,48 +1,25 @@
 import { createClient } from "npm:@supabase/supabase-js@2.119.0"
-
-const ALLOWED_ORIGINS = new Set([
-  "https://localhost",
-  "http://localhost:5173",
-  "https://finanzas-ui-git-feat-finanzas-9b2dbf-jeremis-projects-53da5f18.vercel.app",
-])
-
-function isAllowedOrigin(origin: string) {
-  if (ALLOWED_ORIGINS.has(origin)) return true
-  return /^https:\/\/finanzas-[a-z0-9-]+-jeremis-projects-53da5f18\.vercel\.app$/.test(origin)
-}
+import { corsHeaders, handleCors } from "../_shared/cors.ts"
 
 function response(body: unknown, status: number, origin: string) {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
+      ...corsHeaders(origin, "POST, OPTIONS"),
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
-      "Access-Control-Allow-Origin": origin,
-      "Access-Control-Allow-Methods": "POST, OPTIONS",
-      "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type",
-      "Vary": "Origin",
     },
   })
 }
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin") || ""
+  if (!origin) return response({ error: "Origen no autorizado." }, 403, origin)
 
-  if (req.method === "OPTIONS") {
-    if (!origin || !isAllowedOrigin(origin)) return new Response("Origen no autorizado.", { status: 403 })
-    return new Response("ok", {
-      status: 200,
-      headers: {
-        "Access-Control-Allow-Origin": origin,
-        "Access-Control-Allow-Methods": "POST, OPTIONS",
-        "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type",
-        "Vary": "Origin",
-      },
-    })
-  }
+  const corsResponse = handleCors(req, "POST, OPTIONS")
+  if (corsResponse) return corsResponse
 
-  if (req.method !== "POST") return response({ error: "Método no permitido." }, 405, origin || "null")
-  if (!origin || !isAllowedOrigin(origin)) return response({ error: "Origen no autorizado." }, 403, origin || "null")
+  if (req.method !== "POST") return response({ error: "Método no permitido." }, 405, origin)
 
   try {
     const authorization = req.headers.get("Authorization") || ""
@@ -609,6 +586,6 @@ Deno.serve(async (req: Request) => {
     const message = error instanceof Error && error.name === "AbortError"
       ? "El proveedor de IA tardó demasiado en responder. Vuelve a intentarlo."
       : "No se pudo completar la prueba de IA."
-    return response({ error: message }, 500, origin || "null")
+    return response({ error: message }, 500, origin)
   }
 })
