@@ -306,7 +306,7 @@ test('User account management is available from the main navigation and uses aut
 
 test('Inactive accounts remain in history but cannot receive new movements', () => {
   const expense = read('src/components/gastos/TablaGastos.jsx')
-  const income = read('src/components/ingresos/TablaIngresos.jsx')
+  const income = read('src/components/ingresos/IncomeFormDialog.jsx')
   const api = read('api/cuentas.js')
   const native = read('src/lib/supabase.js')
   const writer = read('supabase/functions/finance-management-write/index.ts')
