@@ -10,7 +10,7 @@ import {
 } from '../supabase/functions/notification-capture-sync/finance-intelligence.js'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const corpus = JSON.parse(readFileSync(resolve(root, 'tests/fixtures/notification-evaluation-corpus.json'), 'utf8'))
+const corpus = JSON.parse(readFileSync(resolve(root, 'android/app/src/test/resources/notification-evaluation-corpus.json'), 'utf8'))
 const categoryNames = [
   'Alimentación', 'Salud e higiene', 'Transporte', 'Telefonía',
   'Suscripciones', 'Ropa', 'Tecnología', 'Nómina', 'Devoluciones',
