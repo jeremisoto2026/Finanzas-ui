@@ -1,4 +1,4 @@
-const DEFAULT_FINANCE_AI_MODEL = "@cf/google/gemma-4-26b-a4b-it"
+const DEFAULT_FINANCE_AI_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast"
 
 function configuredModel(envName) {
   const value = globalThis.Deno?.env?.get?.(envName)?.trim()
