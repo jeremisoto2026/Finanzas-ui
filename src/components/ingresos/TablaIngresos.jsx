@@ -756,7 +756,7 @@ export default function TablaIngresos() {
             <div className="h-2 overflow-hidden rounded-full bg-slate-800">
               <div className={`h-full rounded-full transition-all duration-700 ${metaIngresos.alcanzada ? 'bg-emerald-300' : 'bg-gradient-to-r from-emerald-600 to-emerald-400'}`} style={{ width: `${Math.min(metaIngresos.progreso, 100)}%` }} />
             </div>
-            <p className="mt-2 text-xs text-slate-500">{metaIngresos.alcanzada ? 'Objetivo mensual alcanzado' : `Faltan €${Math.max(0, metaIngresos.meta - total).toFixed(2)} para alcanzar el objetivo`}</p>
+            <p className="mt-2 text-xs text-slate-400">{metaIngresos.alcanzada ? 'Objetivo mensual alcanzado' : `Faltan €${Math.max(0, metaIngresos.meta - total).toFixed(2)} para alcanzar el objetivo`}</p>
           </div>
           <div className="flex flex-col gap-2 text-xs leading-relaxed text-slate-400 lg:border-l lg:border-slate-700/70 lg:pl-5">
             <span className="inline-flex items-center gap-2 font-semibold text-slate-300"><Shield className="h-3.5 w-3.5 text-emerald-400" />Datos contabilizados</span>
@@ -826,7 +826,7 @@ export default function TablaIngresos() {
               </div>
             ))}
           </div>
-          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-800/80 pt-3 text-[11px] text-slate-500">
+          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-800/80 pt-3 text-[11px] text-slate-400">
             <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-emerald-400" />Ingresos fijos · €{analisisTiposIngresos.fijos.toFixed(2)}</span>
             <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-amber-400" />Ingresos variables · €{analisisTiposIngresos.variables.toFixed(2)}</span>
           </div>
@@ -847,7 +847,7 @@ export default function TablaIngresos() {
                 <p className="mt-1 text-xs text-slate-400">Un listado claro de tus entradas registradas</p>
               </div>
               <div className="flex items-center justify-between gap-3 sm:justify-end">
-                <span className="text-xs text-slate-500">Total del listado</span>
+                <span className="text-xs text-slate-400">Total del listado</span>
                 <strong className="text-sm font-bold tabular-nums text-emerald-300">+€{total.toFixed(2)}</strong>
               </div>
             </div>
@@ -858,7 +858,7 @@ export default function TablaIngresos() {
                   <Wallet className="h-5 w-5" />
                 </span>
                 <p className="mt-3 text-sm font-semibold text-slate-200">No hay ingresos para mostrar</p>
-                <p className="mt-1 text-xs text-slate-500">Prueba a cambiar los filtros o registra un nuevo ingreso.</p>
+                <p className="mt-1 text-xs text-slate-400">Prueba a cambiar los filtros o registra un nuevo ingreso.</p>
               </div>
             ) : (
               <div className="divide-y divide-slate-800/80">
@@ -876,7 +876,7 @@ export default function TablaIngresos() {
                           <span className="max-w-full truncate rounded-md bg-slate-800 px-2 py-0.5 text-[10px] font-medium text-slate-300">{ingreso.categoria || 'Sin categoría'}</span>
                           <span className={`rounded-md px-2 py-0.5 text-[10px] font-medium ${tipo === 'fijo' ? 'bg-emerald-500/10 text-emerald-200' : 'bg-amber-500/10 text-amber-200'}`}>{tipo === 'fijo' ? 'Fijo' : 'Variable'}</span>
                         </div>
-                        <p className="mt-1 truncate text-[11px] text-slate-500">
+                        <p className="mt-1 truncate text-[11px] text-slate-400">
                           <span>{String(ingreso.fecha || '').slice(0, 10)}</span>
                           <span className="px-1.5 text-slate-700">·</span>
                           <span aria-label="Cuenta de entrada">{cuentaNombre || 'Sin cuenta registrada'}</span>
@@ -915,7 +915,7 @@ export default function TablaIngresos() {
               </div>
             )}
             <div className="border-t border-slate-800/80 bg-slate-950/30 px-4 py-2.5 sm:px-5">
-              <p className="text-[11px] text-slate-500">Solo se muestran ingresos contabilizados en tus cuentas.</p>
+              <p className="text-[11px] text-slate-400">Solo se muestran ingresos contabilizados en tus cuentas.</p>
             </div>
           </section>
     </div>
