@@ -35,8 +35,10 @@ val productionReleaseRequested = requestedTasks.any {
         it.endsWith("bundleRelease", ignoreCase = true)
 }
 val previewBuildRequested = requestedTasks.any {
-    it.contains("Debug", ignoreCase = true) ||
-        it.contains("Preview", ignoreCase = true)
+    it.endsWith("assembleDebug", ignoreCase = true) ||
+        it.endsWith("assemblePreview", ignoreCase = true) ||
+        it.endsWith("bundleDebug", ignoreCase = true) ||
+        it.endsWith("bundlePreview", ignoreCase = true)
 }
 
 if (productionReleaseRequested && !hasPersistentProductionSigning) {
