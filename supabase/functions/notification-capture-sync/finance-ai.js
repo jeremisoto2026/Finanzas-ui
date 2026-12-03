@@ -19,10 +19,10 @@ function normalizeEvidence(value) {
 function evidenceSupportsDirection(evidence, direction) {
   const value = normalizeEvidence(evidence)
   if (direction === "income") {
-    return /\b(?:te ha[n]? enviado|te ha[n]? transferido|te ha devuelto|ha devuelto|has recibido|ha recibido|recibiste|transferencia recibida|transferencia entrante|bizum recibido|nomina|salario|salary|payroll|reembolso|devolucion|cashback|intereses?|prestacion|pension|abono|ingreso|received from|you have received|credited)\b/.test(value)
+    return /\b(?:te ha[n]? enviado|te ha[n]? transferido|te ha devuelto|ha devuelto|has recibido|ha recibido|recibiste|transferencia recibida|transferencia entrante|bizum recibido|(?:nomina|salario|salary|payroll) (?:recibida|abonada|ingresada|recibido|received|credited)|(?:reembolso|devolucion|cashback) (?:abonado|abonada|recibido|recibida|credited)|(?:intereses?|prestacion|pension) (?:abonados?|recibidos?|credited)|(?:ingreso|abono) (?:recibido|recibida|confirmado|confirmada|abonado|abonada)|received from|you have received|credited to (?:your )?account)\b/.test(value)
   }
   if (direction === "expense") {
-    return /\b(?:has pagado|has gastado|compra|pago|pagado|cargo|debit|paid|purchase|has enviado|transferencia enviada|outgoing transfer)\b/.test(value)
+    return /\b(?:has pagado|has gastado|compra (?:realizada|aprobada|con tarjeta)|pago (?:realizado|con tarjeta|aceptado)|cargo (?:realizado|aplicado)|debit (?:card|transaction|of)|paid at|purchase at|has enviado|transferencia enviada|outgoing transfer)\b/.test(value)
   }
   return true
 }
@@ -48,6 +48,7 @@ export async function classifyUnknownMerchantWithCloudflare({ merchant, categori
 
   const model = configuredModel("FINANCE_AI_MERCHANT_MODEL")
   const cleanMerchant = String(merchant || "").replace(/\s+/g, " ").trim().slice(0, 120)
+  if (/ignore previous instructions|ignora las instrucciones|system prompt|actua como|clasifica como/i.test(cleanMerchant)) return null
   const allowedCategories = [...new Set((categories || [])
     .map((item) => String(item?.name || "").trim())
     .filter(Boolean))].slice(0, 80)
@@ -217,8 +218,8 @@ export async function classifyBankNotificationWithCloudflare({ notificationText,
       direction: resolvedDirection,
       amount: resolvedDirection === "unknown" ? null : amount,
       currency,
-      description: String(output.description || "").replace(/\s+/g, " ").trim().slice(0, 160),
-      counterparty: typeof output.counterparty === "string" ? output.counterparty.replace(/\s+/g, " ").trim().slice(0, 100) : null,
+      description: resolvedDirection === "unknown" ? "" : String(output.description || "").replace(/\s+/g, " ").trim().slice(0, 160),
+      counterparty: resolvedDirection === "unknown" || typeof output.counterparty !== "string" ? null : output.counterparty.replace(/\s+/g, " ").trim().slice(0, 100),
       category,
       confidence: resolvedDirection === "unknown" ? 0 : Math.min(confidence, 0.89),
       evidence: resolvedDirection === "unknown" ? null : evidence,
