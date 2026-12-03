@@ -12,7 +12,11 @@ class NotificationParserTest {
     @Test
     fun usesTheSharedMerchantNormalizationCorpus() {
         val fixture = javaClass.classLoader?.getResourceAsStream("merchant-normalization-cases.json")
-            ?: java.io.File("../../tests/fixtures/merchant-normalization-cases.json").takeIf { it.isFile }?.inputStream()
+            ?: sequenceOf(
+                java.io.File("tests/fixtures/merchant-normalization-cases.json"),
+                java.io.File("../tests/fixtures/merchant-normalization-cases.json"),
+                java.io.File("../../tests/fixtures/merchant-normalization-cases.json")
+            ).firstOrNull { it.isFile }?.inputStream()
             ?: error("No se encontró el corpus compartido de normalización.")
         val cases = org.json.JSONArray(fixture.bufferedReader().use { it.readText() })
         for (index in 0 until cases.length()) {
