@@ -8,7 +8,7 @@ object NotificationRedactor {
     private val phone = Regex("""(?<!\w)\+?\d[\d .()/-]{7,}\d(?!\w)""")
     private val longDigits = Regex("""(?<!\d)\d{7,}(?!\d)""")
     private val balanceLine = Regex("""(?i)\b(saldo|balance|disponible|available|l[ií]mite|limit|saldo actual|available balance)\b""")
-    private val personAfterTransfer = Regex("""(?i)(\b(?:bizum\s+(?:de|a)|te\s+ha[n]?\s+(?:enviado|transferido)|has\s+(?:enviado|transferido)|from|to)\s+)([\p{Lu}ÁÉÍÓÚÑ][\p{L}'’.-]+(?:\s+[\p{Lu}ÁÉÍÓÚÑ][\p{L}'’.-]+){0,2})""")
+    private val personAfterTransfer = Regex("""(?i)(\b(?:bizum\s+(?:de|a)|te\s+ha[n]?\s+(?:enviado|transferido)|from|to)\s+)([\p{Lu}ÁÉÍÓÚÑ][\p{L}'’.-]+(?:\s+[\p{Lu}ÁÉÍÓÚÑ][\p{L}'’.-]+){0,2})""")
     private val personAfterReceived = Regex("""(?i)(\b(?:recibido\s+de|received\s+from|enviado\s+a)\s+)([\p{Lu}ÁÉÍÓÚÑ][\p{L}'’.-]+(?:\s+[\p{Lu}ÁÉÍÓÚÑ][\p{L}'’.-]+){0,2})""")
 
     private val personBeforeIncoming = Regex("""(?i)([\p{Lu}ÁÉÍÓÚÑ][\p{L}'’.-]+(?:\s+[\p{Lu}ÁÉÍÓÚÑ][\p{L}'’.-]+){0,2})(\s+te\s+ha[n]?\s+(?:enviado|transferido))""")
