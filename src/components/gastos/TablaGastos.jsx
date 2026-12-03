@@ -58,6 +58,7 @@ export default function TablaGastos() {
   const loading = gastosQuery.isPending;
   const error = gastosQuery.error?.message || null;
   const [formOpen, setFormOpen] = useState(false);
+  const formDialogRef = useDialogFocus(formOpen);
   const [editingGastoId, setEditingGastoId] = useState(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');

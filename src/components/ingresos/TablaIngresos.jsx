@@ -48,6 +48,7 @@ export default function TablaIngresos() {
   const loading = ingresosQuery.isPending;
   const error = ingresosQuery.error?.message || null;
   const [formOpen, setFormOpen] = useState(false);
+  const formDialogRef = useDialogFocus(formOpen);
   const [editingIngresoId, setEditingIngresoId] = useState(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');

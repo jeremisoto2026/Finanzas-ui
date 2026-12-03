@@ -3,6 +3,7 @@ import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import Toast from '@/components/ui/Toast'
 import PagosFijosSection from '@/components/configuracion/PagosFijosSection'
+import { useDialogFocus } from '@/lib/useDialogFocus'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { addInstallmentDate, distributeInstallmentAmounts, localDateInputValue, sumMoney, sumMonthlyEquivalent } from '@/lib/finance-core'
 import { uniqueCategoryNames } from '@/lib/category-utils'
@@ -68,6 +69,8 @@ export default function Configuracion() {
   const [gastosRegistrados, setGastosRegistrados] = useState([])
   const [pagoCuotaDialog, setPagoCuotaDialog] = useState(null)
   const [pagoFijoDialog, setPagoFijoDialog] = useState(null)
+  const pagoFijoDialogRef = useDialogFocus(Boolean(pagoFijoDialog))
+  const pagoCuotaDialogRef = useDialogFocus(Boolean(pagoCuotaDialog))
   const [guardandoPagoFijo, setGuardandoPagoFijo] = useState(false)
   const guardandoPagoFijoRef = useRef(false)
   const [guardandoPagoCuota, setGuardandoPagoCuota] = useState(false)
@@ -770,7 +773,7 @@ export default function Configuracion() {
       <Toast message={error} onDismiss={dismissError} />
       {pagoFijoDialog && (
         <div className="fixed inset-0 z-[85] flex items-center justify-center bg-black/70 p-4" role="presentation">
-          <form onSubmit={registrarPagoFijo} role="dialog" aria-modal="true" aria-labelledby="fixed-payment-dialog-title" className="w-full max-w-lg space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl">
+          <form ref={pagoFijoDialogRef} onSubmit={registrarPagoFijo} role="dialog" aria-modal="true" aria-labelledby="fixed-payment-dialog-title" className="w-full max-w-lg space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl">
             <div className="flex items-start justify-between gap-4">
               <div><p className="text-xs font-semibold uppercase tracking-wider text-amber-400">Registrar gasto real</p>
                 <h2 id="fixed-payment-dialog-title" className="mt-1 text-lg font-bold text-white">{pagoFijoDialog.pago.nombre}</h2>
@@ -795,7 +798,7 @@ export default function Configuracion() {
       )}
       {pagoCuotaDialog && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4" role="presentation">
-          <form onSubmit={registrarPagoCuota} role="dialog" aria-modal="true" aria-labelledby="installment-payment-dialog-title" className="w-full max-w-lg space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl">
+          <form ref={pagoCuotaDialogRef} onSubmit={registrarPagoCuota} role="dialog" aria-modal="true" aria-labelledby="installment-payment-dialog-title" className="w-full max-w-lg space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-emerald-400">Registrar movimiento</p>
