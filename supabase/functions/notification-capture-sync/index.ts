@@ -3,6 +3,7 @@ import { corsHeaders as sharedCorsHeaders, handleCors } from "../_shared/cors.ts
 import { hasAiProcessingConsent } from "../_shared/ai-consent.js"
 import { redactNotificationText } from "../_shared/redact-notification.js"
 import { resolveAmount } from "./amount-resolution.js"
+import { normalizeMerchantKey } from "./normalize-merchant-key.js"
 import { classifyExpenseMerchant, classifyIncomeNotice, classifyExplicitBankNotificationDirection } from "./finance-intelligence.js"
 import { classifyUnknownMerchantWithCloudflare, classifyBankNotificationWithCloudflare } from "./finance-ai.js"
 
@@ -228,17 +229,7 @@ function normalizeCaptureSource(value: unknown): CaptureSource {
   }
 }
 
-function normalizeMerchantKey(value: string) {
-  return normalizeText(value)
-    .toLocaleUpperCase("es")
-    .replace(/(?<=\p{L})-(?=\p{L})/gu, "")
-    .replace(/\b(COMPRA|TARJETA|PAGO|PAGADO|PAYMENT|CONTACTLESS|TPV|POS|REVOLUT|GOOGLE|WALLET)\b/g, " ")
-    .replace(/\b\d{2,}\b/g, " ")
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim()
-    .replace(/\s+/g, "-")
-    .slice(0, 120)
-}
+
 
 type ValidIncomeCandidate = {
   id: string
