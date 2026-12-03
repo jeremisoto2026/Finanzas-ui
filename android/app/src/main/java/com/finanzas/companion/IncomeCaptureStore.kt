@@ -19,6 +19,7 @@ data class LocalIncomeCandidate(
 )
 
 class IncomeCaptureStore(context: Context) {
+    private val appContext = context.applicationContext
     private val encrypted = EncryptedPreferences(
         context = context,
         namespace = "finanzas_local_income_candidates",
@@ -62,7 +63,7 @@ class IncomeCaptureStore(context: Context) {
     @Synchronized
     fun readAll(): List<LocalIncomeCandidate> {
         val raw = encrypted.getString(KEY) ?: return emptyList()
-        return try {
+        val candidates = try {
             val array = JSONArray(raw)
             buildList {
                 for (index in 0 until array.length()) {
@@ -82,13 +83,19 @@ class IncomeCaptureStore(context: Context) {
                         notificationKey = item.optString("notificationKey").takeIf { it.isNotBlank() && it != "null" },
                         suggestedCategory = item.optString("suggestedCategory").takeIf { it.isNotBlank() && it != "null" },
                         classificationConfidence = item.optDouble("classificationConfidence", 0.0).coerceIn(0.0, 1.0),
-                        rawNotificationText = item.optString("rawNotificationText").take(4_000)
+                        rawNotificationText = NotificationRedactor.redact(
+                            item.optString("rawNotificationText").take(4_000),
+                            NotificationRedactor.shouldRedactPeople(appContext)
+                        )
                     ))
                 }
-            }.sortedByDescending { it.occurredAtMillis }
+            }
         } catch (_: Exception) {
-            emptyList()
+            return emptyList()
         }
+        // Persist sanitized legacy entries so the old clear-text body never returns on a later sync.
+        persist(candidates)
+        return candidates.sortedByDescending { it.occurredAtMillis }
     }
 
     @Synchronized
