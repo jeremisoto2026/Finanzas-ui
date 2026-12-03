@@ -231,7 +231,7 @@ export default async function handler(req, res) {
     }
     if (body.currencyCode !== undefined) {
       const currencyCode = validateText(String(body.currencyCode || '').trim().toUpperCase(), { field: 'La moneda', required: true, maxLength: 3 })
-      if (!/^[A-Z]{3}$/.test(currencyCode)) throw new Error('La moneda debe ser un código de tres letras, por ejemplo EUR.')
+      if (!/^[A-Z]{3}$/.test(currencyCode)) throw new ApiValidationError('La moneda debe ser un código de tres letras, por ejemplo EUR.')
       if (currencyCode !== String(account.currency_code || 'EUR').trim().toUpperCase()) {
         const { count, error: movementCountError } = await supabase.from('transactions')
           .select('id', { count: 'exact', head: true })
