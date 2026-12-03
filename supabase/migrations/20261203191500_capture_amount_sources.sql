@@ -20,7 +20,7 @@ begin
   ) then
     alter table public.notification_capture_events
       add constraint notification_capture_events_amount_source_check
-      check (amount_source in ('parser', 'ai'));
+      check (amount_source in ('parser', 'ai', 'unknown'));
   end if;
 
   if not exists (
