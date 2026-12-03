@@ -109,7 +109,7 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'DELETE') {
-      const id = validateText(req.body?.id, { field: 'El identificador del gasto', required: true, maxLength: 128 })
+      const id = validateText(req.body?.id ?? req.query?.id, { field: 'El identificador del gasto', required: true, maxLength: 128 })
       if (await isInstallmentLinked(supabase, user.id, id)) {
         return res.status(409).json({ error: 'Este gasto está vinculado a una cuota. Anula o corrige el pago desde Gestión financiera para no dejar una cuota pagada sin su movimiento.' })
       }
