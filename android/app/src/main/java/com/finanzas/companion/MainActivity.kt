@@ -16,8 +16,6 @@ import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import com.getcapacitor.BridgeActivity
-import com.google.firebase.FirebaseApp
-import com.google.firebase.FirebaseOptions
 
 class MainActivity : BridgeActivity() {
     private var appLockAuthenticated = false
@@ -25,18 +23,8 @@ class MainActivity : BridgeActivity() {
     private var appLockCover: View? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Ensure Firebase Messaging has a default app before Capacitor can invoke
-        // PushNotificationsPlugin.register() on its plugin thread.
-        FirebaseApp.initializeApp(this) ?: FirebaseApp.initializeApp(
-            this,
-            FirebaseOptions.Builder()
-                .setApplicationId("1:591403777520:android:63c9929a808049e82b3135")
-                .setApiKey("AIzaSyAGTUjB735Hhu7K20i9fe6fDwJtnmPONGs")
-                .setProjectId("finanzas-515300")
-                .setGcmSenderId("591403777520")
-                .build(),
-        )
-
+        // FirebaseInitProvider loads the selected google-services.json configuration
+        // before the activity starts; avoid duplicating its public API key here.
         NotificationNavigationStore.save(this, intent)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         registerPlugin(LocalCapturesPlugin::class.java)

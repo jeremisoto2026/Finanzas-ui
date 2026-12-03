@@ -141,18 +141,19 @@ Objetivo: que los tests detecten fallos reales y no solo cambios de texto. Riesg
 
 - [x] **4.1 Reducir pruebas de presentación basadas en regex.** Se eliminan 21 archivos de comprobaciones basadas en regex/lectura de fuente que eran de presentación, redundantes o no ejecutaban el comportamiento. Se añaden pruebas de comportamiento del formulario de acceso y del adaptador HTTP local; las rutas de API también se ejercitan directamente. Se conservan únicamente los contratos de bajo nivel documentados en `docs/TESTING.md` (Android/Kotlin, Deno Edge Functions, límites de arquitectura y SQL); no se presentan como pruebas de comportamiento UI.
 - [x] **4.2 Pruebas de API.** Nuevas pruebas ejercitan la autenticación real del helper con cliente Supabase inyectado, token ausente/caducado, rutas de gastos e ingresos con 401 en lectura/escritura y aislamiento de cuentas por `user_id`. Se mantienen pruebas de validación de payloads, paginación y mapeo de errores Postgres ya ejecutadas directamente contra funciones.
-- [ ] **4.3 E2E con Playwright.** Implementado el recorrido iniciar sesión → crear gasto → editar → filtrar por mes → anular → comprobar que el total del dashboard vuelve al valor inicial. El workflow usa exclusivamente Supabase Preview. Para ejecutarlo falta configurar los secretos `PREVIEW_E2E_EMAIL` y `PREVIEW_E2E_PASSWORD` con un usuario E2E dedicado y al menos una cuenta activa en Preview; no se usan cuentas personales ni Producción.
-- [ ] **4.4 Cobertura mínima.** Añadido `npm run test:coverage` con umbrales de 90% de líneas, 90% de funciones y 68% de ramas sobre módulos centrales de `src/lib/` y `server/`. Pendiente confirmar el resultado en GitHub Actions y ajustar solo si el informe real lo exige.
+- [x] **4.3 E2E con Playwright.** Recorrido completo validado: iniciar sesión → crear gasto → editar → filtrar por mes → anular → comprobar que el total del dashboard vuelve al valor inicial. El workflow usa exclusivamente Supabase Preview y el usuario E2E dedicado configurado en GitHub Actions.
+- [x] **4.4 Cobertura mínima.** `npm run test:coverage` pasó en GitHub Actions con los umbrales configurados: 90% de líneas, 90% de funciones y 68% de ramas sobre módulos centrales de `src/lib/` y `server/`.
 - [x] **4.5 Migraciones y RLS.** Workflow aislado con Supabase CLI 3.4.0: levanta solo Postgres local, aplica todas las migraciones desde una base vacía y ejecuta pgTAP. El test falla si cualquier tabla o tabla particionada de `public` tiene RLS desactivado. No enlaza ni ejecuta comandos contra Preview o Producción.
 
 **Criterios de aceptación:** los contratos de bajo nivel que leen fuente están justificados y documentados; el flujo E2E debe pasar tras configurar el usuario Preview; el chequeo RLS se ejecuta en cada PR que toca migraciones.
 
 ### Informe de la fase 4
-Fase en curso. El resultado final depende de validar CI, Playwright con usuario Preview dedicado y cobertura.
 
-### Pasos manuales para el propietario
-- Crear en Supabase Preview un usuario exclusivo para E2E y al menos una cuenta activa de prueba.
-- Añadir en GitHub Actions los secretos `PREVIEW_E2E_EMAIL` y `PREVIEW_E2E_PASSWORD`. No usar el correo/contraseña de la cuenta personal ni credenciales de Producción.
+Fase completada y fusionada en `main` mediante el PR #73 (commit squash `bf07e512eebc3e682ec861629fa8769f73a2da89`).
+- Playwright E2E completo en Supabase Preview: crear, editar, filtrar y anular gasto; el dashboard recupera el total inicial.
+- Cobertura, CI web, CI Android y migraciones/RLS locales pasaron en GitHub Actions.
+- El workflow E2E usa los secretos dedicados `PREVIEW_E2E_EMAIL` y `PREVIEW_E2E_PASSWORD`; los movimientos E2E de Preview se anularon, no se borraron ni contabilizaron.
+- No se ejecutaron migraciones en Producción ni se modificó su base de datos.
 
 ---
 
@@ -160,17 +161,18 @@ Fase en curso. El resultado final depende de validar CI, Playwright con usuario 
 
 Objetivo: build de release más seguro y configuración sin valores fijados. Riesgo medio: **prueba el APK de release en un dispositivo real**.
 
-- [ ] **5.1 Activar R8.** En `android/app/build.gradle.kts` el tipo `release` tiene `isMinifyEnabled = false`. Actívalo (`true`, con `isShrinkResources = true` si procede) y añade reglas ProGuard para Capacitor, Firebase Messaging, androidx.credentials y los plugins propios (`LocalCapturesPlugin`, `AppLockPlugin`, `BankAppAuthorizationPlugin`). Verifica inicio de sesión con Google, captura de notificaciones, bloqueo biométrico y notificaciones push en el APK de release.
-- [ ] **5.2 Versionado único.** `versionCode = 36` y `versionName = "1.0.35"` están escritos a mano. Muévelos a `gradle.properties` o derívalos del CI (por ejemplo `github.run_number`) y documenta cómo subir versión.
-- [ ] **5.3 Configuración sin literales.** URL y clave publishable de Supabase de producción y de Preview, y el `GOOGLE_WEB_CLIENT_ID`, están escritos en `build.gradle.kts`; las mismas claves aparecen en `android-production.yml` y `android-companion.yml`. Pásalos a variables de Actions (`vars.*`) y a `buildConfigField` leyendo propiedades de Gradle. Son valores públicos, así que esto es por mantenimiento y para evitar mezclar entornos, no por secreto.
-- [ ] **5.4 Clave de Firebase.** `android/app/google-services.json` está commiteado y `MainActivity.kt` incluye el API key de Firebase en el código. Una clave de Firebase para Android no es secreta, pero debe estar **restringida** en Google Cloud (nombre de paquete + huella SHA-1 de los keystores de Preview y Producción). Documenta los pasos exactos en `docs/` y, si es posible, lee la configuración de `google-services.json` en lugar de repetirla en `MainActivity.kt`.
-- [ ] **5.5 Tests Kotlin** (`IncomeNotificationClassifierTest`, `NotificationParserTest`) siguen en verde; añade casos para OTP/códigos de verificación (el parser ya los excluye) y para importes en formatos europeos (`1.234,56 €`).
-- [ ] **5.6 Revisar la superficie nativa.** Confirma que `NotificationCaptureService` solo procesa las apps autorizadas por el usuario, que `EncryptedPreferences` cifra lo que guarda y que ningún log escribe contenido de notificaciones. Anota hallazgos en el PR.
+- [ ] **5.1 Activar R8.** Activado R8 y resource shrinking para Preview release-like y Production release; añadidas reglas ProGuard para Capacitor, Firebase Messaging, androidx.credentials, Google Identity y plugins nativos propios. Pendiente validar CI y probar Google Sign-In, captura bancaria, bloqueo biométrico y push en la APK Preview minificada instalada en un dispositivo real.
+- [x] **5.2 Versionado único.** `finanzas.versionCode` y `finanzas.versionName` se centralizan en `android/gradle.properties`; se documenta cómo subir versión en `docs/ANDROID-SECURITY.md`.
+- [ ] **5.3 Configuración sin literales.** Gradle y los workflows leen URL/Publishable Key Supabase y Google Web Client ID desde variables de GitHub Actions y `buildConfigField`. Falta que el propietario configure las variables de repositorio indicadas en `docs/ANDROID-SECURITY.md` y validar los builds.
+- [ ] **5.4 Clave de Firebase.** Se eliminó la API key duplicada de `MainActivity.kt`; Firebase se inicializa mediante `google-services.json`. Los pasos para restringir la key por paquete y SHA-1 están documentados en `docs/ANDROID-SECURITY.md`. Falta aplicar la restricción en Google Cloud Console con las huellas SHA-1 de ambos keystores.
+- [x] **5.5 Tests Kotlin**. `IncomeNotificationClassifierTest` y `NotificationParserTest` cubren exclusión de OTP/códigos de verificación e importes europeos, incluido `1.234,56 €`; CI Android ejecuta estos tests.
+- [x] **5.6 Revisar la superficie nativa.** Verificado que `NotificationCaptureService` consulta la lista de paquetes autorizados antes de leer extras, excluye Google Wallet, `EncryptedPreferences` usa AES-256-GCM con Android Keystore y los logs revisados no escriben contenido ni importes de notificaciones.
 
 **Criterios de aceptación:** APK de release firmado y minificado funcional en dispositivo; ningún valor de entorno literal en `build.gradle.kts` ni `MainActivity.kt`; documentación de restricción de la clave.
 
 ### Informe de la fase 5
-_(rellenar al terminar)_
+
+En curso en el PR #74 (`mejoras/fase-5-android`). Se han implementado R8, el build type Preview minificado y aislado, versionado centralizado, variables de entorno públicas, eliminación de configuración Firebase duplicada y documentación de seguridad. Los tests Kotlin ya cubren OTP y formato europeo. Quedan pendientes la configuración manual de variables GitHub, la restricción de la API key Firebase y la validación del APK Preview minificado en un dispositivo real. No se ha fusionado el PR ni se ha tocado Producción.
 
 ---
 
@@ -193,8 +195,8 @@ _(rellenar al terminar)_
 
 Un agente no puede ni debe hacer esto: apúntalos aquí según vayan apareciendo.
 
-- Restringir la API key de Firebase en Google Cloud Console (paquete + SHA-1).
-- Crear o actualizar variables y secretos en GitHub Actions, Vercel y Supabase.
+- Restringir la API key de Firebase en Google Cloud Console (paquetes `com.finanzas.mobile` y `com.finanzas.mobile.preview` + SHA-1 de ambos keystores).
+- Configurar las variables GitHub Actions `FINANZAS_PREVIEW_SUPABASE_URL`, `FINANZAS_PREVIEW_SUPABASE_PUBLISHABLE_KEY`, `FINANZAS_PROD_SUPABASE_URL`, `FINANZAS_PROD_SUPABASE_PUBLISHABLE_KEY` y `FINANZAS_GOOGLE_WEB_CLIENT_ID`, además de los secretos de firma existentes.
 - Aplicar las migraciones nuevas en Preview, validar y después en Producción.
 - Configurar `supabase/config.toml`/secretos de las Edge Functions en cada entorno.
 - Decidir la visibilidad del repositorio y la rotación de claves.

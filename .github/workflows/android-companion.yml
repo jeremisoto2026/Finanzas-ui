@@ -65,8 +65,8 @@ jobs:
         env:
           # These are the public Supabase project URL and publishable key.
           # Vite embeds VITE_* values into the APK at build time; they are not server secrets.
-          VITE_SUPABASE_URL: "https://brkckgaicoqkqdcwwftm.supabase.co"
-          VITE_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_4aTVOdrHyro5iyDctv1mjg__yI6jqh-"
+          VITE_SUPABASE_URL: ${{ vars.FINANZAS_PREVIEW_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.FINANZAS_PREVIEW_SUPABASE_PUBLISHABLE_KEY }}
           VITE_WEB_PUSH_PUBLIC_KEY: "BCCG0oqkafAUE2lXK9FsIWkT-qWSCQtwNk9PWCFYJa071-aZ9m7K1HsI-jc4JjTwMfX37dFPGlpIoXK58pUfBeQ"
           VITE_FINANCE_AI_LAB_ENABLED: "true"
 
@@ -109,19 +109,33 @@ jobs:
           chmod 600 "$keystore_path"
           echo "FINANZAS_PREVIEW_KEYSTORE_PATH=$keystore_path" >> "$GITHUB_ENV"
 
-      - name: Assemble debug APK
-        run: gradle --no-daemon :app:assembleDebug
+      - name: Assemble minified Preview APK
+        run: gradle --no-daemon :app:assemblePreview
         env:
-          # Gradle reads these in android/app/build.gradle.kts to select the
-          # persistent Preview signing config instead of the ephemeral debug key.
           FINANZAS_PREVIEW_KEYSTORE_PASSWORD: ${{ secrets.FINANZAS_PREVIEW_KEYSTORE_PASSWORD }}
           FINANZAS_PREVIEW_KEY_ALIAS: ${{ secrets.FINANZAS_PREVIEW_KEY_ALIAS }}
           FINANZAS_PREVIEW_KEY_PASSWORD: ${{ secrets.FINANZAS_PREVIEW_KEY_PASSWORD }}
+          FINANZAS_PREVIEW_SUPABASE_URL: ${{ vars.FINANZAS_PREVIEW_SUPABASE_URL }}
+          FINANZAS_PREVIEW_SUPABASE_PUBLISHABLE_KEY: ${{ vars.FINANZAS_PREVIEW_SUPABASE_PUBLISHABLE_KEY }}
+          FINANZAS_GOOGLE_WEB_CLIENT_ID: ${{ vars.FINANZAS_GOOGLE_WEB_CLIENT_ID }}
 
-      - name: Upload personal preview APK
+      - name: Add Android build-tools to PATH
+        shell: bash
+        run: |
+          set -euo pipefail
+          build_tools_dir="$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          test -x "$build_tools_dir/apksigner"
+          echo "$build_tools_dir" >> "$GITHUB_PATH"
+
+      - name: Verify Preview APK signature
+        run: |
+          set -euo pipefail
+          apksigner verify --verbose --print-certs app/build/outputs/apk/preview/app-preview.apk
+
+      - name: Upload minified Preview APK
         uses: actions/upload-artifact@v7.0.2
         with:
           name: finanzas-mobile-poco-f8-pro-preview
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/preview/app-preview.apk
           if-no-files-found: error
           retention-days: 14
