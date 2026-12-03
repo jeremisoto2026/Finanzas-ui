@@ -540,18 +540,24 @@ Deno.serve(async (req: Request) => {
     ].filter((item) => aiProcessingConsent && Boolean(item.notificationText))
     const directionBatch = await runWithConcurrencyBudget(
       aiDirectionTasks.slice(0, MAX_AI_CLASSIFICATIONS_PER_SYNC),
-      (item) => classifyBankNotificationWithCloudflare({
-        notificationText: item.notificationText,
-        expenseCategories: categories || [],
-        incomeCategories: incomeCategories || [],
-      }),
+      async (item) => {
+        const startedAt = Date.now()
+        const result = await classifyBankNotificationWithCloudflare({
+          notificationText: item.notificationText,
+          expenseCategories: categories || [],
+          incomeCategories: incomeCategories || [],
+        })
+        return result ? { ...result, latencyMs: Date.now() - startedAt } : null
+      },
       { concurrency: 3, maxCalls: MAX_AI_CLASSIFICATIONS_PER_SYNC, deadlineAt: aiDeadlineAt, minimumRemainingMs: 8_100 },
     )
-    const directionById = new Map<string, Awaited<ReturnType<typeof classifyBankNotificationWithCloudflare>>>()
+    const directionById = new Map<string, (NonNullable<Awaited<ReturnType<typeof classifyBankNotificationWithCloudflare>>> & { latencyMs?: number })>()
     aiDirectionTasks.forEach((item, index) => {
       if (directionBatch.results[index]) directionById.set(item.id, directionBatch.results[index])
     })
     let aiClassificationsUsed = directionBatch.started
+    const attemptedAiIds = new Set(aiDirectionTasks.slice(0, directionBatch.started).map((item) => item.id))
+    const decisionRows: Record<string, unknown>[] = []
 
     const merchantCacheKeys = [...new Set(captures.map((capture) =>
       normalizeMerchantKey(directionById.get(capture.id)?.description || capture.merchant)
@@ -666,19 +672,22 @@ Deno.serve(async (req: Request) => {
 
         if (!existingExpense?.id) {
           const source = capture.sources[0]
-          const matchingIncomeCandidate = source && incomeCandidates.some((candidate) =>
+          const matchingIncomeCandidate = source && incomeCandidates.find((candidate) =>
             candidate.sourceApp === source.sourceApp &&
             candidate.amountCents !== null &&
             candidate.amountCents === capture.amountCents &&
             Math.abs(new Date(candidate.occurredAt).getTime() - new Date(capture.occurredAt).getTime()) <= 2_000
           )
+          const incomeFingerprint = matchingIncomeCandidate
+            ? await sha256(userId + "|income|" + matchingIncomeCandidate.id)
+            : await sha256(userId + "|ai-income|" + capture.id)
           const localIncomeSuggestion = classifyIncomeNotice(capture.notificationText, incomeCategories || [])
           if (source && !matchingIncomeCandidate) {
             aiIncomeRows.push({
               user_id: userId,
               source_app: source.sourceApp,
               source_label: source.label,
-              fingerprint: await sha256(userId + "|ai-income|" + capture.id),
+              fingerprint: incomeFingerprint,
               amount: amountResolution.amountCents === null ? null : amountResolution.amountCents / 100,
               suggested_amount: amountResolution.suggestedAmountCents === null ? null : amountResolution.suggestedAmountCents / 100,
               amount_source: amountResolution.source,
@@ -695,6 +704,20 @@ Deno.serve(async (req: Request) => {
             })
             reclassifiedIncomeCaptures.push(capture)
           }
+          decisionRows.push({
+            user_id: userId,
+            capture_fingerprint: incomeFingerprint,
+            capture_kind: "income",
+            decision_source: explicitDirection ? "deterministic" : notificationAnalysis ? "ai" : "none",
+            regex_direction: explicitDirection,
+            ai_direction: notificationAnalysis?.direction ?? null,
+            ai_confidence: notificationAnalysis?.confidence ?? null,
+            ai_disagreed: Boolean(explicitDirection && notificationAnalysis && notificationAnalysis.direction !== explicitDirection),
+            ai_model: notificationAnalysis?.model ?? null,
+            ai_latency_ms: notificationAnalysis?.latencyMs ?? null,
+            ai_failed: attemptedAiIds.has(capture.id) && !notificationAnalysis,
+            expires_at: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString(),
+          })
           const { error: staleExpenseError } = await supabase
             .from("notification_capture_events")
             .update({ status: "ignored" })
@@ -740,6 +763,21 @@ Deno.serve(async (req: Request) => {
         : directionCategoryId || ruleCategoryId || suggestedCategoryId ||
           deterministic.category?.id || aiCategoryId || null
 
+
+      decisionRows.push({
+        user_id: userId,
+        capture_fingerprint: pairKey,
+        capture_kind: "expense",
+        decision_source: explicitDirection ? "deterministic" : notificationAnalysis ? "ai" : "none",
+        regex_direction: explicitDirection,
+        ai_direction: notificationAnalysis?.direction ?? null,
+        ai_confidence: notificationAnalysis?.confidence ?? null,
+        ai_disagreed: Boolean(explicitDirection && notificationAnalysis && notificationAnalysis.direction !== explicitDirection),
+        ai_model: notificationAnalysis?.model ?? null,
+        ai_latency_ms: notificationAnalysis?.latencyMs ?? null,
+        ai_failed: attemptedAiIds.has(capture.id) && !notificationAnalysis,
+        expires_at: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString(),
+      })
 
       const account = resolveMappedAccount(
         capture,
@@ -920,6 +958,21 @@ Deno.serve(async (req: Request) => {
           const expenseCategoryId = notificationAnalysis?.category
             ? categoryIds.get(normalizeText(notificationAnalysis.category)) || null
             : null
+          const expensePairKey = await sha256(userId + "|ai-expense-pair|" + candidate.id)
+          decisionRows.push({
+            user_id: userId,
+            capture_fingerprint: expensePairKey,
+            capture_kind: "expense",
+            decision_source: explicitDirection ? "deterministic" : notificationAnalysis ? "ai" : "none",
+            regex_direction: explicitDirection,
+            ai_direction: notificationAnalysis?.direction ?? null,
+            ai_confidence: notificationAnalysis?.confidence ?? null,
+            ai_disagreed: Boolean(explicitDirection && notificationAnalysis && notificationAnalysis.direction !== explicitDirection),
+            ai_model: notificationAnalysis?.model ?? null,
+            ai_latency_ms: notificationAnalysis?.latencyMs ?? null,
+            ai_failed: attemptedAiIds.has(candidate.id) && !notificationAnalysis,
+            expires_at: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString(),
+          })
           aiExpenseRows.push({
             user_id: userId,
             source_app: candidate.sourceApp,
@@ -933,7 +986,7 @@ Deno.serve(async (req: Request) => {
             notification_text: "Dirección de gasto detectada · Pendiente de confirmación",
             occurred_at: candidate.occurredAt,
             status: "needs_review",
-            pair_key: await sha256(userId + "|ai-expense-pair|" + candidate.id),
+            pair_key: expensePairKey,
             parsed_merchant: notificationAnalysis?.description || "Movimiento bancario",
             parsed_amount: candidateAmountResolution.amountCents === null
               ? null
@@ -987,11 +1040,26 @@ Deno.serve(async (req: Request) => {
           classificationConfidence = 0
           classificationSource = "none"
         }
+        const incomeFingerprint = await sha256(userId + "|income|" + candidate.id)
+        decisionRows.push({
+          user_id: userId,
+          capture_fingerprint: incomeFingerprint,
+          capture_kind: "income",
+          decision_source: explicitDirection ? "deterministic" : notificationAnalysis ? "ai" : "none",
+          regex_direction: explicitDirection,
+          ai_direction: notificationAnalysis?.direction ?? null,
+          ai_confidence: notificationAnalysis?.confidence ?? null,
+          ai_disagreed: Boolean(explicitDirection && notificationAnalysis && notificationAnalysis.direction !== explicitDirection),
+          ai_model: notificationAnalysis?.model ?? null,
+          ai_latency_ms: notificationAnalysis?.latencyMs ?? null,
+          ai_failed: attemptedAiIds.has(candidate.id) && !notificationAnalysis,
+          expires_at: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString(),
+        })
         return {
         user_id: userId,
         source_app: candidate.sourceApp,
         source_label: candidate.sourceLabel,
-        fingerprint: await sha256(userId + "|income|" + candidate.id),
+        fingerprint: incomeFingerprint,
         amount: candidateAmountResolution.amountCents === null
           ? null
           : candidateAmountResolution.amountCents / 100,
@@ -1040,9 +1108,22 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    if (decisionRows.length > 0) {
+      const { error: decisionLogError } = await supabase
+        .from("notification_capture_decisions")
+        .upsert(decisionRows, {
+          onConflict: "user_id,capture_fingerprint",
+          ignoreDuplicates: true,
+        })
+      if (decisionLogError) {
+        console.warn("No se pudieron guardar algunas decisiones de captura:", decisionLogError.message)
+      }
+    }
+
     return json({
       ok: true,
       syncedCaptures: captures.length,
+      loggedDecisions: decisionRows.length,
       skippedCaptures: rejectedCaptures,
       syncedEvents: savedRows?.length || rows.length,
       syncedIncomeCandidates,
