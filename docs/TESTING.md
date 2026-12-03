@@ -14,6 +14,7 @@ Las pruebas de comportamiento importan y ejecutan funciones/componentes; no debe
 | `debt-account-ledger.test.js` | Protege la relación entre las acciones de deuda, sus RPC SQL y el registro contable atómico. | Todas las migraciones se aplican desde cero en Postgres local; el test E2E cubre el ciclo de gasto. |
 | `api-client-contract.test.js` | Impide regresiones arquitectónicas como reemplazar globalmente `window.fetch` o duplicar las escrituras nativas. | Las rutas de gastos/ingresos se invocan en tests HTTP con respuestas reales 401 y Playwright recorre el flujo Preview. |
 | `supabase-config.test.js` | Verifica que el proyecto CLI y la documentación local declaran explícitamente funciones y opciones. | `supabase start`, `db reset` y `test db` se ejecutan en CI sobre una base local vacía. |
+| `android-account-export.test.js` | Comprueba el registro del plugin Capacitor, el contrato MediaStore y la notificación nativa de descarga; Node no puede ejecutar el ContentResolver ni NotificationManager de Android. | El workflow Android compila el plugin Kotlin, sincroniza Capacitor y genera/verifica la APK Preview; la pantalla espera la escritura real y avisa si Android bloquea la notificación. |
 
 ## Pruebas de comportamiento
 

@@ -18,6 +18,7 @@ const justifiedContracts = new Set([
   'tests/dark-theme-contrast.test.js',
   'tests/no-alert-calls.test.js',
   'tests/pagination-contract.test.js',
+  'tests/android-account-export.test.js',
 ])
 
 async function collectTestFiles(directory) {

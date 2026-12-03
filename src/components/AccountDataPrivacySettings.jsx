@@ -1,35 +1,12 @@
 import { useState } from 'react'
 import { AlertTriangle, Download, FileSpreadsheet, Loader2, ShieldCheck, Trash2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
+import { downloadAccountExport } from '@/lib/account-export-download'
 import { fetchAllSupabaseRows } from '@/lib/supabase-pagination'
 import { ACCOUNT_EXPORT_TABLES, buildAccountExportCsv, buildAccountExportPayload } from '@/lib/account-data-export'
 
-function downloadFile(data, filename, type) {
-  const blob = new Blob([data], { type })
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = filename
-  document.body.appendChild(anchor)
-  anchor.click()
-  anchor.remove()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
-
-function downloadJson(data) {
-  downloadFile(
-    JSON.stringify(data, null, 2),
-    `finanzas-exportacion-${new Date().toISOString().slice(0, 10)}.json`,
-    'application/json;charset=utf-8'
-  )
-}
-
-function downloadCsv(data) {
-  downloadFile(
-    buildAccountExportCsv(data),
-    `finanzas-exportacion-${new Date().toISOString().slice(0, 10)}.csv`,
-    'text/csv;charset=utf-8'
-  )
+function exportFileName(extension) {
+  return `finanzas-exportacion-${new Date().toISOString().slice(0, 10)}.${extension}`
 }
 
 export default function AccountDataPrivacySettings() {
@@ -71,11 +48,19 @@ export default function AccountDataPrivacySettings() {
 
       const payload = buildAccountExportPayload({ user, profile, data: records })
       if (format === 'csv') {
-        downloadCsv(payload)
-        setMessage('Se ha descargado el CSV UTF-8 con tus registros y sus datos completos.')
+        const result = await downloadAccountExport(buildAccountExportCsv(payload), exportFileName('csv'), 'text/csv;charset=utf-8')
+        setMessage(result.native
+          ? result.notificationShown
+            ? `CSV guardado en Descargas/Finanzas: ${result.fileName}`
+            : `CSV guardado en Descargas/Finanzas, pero Android no pudo mostrar el aviso. Revisa las notificaciones de Finanzas.`
+          : `Descarga del CSV iniciada: ${result.fileName}`)
       } else {
-        downloadJson(payload)
-        setMessage('Se ha descargado el archivo JSON completo con tus datos financieros y preferencias.')
+        const result = await downloadAccountExport(JSON.stringify(payload, null, 2), exportFileName('json'), 'application/json;charset=utf-8')
+        setMessage(result.native
+          ? result.notificationShown
+            ? `JSON guardado en Descargas/Finanzas: ${result.fileName}`
+            : `JSON guardado en Descargas/Finanzas, pero Android no pudo mostrar el aviso. Revisa las notificaciones de Finanzas.`
+          : `Descarga del JSON iniciada: ${result.fileName}`)
       }
     } catch (exportError) {
       setError(exportError?.message || 'No se pudo exportar la cuenta. Inténtalo de nuevo.')
