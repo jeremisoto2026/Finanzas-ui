@@ -299,9 +299,9 @@ export default function PendingMovementsReview({
           <div>
             <h2 className="text-sm font-semibold text-white">Privacidad y seguridad</h2>
             <p className="mt-1 text-xs leading-relaxed text-slate-400">
-              Solo se sincronizan el nombre de la aplicación emisora, comercio, importe, fecha y categoría sugerida.
-              No se envía el texto completo del aviso ni se solicitan o almacenan datos de tarjetas bancarias.
-              Finanzas asocia cada app autorizada a su cuenta correspondiente para evitar asignaciones incorrectas.
+              El texto del aviso solo se envía a Cloudflare cuando has dado consentimiento para IA y siempre después de redactar identificadores sensibles.
+              La anonimización de nombres de Bizum y transferencias está activada por defecto y se puede cambiar en Ajustes; sin consentimiento, el texto no se envía.
+              No se solicitan ni almacenan datos completos de tarjetas bancarias. Finanzas asocia cada app autorizada a su cuenta correspondiente.
               Los casos ambiguos quedan pendientes de revisión. Todo se guarda bajo tu sesión y RLS.
             </p>
           </div>
