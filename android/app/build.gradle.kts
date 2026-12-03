@@ -127,7 +127,7 @@ android {
             isDebuggable = false
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("preview")
+            if (hasPersistentPreviewSigning) signingConfig = signingConfigs.getByName("preview")
             buildConfigField("String", "SUPABASE_URL", quotedBuildConfig(previewSupabaseUrl.orEmpty()))
             buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", quotedBuildConfig(previewSupabaseKey.orEmpty()))
             buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", quotedBuildConfig(googleWebClientId.orEmpty()))
