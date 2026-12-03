@@ -1,3 +1,4 @@
+import { apiFetch } from '@/lib/api'
 import { accountBalanceNeedsUpdate, parseAccountBalance } from './account-balance-input.js'
 
 const KNOWN_BANK_APPS = Object.freeze({
@@ -107,7 +108,7 @@ function todayInSpain(now = new Date()) {
 }
 
 async function accountsApiRequest(method = 'GET', body = null) {
-  const response = await fetch('/api/cuentas', {
+  const response = await apiFetch('/api/cuentas', {
     method,
     cache: 'no-store',
     headers: body == null
