@@ -4,7 +4,7 @@ import { hasAiProcessingConsent } from "../_shared/ai-consent.js"
 import { redactNotificationText } from "../_shared/redact-notification.js"
 import { resolveAmount } from "./amount-resolution.js"
 import { normalizeMerchantKey } from "./normalize-merchant-key.js"
-import { createAiBudget, runBoundedAiBatch, shouldRequestMerchantSuggestion } from "./ai-batch.js"
+import { createAiBudget, runBoundedAiBatch, shouldRequestMerchantSuggestion, uniqueMerchantSuggestionJobs } from "./ai-batch.js"
 import { classifyExpenseMerchant, classifyIncomeNotice, classifyExplicitBankNotificationDirection } from "./finance-intelligence.js"
 import { classifyUnknownMerchantWithCloudflare, classifyBankNotificationWithCloudflare } from "./finance-ai.js"
 
@@ -597,6 +597,7 @@ Deno.serve(async (req: Request) => {
 
       merchantContexts.set(capture.id, {
         merchantKey,
+        resolvedDirection,
         ruleCategoryId,
         suggestedCategoryId,
         deterministic,
@@ -612,9 +613,12 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    // One merchant-only request is enough for all identical merchants in this batch.
+    const uniqueMerchantJobs = uniqueMerchantSuggestionJobs(merchantJobs)
+
     // Read only unconfirmed AI suggestions from this user's private cache.
     const cachedMerchantSuggestions = new Map()
-    const uniqueMerchantKeys = [...new Set(merchantJobs.map((item) => item.merchantKey))]
+    const uniqueMerchantKeys = uniqueMerchantJobs.map((item) => item.merchantKey)
     if (aiProcessingConsent && uniqueMerchantKeys.length > 0) {
       const { data: cachedRows, error: cacheReadError } = await supabase
         .from("merchant_ai_suggestions")
@@ -631,18 +635,18 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    const merchantJobsToClassify = merchantJobs.filter((job) =>
-      shouldRequestMerchantSuggestion({
+    const merchantJobsToClassify = uniqueMerchantJobs.filter((job) => {
+      const firstCaptureContext = merchantContexts.get(job.captureIds[0])
+      return shouldRequestMerchantSuggestion({
         hasConsent: aiProcessingConsent,
-        direction: merchantContexts.get(job.captureId)?.directionCategoryId ? "expense" :
-          (merchantContexts.get(job.captureId)?.needsMerchantSuggestion ? null : "unknown"),
-        notificationCategoryId: merchantContexts.get(job.captureId)?.directionCategoryId,
-        savedRuleCategoryId: merchantContexts.get(job.captureId)?.ruleCategoryId,
-        deviceCategoryId: merchantContexts.get(job.captureId)?.suggestedCategoryId,
-        deterministicCategoryId: merchantContexts.get(job.captureId)?.deterministic?.category?.id || null,
+        direction: firstCaptureContext?.resolvedDirection ?? null,
+        notificationCategoryId: firstCaptureContext?.directionCategoryId,
+        savedRuleCategoryId: firstCaptureContext?.ruleCategoryId,
+        deviceCategoryId: firstCaptureContext?.suggestedCategoryId,
+        deterministicCategoryId: firstCaptureContext?.deterministic?.category?.id || null,
         cachedSuggestionCategoryId: cachedMerchantSuggestions.get(job.merchantKey) || null,
-      }),
-    )
+      })
+    })
 
     const merchantSuggestionResults = await runBoundedAiBatch(
       merchantJobsToClassify,
@@ -656,17 +660,21 @@ Deno.serve(async (req: Request) => {
 
     const merchantSuggestionByCapture = new Map()
     const newMerchantSuggestions = []
-    for (const job of merchantJobs) {
+    for (const job of uniqueMerchantJobs) {
       const cachedCategoryId = cachedMerchantSuggestions.get(job.merchantKey)
       if (cachedCategoryId) {
-        merchantSuggestionByCapture.set(job.captureId, { categoryId: cachedCategoryId, cached: true })
+        for (const captureId of job.captureIds) {
+          merchantSuggestionByCapture.set(captureId, { categoryId: cachedCategoryId, cached: true })
+        }
       }
     }
     merchantJobsToClassify.forEach((job, index) => {
       const suggestion = merchantSuggestionResults[index]
       const categoryId = suggestion ? categoryIds.get(normalizeText(suggestion.category)) || null : null
       if (!categoryId || Number(suggestion?.confidence || 0) >= 0.9) return
-      merchantSuggestionByCapture.set(job.captureId, { categoryId, cached: false })
+      for (const captureId of job.captureIds) {
+        merchantSuggestionByCapture.set(captureId, { categoryId, cached: false })
+      }
       newMerchantSuggestions.push({
         user_id: userId,
         merchant_key: job.merchantKey,
