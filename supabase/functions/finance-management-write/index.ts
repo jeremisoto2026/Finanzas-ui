@@ -41,12 +41,12 @@ const frequencyFromDb = (value: string) => ({
 }[value] || value || "mensual");
 const dateOnly = (value: unknown) => value ? String(value).slice(0, 10) : null;
 
-async function categoryId(db: any, _userId: string, label: unknown) {
+async function categoryId(db: any, _userId: string, label: unknown, direction = "expense") {
   const name = String(label || "").normalize("NFKC").trim().replace(/\s+/g, " ");
   if (!name) return null;
   const { data, error } = await db.rpc("get_or_create_category", {
     p_name: name,
-    p_direction: "expense",
+    p_direction: direction,
   });
   if (error) throw error;
   if (!data) throw new Error("No se pudo preparar la categoría del movimiento.");
@@ -644,6 +644,128 @@ async function debts(db: any, userId: string, method: string, body: any) {
   throw new HttpError("Método no permitido.", 405);
 }
 
+
+function mapTransaction(row: any) {
+  return {
+    id: row.id, concepto: row.description || "", monto: Number(row.amount || 0),
+    fecha: dateOnly(row.occurred_on), categoria: row.categories?.name || "",
+    metodo: row.payment_method || "", cuenta: row.accounts?.name || "",
+    cuentaId: row.account_id || null, origen: "normal",
+  };
+}
+async function transactions(db: any, userId: string, method: string, body: any, kind: "expense" | "income") {
+  const select = "id, account_id, amount, occurred_on, description, payment_method, categories(name), accounts(name)";
+  if (method === "POST") {
+    const description = String(body.concepto || "").trim();
+    const amount = Number(body.monto);
+    const occurredOn = String(body.fecha || "").slice(0, 10);
+    const categoryName = String(body.categoria || (kind === "income" ? "Otros ingresos" : "Otros gastos")).trim();
+    const accountIdValue = String(body.cuentaId || "").trim();
+    const paymentMethod = String(body.metodo || "").trim() || null;
+    const idempotencyKey = String(body.idempotencyKey || "").trim() || null;
+    if (!description || description.length > 180 || !Number.isFinite(amount) || amount <= 0 ||
+        amount > 999999999999.99 || !dateIsValid(occurredOn) || !accountIdValue ||
+        categoryName.length > 80 || paymentMethod && paymentMethod.length > 80 ||
+        idempotencyKey && idempotencyKey.length > 160) {
+      throw new HttpError("Revisa el concepto, el importe, la fecha, la categoría y la cuenta del movimiento.");
+    }
+    if (idempotencyKey) {
+      const { data: existing, error } = await db.from("transactions").select(select)
+        .eq("user_id", userId).eq("idempotency_key", idempotencyKey).eq("kind", kind)
+        .eq("status", "posted").maybeSingle();
+      if (error) throw error;
+      if (existing) return { status: 200, body: mapTransaction(existing) };
+    }
+    const { data: account, error: accountError } = await db.from("accounts")
+      .select("id, is_active").eq("user_id", userId).eq("id", accountIdValue).maybeSingle();
+    if (accountError) throw accountError;
+    if (!account) throw new HttpError("La cuenta seleccionada no existe o no pertenece a tu usuario.", 400);
+    if (account.is_active === false) throw new HttpError("La cuenta está desactivada. Selecciona una cuenta activa.", 409);
+    const resolvedCategoryId = await categoryId(db, userId, categoryName, kind);
+    const { data, error } = await db.from("transactions").insert({
+      user_id: userId, account_id: account.id, category_id: resolvedCategoryId,
+      kind, status: "posted", amount, occurred_on: occurredOn, description,
+      payment_method: paymentMethod, idempotency_key: idempotencyKey,
+    }).select(select).single();
+    if (error?.code === "23505" && idempotencyKey) {
+      const { data: replay, error: replayError } = await db.from("transactions").select(select)
+        .eq("user_id", userId).eq("idempotency_key", idempotencyKey).eq("kind", kind).single();
+      if (replayError) throw replayError;
+      return { status: 200, body: mapTransaction(replay) };
+    }
+    if (error) throw error;
+    return { status: 201, body: mapTransaction(data) };
+  }
+  if (method === "PATCH") {
+    const id = String(body.id || "").trim();
+    if (!id) throw new HttpError("Falta el identificador del movimiento.");
+    if (kind === "expense") {
+      const { data: linked, error: linkedError } = await db.from("installments").select("id")
+        .eq("user_id", userId).eq("transaction_id", id).limit(1).maybeSingle();
+      if (linkedError) throw linkedError;
+      if (linked) throw new HttpError("Este gasto está vinculado a una cuota. Para mantener el saldo y el calendario sincronizados, edítalo desde Gestión financiera.", 409);
+    }
+    const patch: any = {};
+    if (body.concepto !== undefined) {
+      const value = String(body.concepto || "").trim();
+      if (!value || value.length > 180) throw new HttpError("El concepto no es válido.");
+      patch.description = value;
+    }
+    if (body.monto !== undefined) {
+      const value = Number(body.monto);
+      if (!Number.isFinite(value) || value <= 0 || value > 999999999999.99) throw new HttpError("El importe debe ser mayor que cero y válido.");
+      patch.amount = value;
+    }
+    if (body.fecha !== undefined) {
+      if (!dateIsValid(body.fecha)) throw new HttpError("La fecha del movimiento no es válida.");
+      patch.occurred_on = String(body.fecha).slice(0, 10);
+    }
+    if (body.categoria !== undefined) {
+      const value = String(body.categoria || "").trim();
+      if (!value || value.length > 80) throw new HttpError("La categoría no es válida.");
+      patch.category_id = await categoryId(db, userId, value, kind);
+    }
+    if (body.cuentaId !== undefined) {
+      const accountIdValue = String(body.cuentaId || "").trim();
+      if (!accountIdValue) throw new HttpError("Selecciona una cuenta válida.");
+      const { data: account, error } = await db.from("accounts").select("id, is_active")
+        .eq("user_id", userId).eq("id", accountIdValue).maybeSingle();
+      if (error) throw error;
+      if (!account) throw new HttpError("La cuenta seleccionada no existe o no pertenece a tu usuario.");
+      if (account.is_active === false) throw new HttpError("La cuenta está desactivada. Selecciona una cuenta activa.", 409);
+      patch.account_id = account.id;
+    }
+    if (body.metodo !== undefined) {
+      const value = String(body.metodo || "").trim();
+      if (value.length > 80) throw new HttpError("El método de pago no es válido.");
+      patch.payment_method = value || null;
+    }
+    if (!Object.keys(patch).length) throw new HttpError("No hay cambios para guardar.");
+    const { data, error } = await db.from("transactions").update(patch).eq("id", id)
+      .eq("user_id", userId).eq("kind", kind).eq("status", "posted")
+      .select(select).maybeSingle();
+    if (error) throw error;
+    if (!data) throw new HttpError(kind === "income" ? "No se encontró el ingreso." : "No se encontró el gasto.", 404);
+    return { status: 200, body: mapTransaction(data) };
+  }
+  if (method === "DELETE") {
+    const id = String(body.id || "").trim();
+    if (!id) throw new HttpError("Falta el identificador del movimiento.");
+    if (kind === "expense") {
+      const { data: linked, error: linkedError } = await db.from("installments").select("id")
+        .eq("user_id", userId).eq("transaction_id", id).limit(1).maybeSingle();
+      if (linkedError) throw linkedError;
+      if (linked) throw new HttpError("Este gasto está vinculado a una cuota. Anula o corrige el pago desde Gestión financiera para no dejar una cuota pagada sin su movimiento.", 409);
+    }
+    const { data, error } = await db.from("transactions").update({ status: "void" }).eq("id", id)
+      .eq("user_id", userId).eq("kind", kind).eq("status", "posted").select("id").maybeSingle();
+    if (error) throw error;
+    if (!data) throw new HttpError(kind === "income" ? "No se encontró el ingreso." : "No se encontró el gasto.", 404);
+    return { status: 200, body: { success: true, id } };
+  }
+  throw new HttpError("Método no permitido.", 405);
+}
+
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin") || "";
   const corsResponse = handleCors(req, "POST, OPTIONS");
@@ -678,7 +800,9 @@ Deno.serve(async (req: Request) => {
     }
     if (!["POST", "PATCH", "DELETE"].includes(method)) throw new HttpError("Método no permitido.", 405);
     const userId = userData.user.id;
-    const result = path === "/api/presupuestos"
+    const result = path === "/api/gastos" || path === "/api/ingresos"
+      ? await transactions(db, userId, method, body, path === "/api/ingresos" ? "income" : "expense")
+      : path === "/api/presupuestos"
       ? await budgets(db, userId, method, body)
       : path === "/api/pagos-fijos"
         ? await fixedPayments(db, userId, method, body)
