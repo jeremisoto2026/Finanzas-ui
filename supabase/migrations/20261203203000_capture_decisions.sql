@@ -4,7 +4,7 @@ create table if not exists public.capture_decisions (
   capture_fingerprint text not null check (capture_fingerprint ~ '^[0-9a-f]{64}$'),
   merchant_key text,
   decision_origin text not null default 'none'
-    check (decision_origin in ('saved_rule', 'explicit_regex', 'ai', 'deterministic_merchant', 'none')),
+    check (decision_origin in ('saved_rule', 'explicit_regex', 'device_classifier', 'ai', 'deterministic_merchant', 'none')),
   direction_regex text
     check (direction_regex is null or direction_regex in ('income', 'expense', 'unknown')),
   direction_ai text
