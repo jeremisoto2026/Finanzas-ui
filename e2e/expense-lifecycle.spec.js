@@ -43,9 +43,11 @@ test('inicia sesión, crea, edita, filtra por mes y anula un gasto en Preview', 
 
   const account = dialog.getByRole('button', { name: /¿De qué cuenta salió el dinero/ })
   await account.click()
-  const accountOptions = page.getByRole('option')
-  await expect(accountOptions.first(), 'El usuario E2E debe tener una cuenta activa en Preview').toBeVisible()
-  await accountOptions.first().click()
+  // FinanceSelect también expone el placeholder como role=option; no debe elegirse
+  // porque mantiene vacío el valor requerido y bloquea el submit del formulario.
+  const selectableAccount = page.getByRole('option').filter({ hasText: / · [A-Z]{3}$/ }).first()
+  await expect(selectableAccount, 'El usuario E2E debe tener una cuenta activa en Preview').toBeVisible()
+  await selectableAccount.click()
 
   const formState = await dialog.evaluate((form) => ({
     valid: form.checkValidity(),
