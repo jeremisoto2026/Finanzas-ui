@@ -27,6 +27,7 @@ const FIXED_INCOME_CATEGORIES = new Set([
  *   filteredIncomes?: Array<Record<string, any>>,
  *   allIncomes?: Array<Record<string, any>>,
  *   currentMonth?: string,
+ *   selectedMonth?: string,
  *   availableMonths?: string[],
  *   formatMonth?: (month: string) => string,
  * }} options
@@ -35,6 +36,7 @@ export function calculateIncomeAnalytics({
   filteredIncomes = [],
   allIncomes = [],
   currentMonth = '',
+  selectedMonth = '',
   availableMonths = [],
   formatMonth = (month) => month,
 }) {
@@ -126,8 +128,8 @@ export function calculateIncomeAnalytics({
     const diasConIngresos = fechasUnicas.size
     const ingresoPorDia = diasConIngresos > 0 ? total / diasConIngresos : 0
     let totalDias = 0
-    if (availableMonths.selected) {
-      const [year, month] = availableMonths.selected.split('-').map(Number)
+    if (selectedMonth) {
+      const [year, month] = selectedMonth.split('-').map(Number)
       totalDias = new Date(year, month, 0).getDate()
     }
     analisisFrecuencia = {
