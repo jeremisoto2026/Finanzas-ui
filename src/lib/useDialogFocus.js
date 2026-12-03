@@ -18,11 +18,15 @@ export function useDialogFocus(open) {
 
     const previousFocus = document.activeElement
     const getFocusable = () => {
-      const dialogItems = Array.from(dialogRef.current?.querySelectorAll(FOCUSABLE_SELECTOR) || [])
+      const dialogItems = Array.from(
+        dialogRef.current?.querySelectorAll(FOCUSABLE_SELECTOR) || [],
+      )
       const selectMenuItems = Array.from(
         document.querySelectorAll('.finance-select-menu ' + FOCUSABLE_SELECTOR),
       )
-      return [...dialogItems, ...selectMenuItems].filter((element) => element.getClientRects().length > 0)
+      return [...dialogItems, ...selectMenuItems].filter(
+        (element) => element.getClientRects().length > 0,
+      )
     }
 
     const initialTarget = getFocusable()[0] || dialogRef.current
@@ -40,8 +44,9 @@ export function useDialogFocus(open) {
       const first = focusable[0]
       const last = focusable[focusable.length - 1]
       const active = document.activeElement
-      const focusIsInside = dialogRef.current?.contains(active)
-        || active?.closest?.('.finance-select-menu')
+      const focusIsInside =
+        dialogRef.current?.contains(active) ||
+        active?.closest?.('.finance-select-menu')
 
       if (event.shiftKey && (active === first || !focusIsInside)) {
         event.preventDefault()
