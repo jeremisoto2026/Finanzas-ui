@@ -10,7 +10,9 @@
     "skipLibCheck": true,
     "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"]
+      "@/*": [
+        "src/*"
+      ]
     },
     "maxNodeModuleJsDepth": 0
   },
@@ -25,7 +27,13 @@
     "src/lib/income-amount.js",
     "src/lib/fixed-payment-reconciliation.js",
     "src/lib/income-analytics.js",
-    "src/lib/planning-summary.js"
+    "src/lib/planning-summary.js",
+    "src/lib/expense-analytics.js",
+    "src/lib/capture-review-utils.js"
   ],
-  "exclude": ["node_modules", "dist", "android"]
+  "exclude": [
+    "node_modules",
+    "dist",
+    "android"
+  ]
 }
