@@ -30,3 +30,8 @@ comment on column public.notification_income_candidates.amount_source is
   'parser means deterministic bank text extraction; ai means advisory-only model suggestion; none means no amount.';
 comment on column public.notification_income_candidates.suggested_amount is
   'AI-only suggested amount or alternate amount when parser and AI disagree. The review form requires user entry/confirmation.';
+
+comment on column public.notification_capture_events.amount_mismatch is
+  'True when the AI advisory amount differs from the deterministic parser amount; the parser amount remains authoritative.';
+comment on column public.notification_income_candidates.amount_mismatch is
+  'True when the AI advisory amount differs from the deterministic parser amount; the parser amount remains authoritative.';
