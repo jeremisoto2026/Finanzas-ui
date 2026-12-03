@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.119.0"
 import { corsHeaders as sharedCorsHeaders, handleCors } from "../_shared/cors.ts"
+import { hasAiProcessingConsent } from "../_shared/ai-consent.js"
 import { classifyExpenseMerchant, classifyIncomeNotice, classifyExplicitBankNotificationDirection } from "./finance-intelligence.js"
 import { classifyUnknownMerchantWithCloudflare, classifyBankNotificationWithCloudflare } from "./finance-ai.js"
 
@@ -439,6 +440,17 @@ Deno.serve(async (req: Request) => {
       return json({ error: "La sesión no es válida o ha caducado." }, 401, origin)
     }
 
+    // Consent lookup errors must never enable external AI; deterministic processing can continue.
+    const { data: aiProfile, error: aiConsentError } = await supabase
+      .from("profiles")
+      .select("ai_processing_consent")
+      .eq("id", authData.user.id)
+      .maybeSingle()
+    const aiProcessingConsent = !aiConsentError && hasAiProcessingConsent(aiProfile)
+    if (aiConsentError) {
+      console.warn("No se pudo verificar el consentimiento de IA; se omite el proveedor externo.")
+    }
+
     const { data: rateAllowed, error: rateError } = await supabase.rpc("consume_user_rate_limit", {
       p_scope: "notification-sync",
     })
@@ -534,14 +546,14 @@ Deno.serve(async (req: Request) => {
 
     for (const capture of captures) {
       const pairKey = await sha256(userId + "|" + capture.id)
-      const notificationAnalysis = capture.notificationText && aiClassificationsUsed < MAX_AI_CLASSIFICATIONS_PER_SYNC
+      const notificationAnalysis = aiProcessingConsent && capture.notificationText && aiClassificationsUsed < MAX_AI_CLASSIFICATIONS_PER_SYNC
         ? await classifyBankNotificationWithCloudflare({
             notificationText: capture.notificationText,
             expenseCategories: categories || [],
             incomeCategories: incomeCategories || [],
           })
         : null
-      if (capture.notificationText && aiClassificationsUsed < MAX_AI_CLASSIFICATIONS_PER_SYNC) aiClassificationsUsed += 1
+      if (aiProcessingConsent && capture.notificationText && aiClassificationsUsed < MAX_AI_CLASSIFICATIONS_PER_SYNC) aiClassificationsUsed += 1
       const explicitDirection = classifyExplicitBankNotificationDirection(capture.notificationText)
       const resolvedDirection = explicitDirection || notificationAnalysis?.direction || null
       if (resolvedDirection === "income") {
@@ -609,7 +621,7 @@ Deno.serve(async (req: Request) => {
       // For unknown merchants, Cloudflare Workers AI receives only the merchant
       // label and this user's allowed expense category names. The original alert,
       // amount, date, account and card data never leave the device.
-      const canUseAi = !ruleCategoryId && !suggestedCategoryId && !deterministic.category &&
+      const canUseAi = aiProcessingConsent && !ruleCategoryId && !suggestedCategoryId && !deterministic.category &&
         aiClassificationsUsed < MAX_AI_CLASSIFICATIONS_PER_SYNC
       if (canUseAi) aiClassificationsUsed += 1
       const aiSuggestion = canUseAi
@@ -768,14 +780,14 @@ Deno.serve(async (req: Request) => {
           Math.abs(new Date(capture.occurredAt).getTime() - new Date(candidate.occurredAt).getTime()) <= 2_000
         )
         if (duplicateOfReclassifiedCapture) return null
-        const notificationAnalysis = candidate.notificationText && aiClassificationsUsed < MAX_AI_CLASSIFICATIONS_PER_SYNC
+        const notificationAnalysis = aiProcessingConsent && candidate.notificationText && aiClassificationsUsed < MAX_AI_CLASSIFICATIONS_PER_SYNC
           ? await classifyBankNotificationWithCloudflare({
               notificationText: candidate.notificationText,
               expenseCategories: categories || [],
               incomeCategories: incomeCategories || [],
             })
           : null
-        if (candidate.notificationText && aiClassificationsUsed < MAX_AI_CLASSIFICATIONS_PER_SYNC) aiClassificationsUsed += 1
+        if (aiProcessingConsent && candidate.notificationText && aiClassificationsUsed < MAX_AI_CLASSIFICATIONS_PER_SYNC) aiClassificationsUsed += 1
         const explicitDirection = classifyExplicitBankNotificationDirection(candidate.notificationText)
         const resolvedDirection = explicitDirection || notificationAnalysis?.direction || null
         if (resolvedDirection !== "expense" && candidate.amountCents !== null) {
