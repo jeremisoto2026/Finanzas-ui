@@ -76,6 +76,14 @@ test('merchant fallback is available only for unresolved expense categories with
     hasConsent: true,
     direction: 'income',
   }), false)
+  assert.equal(shouldRequestMerchantSuggestion({
+    hasConsent: true,
+    direction: null,
+  }), false)
+  assert.equal(shouldRequestMerchantSuggestion({
+    hasConsent: true,
+    direction: 'unknown',
+  }), false)
 })
 
 
