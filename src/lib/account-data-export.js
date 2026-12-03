@@ -42,3 +42,39 @@ export function buildAccountExportPayload({ user, profile, data, exportedAt = ne
     ],
   }
 }
+
+export function buildAccountExportCsv(payload) {
+  const columns = ['tabla', 'id', 'fecha', 'importe', 'moneda', 'descripcion', 'cuenta', 'categoria', 'estado', 'datos_json']
+  const rows = [columns]
+  for (const [table, records] of Object.entries(payload.data || {})) {
+    if (!Array.isArray(records)) continue
+    for (const record of records) {
+      const account = record.account_name || record.account_label ||
+        (record.from_account_id && record.to_account_id
+          ? `${record.from_account_id} → ${record.to_account_id}`
+          : record.account_id || '')
+      rows.push([
+        table,
+        record.id || '',
+        record.occurred_on || record.paid_on || record.due_on || record.reserved_on ||
+          record.period_start || record.created_at || record.cached_at || '',
+        record.amount ?? record.planned_amount ?? record.original_amount ??
+          record.outstanding_amount ?? record.total_amount ?? '',
+        record.currency_code || record.currency || '',
+        record.description || record.name || record.title || record.merchant_name ||
+          record.reason || record.query_name || '',
+        account,
+        record.category_name || record.suggested_category || record.category_suggestion ||
+          record.category_id || '',
+        record.status || '',
+        JSON.stringify(record),
+      ])
+    }
+  }
+
+  const escapeCell = (value) => {
+    const text = String(value ?? '')
+    return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
+  }
+  return '\uFEFF' + rows.map((row) => row.map(escapeCell).join(',')).join('\r\n')
+}
