@@ -63,7 +63,7 @@ class IncomeCaptureStore(context: Context) {
     @Synchronized
     fun readAll(): List<LocalIncomeCandidate> {
         val raw = encrypted.getString(KEY) ?: return emptyList()
-        return try {
+        val candidates = try {
             val array = JSONArray(raw)
             buildList {
                 for (index in 0 until array.length()) {
@@ -86,10 +86,15 @@ class IncomeCaptureStore(context: Context) {
                         rawNotificationText = NotificationRedactor.redact(item.optString("rawNotificationText"), redactPeople)
                     ))
                 }
-            }.sortedByDescending { it.occurredAtMillis }
+            }
         } catch (_: Exception) {
             emptyList()
         }
+
+        // Rewrite legacy encrypted queues so previously retained raw notification
+        // text is replaced by the current redacted representation on first read.
+        persist(candidates)
+        return candidates.sortedByDescending { it.occurredAtMillis }
     }
 
     @Synchronized
