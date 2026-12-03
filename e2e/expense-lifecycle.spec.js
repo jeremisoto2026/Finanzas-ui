@@ -1,30 +1,43 @@
 import { test, expect } from '@playwright/test'
 
 async function cleanupE2eExpenses(page) {
-  // Close any unfinished modal first so overlays cannot block the cleanup.
-  const pendingConfirmation = page.getByRole('alertdialog')
-  if (await pendingConfirmation.isVisible().catch(() => false)) {
-    await pendingConfirmation.getByRole('button', { name: 'Anular gasto' }).click({ timeout: 3_000 }).catch(() => {})
-  }
-  const closeForm = page.getByRole('button', { name: 'Cerrar formulario' })
-  if (await closeForm.isVisible().catch(() => false)) {
-    await closeForm.click({ timeout: 3_000 }).catch(() => {})
-  }
+  // Use the authenticated application API and its secure Edge Function, not
+  // direct SQL or UI selectors, to void only this test's own Preview records.
+  const accessToken = await page.evaluate(() => {
+    const key = Object.keys(localStorage).find((name) => name.endsWith('-auth-token'))
+    if (!key) return null
+    try {
+      const session = JSON.parse(localStorage.getItem(key) || '{}')
+      return session.access_token || session.currentSession?.access_token || null
+    } catch {
+      return null
+    }
+  }).catch(() => null)
+  if (!accessToken) return
 
-  const expensesNavigation = page.getByRole('button', { name: /Gastos/ }).first()
-  if (!(await expensesNavigation.isVisible().catch(() => false))) return
-  await expensesNavigation.click({ timeout: 5_000 })
+  const authorization = 'Bearer ' + accessToken
+  const expensesResponse = await page.request.get('http://localhost:5173/api/gastos', {
+    headers: { Authorization: authorization },
+    timeout: 10_000,
+  })
+  if (!expensesResponse.ok()) throw new Error('No se pudieron leer los gastos para limpiar los registros E2E.')
+  const expenses = await expensesResponse.json()
+  const testExpenses = (Array.isArray(expenses) ? expenses : []).filter((expense) =>
+    String(expense.concepto || '').startsWith('E2E Finanzas ')
+  )
 
-  // Use the accessible name (not aria-label): the action button's name is
-  // assembled from its visible title, and it has no explicit aria-label.
-  const staleButtons = page.getByRole('button', { name: /Anular gasto E2E Finanzas / })
-  for (let attempt = 0; attempt < 10; attempt += 1) {
-    const countBefore = await staleButtons.count()
-    if (countBefore === 0) break
-    await staleButtons.first().click({ timeout: 5_000 })
-    const confirmation = page.getByRole('alertdialog')
-    await confirmation.getByRole('button', { name: 'Anular gasto' }).click({ timeout: 5_000 })
-    await expect(staleButtons).toHaveCount(countBefore - 1, { timeout: 5_000 })
+  for (const expense of testExpenses) {
+    const response = await page.request.post(process.env.VITE_SUPABASE_URL + '/functions/v1/finance-management-write', {
+      headers: {
+        apikey: process.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+        Authorization: authorization,
+      },
+      data: { path: '/api/gastos', method: 'DELETE', body: { id: expense.id } },
+      timeout: 10_000,
+    })
+    if (!response.ok()) {
+      throw new Error('No se pudo anular el movimiento de prueba ' + expense.id + ': ' + await response.text())
+    }
   }
 }
 
