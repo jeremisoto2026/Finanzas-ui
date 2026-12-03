@@ -28,12 +28,14 @@ class NotificationCaptureSyncWorker(
             val captures = CaptureStore(applicationContext).readAll()
             val incomeCandidates = IncomeCaptureStore(applicationContext).readAll()
             val canSendNotificationText = AiProcessingConsentStore(applicationContext).isEnabled()
+            val redactTransferNames = NotificationPrivacySettingsStore(applicationContext).shouldRedactPeople()
             if (captures.isEmpty() && incomeCandidates.isEmpty()) return@withContext Result.success()
 
             val token = SupabaseAuthRepository(applicationContext).validAccessTokenForFutureSync()
                 ?: return@withContext Result.success()
 
             val payload = JSONObject()
+                .put("redactTransferNames", redactTransferNames)
                 .put("captures", JSONArray().apply {
                 captures.forEach { capture ->
                     put(JSONObject()
@@ -55,7 +57,7 @@ class NotificationCaptureSyncWorker(
                             }
                         })
                         .put("isPaired", capture.isPaired)
-                        .apply { if (canSendNotificationText) put("notificationText", NotificationRedactor.redact(capture.rawNotificationText)) })
+                        .apply { if (canSendNotificationText) put("notificationText", NotificationRedactor.redact(capture.rawNotificationText, redactTransferNames)) })
                 }})
                 .put("incomeCandidates", JSONArray().apply {
                     incomeCandidates.forEach { candidate ->
@@ -68,7 +70,7 @@ class NotificationCaptureSyncWorker(
                             .put("currencyCode", candidate.currencyCode)
                             .put("occurredAtMillis", candidate.occurredAtMillis)
                             .put("reason", candidate.reason)
-                            .apply { if (canSendNotificationText) put("notificationText", NotificationRedactor.redact(candidate.rawNotificationText)) })
+                            .apply { if (canSendNotificationText) put("notificationText", NotificationRedactor.redact(candidate.rawNotificationText, redactTransferNames)) })
                     }
                 })
 
