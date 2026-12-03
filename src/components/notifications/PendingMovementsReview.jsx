@@ -153,9 +153,9 @@ export default function PendingMovementsReview({
                     La IA indicó un importe distinto. Se conserva el importe detectado por el parser bancario; revísalo antes de confirmar.
                   </p>
                 )}
-                {item.amountSource === 'ai' && (
+                {(item.amountSource === 'ai' || item.amountSource === 'unknown') && (
                   <label className="mt-3 block text-xs font-medium text-amber-200">
-                    Importe sugerido por IA · escríbelo para confirmarlo (€)
+                    {item.amountSource === 'ai' ? 'Importe sugerido por IA' : 'Importe no identificado'} · escríbelo para confirmarlo (€)
                     <input
                       type="text"
                       inputMode="decimal"
@@ -244,9 +244,11 @@ export default function PendingMovementsReview({
                     El importe leído por el parser prevalece sobre el de IA. Revisa el aviso bancario antes de confirmar.
                   </p>
                 )}
-                {item.amount_source === 'ai' && (
+                {(item.amount_source === 'ai' || item.amount_source === 'unknown') && (
                   <p className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/[0.06] p-2.5 text-xs leading-5 text-amber-200">
-                    La IA solo propone este importe. Escríbelo manualmente en el campo para confirmar que es correcto.
+                    {item.amount_source === 'ai'
+                      ? 'La IA solo propone este importe. Escríbelo manualmente en el campo para confirmar que es correcto.'
+                      : 'No se ha podido identificar el importe. Escríbelo manualmente antes de confirmar.'}
                   </p>
                 )}
                 <p className="mt-2 text-xs text-slate-400">{item.reason}</p>
@@ -257,7 +259,7 @@ export default function PendingMovementsReview({
                       inputMode="decimal"
                       pattern="[0-9]+([,.][0-9]{1,2})?"
                       required
-                      value={incomeAmountSelections[item.id] ?? (item.amount == null || item.amount_source === 'ai' ? '' : String(item.amount))}
+                      value={incomeAmountSelections[item.id] ?? (item.amount == null || item.amount_source === 'ai' || item.amount_source === 'unknown' ? '' : String(item.amount))}
                       onChange={(event) => setIncomeAmountSelections((current) => ({ ...current, [item.id]: event.target.value }))}
                       placeholder="0,00"
                       className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-white"
