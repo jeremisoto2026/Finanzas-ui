@@ -39,11 +39,13 @@ test('inicia sesión, crea, edita, filtra por mes y anula un gasto en Preview', 
   await expect(accountOptions.first(), 'El usuario E2E debe tener una cuenta activa en Preview').toBeVisible()
   await accountOptions.first().click()
 
-  const createResponsePromise = page.waitForResponse((response) =>
-    response.url().includes('/api/gastos') && response.request().method() === 'POST'
-  )
-  await dialog.getByRole('button', { name: 'Registrar gasto' }).click()
-  const createResponse = await createResponsePromise
+  const [createResponse] = await Promise.all([
+    page.waitForResponse((response) =>
+      response.url().includes('/api/gastos') && response.request().method() === 'POST',
+      { timeout: 20_000 },
+    ),
+    dialog.getByRole('button', { name: 'Registrar gasto' }).click(),
+  ])
   const createResult = await createResponse.json()
   expect(createResponse.ok(), `No se pudo registrar el gasto: ${JSON.stringify(createResult)}`).toBeTruthy()
   await expect(dialog, 'El formulario debe cerrarse después de guardar correctamente').toBeHidden()
