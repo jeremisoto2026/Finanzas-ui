@@ -410,7 +410,7 @@ export default function TablaGastos() {
         </div>
         <div className="relative mt-6 flex flex-col gap-2 border-t border-slate-700/70 pt-4 text-xs leading-relaxed text-slate-400 sm:flex-row sm:items-center">
           <span className="inline-flex shrink-0 items-center gap-2 font-semibold text-slate-300"><Shield className="h-3.5 w-3.5 text-emerald-400" /> Datos contabilizados</span>
-          <span className="hidden text-slate-600 sm:inline">·</span>
+          <span className="hidden text-slate-400 sm:inline">·</span>
           <span>Solo se muestran cargos reales registrados en tus cuentas. Los vencimientos y cuotas pendientes no se descuentan hasta contabilizarse.</span>
         </div>
       </section>
@@ -499,7 +499,7 @@ export default function TablaGastos() {
                   <div className="mb-2 flex items-center justify-between gap-3 text-xs">
                     <span className="truncate font-semibold text-slate-200">{item.categoria}</span>
                     <span className="shrink-0 tabular-nums text-slate-400">
-                      {'€' + item.importe.toFixed(2)} <span className="text-slate-600">· {porcentaje}%</span>
+                      {'€' + item.importe.toFixed(2)} <span className="text-slate-400">· {porcentaje}%</span>
                     </span>
                   </div>
                   <div className="h-2 overflow-hidden rounded-full bg-slate-800">
