@@ -12,7 +12,7 @@ test('la exportación incluye los conjuntos financieros y notificaciones propios
   for (const table of [
     'accounts', 'transactions', 'transfers', 'budgets', 'debts', 'reservations',
     'fixed_payments', 'installments', 'financial_items', 'notification_capture_events',
-    'notification_income_candidates', 'merchant_category_rules',
+    'notification_income_candidates', 'merchant_category_rules', 'ai_merchant_suggestion_cache',
   ]) {
     assert.ok(ACCOUNT_EXPORT_TABLES.includes(table), `Falta la tabla ${table}`)
   }
@@ -79,4 +79,14 @@ test('el CSV neutraliza celdas que Excel podría interpretar como fórmulas', ()
     },
   })
   assert.match(csv, /"'=HYPERLINK\(/)
+})
+
+test('la eliminación de cuenta también limpia la caché temporal de sugerencias IA', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const { resolve, dirname } = await import('node:path')
+  const { fileURLToPath } = await import('node:url')
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+  const migration = await readFile(resolve(root, 'supabase/migrations/20261203211500_delete_ai_suggestion_cache.sql'), 'utf8')
+  assert.match(migration, /delete from public\.ai_merchant_suggestion_cache where user_id = p_user_id/i)
+  assert.match(migration, /grant execute on function public\.delete_user_finance_data\(uuid\)\s+to service_role/i)
 })

@@ -81,6 +81,7 @@ android {
     namespace = "com.finanzas.companion"
     compileSdk = 36
 
+
     defaultConfig {
         applicationId = "com.finanzas.mobile"
         minSdk = 26
