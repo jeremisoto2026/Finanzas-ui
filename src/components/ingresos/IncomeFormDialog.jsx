@@ -21,6 +21,7 @@ export default function IncomeFormDialog({
   setFormError,
 }) {
   return (
+    <>
       {formOpen && (
         <div
           ref={formDialogRef} className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/80 p-3 backdrop-blur-sm sm:p-6"
@@ -81,5 +82,6 @@ export default function IncomeFormDialog({
           </form>
         </div>
       )}
+    </>
   )
 }
