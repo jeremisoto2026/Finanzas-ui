@@ -117,7 +117,7 @@ class NotificationCaptureService : NotificationListenerService() {
                 classification = incomeClassification,
                 occurredAtMillis = sbn.postTime,
                 notificationKey = notificationKey,
-                rawNotificationText = NotificationRedactor.redact(title.orEmpty() + "\n" + combinedText),
+                rawNotificationText = NotificationRedactor.redact(title.orEmpty() + "\n" + combinedText, NotificationPrivacySettingsStore(applicationContext).shouldRedactPeople()),
                 candidateId = candidateId
             )
             if (added) {
