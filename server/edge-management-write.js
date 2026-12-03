@@ -17,7 +17,6 @@ export async function forwardManagementWrite(req, res, path) {
   }
 
   const query = { ...(req.query || {}) }
-  delete query.resource
   const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body)
     ? req.body
     : {}
