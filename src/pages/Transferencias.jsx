@@ -1,3 +1,4 @@
+import { apiFetch } from '@/lib/api'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -49,7 +50,7 @@ export default function Transferencias() {
     setLoading(true)
     setError('')
     try {
-      const [accountsResponse, transfersResponse] = await Promise.all([fetch('/api/cuentas'), fetch('/api/cuentas?resource=transfers')])
+      const [accountsResponse, transfersResponse] = await Promise.all([apiFetch('/api/cuentas'), apiFetch('/api/cuentas?resource=transfers')])
       const [accountRows, transferRows] = await Promise.all([accountsResponse.json(), transfersResponse.json()])
       if (!accountsResponse.ok) throw new Error(accountRows.error || 'No se pudieron cargar las cuentas.')
       if (!transfersResponse.ok) throw new Error(transferRows.error || 'No se pudieron cargar las transferencias.')
@@ -81,7 +82,7 @@ export default function Transferencias() {
     event.preventDefault()
     setSaving(true); setError(''); setNotice('')
     try {
-      const response = await fetch('/api/cuentas?resource=transfers', {
+      const response = await apiFetch('/api/cuentas?resource=transfers', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           fromAccountId, toAccountId, amount: Number(amount), date, description,
@@ -108,7 +109,7 @@ export default function Transferencias() {
     if (!approved) return
     setBusyId(transfer.id); setError(''); setNotice('')
     try {
-      const response = await fetch('/api/cuentas?resource=transfers', {
+      const response = await apiFetch('/api/cuentas?resource=transfers', {
         method: 'DELETE', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: transfer.id }),
       })
