@@ -12,7 +12,7 @@
     "android:sync": "cap sync android",
     "build:android": "npm run build && cap copy android",
     "lint": "eslint src",
-    "format:check": "prettier --check eslint.config.js .prettierrc.json src/App.jsx src/lib/api.js src/lib/query-client.js src/lib/transaction-queries.js src/components/ui/Toast.jsx src/components/configuracion/PagosFijosSection.jsx src/components/configuracion/PresupuestosSection.jsx src/components/configuracion/PlanPaymentDialogs.jsx src/components/ingresos/IncomeFilters.jsx src/lib/income-analytics.js src/lib/planning-summary.js",
+    "format:check": "prettier --check eslint.config.js .prettierrc.json src/App.jsx src/lib/api.js src/lib/query-client.js src/lib/transaction-queries.js src/components/ui/Toast.jsx src/components/configuracion/PagosFijosSection.jsx src/components/configuracion/PresupuestosSection.jsx src/components/configuracion/PlanPaymentDialogs.jsx src/components/ingresos/IncomeFilters.jsx src/lib/income-analytics.js src/lib/planning-summary.js src/lib/expense-analytics.js src/lib/capture-review-utils.js",
     "typecheck": "tsc --project jsconfig.json"
   },
   "dependencies": {
