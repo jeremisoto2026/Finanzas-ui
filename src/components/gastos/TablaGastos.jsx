@@ -1,4 +1,4 @@
-import { apiFetch } from '@/lib/api'
+import { apiFetch, getGastos } from '@/lib/api'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import { useState, useMemo, useEffect, useCallback } from 'react';
@@ -80,9 +80,7 @@ export default function TablaGastos() {
       try {
         setLoading(true)
         setError(null)
-        const response = await apiFetch('/api/gastos', { cache: 'no-store' })
-        if (!response.ok) throw new Error('No se pudieron cargar los gastos.')
-        const data = await response.json()
+        const data = await getGastos()
         if (!Array.isArray(data)) throw new Error('La respuesta de gastos no tiene el formato esperado.')
         if (!cancelled) {
           setGastosMensuales(data)
