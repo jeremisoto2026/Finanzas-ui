@@ -15,7 +15,9 @@ test('category and account lookup use authenticated SQL RPCs instead of download
   assert.doesNotMatch(server, /from\('categories'\)[\s\S]{0,500}order\('created_at'/)
   assert.match(edge, /rpc\("get_or_create_category"/)
   assert.match(edge, /rpc\("get_or_create_account"/)
-  assert.match(android, /rpc\('get_or_create_category'/)
+  assert.match(android, /ANDROID_MANAGEMENT_WRITE_PATHS/)
+  assert.match(android, /finance-management-write/)
+  assert.doesNotMatch(android, /get_or_create_category/)
 })
 
 test('category RPC preserves direction reconciliation and account RPC serializes concurrent creates', async () => {
