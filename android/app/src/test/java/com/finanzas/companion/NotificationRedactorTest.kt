@@ -35,5 +35,6 @@ class NotificationRedactorTest {
         assertTrue(output.contains("Has enviado"))
         assertTrue(output.contains("[PERSONA]"))
         assertTrue(output.contains("10,00 EUR"))
+        assertFalse(output.contains("Juan"))
     }
 }
