@@ -141,7 +141,7 @@ test('Automatic capture accepts bank-only alerts and rejects Google Wallet at ev
   assert.match(provisioning, /onConflict: 'user_id,source_app'/)
   assert.match(reviewUi, /No se envía el texto completo del aviso ni se solicitan o almacenan datos de tarjetas bancarias/)
   assert.match(review, /account_id: accountId/)
-  assert.match(review, /Importe del ingreso \(€\)/)
+  assert.match(reviewUi, /Importe del ingreso \(€\)/)
   assert.match(review, /parsePositiveIncomeAmount/)
   assert.match(review, /const idempotencyKey = item\.id \|\| item\.eventIds\?\.\[0\]/)
   assert.ok(sync.includes('.eq("idempotency_key", pairKey)'))
