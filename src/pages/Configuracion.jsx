@@ -2,6 +2,7 @@ import { apiFetch } from '@/lib/api'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import Toast from '@/components/ui/Toast'
+import PagosFijosSection from '@/components/configuracion/PagosFijosSection'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { addInstallmentDate, distributeInstallmentAmounts, localDateInputValue, sumMoney, sumMonthlyEquivalent } from '@/lib/finance-core'
 import { uniqueCategoryNames } from '@/lib/category-utils'
@@ -1305,136 +1306,15 @@ export default function Configuracion() {
         </div>
       )}
 
-      {/* PAGOS FIJOS */}
-      <section id="pagos-fijos" className="mb-8 scroll-mt-24 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/50 shadow-sm">
-        <div className="px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <BarChart3 className="h-5 w-5 text-amber-400" />
-            <span className="font-semibold text-white">Pagos Fijos Configurados</span>
-            <span className="text-xs text-slate-500 bg-slate-900 px-2 py-1 rounded">
-              {pagosFijos.length} en total • {pagosFijos.filter(p => p.activo).length} activos
-            </span>
-          </div>
-          <button
-            onClick={() => setAcordeonesAbiertos({
-              ...acordeonesAbiertos,
-              pagosFijos: !acordeonesAbiertos.pagosFijos
-            })}
-            className="p-2 hover:bg-slate-800 rounded-lg transition"
-          >
-            {acordeonesAbiertos.pagosFijos ? 
-              <ChevronDown className="h-5 w-5 text-slate-400" /> : 
-              <ChevronRight className="h-5 w-5 text-slate-400" />
-            }
-          </button>
-        </div>
-
-        {acordeonesAbiertos.pagosFijos && (
-          <div className="px-6 py-4 border-t border-slate-800">
-            {pagosFijos.length === 0 ? (
-              <div className="text-center py-8">
-                <ShoppingBag className="h-12 w-12 text-slate-600 mx-auto mb-3" />
-                <p className="text-slate-400 text-sm">No hay pagos fijos configurados</p>
-                <p className="text-slate-500 text-xs mt-1">Usa el botón "Nuevo pago fijo" para agregar uno</p>
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-full">
-                  <caption className="sr-only">Pagos fijos configurados</caption>
-                  <thead className="bg-slate-800/50">
-                    <tr>
-                      <th scope="col" className="px-4 py-2 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
-                        Nombre
-                      </th>
-                      <th scope="col" className="px-4 py-2 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
-                        Monto
-                      </th>
-                      <th scope="col" className="px-4 py-2 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
-                        Categoría
-                      </th>
-                      <th scope="col" className="px-4 py-2 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
-                        Estado
-                      </th>
-                      <th scope="col" className="px-4 py-2 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
-                        Acciones
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-800">
-                    {pagosFijos.map((pago) => (
-                      <tr key={pago.id} className="hover:bg-slate-800/30">
-                        <td className="px-4 py-3 whitespace-nowrap">
-                          <div className="text-sm font-medium text-white">{pago.nombre}</div>
-                          {pago.notas && <p className="mt-1 max-w-md whitespace-normal text-xs text-slate-500">{pago.notas}</p>}
-                          <div className="flex items-center gap-2 text-xs text-slate-500">
-                            <span className="capitalize">{pago.frecuencia}</span>
-                            <span>•</span>
-                            <span>{pago.metodo}</span>
-                          </div>
-                        </td>
-                        <td className="px-4 py-3 whitespace-nowrap">
-                          <div className="text-sm font-bold text-red-400">€{pago.monto.toFixed(2)}</div>
-                          <div className="mt-1 text-xs text-slate-500">Vence: {pago.fechaInicio || 'Sin fecha'}</div>
-                          {(pago.historialPagos || []).slice(0, 3).map((registro) => <div key={registro.id} className="mt-1 text-xs text-emerald-400">Pagado {registro.fechaPago} · {registro.cuenta}</div>)}
-                        </td>
-                        <td className="px-4 py-3 whitespace-nowrap">
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-800 text-slate-300">
-                            {pago.categoria}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 whitespace-nowrap">
-                          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                            pago.activo
-                              ? 'bg-emerald-900/30 text-emerald-400'
-                              : 'bg-slate-800 text-slate-400'
-                          }`}>
-                            {pago.activo ? 'Activo' : 'Inactivo'}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 whitespace-nowrap">
-                          <div className="flex items-center gap-2">
-                            {pago.activo && (pago.pagadoPeriodo
-                              ? <span className="rounded-lg bg-emerald-900/30 px-2 py-1 text-xs font-medium text-emerald-300">Periodo pagado</span>
-                              : pago.periodoBloqueado
-                                ? <span className="rounded-lg bg-slate-800 px-2 py-1 text-xs text-slate-400">Disponible {pago.fechaInicio}</span>
-                                : <button onClick={() => abrirPagoFijoDialog(pago)} className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-500">Marcar como pagado</button>)}
-                            <button
-                              onClick={() => toggleActivoPagoFijo(pago.id, pago.activo)}
-                              className={`p-1.5 rounded-lg transition ${
-                                pago.activo
-                                  ? 'bg-emerald-900/30 text-emerald-400 hover:bg-emerald-900/50'
-                                  : 'bg-slate-800 text-slate-400 hover:bg-slate-700'
-                              }`}
-                              title={pago.activo ? 'Desactivar' : 'Activar'}
-                            >
-                              {pago.activo ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-                            </button>
-                            
-                            <button
-                              onClick={() => editarPagoFijo(pago)}
-                              className="p-1.5 rounded-lg bg-sky-900/30 text-sky-300 hover:bg-sky-900/50 transition"
-                              title="Editar"
-                            >
-                              <Pencil className="h-4 w-4" />
-                            </button>
-                            <button
-                              onClick={() => eliminarPagoFijo(pago.id, pago.nombre)}
-                              className="p-1.5 rounded-lg bg-red-900/30 text-red-400 hover:bg-red-900/50 transition"
-                              title="Eliminar"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        )}
-      </section>
+      <PagosFijosSection
+        pagosFijos={pagosFijos}
+        open={acordeonesAbiertos.pagosFijos}
+        onToggle={() => setAcordeonesAbiertos((current) => ({ ...current, pagosFijos: !current.pagosFijos }))}
+        onPay={abrirPagoFijoDialog}
+        onToggleActive={toggleActivoPagoFijo}
+        onEdit={editarPagoFijo}
+        onDelete={eliminarPagoFijo}
+      />
 
       {/* PRESUPUESTOS VARIABLES: SON PLANIFICACIÓN, NO PAGOS CONFIRMADOS */}
       {mostrarFormPresupuesto && (
