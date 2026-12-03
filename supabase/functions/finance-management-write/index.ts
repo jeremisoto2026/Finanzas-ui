@@ -803,6 +803,7 @@ async function reservations(db: any, userId: string, method: string, body: any) 
     const name = body.name !== undefined ? String(body.name || "").trim() : current?.name;
     const amount = body.amount !== undefined ? Number(body.amount) : Number(current?.amount || 0);
     const accountIdValue = body.accountId !== undefined ? String(body.accountId || "").trim() : current?.account_id;
+    if (!accountIdValue || String(accountIdValue).length > 128) throw new HttpError("Selecciona una cuenta válida.");
     const reservedOn = body.reservedOn !== undefined ? String(body.reservedOn || "").slice(0, 10) : (current?.reserved_on || today);
     const notes = body.notes !== undefined ? String(body.notes || "").trim() || null : (current?.notes || null);
     const status = body.status !== undefined ? body.status : (current?.status || "active");
@@ -837,7 +838,7 @@ async function reservations(db: any, userId: string, method: string, body: any) 
   }
   if (method === "DELETE") {
     const id = String(body.id || "").trim();
-    if (!id) throw new HttpError("Falta el identificador de la reserva.");
+    if (!id || id.length > 128) throw new HttpError("Falta un identificador válido de la reserva.");
     const { data, error } = await db.from("reservations").delete().eq("user_id", userId)
       .eq("id", id).neq("status", "consumed").select("id").maybeSingle();
     if (error) throw error;
