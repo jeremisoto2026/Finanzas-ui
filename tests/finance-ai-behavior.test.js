@@ -158,7 +158,7 @@ test('un modelo no permitido cae al modelo seguro por defecto', async () => {
       incomeCategories: [],
     })
     assert.equal(result.model, '@cf/meta/llama-3.3-70b-instruct-fp8-fast')
-    assert.match(requests[0].url, /@cf\/meta\/llama-3\.1-8b-instruct-fast$/)
+    assert.match(requests[0].url, /@cf\/meta\/llama-3\.3-70b-instruct-fp8-fast$/)
   } finally {
     restoreGlobals()
   }
