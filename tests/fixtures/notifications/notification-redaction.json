@@ -1,0 +1,37 @@
+[
+  {
+    "input": "Has pagado 25,50 EUR en MERCADONA con tarjeta 4111 1111 1111 1111",
+    "redactPeople": true,
+    "expected": "Has pagado 25,50 EUR en MERCADONA con tarjeta [DATO]"
+  },
+  {
+    "input": "ES9121000418450200051332 +34 600 123 456 correo@example.test",
+    "redactPeople": true,
+    "expected": "[DATO] [DATO] [DATO]"
+  },
+  {
+    "input": "Saldo disponible EUR: 520,00 €\nCompra realizada de 12,40 EUR en FARMACIA",
+    "redactPeople": true,
+    "expected": "Compra realizada de 12,40 EUR en FARMACIA"
+  },
+  {
+    "input": "José García te ha enviado 120,00 EUR por Bizum",
+    "redactPeople": true,
+    "expected": "[PERSONA] te ha enviado 120,00 EUR por Bizum"
+  },
+  {
+    "input": "Has enviado un Bizum a María López de 45,00 EUR",
+    "redactPeople": true,
+    "expected": "Has enviado un Bizum a [PERSONA] de 45,00 EUR"
+  },
+  {
+    "input": "José García te ha enviado 120,00 EUR por Bizum",
+    "redactPeople": false,
+    "expected": "José García te ha enviado 120,00 EUR por Bizum"
+  },
+  {
+    "input": "Compra de 8,90 EUR en CAFETERIA",
+    "redactPeople": true,
+    "expected": "Compra de 8,90 EUR en CAFETERIA"
+  }
+]
