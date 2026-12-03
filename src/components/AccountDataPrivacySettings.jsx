@@ -1,30 +1,7 @@
 import { useState } from 'react'
 import { AlertTriangle, Download, Loader2, ShieldCheck, Trash2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
-
-const EXPORT_TABLES = [
-  'accounts',
-  'categories',
-  'import_batches',
-  'transfers',
-  'transactions',
-  'fixed_payments',
-  'fixed_payment_records',
-  'installment_plans',
-  'installments',
-  'debts',
-  'reservations',
-  'budgets',
-  'monthly_closings',
-  'financial_items',
-  'notification_preferences',
-  'notifications',
-  'account_notification_sources',
-  'merchant_category_rules',
-  'merchant_lookup_cache',
-  'notification_capture_events',
-  'notification_income_candidates',
-]
+import { ACCOUNT_EXPORT_TABLES, buildAccountExportPayload } from '@/lib/account-data-export'
 
 function downloadJson(data) {
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' })
@@ -64,7 +41,7 @@ export default function AccountDataPrivacySettings() {
       if (profileError) throw profileError
 
       const records = {}
-      for (const table of EXPORT_TABLES) {
+      for (const table of ACCOUNT_EXPORT_TABLES) {
         const { data, error: queryError } = await supabase
           .from(table)
           .select('*')
@@ -73,15 +50,7 @@ export default function AccountDataPrivacySettings() {
         records[table] = data || []
       }
 
-      const payload = {
-        format: 'finanzas-account-export',
-        version: 1,
-        exportedAt: new Date().toISOString(),
-        account: { id: user.id, email: user.email || null, createdAt: user.created_at || null },
-        profile: profile || null,
-        data: records,
-        excluded: ['credenciales', 'sesiones de autenticación', 'tokens de notificaciones push', 'claves de proveedores'],
-      }
+      const payload = buildAccountExportPayload({ user, profile, data: records })
       downloadJson(payload)
       setMessage('Exportación preparada. Se ha descargado un archivo JSON con tus datos financieros y preferencias.')
     } catch (exportError) {
