@@ -2,8 +2,6 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import { Loader2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
-import { DEFAULT_CATEGORY_CATALOG } from '@/lib/category-catalog'
-import { normalizeCategoryName } from '@/lib/category-utils'
 import { GastosProvider } from '@/contexts/GastosContext'
 import Layout from '@/components/layout/Layout'
 import LandingPage from '@/components/auth/LandingPage'
@@ -98,58 +96,18 @@ function AuthenticatedFinanceApp() {
     setProfileError('')
 
     async function initializeProfile() {
-      const { error: profileError } = await supabase.from('profiles')
-        .upsert({ id: user.id }, { onConflict: 'id' })
+      // The auth.users trigger creates profiles and seeds the default catalogue.
+      // The client performs only a lightweight readiness check; it never
+      // races other devices to create categories during each sign-in.
+      const { data: profile, error: profileError } = await supabase.from('profiles')
+        .select('id')
+        .eq('id', user.id)
+        .maybeSingle()
       if (profileError) throw profileError
-
-      // Notification captures need real category IDs, not only the labels that
-      // the expense form can display as defaults. Seed the expense catalog
-      // once per user so first-time captures can be reviewed and posted.
-      const { data: existingCategories, error: categoriesError } = await supabase
-        .from('categories')
-        .select('id, name, direction')
-        .eq('user_id', user.id)
-      if (categoriesError) throw categoriesError
-
-      const byName = new Map((existingCategories || []).map((category) => [
-        normalizeCategoryName(category.name),
-        category,
-      ]))
-      const missing = DEFAULT_CATEGORY_CATALOG
-        .filter((definition) => !byName.has(normalizeCategoryName(definition.name)))
-        .map((definition) => ({
-          user_id: user.id,
-          name: definition.name,
-          direction: definition.direction,
-          icon_key: definition.iconKey,
-          color_hex: definition.colorHex,
-          is_default: true,
-          is_active: true,
-        }))
-
-      if (missing.length) {
-        const { error: seedError } = await supabase.from('categories').insert(missing)
-        // A second signed-in device may have seeded the same defaults first.
-        if (seedError && seedError.code !== '23505') throw seedError
-      }
-
-      // Preserve current category IDs if an earlier custom category has a
-      // standard label with a different direction.
-      const conflictingIds = DEFAULT_CATEGORY_CATALOG
-        .filter((definition) => {
-          const category = byName.get(normalizeCategoryName(definition.name))
-          return category?.id && category.direction !== 'both' && category.direction !== definition.direction
-        })
-        .map((definition) => byName.get(normalizeCategoryName(definition.name)).id)
-      if (conflictingIds.length) {
-        const { error: directionError } = await supabase.from('categories')
-          .update({ direction: 'both' })
-          .eq('user_id', user.id)
-          .in('id', conflictingIds)
-        if (directionError) throw directionError
+      if (!profile?.id) {
+        throw new Error('Tu perfil todavía no está preparado. Cierra sesión e inténtalo de nuevo.')
       }
     }
-
     initializeProfile()
       .then(() => {
         if (alive) setProfileReady(true)
