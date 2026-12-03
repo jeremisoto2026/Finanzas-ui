@@ -38,3 +38,5 @@ Las pruebas de comportamiento importan y ejecutan funciones/componentes; no debe
 
 
 The `tests/merchant-normalization-cases.test.js` test is an intentional exception to the source-contract guard: it reads only the shared JSON fixture `tests/fixtures/merchant-normalization-cases.json`, not production source. Android's `NotificationParserTest` reads the same fixture from the repository root during Gradle unit tests.
+
+The `tests/account-privacy-contract.test.js` exception reads the exact account-deletion migration to verify that the transient AI suggestion cache is included in the server-only deletion routine; it does not inspect application source code.
