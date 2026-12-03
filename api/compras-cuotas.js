@@ -1,7 +1,7 @@
 import { handleCors } from '../server/cors.js'
 import { enforceUserRateLimit } from '../server/rate-limit.js'
 import { createAuthenticatedClient, findOrCreateCategory, sendApiError } from '../server/supabase.js'
-import { frequencyToDb, installmentPlanForUi } from '../server/finance.js'
+import { installmentPlanForUi } from '../server/finance.js'
 import { toCents } from '../src/lib/finance-core.js'
 import { fetchAllSupabaseRows } from '../server/supabase-pagination.js'
 import { ApiValidationError, validateDateOnly, validateEnum, validateFrequency, validateMoney, validateText } from '../server/validation.js'
