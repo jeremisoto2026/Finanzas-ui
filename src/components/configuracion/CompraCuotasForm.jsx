@@ -106,7 +106,7 @@ export default function CompraCuotasForm({
                   className="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition"
                   placeholder="0"
                 />
-                <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                <p className="mt-1 text-xs leading-relaxed text-slate-400">
                   Al crear un plan, las cuotas empiezan pendientes. Para marcar una como pagada se necesita registrar su fecha real y comprobar el movimiento de cuenta.
                 </p>
               </div>
