@@ -1,8 +1,8 @@
 # Propuesta de arquitectura · API unificada de Finanzas
 
-**Estado: propuesta pendiente de aprobación**
+**Estado: diseño aprobado; primera migración de operaciones implementada en la Fase 2**
 
-**Estado:** no se ha implementado ningún cambio de la tarea 2.4. Este documento inventaría la situación actual y propone una migración gradual. No se debe eliminar ni redirigir ninguna ruta hasta que el propietario apruebe expresamente el diseño.
+**Decisión aprobada por el propietario:** ampliar la Edge Function existente `finance-management-write` (no crear una función nueva) y migrar operaciones por grupos pequeños. La primera entrega unifica el transporte y las escrituras de presupuestos, pagos fijos, compras a cuotas, reposiciones y deudas. Las rutas Vercel permanecen como adaptadores compatibles y delegan esas escrituras en la misma Edge Function.
 
 ## 1. Inventario actual
 
@@ -72,11 +72,11 @@ Cada paso se entregaría en un PR independiente o en una serie pequeña de commi
 - **CORS y cuotas:** reutilizar el allowlist de orígenes y el rate limit central que se preparan en la Fase 2.
 - **Despliegue:** desplegar primero en Preview y comparar respuestas antes de promover nada a Producción.
 
-## 5. Decisión solicitada
+## 5. Decisión e implementación de la primera entrega
 
-Antes de tocar esta arquitectura, necesito aprobación expresa de estos dos puntos:
-
-1. ¿Aprobamos **Edge Functions como capa HTTP canónica**, con RPCs SQL para las operaciones atómicas?
-2. ¿Aprobamos ampliar `finance-management-write` como router general o prefieres crear una Edge Function nueva llamada `finance-api`?
-
-Hasta recibir esa aprobación, la tarea 2.4 permanece solo como propuesta y no se modifica `installAuthenticatedApiFetch`, las rutas existentes ni los manejadores Android duplicados.
+- Fuente canónica para las escrituras de gestión: Edge Function autenticada `finance-management-write`, con PostgreSQL/RPC para las operaciones atómicas.
+- Se amplía la función existente; no se crea otra Edge Function.
+- `src/lib/api.js` expone el transporte autenticado explícito. Se eliminó el reemplazo global de `window.fetch`.
+- Web, Android y las rutas Vercel antiguas delegan en la misma Edge Function para presupuestos, pagos fijos, compras a cuotas, reposiciones y deudas.
+- Las rutas Vercel siguen disponibles para compatibilidad; las operaciones migradas ya no mantienen una segunda implementación activa para esos clientes.
+- La migración restante (gastos/ingresos, cuentas, transferencias y reservas) se mantiene separada para preservar las operaciones históricas y las invariantes de saldo. No se debe retirar su lógica existente hasta migrar cada grupo con pruebas de contrato.
