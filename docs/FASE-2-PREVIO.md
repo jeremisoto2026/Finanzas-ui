@@ -50,14 +50,14 @@ Deben aparecer las cuatro funciones, `relrowsecurity = true` y el trigger `on_au
 
 La allowlist ya no está escrita en el código. Antes de desplegar la versión nueva, configura `CORS_ALLOWED_ORIGINS` en los dos lados:
 
-- **Vercel Preview:** `https://finanzas-ui-preview.vercel.app,https://finanzas-*-jeremis-projects-53da5f18.vercel.app,capacitor://localhost,https://localhost,http://localhost:5173`
+- **Vercel Preview (ya configurado):** `https://finanzas-ui-preview.vercel.app,https://finanzas-*-jeremis-projects-53da5f18.vercel.app,capacitor://localhost,https://localhost,http://localhost:5173,http://localhost:4173`
 - **Vercel Production:** `https://finanzas-ui-seven.vercel.app,capacitor://localhost,https://localhost`
-- **Supabase Preview Edge Functions:** `https://finanzas-ui-preview.vercel.app,https://finanzas-*-jeremis-projects-53da5f18.vercel.app,capacitor://localhost,https://localhost`
+- **Supabase Preview Edge Functions (pendiente para llamadas web directas):** `https://finanzas-ui-preview.vercel.app,https://finanzas-*-jeremis-projects-53da5f18.vercel.app,capacitor://localhost,https://localhost`
 - **Supabase Production Edge Functions:** `https://finanzas-ui-seven.vercel.app,capacitor://localhost,https://localhost`
 
 La lista admite varios orígenes separados por comas. El patrón de Preview está acotado al subdominio del proyecto Vercel; no uses `*` como origen completo. Mantén las entradas móviles `capacitor://localhost` y `https://localhost`.
 
-Configura las variables en Vercel para los entornos Preview y Production, y en los secretos de Edge Functions de cada proyecto Supabase. Los secretos de Preview y Production deben seguir separados.
+No se ha cambiado ningún valor de Production. El proveedor de IA por defecto sigue siendo Cloudflare; solo hace falta crear el secreto `FINANCE_AI_PROVIDER=gemini` si se decide cambiar a Gemini. El secreto CORS de Supabase Preview se puede configurar desde Dashboard → Edge Functions → Secrets.
 
 ## 3. Proveedor del Laboratorio IA
 
@@ -71,7 +71,7 @@ Si se selecciona Gemini, configura `GEMINI_API_KEY` como secreto de Edge Functio
 ## 4. Orden de despliegue
 
 1. Las tres migraciones de Preview ya están aplicadas y registradas.
-2. Configura `CORS_ALLOWED_ORIGINS` y `FINANCE_AI_PROVIDER` en Preview.
-3. Fusiona el PR de Fase 2 cuando los checks estén verdes.
+2. La allowlist CORS de Vercel Preview ya está configurada. Si se prueba el Laboratorio IA desde la web, configura también `CORS_ALLOWED_ORIGINS` en Supabase Preview; Cloudflare es el proveedor por defecto.
+3. La Edge Function `finance-management-write` ya está desplegada en Supabase Preview, versión 14. Fusiona el PR de Fase 2 cuando los checks estén verdes.
 4. Comprueba login, creación de categoría, gasto/ingreso, cuentas, transferencias, reservas, deudas, dashboard y captura de notificaciones en la APK Preview.
 5. No promociones estos cambios a Production sin autorización expresa y sin repetir la preparación de variables y migraciones en Production.
