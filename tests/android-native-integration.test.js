@@ -85,6 +85,7 @@ test('Android loads account options directly with the authenticated RLS session'
 test('Automatic capture accepts bank-only alerts and rejects Google Wallet at every boundary', () => {
   const sync = read('supabase/functions/notification-capture-sync/index.ts')
   const review = read('src/pages/CapturasAutomaticas.jsx')
+  const reviewUi = read('src/components/notifications/PendingMovementsReview.jsx')
   const migration = read('supabase/migrations/20261119120000_add_account_notification_bindings.sql')
   const removal = read('supabase/migrations/20261119143000_remove_card_suffix_notification_mappings.sql')
   const universal = read('supabase/migrations/20261119190000_universal_bank_notification_sources.sql')
@@ -138,7 +139,7 @@ test('Automatic capture accepts bank-only alerts and rejects Google Wallet at ev
   assert.match(provisioning, /openingBalance: desiredBalance/)
   assert.match(provisioning, /balance: desiredBalance/)
   assert.match(provisioning, /onConflict: 'user_id,source_app'/)
-  assert.match(review, /No se envía el texto completo del aviso ni se solicitan o almacenan datos de tarjetas bancarias/)
+  assert.match(reviewUi, /No se envía el texto completo del aviso ni se solicitan o almacenan datos de tarjetas bancarias/)
   assert.match(review, /account_id: accountId/)
   assert.match(review, /Importe del ingreso \(€\)/)
   assert.match(review, /parsePositiveIncomeAmount/)
