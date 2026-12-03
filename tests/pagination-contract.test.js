@@ -27,8 +27,8 @@ test('dashboard and client-side month filters receive complete arrays, never a p
     read('../src/lib/supabase-pagination.js'),
   ])
   assert.match(context, /getGastos\(\)/)
-  assert.match(summary, /apiFetch\('/api/gastos'/)
-  assert.match(summary, /apiFetch\('/api/ingresos'/)
+  assert.match(summary, /apiFetch\('\/api\/gastos'/)
+  assert.match(summary, /apiFetch\('\/api\/ingresos'/)
   assert.match(charts, /apiFetch\(endpoint/)
   assert.match(helper, /if \(pageRows\.length < pageSize\) return rows/)
 })
