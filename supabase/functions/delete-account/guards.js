@@ -1,30 +1,3 @@
-export const ACCOUNT_DELETION_ORDER = Object.freeze([
-  'notification_capture_events',
-  'notification_income_candidates',
-  'fixed_payment_records',
-  'installments',
-  'account_notification_sources',
-  'merchant_category_rules',
-  'transactions',
-  'transfers',
-  'fixed_payments',
-  'installment_plans',
-  'merchant_lookup_cache',
-  'notifications',
-  'notification_preferences',
-  'push_subscriptions',
-  'fcm_push_tokens',
-  'financial_items',
-  'debts',
-  'reservations',
-  'budgets',
-  'monthly_closings',
-  'import_batches',
-  'user_api_rate_limits',
-  'accounts',
-  'categories',
-])
-
 export function hasRecentAuthentication(authTime, nowSeconds, maxAgeSeconds = 15 * 60) {
   return Number.isFinite(authTime) &&
     Number.isFinite(nowSeconds) &&
