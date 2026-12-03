@@ -18,10 +18,11 @@ test('el formulario de gastos exige una cuenta real elegida por id', () => {
 
 test('el formulario de ingresos exige la cuenta receptora', () => {
   const source = read('src/components/ingresos/TablaIngresos.jsx')
+  const form = read('src/components/ingresos/IncomeFormDialog.jsx')
   assert.match(source, /apiFetch\('\/api\/cuentas'/)
-  assert.match(source, /required value=\{nuevoIngreso\.cuentaId\}/)
+  assert.match(form, /required value=\{nuevoIngreso\.cuentaId\}/)
   assert.match(source, /Selecciona una cuenta activa/)
-  assert.doesNotMatch(source, /cuenta: 'Revolut'/)
+  assert.doesNotMatch([source, form].join('\n'), /cuenta: 'Revolut'/)
 })
 
 test('las API de gasto e ingreso validan la pertenencia de la cuenta', () => {
