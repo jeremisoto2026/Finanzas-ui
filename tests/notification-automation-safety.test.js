@@ -444,3 +444,23 @@ test('el gasto de una notificación puede conciliarse con un pago fijo sin inser
   assert.match(repairMigration, /fr\.period_key = fp\.next_due_on/)
   assert.match(repairMigration, /when 'monthly' then \(fp\.next_due_on \+ interval '1 month'\)/i)
 })
+
+test('AI-only amounts remain suggestions and both review forms require explicit user input', () => {
+  const edge = read('supabase/functions/notification-capture-sync/index.ts')
+  const migration = read('supabase/migrations/20261203213000_notification_amount_provenance.sql')
+  const page = read('src/pages/CapturasAutomaticas.jsx')
+  const review = read('src/components/notifications/PendingMovementsReview.jsx')
+  const mapper = read('src/lib/capture-review-utils.js')
+
+  assert.match(edge, /amount_source: candidateAmountResolution\.source/)
+  assert.match(edge, /amount_mismatch: candidateAmountResolution\.mismatch/)
+  assert.match(edge, /suggested_amount: candidateAmountResolution\.suggestedAmountCents/)
+  assert.match(migration, /amount_source text not null default 'parser'/)
+  assert.match(migration, /amount_mismatch boolean not null default false/)
+  assert.match(page, /const rawAmount = amountSelections\[item\.id\] \?\? item\.amount/)
+  assert.match(page, /parsePositiveIncomeAmount\(rawAmount\)/)
+  assert.match(page, /suggested_amount, amount_source, amount_mismatch/)
+  assert.match(mapper, /amountMismatch: items\.some/)
+  assert.match(review, /item\.amountSource === 'ai'/)
+  assert.match(review, /item\.amount_mismatch/)
+})
