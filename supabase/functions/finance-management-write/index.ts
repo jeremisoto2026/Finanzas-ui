@@ -1,14 +1,15 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { corsHeaders, handleCors } from "../_shared/cors.ts";
 
-const headers = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Content-Type": "application/json; charset=utf-8",
-  "Cache-Control": "no-store",
-};
-const reply = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers });
+const replyForOrigin = (origin: string) => (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      ...corsHeaders(origin, "POST, OPTIONS"),
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+    },
+  });
 
 class HttpError extends Error {
   status: number;
@@ -690,7 +691,10 @@ async function debts(db: any, userId: string, method: string, body: any) {
 }
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers });
+  const origin = req.headers.get("origin") || "";
+  const corsResponse = handleCors(req, "POST, OPTIONS");
+  if (corsResponse) return corsResponse;
+  const reply = replyForOrigin(origin);
   if (req.method !== "POST") return reply({ error: "Método no permitido." }, 405);
   const authorization = req.headers.get("Authorization");
   if (!authorization) return reply({ error: "Falta la sesión del usuario." }, 401);
