@@ -15,6 +15,8 @@ export function normalizeFinanceText(value) {
 export function classifyExplicitBankNotificationDirection(notificationText) {
   const value = normalizeFinanceText(notificationText);
   if (!value) return null;
+  const cashMovementWithoutPurchase = /\b(?:cash withdrawal|withdrawal at an atm|has retirado|has sacado|retirada de efectivo|cajero automatico|cash deposit|ingreso de efectivo)\b/.test(value);
+  if (cashMovementWithoutPurchase) return null;
   const incoming = /\b(?:te ha[n]? enviado|te ha[n]? transferido|te ha[n]? mandado|te ha devuelto|ha devuelto|has recibido|ha recibido|recibiste|recibimos|transferencia recibida|transferencia entrante|bizum recibido|ingreso recibido|ingreso confirmado|abono recibido|te han ingresado|te han abonado|nomina (?:recibida|abonada|ingresada)|salario (?:recibido|abonado)|salary (?:received|credited)|payroll credited|reembolso (?:abonado|recibido)|devolucion (?:abonada|recibida)|cashback (?:recibido|abonado)|intereses? (?:abonados|recibidos)|prestacion (?:recibida|abonada)|pension (?:recibida|abonada)|prestamo devuelto|received from|sent you|has sent you|you have received|you ve received|incoming transfer|transfer received|payment received|credited to your account)\b/.test(value);
   const outgoing = /\b(?:has enviado|has transferido|has mandado|enviaste|transferencia enviada|bizum enviado|has pagado|has gastado|compra realizada|cargo realizado|outgoing transfer|money sent|you paid|you sent)\b/.test(value);
   if (incoming && outgoing) return null;
