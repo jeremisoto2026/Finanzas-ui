@@ -70,7 +70,7 @@ test('Manual income forms require the account where the money was received', () 
   assert.match(form, /<FinanceSelect required value=\{nuevoIngreso\.cuentaId\}/)
   assert.match(form, /const cuentaSeleccionada = cuentasUsuario\.find/)
   assert.match(form, /!editingIngresoId && cuentaSeleccionada\.isActive === false/)
-  assert.match(api, /findOwnedAccountId\(supabase, user\.id, body\.cuentaId\)/)
+  assert.match(api, /findOwnedAccountId\(supabase, user\.id, validateText\(body\.cuentaId/)
 })
 
 test('Android loads account options directly with the authenticated RLS session', () => {
