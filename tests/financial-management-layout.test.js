@@ -70,6 +70,8 @@ test('Los diálogos financieros gestionan foco y permiten cerrar con Escape', ()
   const settings = read('src/pages/Configuracion.jsx')
 
   assert.match(focusHook, /event\.key === 'Escape'/)
+  assert.match(focusHook, /\.finance-select-menu, \[data-finance-date-picker-dialog=/)
+  assert.match(read('src/components/ui/FinanceDatePicker.jsx'), /data-finance-date-picker-dialog="true"/)
   assert.match(focusHook, /onClose\(\)/)
   assert.match(focusHook, /last\.focus\(\)/)
   assert.match(focusHook, /previousFocus\?\.focus\?\.\(\)/)

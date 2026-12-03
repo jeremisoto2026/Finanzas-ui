@@ -82,7 +82,7 @@ export default function FinanceDatePicker({ value = '', onChange, type = 'date',
       <CalendarDays className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-400" />
     </div>
     {open && <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/70 p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) setOpen(false) }}>
-      <section ref={dialogRef} id={`${dialogTitleId}-dialog`} role="dialog" aria-modal="true" aria-labelledby={dialogTitleId} className="w-full max-w-sm rounded-2xl border border-slate-700 bg-slate-900 p-4 shadow-2xl">
+      <section ref={dialogRef} id={`${dialogTitleId}-dialog`} role="dialog" aria-modal="true" data-finance-date-picker-dialog="true" aria-labelledby={dialogTitleId} className="w-full max-w-sm rounded-2xl border border-slate-700 bg-slate-900 p-4 shadow-2xl">
         <header className="mb-4 flex items-center justify-between">
           <div><p className="text-xs font-semibold uppercase tracking-widest text-emerald-400">{mode === 'month' ? 'Seleccionar mes' : 'Seleccionar fecha'}</p><h3 id={dialogTitleId} className="mt-1 text-lg font-semibold capitalize text-white">{label(view, 'month')}</h3></div>
           <button ref={closeButtonRef} type="button" onClick={() => setOpen(false)} aria-label="Cerrar" className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"><X className="h-5 w-5" aria-hidden="true" /></button>
