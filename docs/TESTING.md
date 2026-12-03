@@ -35,3 +35,6 @@ Las pruebas de comportamiento importan y ejecutan funciones/componentes; no debe
 - `dark-theme-contrast.test.js`: mantiene un cálculo real de contraste y escanea una lista cerrada de pantallas para evitar regresar a colores de texto insuficientes.
 - `no-alert-calls.test.js`: guardia de regresión deliberada que recorre `src/` para prohibir llamadas a `alert()`.
 - `pagination-contract.test.js`: comprueba que cada ruta financiera y el lector Deno usan el helper de paginación; la lógica de paginación se prueba por separado con datos simulados.
+
+
+The `tests/merchant-normalization-cases.test.js` test is an intentional exception to the source-contract guard: it reads only the shared JSON fixture `tests/fixtures/merchant-normalization-cases.json`, not production source. Android's `NotificationParserTest` reads the same fixture from the repository root during Gradle unit tests.
