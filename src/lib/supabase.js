@@ -173,33 +173,12 @@ async function createAndroidTransaction(parsedUrl, input, init, sourceRequest) {
     if (existingError) throw existingError
     if (existing) return jsonResponse(mapTransaction(existing), 200)
 
-    const normalizedCategory = categoryName.toLocaleLowerCase('es-ES')
-    const categoryRows = await fetchAllSupabaseRows(() => supabase.from('categories')
-      .select('id, name')
-      .eq('user_id', userId)
-      .order('created_at', { ascending: true })
-      .order('id', { ascending: true }))
-
-    let category = categoryRows.find((row) =>
-      String(row.name || '').normalize('NFKC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('es-ES') === normalizedCategory
-    )
-    if (!category) {
-      const { data: createdCategory, error: categoryInsertError } = await supabase.from('categories')
-        .insert({ user_id: userId, name: categoryName || 'Otros', direction: kind })
-        .select('id, name')
-        .single()
-      if (categoryInsertError && categoryInsertError.code === '23505') {
-        const { data: retryCategory, error: retryError } = await supabase.from('categories')
-          .select('id, name').eq('user_id', userId).ilike('name', categoryName).maybeSingle()
-        if (retryError) throw retryError
-        category = retryCategory
-      } else if (categoryInsertError) {
-        throw categoryInsertError
-      } else {
-        category = createdCategory
-      }
-    }
-    if (!category?.id) throw new Error('No se pudo preparar la categoría del movimiento.')
+    const { data: categoryId, error: categoryError } = await supabase.rpc('get_or_create_category', {
+      p_name: categoryName || 'Otros',
+      p_direction: kind,
+    })
+    if (categoryError) throw categoryError
+    if (!categoryId) throw new Error('No se pudo preparar la categoría del movimiento.')
 
     const { data: account, error: accountReadError } = await supabase.from('accounts')
       .select('id, name, is_active')
@@ -213,7 +192,7 @@ async function createAndroidTransaction(parsedUrl, input, init, sourceRequest) {
     const { data: inserted, error: insertError } = await supabase.from('transactions').insert({
       user_id: userId,
       account_id: account.id,
-      category_id: category.id,
+      category_id: categoryId,
       kind,
       status: 'posted',
       amount: Math.round((amount + Number.EPSILON) * 100) / 100,
@@ -480,34 +459,13 @@ async function updateAndroidAccount(init, sourceRequest) {
 
 async function resolveAndroidCategory(userId, categoryValue, kind) {
   const categoryName = String(categoryValue || 'Otros').normalize('NFKC').trim().replace(/\s+/g, ' ') || 'Otros'
-  const normalizedCategory = categoryName.toLocaleLowerCase('es-ES')
-  const categoryRows = await fetchAllSupabaseRows(() => supabase.from('categories')
-    .select('id, name')
-    .eq('user_id', userId)
-    .order('created_at', { ascending: true })
-    .order('id', { ascending: true }))
-
-  let category = categoryRows.find((row) =>
-    String(row.name || '').normalize('NFKC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('es-ES') === normalizedCategory
-  )
-  if (!category) {
-    const { data: createdCategory, error: categoryInsertError } = await supabase.from('categories')
-      .insert({ user_id: userId, name: categoryName, direction: kind })
-      .select('id, name')
-      .single()
-    if (categoryInsertError && categoryInsertError.code === '23505') {
-      const { data: retryCategory, error: retryError } = await supabase.from('categories')
-        .select('id, name').eq('user_id', userId).ilike('name', categoryName).maybeSingle()
-      if (retryError) throw retryError
-      category = retryCategory
-    } else if (categoryInsertError) {
-      throw categoryInsertError
-    } else {
-      category = createdCategory
-    }
-  }
-  if (!category?.id) throw new Error('No se pudo preparar la categoría del movimiento.')
-  return category.id
+  const { data, error } = await supabase.rpc('get_or_create_category', {
+    p_name: categoryName,
+    p_direction: kind,
+  })
+  if (error) throw error
+  if (!data) throw new Error('No se pudo preparar la categoría del movimiento.')
+  return data
 }
 
 async function updateAndroidTransaction(parsedUrl, method, init, sourceRequest) {
