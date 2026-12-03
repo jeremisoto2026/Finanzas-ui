@@ -1,6 +1,9 @@
 name: Preview notification AI evaluation
 
 on:
+  push:
+    branches:
+      - mejoras/fase-7b-evaluacion-ia
   workflow_dispatch:
     inputs:
       confirm_preview:
@@ -15,7 +18,7 @@ permissions:
 
 jobs:
   evaluate:
-    if: inputs.confirm_preview == 'preview' && github.ref == 'refs/heads/mejoras/fase-7b-evaluacion-ia'
+    if: github.ref == 'refs/heads/mejoras/fase-7b-evaluacion-ia' && (github.event_name == 'push' || inputs.confirm_preview == 'preview')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -41,6 +44,6 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: notification-ai-evaluation-preview
-          path: reports/notification-ai-evaluation-*.*
+          path: reports/notification-ai-evaluation-*.* 
           if-no-files-found: ignore
           retention-days: 30
