@@ -257,7 +257,7 @@ test('Preview APK version is incremented and uses a persistent signing identity'
 test('All visible edit forms focus the corresponding form after selecting a record', () => {
   const page = read('src/pages/Configuracion.jsx')
   const expense = read('src/components/gastos/TablaGastos.jsx')
-  const income = read('src/components/ingresos/TablaIngresos.jsx')
+  const income = read('src/components/ingresos/IncomeFormDialog.jsx')
 
   assert.match(page, /useScrollToForm\(mostrarFormPagoFijo, editingPagoFijoId\)/)
   assert.match(page, /useScrollToForm\(mostrarFormCuotas, editingCompraCuotasId\)/)
