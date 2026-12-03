@@ -1,56 +1,24 @@
 import { getGastos } from '@/lib/api'
-import { createContext, useContext, useState, useEffect, useMemo } from 'react';
+import { createContext, useContext, useState, useMemo, useCallback } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { EMPTY_MOVEMENTS, transactionQueryKeys } from '@/lib/transaction-queries';
 import { monthKeyFromDate, sumMoney, sumMoneyBy } from '@/lib/finance-core';
 
 const GastosContext = createContext();
 
 export function GastosProvider({ children }) {
   // Movimientos de gasto contabilizados del libro financiero.
-  const [gastosMensuales, setGastosMensuales] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const gastosQuery = useQuery({ queryKey: transactionQueryKeys.expenses, queryFn: ({ signal }) => getGastos({ signal }) });
+  const gastosMensuales = Array.isArray(gastosQuery.data) ? gastosQuery.data : EMPTY_MOVEMENTS;
+  const loading = gastosQuery.isPending;
+  const error = gastosQuery.error?.message || null;
 
   // Estados de filtros
   const [filtroMes, setFiltroMes] = useState('');
   const [filtroMetodo, setFiltroMetodo] = useState('');
   const [filtroCategoria, setFiltroCategoria] = useState('');
 
-  // ========== CARGAR TODOS LOS DATOS ==========
-  useEffect(() => {
-    let cancelled = false
-
-    const fetchTodosLosDatos = async () => {
-      try {
-        const gastosData = await getGastos()
-        if (!Array.isArray(gastosData)) throw new Error('La respuesta de gastos no es válida.')
-        if (!cancelled) {
-          setGastosMensuales(gastosData)
-          setError(null)
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setError(err.message)
-          console.error('Error fetching datos:', err)
-          setGastosMensuales([])
-        }
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    }
-
-    const refresh = () => { void fetchTodosLosDatos() }
-    void fetchTodosLosDatos()
-    window.addEventListener('finanzas:transactions-updated', refresh)
-    return () => {
-      cancelled = true
-      window.removeEventListener('finanzas:transactions-updated', refresh)
-    }
-  }, []);
-
-  // No se generan gastos sintéticos desde compromisos o cuotas.
-  // Solo los movimientos contabilizados del libro pueden afectar al histórico real.
-  const transformarPagosFijosAGastos = []
-  const transformarCuotasAGastos = []
+  // La consulta compartida evita duplicar peticiones y se invalida desde las mutaciones.
 
   // 3. Meses disponibles únicamente a partir de movimientos reales contabilizados.
   const obtenerMesesDisponibles = useMemo(() => {
@@ -63,7 +31,7 @@ export function GastosProvider({ children }) {
   }, [gastosMensuales]);
 
   // 4. Función para formatear mes a texto
-  const formatearMesTexto = (mesFormato) => {
+  const formatearMesTexto = useCallback((mesFormato) => {
     if (!mesFormato) return '';
     const [año, mes] = mesFormato.split('-');
     const fecha = new Date(año, parseInt(mes) - 1);
@@ -71,7 +39,7 @@ export function GastosProvider({ children }) {
       month: 'long', 
       year: 'numeric' 
     });
-  };
+  }, []);
 
   // ========== COMBINAR Y FILTRAR DATOS ==========
 
@@ -117,8 +85,6 @@ export function GastosProvider({ children }) {
       count: gastosFiltrados.length,
       label: 'Gastos registrados',
     },
-    pago_fijo: { total: 0, count: 0, label: 'Pagos fijos (no incluidos)' },
-    cuota: { total: 0, count: 0, label: 'Cuotas (no incluidas)' },
   }), [gastosFiltrados]);
 
   // ========== DATOS DEL MES ACTUAL ==========
@@ -156,12 +122,10 @@ export function GastosProvider({ children }) {
       count: gastosMesActual.length,
       label: 'Gastos registrados',
     },
-    pago_fijo: { total: 0, count: 0, label: 'Pagos fijos (no incluidos)' },
-    cuota: { total: 0, count: 0, label: 'Cuotas (no incluidas)' },
   }), [gastosMesActual]);
 
   // Valor del contexto
-  const value = {
+  const value = useMemo(() => ({
     // Estados
     gastosMensuales,
     loading,
@@ -174,10 +138,6 @@ export function GastosProvider({ children }) {
     setFiltroMes,
     setFiltroMetodo,
     setFiltroCategoria,
-    
-    // Datos transformados
-    transformarPagosFijosAGastos,
-    transformarCuotasAGastos,
     
     // Funciones
     obtenerMesesDisponibles,
@@ -229,7 +189,13 @@ export function GastosProvider({ children }) {
         count: gastosDelMes.length
       };
     }
-  };
+  }), [
+    gastosMensuales, loading, error, filtroMes, filtroMetodo, filtroCategoria,
+    setFiltroMes, setFiltroMetodo, setFiltroCategoria, obtenerMesesDisponibles,
+    formatearMesTexto, todosLosGastos, gastosFiltrados, totalGastosFiltrados,
+    gastosPorCategoria, estadisticasPorTipo, getMesActual, gastosMesActual,
+    totalMesActual, gastosPorCategoriaMesActual, estadisticasPorTipoMesActual,
+  ]);
 
   return (
     <GastosContext.Provider value={value}>

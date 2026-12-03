@@ -26,9 +26,12 @@ test('dashboard and client-side month filters receive complete arrays, never a p
     read('../src/components/dashboard/GraficoDistribucion.jsx'),
     read('../src/lib/supabase-pagination.js'),
   ])
-  assert.match(context, /getGastos\(\)/)
-  assert.match(summary, /apiFetch\('\/api\/gastos'/)
-  assert.match(summary, /apiFetch\('\/api\/ingresos'/)
-  assert.match(charts, /apiFetch\(endpoint/)
+  assert.match(context, /useQuery\(/)
+  assert.match(context, /getGastos\(\{ signal \}\)/)
+  assert.match(summary, /getGastos\(\{ signal \}\)/)
+  assert.match(summary, /getIngresos\(\{ signal \}\)/)
+  assert.match(charts, /useQuery\(/)
+  assert.match(charts, /getIngresos\(\{ signal \}\)/)
+  assert.match(charts, /getGastos\(\{ signal \}\)/)
   assert.match(helper, /if \(pageRows\.length < pageSize\) return rows/)
 })

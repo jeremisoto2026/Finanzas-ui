@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Archive, BookOpen, Briefcase, Calendar, Car, Check, CircleDollarSign, Coins,
   Gamepad2, Gift, Heart, Home, Loader2, MoreHorizontal, Package, PawPrint,
@@ -54,7 +54,7 @@ export default function CategoryManager() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
-  const load = async () => {
+  const load = useCallback(async () => {
     if (!user?.id) return
     setLoading(true)
     setError('')
@@ -65,9 +65,9 @@ export default function CategoryManager() {
     if (loadError) setError(loadError.message || 'No se pudieron cargar tus categorías.')
     else setItems(data || [])
     setLoading(false)
-  }
+  }, [user?.id])
 
-  useEffect(() => { void load() }, [user?.id])
+  useEffect(() => { void load() }, [load])
 
   const visibleItems = useMemo(() => items.filter((item) => {
     const statusMatch = filter === 'archived' ? !item.is_active : item.is_active

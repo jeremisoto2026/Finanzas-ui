@@ -53,8 +53,8 @@ export default function CalendarioFinanciero() {
   const [savingPayment, setSavingPayment] = useState(false)
 
   const monthKey = month.getFullYear() + '-' + pad(month.getMonth() + 1)
-  const monthStart = new Date(month.getFullYear(), month.getMonth(), 1)
-  const monthEnd = new Date(month.getFullYear(), month.getMonth() + 1, 0)
+  const monthStart = useMemo(() => new Date(month.getFullYear(), month.getMonth(), 1), [month])
+  const monthEnd = useMemo(() => new Date(month.getFullYear(), month.getMonth() + 1, 0), [month])
 
   const load = async (silent = false) => {
     if (!silent) setLoading(true)
@@ -95,7 +95,7 @@ export default function CalendarioFinanciero() {
 
   const events = useMemo(
     () => buildCalendarEvents(data.fixed, data.installments, data.expenses, monthStart, monthEnd),
-    [data, monthKey]
+    [data, monthStart, monthEnd]
   )
   const eventsByDate = useMemo(() => events.reduce((map, event) => {
     map[event.date] = [...(map[event.date] || []), event]
@@ -109,7 +109,7 @@ export default function CalendarioFinanciero() {
     }).reduce((sum, expense) => sum + (Number(expense.monto) || 0), 0)
     const limit = Number(budget.amount) || 0
     return { ...budget, spent, limit, percent: limit > 0 ? Math.min(100, spent / limit * 100) : 0 }
-  }), [data, monthKey])
+  }), [data, month, monthKey])
   const days = useMemo(() => {
     const offset = (monthStart.getDay() + 6) % 7
     const count = monthEnd.getDate()
@@ -117,7 +117,7 @@ export default function CalendarioFinanciero() {
     for (let day = 1; day <= count; day += 1) cells.push(new Date(month.getFullYear(), month.getMonth(), day))
     while (cells.length % 7) cells.push(null)
     return cells
-  }, [monthKey])
+  }, [month, monthStart, monthEnd])
 
   const selectedEvents = eventsByDate[selectedDate] || []
   const monthName = month.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })

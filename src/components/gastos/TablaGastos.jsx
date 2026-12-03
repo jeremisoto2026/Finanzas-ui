@@ -1,21 +1,20 @@
 import { apiFetch, getGastos } from '@/lib/api'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { EMPTY_MOVEMENTS, transactionQueryKeys } from '@/lib/transaction-queries'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
+import ExpenseFilters from '@/components/gastos/ExpenseFilters'
 import { useState, useMemo, useEffect, useCallback } from 'react';
-import { monthKeyFromDate, sumMoney } from '@/lib/finance-core';
+import { monthKeyFromDate } from '@/lib/finance-core';
+import { calculateExpenseSummary } from '@/lib/expense-analytics'
 import { useConfirmationDialog } from '@/components/ui/ConfirmationDialog';
+import { useDialogFocus } from '@/lib/useDialogFocus';
 import { uniqueCategoryNames } from '@/lib/category-utils';
 import { DEFAULT_EXPENSE_CATEGORIES } from '@/lib/category-catalog';
 import { 
   Download, 
-  Filter,
-  Calendar,
-  CreditCard,
-  Database,
-  Tag,
   TrendingDown,
   Bell,
-  ChevronDown,
   FileText,
   Wallet,
   AlertCircle,
@@ -46,14 +45,18 @@ import {
 export default function TablaGastos() {
   const confirm = useConfirmationDialog();
   // Movimientos de gasto contabilizados procedentes del libro mayor.
-  const [gastosMensuales, setGastosMensuales] = useState([]);
+  const queryClient = useQueryClient();
+  const gastosQuery = useQuery({ queryKey: transactionQueryKeys.expenses, queryFn: ({ signal }) => getGastos({ signal }) });
+  const gastosMensuales = Array.isArray(gastosQuery.data) ? gastosQuery.data : EMPTY_MOVEMENTS;
   const [categoriasDisponibles, setCategoriasDisponibles] = useState(DEFAULT_EXPENSE_CATEGORIES);
   const [cuentasUsuario, setCuentasUsuario] = useState([]);
   const [cuentasLoading, setCuentasLoading] = useState(true);
   const [cuentasError, setCuentasError] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const loading = gastosQuery.isPending;
+  const error = gastosQuery.error?.message || null;
   const [formOpen, setFormOpen] = useState(false);
+  const closeExpenseForm = useCallback(() => setFormOpen(false), []);
+  const formDialogRef = useDialogFocus(formOpen, closeExpenseForm);
   const [editingGastoId, setEditingGastoId] = useState(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
@@ -72,36 +75,13 @@ export default function TablaGastos() {
   const [filtroMetodo, setFiltroMetodo] = useState('');
   const [filtroCategoria, setFiltroCategoria] = useState('');
 
-  // Cargar únicamente gastos contabilizados. Los compromisos se muestran en Configuración.
   useEffect(() => {
-    let cancelled = false
-
-    async function fetchGastos() {
-      try {
-        setLoading(true)
-        setError(null)
-        const data = await getGastos()
-        if (!Array.isArray(data)) throw new Error('La respuesta de gastos no tiene el formato esperado.')
-        if (!cancelled) {
-          setGastosMensuales(data)
-          setCategoriasDisponibles((current) => uniqueCategoryNames([
-            ...current,
-            ...data.map((gasto) => gasto.categoria),
-          ]))
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setError(err.message || 'Error al cargar los gastos.')
-          setGastosMensuales([])
-        }
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    }
-
-    fetchGastos()
-    return () => { cancelled = true }
-  }, [])
+    if (!Array.isArray(gastosQuery.data)) return
+    setCategoriasDisponibles((current) => uniqueCategoryNames([
+      ...current,
+      ...gastosQuery.data.map((gasto) => gasto.categoria),
+    ]))
+  }, [gastosQuery.data])
   useEffect(() => {
     let cancelled = false
     apiFetch('/api/gastos?resource=categories', { cache: 'no-store' })
@@ -138,7 +118,7 @@ export default function TablaGastos() {
     void cargarCuentasUsuario()
   }, [cargarCuentasUsuario])
 
-  const abrirNuevoGasto = () => {
+  const abrirNuevoGasto = useCallback(() => {
     setEditingGastoId(null)
     setNuevoGasto({
       concepto: '',
@@ -151,13 +131,13 @@ export default function TablaGastos() {
     })
     setFormError('')
     setFormOpen(true)
-  }
+  }, [categoriasDisponibles])
 
   useEffect(() => {
     const handleQuickCreate = () => abrirNuevoGasto()
     window.addEventListener('finanzas:open-new-expense', handleQuickCreate)
     return () => window.removeEventListener('finanzas:open-new-expense', handleQuickCreate)
-  }, [categoriasDisponibles])
+  }, [abrirNuevoGasto])
   useEffect(() => {
     const applyFocus = (detail = {}) => {
       setFocusedExpense({
@@ -231,10 +211,9 @@ export default function TablaGastos() {
       const result = await response.json()
       if (!response.ok) throw new Error(result.error || 'No se pudo guardar el gasto.')
 
-      setGastosMensuales((current) => editingGastoId
+      queryClient.setQueryData(transactionQueryKeys.expenses, (current = []) => editingGastoId
         ? current.map((item) => item.id === editingGastoId ? result : item)
         : [result, ...current])
-      window.dispatchEvent(new Event('finanzas:transactions-updated'))
       setFiltroMes(result.fecha.slice(0, 7))
       setFormOpen(false)
       setEditingGastoId(null)
@@ -265,8 +244,7 @@ export default function TablaGastos() {
       })
       const result = await response.json()
       if (!response.ok) throw new Error(result.error || 'No se pudo anular el gasto.')
-      setGastosMensuales((current) => current.filter((item) => item.id !== gasto.id))
-      window.dispatchEvent(new Event('finanzas:transactions-updated'))
+      queryClient.setQueryData(transactionQueryKeys.expenses, (current = []) => current.filter((item) => item.id !== gasto.id))
     } catch (err) {
       setFormError(err.message || 'No se pudo anular el gasto.')
     } finally {
@@ -326,37 +304,12 @@ export default function TablaGastos() {
     });
   }, [todosLosGastos, filtroMes, filtroMetodo, filtroCategoria]);
 
-  // ========== CÁLCULOS ==========
-
-  // 1. Total
-  const total = useMemo(() => {
-    return sumMoney(gastosFiltrados, (gasto) => gasto.monto || 0);
-  }, [gastosFiltrados]);
-
-  // Distribución visual de los gastos filtrados, sin alterar los movimientos del libro mayor.
-  const resumenCategorias = useMemo(() => {
-    const importesPorCategoria = new Map();
-    gastosFiltrados.forEach((gasto) => {
-      const categoria = String(gasto.categoria || 'Sin categoría').trim() || 'Sin categoría';
-      importesPorCategoria.set(categoria, (importesPorCategoria.get(categoria) || 0) + Number(gasto.monto || 0));
-    });
-    return Array.from(importesPorCategoria, ([categoria, importe]) => ({ categoria, importe }))
-      .sort((a, b) => b.importe - a.importe)
-      .slice(0, 4);
-  }, [gastosFiltrados]);
-
-  const filtrosActivos = [filtroMes, filtroMetodo, filtroCategoria].filter(Boolean).length;
-
-  // 2. Estadísticas por tipo de gasto
-  const estadisticasPorTipo = useMemo(() => ({
-    normal: {
-      total: sumMoney(gastosFiltrados, (gasto) => gasto.monto || 0),
-      count: gastosFiltrados.length,
-      label: 'Gastos registrados',
-    },
-    pago_fijo: { total: 0, count: 0, label: 'Pagos fijos (no incluidos)' },
-    cuota: { total: 0, count: 0, label: 'Cuotas (no incluidas)' },
-  }), [gastosFiltrados]);
+  const expenseSummary = useMemo(
+    () => calculateExpenseSummary(gastosFiltrados),
+    [gastosFiltrados],
+  )
+  const { total, resumenCategorias, estadisticasPorTipo } = expenseSummary
+  const filtrosActivos = [filtroMes, filtroMetodo, filtroCategoria].filter(Boolean).length
 
   // 3. Exportar CSV
   const exportarCSV = () => {
@@ -391,7 +344,7 @@ export default function TablaGastos() {
         <div className="text-center">
           <RefreshCw className="h-12 w-12 text-red-400 animate-spin mx-auto mb-4" />
           <p className="text-slate-400 text-lg">Cargando datos financieros...</p>
-          <p className="text-slate-500 text-sm mt-2">Movimientos reales registrados en tus cuentas</p>
+          <p className="text-slate-400 text-sm mt-2">Movimientos reales registrados en tus cuentas</p>
         </div>
       </div>
     );
@@ -436,16 +389,16 @@ export default function TablaGastos() {
             <p className="mt-1.5 max-w-xl text-sm text-slate-400">Una visión clara de cada salida de dinero y de cómo se distribuye.</p>
             <div className="mt-6 flex flex-wrap items-end gap-x-8 gap-y-4">
               <div>
-                <p className="mb-1 text-xs font-medium uppercase tracking-wider text-slate-500">{filtroMes ? formatearMesTexto(filtroMes) : 'Total histórico filtrado'}</p>
+                <p className="mb-1 text-xs font-medium uppercase tracking-wider text-slate-400">{filtroMes ? formatearMesTexto(filtroMes) : 'Total histórico filtrado'}</p>
                 <p className="text-4xl font-bold tracking-tight tabular-nums text-rose-300 sm:text-5xl">−€{total.toFixed(2)}</p>
               </div>
               <div className="hidden h-12 w-px bg-slate-700 sm:block" />
               <div className="pb-1">
-                <p className="text-xs font-medium uppercase tracking-wider text-slate-500">Movimientos</p>
+                <p className="text-xs font-medium uppercase tracking-wider text-slate-400">Movimientos</p>
                 <p className="mt-1 text-2xl font-semibold tabular-nums text-white">{gastosFiltrados.length}</p>
               </div>
               <div className="pb-1">
-                <p className="text-xs font-medium uppercase tracking-wider text-slate-500">Promedio por gasto</p>
+                <p className="text-xs font-medium uppercase tracking-wider text-slate-400">Promedio por gasto</p>
                 <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-200">€{(gastosFiltrados.length ? total / gastosFiltrados.length : 0).toFixed(2)}</p>
               </div>
             </div>
@@ -457,7 +410,7 @@ export default function TablaGastos() {
         </div>
         <div className="relative mt-6 flex flex-col gap-2 border-t border-slate-700/70 pt-4 text-xs leading-relaxed text-slate-400 sm:flex-row sm:items-center">
           <span className="inline-flex shrink-0 items-center gap-2 font-semibold text-slate-300"><Shield className="h-3.5 w-3.5 text-emerald-400" /> Datos contabilizados</span>
-          <span className="hidden text-slate-600 sm:inline">·</span>
+          <span className="hidden text-slate-400 sm:inline">·</span>
           <span>Solo se muestran cargos reales registrados en tus cuentas. Los vencimientos y cuotas pendientes no se descuentan hasta contabilizarse.</span>
         </div>
       </section>
@@ -495,7 +448,7 @@ export default function TablaGastos() {
                   <option value="">{cuentasLoading ? 'Cargando cuentas…' : cuentasUsuario.length ? 'Selecciona una cuenta' : 'No hay cuentas disponibles'}</option>
                   {cuentasUsuario.filter((account) => account.isActive !== false || account.id === nuevoGasto.cuentaId).map((account) => <option key={account.id} value={account.id} disabled={account.isActive === false}>{account.name}{account.isActive === false ? ' · Desactivada' : ''} · {account.currencyCode || 'EUR'}</option>)}
                 </FinanceSelect>
-                <span className="mt-1 block text-xs font-normal text-slate-500">El importe se descontará del saldo de esta cuenta.</span>
+                <span className="mt-1 block text-xs font-normal text-slate-400">El importe se descontará del saldo de esta cuenta.</span>
                 {cuentasError && (
                   <span role="alert" className="mt-2 flex flex-wrap items-center gap-2 text-xs font-normal text-rose-300">
                     {cuentasError}
@@ -516,81 +469,18 @@ export default function TablaGastos() {
         </div>
       )}
 
-      {/* FILTROS DEL HISTORIAL */}
-      <section aria-label="Filtros de gastos" className="overflow-hidden rounded-2xl border border-slate-800/90 bg-[#0f1a2a] shadow-lg shadow-black/10">
-        <div className="flex flex-col gap-3 border-b border-slate-800/80 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-          <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-rose-400/15 bg-rose-500/10 text-rose-300">
-              <Filter className="h-4 w-4" />
-            </span>
-            <div>
-              <h2 className="text-sm font-semibold text-white">Filtrar movimientos</h2>
-              <p className="mt-0.5 text-xs text-slate-400">
-                {filtrosActivos ? filtrosActivos + (filtrosActivos === 1 ? ' filtro activo' : ' filtros activos') : 'Consulta todos tus gastos o acota el periodo.'}
-              </p>
-            </div>
-          </div>
-          {filtrosActivos > 0 && (
-            <button
-              type="button"
-              onClick={() => { setFiltroMes(''); setFiltroMetodo(''); setFiltroCategoria(''); }}
-              className="self-start rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:border-slate-500 hover:bg-slate-800 sm:self-auto"
-            >
-              Limpiar filtros
-            </button>
-          )}
-        </div>
-        <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 sm:p-5 xl:grid-cols-3">
-          <label className="block min-w-0 text-xs font-semibold text-slate-300">
-            <span className="mb-2 flex items-center gap-2"><Calendar className="h-3.5 w-3.5 text-rose-300" />Periodo</span>
-            <span className="relative block">
-              <FinanceSelect
-                value={filtroMes}
-                onChange={(e) => setFiltroMes(e.target.value)}
-                className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-3 pr-9 text-sm text-slate-100 outline-none transition focus:border-rose-400/70 focus:ring-2 focus:ring-rose-400/10"
-              >
-                <option value="">Todos los meses</option>
-                {obtenerMesesDisponibles.map((mes) => (
-                  <option key={mes} value={mes}>{formatearMesTexto(mes)}</option>
-                ))}
-              </FinanceSelect>
-              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
-            </span>
-          </label>
-          <label className="block min-w-0 text-xs font-semibold text-slate-300">
-            <span className="mb-2 flex items-center gap-2"><CreditCard className="h-3.5 w-3.5 text-violet-300" />Método de pago</span>
-            <span className="relative block">
-              <FinanceSelect
-                value={filtroMetodo}
-                onChange={(e) => setFiltroMetodo(e.target.value)}
-                className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-3 pr-9 text-sm text-slate-100 outline-none transition focus:border-rose-400/70 focus:ring-2 focus:ring-rose-400/10"
-              >
-                <option value="">Todos los métodos</option>
-                <option value="Tarjeta">Tarjeta</option>
-                <option value="Transferencia">Transferencia</option>
-                <option value="Bizum">Bizum</option>
-                <option value="App">App</option>
-                <option value="Efectivo">Efectivo</option>
-              </FinanceSelect>
-              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
-            </span>
-          </label>
-          <label className="block min-w-0 text-xs font-semibold text-slate-300 sm:col-span-2 xl:col-span-1">
-            <span className="mb-2 flex items-center gap-2"><Tag className="h-3.5 w-3.5 text-amber-300" />Categoría</span>
-            <span className="relative block">
-              <FinanceSelect
-                value={filtroCategoria}
-                onChange={(e) => setFiltroCategoria(e.target.value)}
-                className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-3 pr-9 text-sm text-slate-100 outline-none transition focus:border-rose-400/70 focus:ring-2 focus:ring-rose-400/10"
-              >
-                <option value="">Todas las categorías</option>
-                {categorias.map((category) => <option key={category} value={category}>{category}</option>)}
-              </FinanceSelect>
-              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
-            </span>
-          </label>
-        </div>
-      </section>
+      <ExpenseFilters
+        filtrosActivos={filtrosActivos}
+        setFiltroMes={setFiltroMes}
+        setFiltroMetodo={setFiltroMetodo}
+        setFiltroCategoria={setFiltroCategoria}
+        filtroMes={filtroMes}
+        obtenerMesesDisponibles={obtenerMesesDisponibles}
+        formatearMesTexto={formatearMesTexto}
+        filtroMetodo={filtroMetodo}
+        filtroCategoria={filtroCategoria}
+        categorias={categorias}
+      />
 
       {resumenCategorias.length > 0 && (
         <section className="rounded-2xl border border-slate-800/90 bg-[#0f1a2a] p-4 shadow-lg shadow-black/10 sm:p-5">
@@ -609,7 +499,7 @@ export default function TablaGastos() {
                   <div className="mb-2 flex items-center justify-between gap-3 text-xs">
                     <span className="truncate font-semibold text-slate-200">{item.categoria}</span>
                     <span className="shrink-0 tabular-nums text-slate-400">
-                      {'€' + item.importe.toFixed(2)} <span className="text-slate-600">· {porcentaje}%</span>
+                      {'€' + item.importe.toFixed(2)} <span className="text-slate-400">· {porcentaje}%</span>
                     </span>
                   </div>
                   <div className="h-2 overflow-hidden rounded-full bg-slate-800">
@@ -637,21 +527,21 @@ export default function TablaGastos() {
             <p className="mt-1 text-xs text-slate-400">Un listado claro de tus salidas registradas</p>
           </div>
           <div className="flex items-center justify-between gap-3 sm:justify-end">
-            <span className="text-xs text-slate-500">Total del listado</span>
+            <span className="text-xs text-slate-400">Total del listado</span>
             <strong className="text-sm font-bold tabular-nums text-rose-300">−€{total.toFixed(2)}</strong>
           </div>
         </div>
 
         {gastosFiltrados.length === 0 ? (
           <div className="px-5 py-12 text-center">
-            <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-800 text-slate-500">
+            <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-800 text-slate-400">
               <Receipt className="h-5 w-5" />
             </span>
             <p className="mt-3 text-sm font-semibold text-slate-200">No hay gastos para mostrar</p>
-            <p className="mt-1 text-xs text-slate-500">Prueba a cambiar los filtros o registra un nuevo gasto.</p>
+            <p className="mt-1 text-xs text-slate-400">Prueba a cambiar los filtros o registra un nuevo gasto.</p>
           </div>
         ) : (
-          <div className="divide-y divide-slate-800/80">
+          <div role="list" aria-label="Movimientos de gastos" className="divide-y divide-slate-800/80">
             {gastosFiltrados.map((gasto) => {
               const cuentaNombre = String(gasto.cuenta || '').trim();
               const focused = focusedExpense
@@ -659,6 +549,7 @@ export default function TablaGastos() {
                 && Math.round(Number(gasto.monto || 0) * 100) === focusedExpense.amountCents;
               return (
                 <article
+                  role="listitem"
                   key={gasto.id}
                   data-finanzas-expense-focus={focused ? 'true' : undefined}
                   className={`flex min-w-0 items-center gap-3 px-4 py-3.5 transition-colors sm:px-5 ${focused ? 'bg-emerald-500/10 ring-1 ring-inset ring-emerald-400/50' : 'hover:bg-slate-800/30'}`}
@@ -671,7 +562,7 @@ export default function TablaGastos() {
                       <p className="max-w-full truncate text-sm font-semibold text-slate-100">{gasto.concepto}</p>
                       <span className="max-w-full truncate rounded-md bg-slate-800 px-2 py-0.5 text-[10px] font-medium text-slate-300">{gasto.categoria || 'Sin categoría'}</span>
                     </div>
-                    <p className="mt-1 truncate text-[11px] text-slate-500">
+                    <p className="mt-1 truncate text-[11px] text-slate-400">
                       <span>{String(gasto.fecha || '').slice(0, 10)}</span>
                       <span className="px-1.5 text-slate-700">·</span>
                       <span aria-label="Cuenta de salida">{cuentaNombre || 'Sin cuenta registrada'}</span>
@@ -710,7 +601,7 @@ export default function TablaGastos() {
           </div>
         )}
         <div className="border-t border-slate-800/80 bg-slate-950/30 px-4 py-2.5 sm:px-5">
-          <p className="text-[11px] text-slate-500">Solo se muestran cargos contabilizados en tus cuentas. Las cuotas y vencimientos pendientes no aparecen como gastos.</p>
+          <p className="text-[11px] text-slate-400">Solo se muestran cargos contabilizados en tus cuentas. Las cuotas y vencimientos pendientes no aparecen como gastos.</p>
         </div>
       </section>
     </div>

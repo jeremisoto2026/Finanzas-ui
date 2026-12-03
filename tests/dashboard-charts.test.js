@@ -28,12 +28,14 @@ test('los dos gráficos utilizan el mismo mes seleccionado en el resumen de Inic
   assert.match(dashboard, /<GraficoGastos month=\{selectedMonth\} \/>/)
 })
 
-test('los gráficos actualizan sus datos tras cambios de movimientos y al volver a la app', () => {
+test('los gráficos comparten la caché de TanStack Query y permiten reintentar', () => {
   const shared = read('src/components/dashboard/GraficoDistribucion.jsx')
-  assert.match(shared, /finanzas:transactions-updated/)
-  assert.match(shared, /window\.addEventListener\('focus'/)
-  assert.match(shared, /visibilitychange/)
-  assert.match(shared, /cache: 'no-store'/)
+  const queryClient = read('src/lib/query-client.js')
+  assert.match(shared, /useQuery\(/)
+  assert.match(shared, /transactionQueryKeys/)
+  assert.match(shared, /movementQuery\.refetch/)
+  assert.match(queryClient, /refetchOnWindowFocus: true/)
+  assert.match(queryClient, /refetchOnReconnect: true/)
 })
 
 test('los gráficos diferencian carga, error, reintento y periodo sin movimientos', () => {

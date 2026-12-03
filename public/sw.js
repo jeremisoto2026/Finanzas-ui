@@ -26,7 +26,15 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
-  const targetUrl = new URL(event.notification.data?.url || '/', self.location.origin).href
+  // Push payloads are untrusted: never navigate a notification click off-origin.
+  let targetUrl = new URL('/', self.location.origin)
+  try {
+    const requestedUrl = new URL(event.notification.data?.url || '/', self.location.origin)
+    if (requestedUrl.origin === self.location.origin) targetUrl = requestedUrl
+  } catch {
+    // Invalid URLs fall back to the app root.
+  }
+  targetUrl = targetUrl.href
 
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })

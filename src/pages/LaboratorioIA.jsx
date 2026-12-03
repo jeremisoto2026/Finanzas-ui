@@ -177,7 +177,7 @@ export default function LaboratorioIA() {
     }
   }
 
-  function useExample(example) {
+  function applyExample(example) {
     setDescription(example.value)
     setResult(null)
     setError('')
@@ -285,7 +285,7 @@ export default function LaboratorioIA() {
             <h3 className="text-sm font-semibold text-white">Pruebas rápidas</h3>
             <p className="mt-1 text-xs leading-5 text-slate-400">Ejemplos ficticios para comprobar los tres datos que debe detectar.</p>
             <div className="mt-3 space-y-2">
-              {EXAMPLES.map((example) => <button key={example.label} type="button" onClick={() => useExample(example)} className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/50 px-3 py-3 text-left text-xs text-slate-300 transition hover:border-violet-400/30 hover:bg-slate-800/70"><span>{example.label}<span className="mt-1 block text-[10px] text-slate-500">{example.value}</span></span><RotateCcw className="h-3.5 w-3.5 shrink-0 text-slate-500" /></button>)}
+              {EXAMPLES.map((example) => <button key={example.label} type="button" onClick={() => applyExample(example)} className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/50 px-3 py-3 text-left text-xs text-slate-300 transition hover:border-violet-400/30 hover:bg-slate-800/70"><span>{example.label}<span className="mt-1 block text-[10px] text-slate-500">{example.value}</span></span><RotateCcw className="h-3.5 w-3.5 shrink-0 text-slate-500" /></button>)}
             </div>
           </div>
           <div className="rounded-2xl border border-amber-400/15 bg-amber-400/[0.04] p-4">

@@ -1,0 +1,42 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": false,
+    "skipLibCheck": true,
+    "baseUrl": ".",
+    "paths": {
+      "@/*": [
+        "src/*"
+      ]
+    },
+    "maxNodeModuleJsDepth": 0
+  },
+  "include": [
+    "src/lib/finance-core.js",
+    "src/lib/dashboard-monthly-summary.js",
+    "src/lib/dashboard-forecast.js",
+    "src/lib/transaction-queries.js",
+    "src/lib/category-utils.js",
+    "src/lib/supabase-pagination.js",
+    "src/lib/supabase-config.js",
+    "src/lib/income-amount.js",
+    "src/lib/fixed-payment-reconciliation.js",
+    "src/lib/income-analytics.js",
+    "src/lib/planning-summary.js",
+    "src/lib/expense-analytics.js",
+    "src/lib/capture-review-utils.js",
+    "src/lib/account-types.js",
+    "src/lib/notification-parser.js",
+    "src/lib/merchant-classifier.js"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "android"
+  ]
+}

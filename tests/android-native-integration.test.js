@@ -62,14 +62,15 @@ test('Manual expense forms require an account and validate ownership through the
 })
 
 test('Manual income forms require the account where the money was received', () => {
-  const form = read('src/components/ingresos/TablaIngresos.jsx')
+  const page = read('src/components/ingresos/TablaIngresos.jsx')
+  const form = read('src/components/ingresos/IncomeFormDialog.jsx')
   const api = read('api/ingresos.js')
 
-  assert.match(form, /cuentaId:\s*''/)
+  assert.match(page, /cuentaId:\s*''/)
   assert.match(form, /¿En qué cuenta recibiste el ingreso\?/)
   assert.match(form, /<FinanceSelect required value=\{nuevoIngreso\.cuentaId\}/)
-  assert.match(form, /const cuentaSeleccionada = cuentasUsuario\.find/)
-  assert.match(form, /!editingIngresoId && cuentaSeleccionada\.isActive === false/)
+  assert.match(page, /const cuentaSeleccionada = cuentasUsuario\.find/)
+  assert.match(page, /!editingIngresoId && cuentaSeleccionada\.isActive === false/)
   assert.match(api, /findOwnedAccountId\(supabase, user\.id, validateText\(body\.cuentaId/)
 })
 
@@ -85,6 +86,7 @@ test('Android loads account options directly with the authenticated RLS session'
 test('Automatic capture accepts bank-only alerts and rejects Google Wallet at every boundary', () => {
   const sync = read('supabase/functions/notification-capture-sync/index.ts')
   const review = read('src/pages/CapturasAutomaticas.jsx')
+  const reviewUi = read('src/components/notifications/PendingMovementsReview.jsx')
   const migration = read('supabase/migrations/20261119120000_add_account_notification_bindings.sql')
   const removal = read('supabase/migrations/20261119143000_remove_card_suffix_notification_mappings.sql')
   const universal = read('supabase/migrations/20261119190000_universal_bank_notification_sources.sql')
@@ -138,9 +140,9 @@ test('Automatic capture accepts bank-only alerts and rejects Google Wallet at ev
   assert.match(provisioning, /openingBalance: desiredBalance/)
   assert.match(provisioning, /balance: desiredBalance/)
   assert.match(provisioning, /onConflict: 'user_id,source_app'/)
-  assert.match(review, /No se envía el texto completo del aviso ni se solicitan o almacenan datos de tarjetas bancarias/)
+  assert.match(reviewUi, /No se envía el texto completo del aviso ni se solicitan o almacenan datos de tarjetas bancarias/)
   assert.match(review, /account_id: accountId/)
-  assert.match(review, /Importe del ingreso \(€\)/)
+  assert.match(reviewUi, /Importe del ingreso \(€\)/)
   assert.match(review, /parsePositiveIncomeAmount/)
   assert.match(review, /const idempotencyKey = item\.id \|\| item\.eventIds\?\.\[0\]/)
   assert.ok(sync.includes('.eq("idempotency_key", pairKey)'))
@@ -153,14 +155,17 @@ test('Automatic capture accepts bank-only alerts and rejects Google Wallet at ev
 })
 test('Quota editor scrolls into view and edit actions use a pencil icon', () => {
   const page = read('src/pages/Configuracion.jsx')
+  const budgets = read('src/components/configuracion/PresupuestosSection.jsx')
+  const installments = read('src/components/configuracion/ComprasCuotasSection.jsx')
+  const installmentForm = read('src/components/configuracion/CompraCuotasForm.jsx')
 
   assert.match(page, /useScrollToForm\(mostrarFormCuotas, editingCompraCuotasId\)/)
   assert.match(page, /useScrollToForm\(mostrarFormPresupuesto, editingPresupuestoId\)/)
-  assert.match(page, /ref=\{cuotasFormRef\}/)
-  assert.match(page, /ref=\{presupuestoFormRef\}/)
+  assert.match(installmentForm, /ref=\{cuotasFormRef\}/)
+  assert.match(budgets, /ref=\{presupuestoFormRef\}/)
   assert.match(read('src/lib/useScrollToForm.js'), /scrollIntoView\(\{/)
-  assert.match(page, /title="Editar plan"[^>]*><Pencil/)
-  assert.match(page, /title="Editar presupuesto"[^>]*><Pencil/)
+  assert.match(installments, /title="Editar plan"[^>]*><Pencil/)
+  assert.match(budgets, /title="Editar presupuesto"[\s\S]*?<Pencil/)
 })
 
 test('Account balance adjustment updates the opening baseline without inserting a fake movement', () => {
@@ -252,7 +257,7 @@ test('Preview APK version is incremented and uses a persistent signing identity'
 test('All visible edit forms focus the corresponding form after selecting a record', () => {
   const page = read('src/pages/Configuracion.jsx')
   const expense = read('src/components/gastos/TablaGastos.jsx')
-  const income = read('src/components/ingresos/TablaIngresos.jsx')
+  const income = read('src/components/ingresos/IncomeFormDialog.jsx')
 
   assert.match(page, /useScrollToForm\(mostrarFormPagoFijo, editingPagoFijoId\)/)
   assert.match(page, /useScrollToForm\(mostrarFormCuotas, editingCompraCuotasId\)/)
@@ -301,7 +306,7 @@ test('User account management is available from the main navigation and uses aut
 
 test('Inactive accounts remain in history but cannot receive new movements', () => {
   const expense = read('src/components/gastos/TablaGastos.jsx')
-  const income = read('src/components/ingresos/TablaIngresos.jsx')
+  const income = read('src/components/ingresos/IncomeFormDialog.jsx')
   const api = read('api/cuentas.js')
   const native = read('src/lib/supabase.js')
   const writer = read('supabase/functions/finance-management-write/index.ts')

@@ -3,13 +3,13 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 const dateFields = [
-  'src/components/ingresos/TablaIngresos.jsx',
+  'src/components/ingresos/IncomeFormDialog.jsx',
   'src/components/gastos/TablaGastos.jsx',
   'src/pages/Cuentas.jsx',
   'src/pages/Transferencias.jsx',
   'src/pages/Deudas.jsx',
   'src/pages/Compromisos.jsx',
-  'src/pages/Configuracion.jsx',
+  'src/components/configuracion/PlanPaymentDialogs.jsx',
   'src/pages/CalendarioFinanciero.jsx',
   'src/components/ReservasPanel.jsx',
 ]
@@ -31,6 +31,13 @@ test('FinanceDatePicker presenta un calendario propio con tema oscuro y acento e
   assert.match(source, /bg-emerald-600/)
   assert.match(source, /Seleccionar mes/)
   assert.match(source, /Seleccionar fecha/)
+})
+
+test('FinanceDatePicker conserva Tab y ofrece foco visible en sus controles', () => {
+  const source = read('src/components/ui/FinanceDatePicker.jsx')
+  assert.match(source, /onKeyDown=\{\(event\) => \{ if \(event\.key === 'Enter' \|\| event\.key === ' '\) \{ event\.preventDefault\(\); show\(\) \} \}\}/)
+  assert.match(source, /focus-visible:ring-2 focus-visible:ring-emerald-400/)
+  assert.doesNotMatch(source, /onKeyDown=\{\(event\) => \{ event\.preventDefault\(\); if/)
 })
 
 test('Preview y Producción comparten el pack de iconos actualizado', () => {

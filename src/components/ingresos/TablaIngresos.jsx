@@ -1,49 +1,46 @@
 import { apiFetch, getIngresos } from '@/lib/api'
-import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
-import FinanceSelect from '@/components/ui/FinanceSelect'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { EMPTY_MOVEMENTS, transactionQueryKeys } from '@/lib/transaction-queries'
+import IncomeFilters from '@/components/ingresos/IncomeFilters'
+import IncomeFormDialog from '@/components/ingresos/IncomeFormDialog'
 import { DEFAULT_INCOME_CATEGORIES } from '@/lib/category-catalog'
+import { calculateIncomeAnalytics } from '@/lib/income-analytics'
 import { uniqueCategoryNames } from '@/lib/category-utils'
 import { useState, useMemo, useEffect, useCallback } from 'react';
-import { localDateInputValue, monthKeyFromDate, parseDateOnlyLocal, sumMoney, sumMoneyBy } from '@/lib/finance-core';
+import { localDateInputValue, monthKeyFromDate } from '@/lib/finance-core';
 import { useConfirmationDialog } from '@/components/ui/ConfirmationDialog';
+import { useDialogFocus } from '@/lib/useDialogFocus';
 
 // ICONOS LUCIDE REACT para ingresos (paleta verde unificada)
 import {
   Download,
-  Filter,
-  Calendar,
-  CreditCard,
-  Database,
-  Tag,
   TrendingUp,
   TrendingDown,
-  ChevronDown,
   Wallet,
   AlertCircle,
   RefreshCw,
   Shield,
   PieChart,
   Plus,
-  Save,
-  X,
   Pencil,
   Trash2,
 } from 'lucide-react';
 
-const normalizeIncomeCategory = (value) => String(value || '').trim().normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('es-ES')
-const FIXED_INCOME_CATEGORIES = new Set(['sueldo', 'pension', 'alquiler recibido', 'subsidio', 'nomina'])
-
 export default function TablaIngresos() {
   const confirm = useConfirmationDialog();
   // Estados para los ingresos registrados en Supabase
-  const [ingresosMensuales, setIngresosMensuales] = useState([]);
+  const queryClient = useQueryClient();
+  const ingresosQuery = useQuery({ queryKey: transactionQueryKeys.incomes, queryFn: ({ signal }) => getIngresos({ signal }) });
+  const ingresosMensuales = Array.isArray(ingresosQuery.data) ? ingresosQuery.data : EMPTY_MOVEMENTS;
   const [categoriasCatalogo, setCategoriasCatalogo] = useState(DEFAULT_INCOME_CATEGORIES);
   const [cuentasUsuario, setCuentasUsuario] = useState([]);
   const [cuentasLoading, setCuentasLoading] = useState(true);
   const [cuentasError, setCuentasError] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const loading = ingresosQuery.isPending;
+  const error = ingresosQuery.error?.message || null;
   const [formOpen, setFormOpen] = useState(false);
+  const closeIncomeForm = useCallback(() => setFormOpen(false), []);
+  const formDialogRef = useDialogFocus(formOpen, closeIncomeForm);
   const [editingIngresoId, setEditingIngresoId] = useState(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
@@ -62,25 +59,7 @@ export default function TablaIngresos() {
   const [filtroCuenta, setFiltroCuenta] = useState('');
   const [filtroCategoria, setFiltroCategoria] = useState('');
 
-  // Load real data only. Failed requests never populate demo figures.
-  useEffect(() => {
-    const fetchIngresos = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-        const data = await getIngresos();
-        if (!Array.isArray(data)) throw new Error('La respuesta de ingresos no tiene el formato esperado.');
-        setIngresosMensuales(data);
-      } catch (err) {
-        setError(err.message);
-        console.error('Error fetching ingresos:', err);
-        setIngresosMensuales([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchIngresos();
-  }, []);
+  // La consulta compartida evita duplicar peticiones entre la tabla y el dashboard.
 
   useEffect(() => {
     let active = true
@@ -177,7 +156,7 @@ export default function TablaIngresos() {
       const result = await response.json()
       if (!response.ok) throw new Error(result.error || 'No se pudo guardar el ingreso.')
 
-      setIngresosMensuales((current) => editingIngresoId
+      queryClient.setQueryData(transactionQueryKeys.incomes, (current = []) => editingIngresoId
         ? current.map((item) => item.id === editingIngresoId ? result : item)
         : [result, ...current])
       setFiltroMes(result.fecha.slice(0, 7))
@@ -214,7 +193,7 @@ export default function TablaIngresos() {
       })
       const result = await response.json()
       if (!response.ok) throw new Error(result.error || 'No se pudo anular el ingreso.')
-      setIngresosMensuales((current) => current.filter((item) => item.id !== ingreso.id))
+      queryClient.setQueryData(transactionQueryKeys.incomes, (current = []) => current.filter((item) => item.id !== ingreso.id))
     } catch (err) {
       setFormError(err.message || 'No se pudo anular el ingreso.')
     } finally {
@@ -303,360 +282,39 @@ export default function TablaIngresos() {
     });
   }, [ingresosMensuales, filtroMes, filtroMetodo, filtroCuenta, filtroCategoria]);
 
-  // ========== CÁLCULOS PRINCIPALES MEJORADOS ==========
-
-  // 1. Total
-  const total = sumMoney(ingresosFiltrados, (ingreso) => ingreso.monto || 0);
-
-  // 2. Calcular estadísticas por categoría con clasificación
-  const estadisticasCategorias = useMemo(() => {
-    const groupedTotals = sumMoneyBy(
-      ingresosFiltrados,
-      (ingreso) => ingreso.categoria || 'Otros',
-      (ingreso) => ingreso.monto || 0
-    );
-    const categorias = Object.fromEntries(Object.entries(groupedTotals).map(([name, value]) => [
-      name,
-      { total: value, count: ingresosFiltrados.filter((ingreso) => (ingreso.categoria || 'Otros') === name).length,
-        promedio: 0, porcentaje: 0, tipo: 'variable' }
-    ]));
-    
-    // Calcular promedio y porcentaje
-    Object.keys(categorias).forEach(categoria => {
-      categorias[categoria].promedio = categorias[categoria].total / categorias[categoria].count;
-      categorias[categoria].porcentaje = (categorias[categoria].total / total) * 100;
-      
-      // Determinar tipo de ingreso (FIJO vs VARIABLE)
-      // La categoría fija se identifica sin depender de mayúsculas o tildes.
-      // La repetición en un mismo mes nunca convierte automáticamente un ingreso en fijo.
-      categorias[categoria].tipo = FIXED_INCOME_CATEGORIES.has(normalizeIncomeCategory(categoria))
-        ? 'fijo'
-        : 'variable';
-    });
-    
-    return categorias;
-  }, [ingresosFiltrados, total]);
-  // Resumen visual de las cuatro fuentes principales del periodo filtrado.
-  const resumenCategorias = useMemo(() => Object.entries(estadisticasCategorias)
-    .map(([categoria, datos]) => ({ categoria, ...datos }))
-    .sort((a, b) => b.total - a.total)
-    .slice(0, 4), [estadisticasCategorias]);
-
-  const filtrosActivos = [filtroMes, filtroMetodo, filtroCuenta, filtroCategoria].filter(Boolean).length;
-
-
-  // 3. Análisis de ingresos FIJOS vs VARIABLES
-  const analisisTiposIngresos = useMemo(() => {
-    const categoryStats = Object.values(estadisticasCategorias)
-    const fijos = sumMoney(
-      categoryStats.filter((item) => item.tipo === 'fijo'),
-      (item) => item.total
-    )
-    const variables = sumMoney(
-      categoryStats.filter((item) => item.tipo !== 'fijo'),
-      (item) => item.total
-    )
-    const totalCalculado = sumMoney([fijos, variables])
-
-    return {
-      fijos,
-      variables,
-      porcentajeFijos: totalCalculado > 0 ? (fijos / totalCalculado) * 100 : 0,
-      porcentajeVariables: totalCalculado > 0 ? (variables / totalCalculado) * 100 : 0,
-      estabilidad: totalCalculado > 0 && fijos >= 0.6 * totalCalculado ? 'Alta' : 'Media',
-    }
-  }, [estadisticasCategorias]);
-
-  // 4. Calcular categoría principal con más detalles
-  const categoriaPrincipal = useMemo(() => {
-    const categorias = Object.entries(estadisticasCategorias);
-    if (categorias.length === 0) return { nombre: 'N/A', monto: 0, porcentaje: 0, tipo: 'N/A' };
-    
-    const [nombre, datos] = categorias.sort((a, b) => b[1].total - a[1].total)[0];
-    return { 
-      nombre, 
-      monto: datos.total,
-      porcentaje: datos.porcentaje,
-      tipo: datos.tipo
-    };
-  }, [estadisticasCategorias]);
-
-  // 5. Calcular cuenta más usada
-  const cuentaMasUsada = useMemo(() => {
-    const cuentas = ingresosFiltrados.reduce((acc, ingreso) => {
-      acc[ingreso.cuenta] = (acc[ingreso.cuenta] || 0) + 1;
-      return acc;
-    }, {});
-    
-    const cuenta = Object.entries(cuentas).sort((a, b) => b[1] - a[1])[0];
-    return cuenta ? cuenta[0] : 'N/A';
-  }, [ingresosFiltrados]);
-
-  // 6. Calcular método más común
-  const metodoMasComun = useMemo(() => {
-    const metodos = ingresosFiltrados.reduce((acc, ingreso) => {
-      acc[ingreso.metodo] = (acc[ingreso.metodo] || 0) + 1;
-      return acc;
-    }, {});
-    
-    const metodo = Object.entries(metodos).sort((a, b) => b[1] - a[1])[0];
-    return metodo ? metodo[0] : 'N/A';
-  }, [ingresosFiltrados]);
-
-  // 7. Análisis de frecuencia de ingresos
-  const analisisFrecuencia = useMemo(() => {
-    if (ingresosFiltrados.length === 0) return { promedioDiario: 0, diasConIngresos: 0, ingresoPorDia: 0 };
-    
-    const fechasUnicas = new Set();
-    let totalDias = 0;
-    
-    ingresosFiltrados.forEach(ingreso => {
-      if (ingreso.fecha) {
-        fechasUnicas.add(ingreso.fecha.split('T')[0]);
-      }
-    });
-    
-    // Calcular promedio por día con ingresos
-    const diasConIngresos = fechasUnicas.size;
-    const ingresoPorDia = total / diasConIngresos;
-    
-    // Si tenemos filtro por mes, calcular días totales del mes
-    if (filtroMes) {
-      const [año, mes] = filtroMes.split('-').map(Number);
-      const diasEnMes = new Date(año, mes, 0).getDate();
-      totalDias = diasEnMes;
-    }
-    
-    return {
-      promedioDiario: diasConIngresos > 0 ? total / diasConIngresos : 0,
-      diasConIngresos,
-      ingresoPorDia,
-      porcentajeDiasConIngresos: totalDias > 0 ? (diasConIngresos / totalDias) * 100 : 0
-    };
-  }, [ingresosFiltrados, total, filtroMes]);
-
-  // 8. Alertas de ingresos atípicos
-  const alertasIngresos = useMemo(() => {
-    if (ingresosFiltrados.length < 3) return [];
-    
-    const alertas = [];
-    
-    // Calcular promedio y desviación estándar
-    const montos = ingresosFiltrados.map(i => i.monto);
-    const promedio = montos.reduce((a, b) => a + b, 0) / montos.length;
-    const desviacion = Math.sqrt(
-      montos.reduce((sq, n) => sq + Math.pow(n - promedio, 2), 0) / montos.length
-    );
-    
-    // Buscar ingresos atípicos (más de 2 desviaciones estándar)
-    ingresosFiltrados.forEach(ingreso => {
-      if (ingreso.monto > promedio + (2 * desviacion)) {
-        alertas.push({
-          tipo: 'alto',
-          mensaje: `Ingreso inusualmente alto en ${ingreso.concepto}: €${ingreso.monto.toFixed(2)}`,
-          categoria: ingreso.categoria,
-          monto: ingreso.monto,
-          fecha: ingreso.fecha
-        });
-      }
-    });
-    
-    // Verificar dependencia excesiva de una categoría
-    Object.entries(estadisticasCategorias).forEach(([categoria, datos]) => {
-      if (datos.porcentaje > 80) {
-        alertas.push({
-          tipo: 'dependencia',
-          mensaje: `Dependes en un ${datos.porcentaje.toFixed(1)}% de ${categoria}`,
-          categoria,
-          porcentaje: datos.porcentaje
-        });
-      }
-    });
-    
-    return alertas.slice(0, 3);
-  }, [ingresosFiltrados, estadisticasCategorias]);
-
-  // 9. Sugerencia de crecimiento inteligente mejorada
-  const sugerenciaCrecimiento = useMemo(() => {
-    if (Object.keys(estadisticasCategorias).length === 0) {
-      return { categoria: null, crecimientoPotencial: 0, mensaje: '', tipo: 'diversificacion' };
-    }
-    
-    // Priorizar categorías VARIABLES para crecimiento (más fácil de aumentar)
-    const categoriasVariables = Object.entries(estadisticasCategorias)
-      .filter(([_, datos]) => datos.tipo === 'variable')
-      .sort((a, b) => b[1].promedio - a[1].promedio);
-    
-    if (categoriasVariables.length > 0) {
-      const [nombre, datos] = categoriasVariables[0];
-      const crecimientoPotencial = datos.promedio * 2;
-      
-      return {
-        categoria: nombre,
-        crecimientoPotencial,
-        mensaje: `Duplica tu actividad en ${nombre} para ganar ~€${crecimientoPotencial.toFixed(0)} extra/mes`,
-        tipo: 'variable',
-        porcentajeCrecimiento: 100
-      };
-    }
-    
-    // Si solo hay ingresos fijos, sugerir diversificación
-    const [nombre, datos] = Object.entries(estadisticasCategorias)
-      .sort((a, b) => b[1].total - a[1].total)[0];
-    const crecimientoPotencial = datos.total * 0.10;
-    
-    return {
-      categoria: nombre,
-      crecimientoPotencial,
-      mensaje: `Diversifica añadiendo nuevas fuentes de ingreso, podrías ganar ~€${crecimientoPotencial.toFixed(0)} más/mes`,
-      tipo: 'diversificacion',
-      porcentajeCrecimiento: 10
-    };
-  }, [estadisticasCategorias]);
-
-  // 10. Meta de ingresos y progreso (mantenemos esta funcionalidad única)
-  const metaIngresos = useMemo(() => {
-    // El promedio solo utiliza meses con ingresos reales registrados.
-    const meses = obtenerMesesDisponibles.slice(0, 3);
-    const movimientosRecientes = ingresosMensuales.filter((ingreso) => meses.includes(monthKeyFromDate(ingreso.fecha)));
-    const totalesPorMes = sumMoneyBy(
-      movimientosRecientes,
-      (ingreso) => monthKeyFromDate(ingreso.fecha),
-      (ingreso) => ingreso.monto || 0
-    );
-    const valores = meses.map((mes) => totalesPorMes[mes]).filter((value) => value !== undefined);
-    const promedioUltimosMeses = valores.length > 0 ? sumMoney(valores) / valores.length : 0;
-    const meta = promedioUltimosMeses * 1.1;
-    const progreso = meta > 0 ? (total / meta) * 100 : 0;
-
-    return {
-      meta: Math.round(meta * 100) / 100,
-      progreso: Math.min(progreso, 100),
-      alcanzada: meta > 0 && total >= meta,
-      diferencia: total - meta,
-    };
-  }, [ingresosMensuales, total, obtenerMesesDisponibles]);
-
-  // 11. Próximos ingresos estimados
-  const proximosIngresos = useMemo(() => {
-    const ingresosMesActual = ingresosMensuales.filter(ingreso => {
-      if (!ingreso.fecha) return false;
-      return monthKeyFromDate(ingreso.fecha) === mesActual;
-    });
-    
-    if (ingresosMesActual.length === 0) return [];
-    
-    const conceptosRecurrentes = {};
-    
-    ingresosMesActual.forEach(ingreso => {
-      const clave = `${ingreso.concepto}-${ingreso.categoria}`;
-      
-      if (!conceptosRecurrentes[clave]) {
-        conceptosRecurrentes[clave] = {
-          concepto: ingreso.concepto,
-          categoria: ingreso.categoria,
-          montos: [],
-          cuenta: ingreso.cuenta,
-          metodo: ingreso.metodo,
-          ultimaFecha: ingreso.fecha
-        };
-      } else if (String(ingreso.fecha).slice(0, 10) > String(conceptosRecurrentes[clave].ultimaFecha).slice(0, 10)) {
-        conceptosRecurrentes[clave].ultimaFecha = ingreso.fecha;
-      }
-      conceptosRecurrentes[clave].montos.push(ingreso.monto);
-    });
-    
-    const estimaciones = Object.values(conceptosRecurrentes)
-      .filter(item => item.montos.length >= 1)
-      .map(item => {
-        const montoPromedio = sumMoney(item.montos) / item.montos.length;
-        const fechaUltima = parseDateOnlyLocal(item.ultimaFecha);
-        if (!fechaUltima) return null;
-
-        const proximaFechaEstimada = new Date(fechaUltima);
-        if (item.concepto.toLowerCase().includes('salario') ||
-            item.concepto.toLowerCase().includes('nómina')) {
-          proximaFechaEstimada.setMonth(proximaFechaEstimada.getMonth() + 1, 1);
-        } else if (item.categoria === 'Freelance' || item.categoria === 'Consultoría') {
-          proximaFechaEstimada.setDate(proximaFechaEstimada.getDate() + 15);
-        } else {
-          proximaFechaEstimada.setDate(proximaFechaEstimada.getDate() + 30);
-        }
-        
-        return {
-          concepto: item.concepto,
-          categoria: item.categoria,
-          montoEstimado: montoPromedio,
-          proximaFecha: localDateInputValue(proximaFechaEstimada),
-          confianza: item.montos.length > 1 ? 'Alta' : 'Media',
-          cuenta: item.cuenta
-        };
+  // Los cálculos de análisis se mantienen fuera del componente para facilitar sus pruebas.
+  const incomeAnalytics = useMemo(() => calculateIncomeAnalytics({
+    filteredIncomes: ingresosFiltrados,
+    allIncomes: ingresosMensuales,
+    currentMonth: mesActual,
+    selectedMonth: filtroMes,
+    availableMonths: obtenerMesesDisponibles,
+    formatMonth: (monthKey) => {
+      const [year, month] = monthKey.split('-')
+      return new Date(Number(year), Number(month) - 1).toLocaleDateString('es-ES', {
+        month: 'long',
+        year: 'numeric',
       })
-      .filter(Boolean)
-      .sort((a, b) => a.proximaFecha.localeCompare(b.proximaFecha))
-      .slice(0, 3);
-    
-    return estimaciones;
-  }, [ingresosMensuales, mesActual]);
+    },
+  }), [ingresosFiltrados, ingresosMensuales, mesActual, filtroMes, obtenerMesesDisponibles])
 
-  // 12. Tendencias mensuales mejoradas (igual que TablaGastos)
-  const tendenciaMensual = useMemo(() => {
-    if (obtenerMesesDisponibles.length < 2) {
-      return { cambio: 0, mensaje: 'Datos insuficientes', tendencia: 'neutral' };
-    }
+  const {
+    total,
+    estadisticasCategorias,
+    resumenCategorias,
+    analisisTiposIngresos,
+    categoriaPrincipal,
+    cuentaMasUsada,
+    metodoMasComun,
+    analisisFrecuencia,
+    alertasIngresos,
+    sugerenciaCrecimiento,
+    metaIngresos,
+    proximosIngresos,
+    tendenciaMensual,
+  } = incomeAnalytics
 
-    const meses = obtenerMesesDisponibles.slice(0, 2);
-    const movimientos = ingresosMensuales.filter((ingreso) => meses.includes(monthKeyFromDate(ingreso.fecha)));
-    const totalesPorMes = sumMoneyBy(
-      movimientos,
-      (ingreso) => monthKeyFromDate(ingreso.fecha),
-      (ingreso) => ingreso.monto || 0
-    );
-    const categoriasPorMes = {};
-    movimientos.forEach((ingreso) => {
-      const mes = monthKeyFromDate(ingreso.fecha);
-      const categoria = ingreso.categoria || 'Otros';
-      if (!categoriasPorMes[mes]) categoriasPorMes[mes] = {};
-      categoriasPorMes[mes][categoria] = sumMoney([
-        categoriasPorMes[mes][categoria] || 0,
-        ingreso.monto || 0,
-      ]);
-    });
-
-    const [mesActualKey, mesAnteriorKey] = meses;
-    const actual = totalesPorMes[mesActualKey] || 0;
-    const anterior = totalesPorMes[mesAnteriorKey] || 0;
-
-    if (anterior === 0) return { 
-      cambio: 0, 
-      mensaje: 'Sin datos previos',
-      tendencia: 'neutral'
-    };
-    
-    const cambio = ((actual - anterior) / anterior) * 100;
-    
-    // Analizar cambio en categorías principales
-    let analisisCategorias = '';
-    if (categoriasPorMes[mesActualKey] && categoriasPorMes[mesAnteriorKey]) {
-      const categoriasActual = Object.keys(categoriasPorMes[mesActualKey]);
-      const categoriasAnterior = Object.keys(categoriasPorMes[mesAnteriorKey]);
-      
-      const nuevasCategorias = categoriasActual.filter(c => !categoriasAnterior.includes(c));
-      if (nuevasCategorias.length > 0) {
-        analisisCategorias = ` Nuevas categorías: ${nuevasCategorias.join(', ')}`;
-      }
-    }
-    
-    return {
-      cambio,
-      tendencia: cambio > 5 ? 'subiendo' : cambio < -5 ? 'bajando' : 'estable',
-      mensaje: cambio > 0 
-        ? `↑ Aumento del ${Math.abs(cambio).toFixed(1)}% vs ${formatearMesTexto(mesAnteriorKey)}${analisisCategorias}`
-        : cambio < 0
-        ? `↓ Disminución del ${Math.abs(cambio).toFixed(1)}% vs ${formatearMesTexto(mesAnteriorKey)}${analisisCategorias}`
-        : `Sin cambios significativos vs ${formatearMesTexto(mesAnteriorKey)}${analisisCategorias}`
-    };
-  }, [ingresosMensuales, obtenerMesesDisponibles]);
+  const filtrosActivos = [filtroMes, filtroMetodo, filtroCuenta, filtroCategoria].filter(Boolean).length
 
   // 13. Exportar CSV mejorado (igual que TablaGastos)
   const exportarCSV = () => {
@@ -685,7 +343,7 @@ export default function TablaIngresos() {
         <div className="text-center">
           <RefreshCw className="h-12 w-12 text-emerald-400 animate-spin mx-auto mb-4" />
           <p className="text-slate-400 text-lg">Cargando ingresos desde Supabase...</p>
-          <p className="text-slate-500 text-sm mt-2">Conectando con tu base de datos</p>
+          <p className="text-slate-400 text-sm mt-2">Conectando con tu base de datos</p>
         </div>
       </div>
     );
@@ -736,16 +394,16 @@ export default function TablaIngresos() {
             <p className="mt-1.5 max-w-xl text-sm text-slate-400">Una visión clara de cada entrada de dinero y de cómo se compone.</p>
             <div className="mt-6 flex flex-wrap items-end gap-x-8 gap-y-4">
               <div>
-                <p className="mb-1 text-xs font-medium uppercase tracking-wider text-slate-500">{filtroMes ? formatearMesTexto(filtroMes) : 'Total histórico filtrado'}</p>
+                <p className="mb-1 text-xs font-medium uppercase tracking-wider text-slate-400">{filtroMes ? formatearMesTexto(filtroMes) : 'Total histórico filtrado'}</p>
                 <p className="text-4xl font-bold tracking-tight tabular-nums text-emerald-300 sm:text-5xl">+€{total.toFixed(2)}</p>
               </div>
               <div className="hidden h-12 w-px bg-slate-700 sm:block" />
               <div className="pb-1">
-                <p className="text-xs font-medium uppercase tracking-wider text-slate-500">Movimientos</p>
+                <p className="text-xs font-medium uppercase tracking-wider text-slate-400">Movimientos</p>
                 <p className="mt-1 text-2xl font-semibold tabular-nums text-white">{ingresosFiltrados.length}</p>
               </div>
               <div className="pb-1">
-                <p className="text-xs font-medium uppercase tracking-wider text-slate-500">Promedio por ingreso</p>
+                <p className="text-xs font-medium uppercase tracking-wider text-slate-400">Promedio por ingreso</p>
                 <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-200">€{(ingresosFiltrados.length ? total / ingresosFiltrados.length : 0).toFixed(2)}</p>
               </div>
             </div>
@@ -775,7 +433,7 @@ export default function TablaIngresos() {
             <div className="h-2 overflow-hidden rounded-full bg-slate-800">
               <div className={`h-full rounded-full transition-all duration-700 ${metaIngresos.alcanzada ? 'bg-emerald-300' : 'bg-gradient-to-r from-emerald-600 to-emerald-400'}`} style={{ width: `${Math.min(metaIngresos.progreso, 100)}%` }} />
             </div>
-            <p className="mt-2 text-xs text-slate-500">{metaIngresos.alcanzada ? 'Objetivo mensual alcanzado' : `Faltan €${Math.max(0, metaIngresos.meta - total).toFixed(2)} para alcanzar el objetivo`}</p>
+            <p className="mt-2 text-xs text-slate-400">{metaIngresos.alcanzada ? 'Objetivo mensual alcanzado' : `Faltan €${Math.max(0, metaIngresos.meta - total).toFixed(2)} para alcanzar el objetivo`}</p>
           </div>
           <div className="flex flex-col gap-2 text-xs leading-relaxed text-slate-400 lg:border-l lg:border-slate-700/70 lg:pl-5">
             <span className="inline-flex items-center gap-2 font-semibold text-slate-300"><Shield className="h-3.5 w-3.5 text-emerald-400" />Datos contabilizados</span>
@@ -784,134 +442,41 @@ export default function TablaIngresos() {
         </div>
       </section>
 
-      {formOpen && (
-        <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/80 p-3 backdrop-blur-sm sm:p-6"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !saving) {
-              setFormOpen(false)
-              setEditingIngresoId(null)
-            }
-          }}
-        >
-          <form onSubmit={guardarIngreso} role="dialog" aria-modal="true" aria-labelledby="income-dialog-title" className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl sm:p-6">
-            <div className="mb-5 flex items-start justify-between gap-4 border-b border-slate-800 pb-4">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-400">Libro de ingresos</p>
-                <h2 id="income-dialog-title" className="mt-1 text-xl font-semibold text-white">{editingIngresoId ? 'Editar ingreso' : 'Registrar ingreso'}</h2>
-                <p className="mt-1 text-sm text-slate-400">El cambio actualizará el movimiento y el saldo de la cuenta.</p>
-              </div>
-              <button type="button" onClick={() => { setFormOpen(false); setEditingIngresoId(null); }} className="rounded-xl border border-slate-700 p-2 text-slate-400 transition hover:bg-slate-800 hover:text-white" aria-label="Cerrar formulario"><X className="h-5 w-5" /></button>
-            </div>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <label className="text-sm font-medium text-slate-300 md:col-span-2">Concepto
-                <input required value={nuevoIngreso.concepto} onChange={(e) => setNuevoIngreso({ ...nuevoIngreso, concepto: e.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" placeholder="Ej. Nómina de noviembre" />
-              </label>
-              <label className="text-sm font-medium text-slate-300">Importe (€)
-                <input required type="number" min="0.01" step="0.01" value={nuevoIngreso.monto} onChange={(e) => setNuevoIngreso({ ...nuevoIngreso, monto: e.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" />
-              </label>
-              <label className="text-sm font-medium text-slate-300">Fecha
-                <FinanceDatePicker required value={nuevoIngreso.fecha} onChange={(e) => setNuevoIngreso({ ...nuevoIngreso, fecha: e.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"  type="date" />
-              </label>
-              <label className="text-sm font-medium text-slate-300">Categoría
-                <FinanceSelect value={nuevoIngreso.categoria} onChange={(e) => setNuevoIngreso({ ...nuevoIngreso, categoria: e.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20">
-                  {categoriasDisponibles.map((categoria) => <option key={categoria} value={categoria}>{categoria}</option>)}
-                </FinanceSelect>
-              </label>
-              <label className="text-sm font-medium text-slate-300">¿En qué cuenta recibiste el ingreso?
-                <FinanceSelect required value={nuevoIngreso.cuentaId} onChange={(e) => setNuevoIngreso({ ...nuevoIngreso, cuentaId: e.target.value })} disabled={cuentasLoading || (!editingIngresoId && !cuentasUsuario.some((account) => account.isActive !== false)) || (Boolean(editingIngresoId) && cuentasUsuario.length === 0)} className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 disabled:opacity-60">
-                  <option value="">{cuentasLoading ? 'Cargando cuentas…' : cuentasUsuario.length ? 'Selecciona una cuenta' : 'No hay cuentas disponibles'}</option>
-                  {cuentasUsuario.filter((account) => account.isActive !== false || account.id === nuevoIngreso.cuentaId).map((account) => <option key={account.id} value={account.id} disabled={account.isActive === false}>{account.name}{account.isActive === false ? ' · Desactivada' : ''} · {account.currencyCode || 'EUR'}</option>)}
-                </FinanceSelect>
-                <span className="mt-1 block text-xs font-normal text-slate-500">El importe se sumará al saldo de esta cuenta.</span>
-                {cuentasError && (
-                  <span role="alert" className="mt-2 flex flex-wrap items-center gap-2 text-xs font-normal text-rose-300">
-                    {cuentasError}
-                    <button type="button" onClick={() => void cargarCuentasUsuario()} className="rounded-lg border border-rose-700/60 px-2 py-1 font-semibold text-rose-200 hover:bg-rose-950/40">Volver a cargar</button>
-                  </span>
-                )}
-              </label>
-              <label className="text-sm font-medium text-slate-300">Método de recepción
-                <FinanceSelect value={nuevoIngreso.metodo} onChange={(e) => setNuevoIngreso({ ...nuevoIngreso, metodo: e.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"><option>Transferencia</option><option>Bizum</option><option>Efectivo</option><option>Tarjeta</option></FinanceSelect>
-              </label>
-            </div>
-            {formError && <p role="alert" className="mt-4 rounded-xl border border-rose-800/50 bg-rose-950/30 px-3 py-2.5 text-sm text-rose-200">{formError}</p>}
-            <div className="mt-6 flex flex-col-reverse gap-2 border-t border-slate-800 pt-4 sm:flex-row sm:justify-end">
-              <button type="button" onClick={() => { setFormOpen(false); setEditingIngresoId(null); setFormError(''); }} className="rounded-xl border border-slate-700 px-4 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-slate-800">Cancelar</button>
-              <button type="submit" disabled={saving} className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"><Save className="h-4 w-4" />{saving ? 'Guardando…' : editingIngresoId ? 'Guardar cambios' : 'Registrar ingreso'}</button>
-            </div>
-          </form>
-        </div>
-      )}
+      <IncomeFormDialog
+        formOpen={formOpen}
+        formDialogRef={formDialogRef}
+        setFormOpen={setFormOpen}
+        saving={saving}
+        setEditingIngresoId={setEditingIngresoId}
+        guardarIngreso={guardarIngreso}
+        editingIngresoId={editingIngresoId}
+        nuevoIngreso={nuevoIngreso}
+        setNuevoIngreso={setNuevoIngreso}
+        categoriasDisponibles={categoriasDisponibles}
+        cuentasLoading={cuentasLoading}
+        cuentasUsuario={cuentasUsuario}
+        cuentasError={cuentasError}
+        cargarCuentasUsuario={cargarCuentasUsuario}
+        formError={formError}
+        setFormError={setFormError}
+      />
 
-      {/* FILTROS DEL HISTORIAL */}
-      <section aria-label="Filtros de ingresos" className="overflow-hidden rounded-2xl border border-slate-800/90 bg-[#0f1a2a] shadow-lg shadow-black/10">
-        <div className="flex flex-col gap-3 border-b border-slate-800/80 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-          <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-400/15 bg-emerald-500/10 text-emerald-300">
-              <Filter className="h-4 w-4" />
-            </span>
-            <div>
-              <h2 className="text-sm font-semibold text-white">Filtrar movimientos</h2>
-              <p className="mt-0.5 text-xs text-slate-400">
-                {filtrosActivos ? filtrosActivos + (filtrosActivos === 1 ? ' filtro activo' : ' filtros activos') : 'Consulta todos tus ingresos o acota el periodo.'}
-              </p>
-            </div>
-          </div>
-          {filtrosActivos > 0 && (
-            <button
-              type="button"
-              onClick={() => { setFiltroMes(''); setFiltroMetodo(''); setFiltroCuenta(''); setFiltroCategoria(''); }}
-              className="self-start rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:border-slate-500 hover:bg-slate-800 sm:self-auto"
-            >
-              Limpiar filtros
-            </button>
-          )}
-        </div>
-        <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 xl:grid-cols-4 sm:p-5">
-          <label className="block min-w-0 text-xs font-semibold text-slate-300">
-            <span className="mb-2 flex items-center gap-2"><Calendar className="h-3.5 w-3.5 text-emerald-300" />Periodo</span>
-            <span className="relative block">
-              <FinanceSelect value={filtroMes} onChange={(e) => setFiltroMes(e.target.value)} className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-3 pr-9 text-sm text-slate-100 outline-none transition focus:border-emerald-400/70 focus:ring-2 focus:ring-emerald-400/10">
-                <option value="">Todos los meses</option>
-                {obtenerMesesDisponibles.map((mes) => <option key={mes} value={mes}>{formatearMesTexto(mes)}</option>)}
-              </FinanceSelect>
-              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
-            </span>
-          </label>
-          <label className="block min-w-0 text-xs font-semibold text-slate-300">
-            <span className="mb-2 flex items-center gap-2"><CreditCard className="h-3.5 w-3.5 text-cyan-300" />Método de recepción</span>
-            <span className="relative block">
-              <FinanceSelect value={filtroMetodo} onChange={(e) => setFiltroMetodo(e.target.value)} className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-3 pr-9 text-sm text-slate-100 outline-none transition focus:border-emerald-400/70 focus:ring-2 focus:ring-emerald-400/10">
-                <option value="">Todos los métodos</option>
-                {metodosRecepcionDisponibles.map((metodo) => <option key={metodo} value={metodo}>{metodo}</option>)}
-              </FinanceSelect>
-              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
-            </span>
-          </label>
-          <label className="block min-w-0 text-xs font-semibold text-slate-300">
-            <span className="mb-2 flex items-center gap-2"><Database className="h-3.5 w-3.5 text-teal-300" />Cuenta de entrada</span>
-            <span className="relative block">
-              <FinanceSelect value={filtroCuenta} onChange={(e) => setFiltroCuenta(e.target.value)} className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-3 pr-9 text-sm text-slate-100 outline-none transition focus:border-emerald-400/70 focus:ring-2 focus:ring-emerald-400/10">
-                <option value="">Todas las cuentas</option>
-                {cuentasDisponibles.map((cuenta) => <option key={cuenta} value={cuenta}>{cuenta}</option>)}
-              </FinanceSelect>
-              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
-            </span>
-          </label>
-          <label className="block min-w-0 text-xs font-semibold text-slate-300">
-            <span className="mb-2 flex items-center gap-2"><Tag className="h-3.5 w-3.5 text-amber-300" />Categoría</span>
-            <span className="relative block">
-              <FinanceSelect value={filtroCategoria} onChange={(e) => setFiltroCategoria(e.target.value)} className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-3 pr-9 text-sm text-slate-100 outline-none transition focus:border-emerald-400/70 focus:ring-2 focus:ring-emerald-400/10">
-                <option value="">Todas las categorías</option>
-                {categoriasDisponibles.map((categoria) => <option key={categoria} value={categoria}>{categoria}</option>)}
-              </FinanceSelect>
-              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
-            </span>
-          </label>
-        </div>
-      </section>
+      <IncomeFilters
+        filtrosActivos={filtrosActivos}
+        filtroMes={filtroMes}
+        setFiltroMes={setFiltroMes}
+        filtroMetodo={filtroMetodo}
+        setFiltroMetodo={setFiltroMetodo}
+        filtroCuenta={filtroCuenta}
+        setFiltroCuenta={setFiltroCuenta}
+        filtroCategoria={filtroCategoria}
+        setFiltroCategoria={setFiltroCategoria}
+        obtenerMesesDisponibles={obtenerMesesDisponibles}
+        formatearMesTexto={formatearMesTexto}
+        metodosRecepcionDisponibles={metodosRecepcionDisponibles}
+        cuentasDisponibles={cuentasDisponibles}
+        categoriasDisponibles={categoriasDisponibles}
+      />
 
       {resumenCategorias.length > 0 && (
         <section className="rounded-2xl border border-slate-800/90 bg-[#0f1a2a] p-4 shadow-lg shadow-black/10 sm:p-5">
@@ -930,7 +495,7 @@ export default function TablaIngresos() {
                     <span className="truncate font-semibold text-slate-200">{item.categoria}</span>
                     <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-medium ${item.tipo === 'fijo' ? 'bg-emerald-500/10 text-emerald-200' : 'bg-amber-500/10 text-amber-200'}`}>{item.tipo === 'fijo' ? 'Fijo' : 'Variable'}</span>
                   </div>
-                  <span className="shrink-0 tabular-nums text-slate-400">€{item.total.toFixed(2)} <span className="text-slate-600">· {item.porcentaje.toFixed(0)}%</span></span>
+                  <span className="shrink-0 tabular-nums text-slate-400">€{item.total.toFixed(2)} <span className="text-slate-400">· {item.porcentaje.toFixed(0)}%</span></span>
                 </div>
                 <div className="h-2 overflow-hidden rounded-full bg-slate-800">
                   <div className={`h-full rounded-full transition-all duration-300 ${item.tipo === 'fijo' ? 'bg-gradient-to-r from-emerald-500 to-emerald-300' : 'bg-gradient-to-r from-amber-500 to-orange-400'}`} style={{ width: `${Math.min(item.porcentaje, 100)}%` }} />
@@ -938,7 +503,7 @@ export default function TablaIngresos() {
               </div>
             ))}
           </div>
-          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-800/80 pt-3 text-[11px] text-slate-500">
+          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-800/80 pt-3 text-[11px] text-slate-400">
             <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-emerald-400" />Ingresos fijos · €{analisisTiposIngresos.fijos.toFixed(2)}</span>
             <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-amber-400" />Ingresos variables · €{analisisTiposIngresos.variables.toFixed(2)}</span>
           </div>
@@ -959,26 +524,26 @@ export default function TablaIngresos() {
                 <p className="mt-1 text-xs text-slate-400">Un listado claro de tus entradas registradas</p>
               </div>
               <div className="flex items-center justify-between gap-3 sm:justify-end">
-                <span className="text-xs text-slate-500">Total del listado</span>
+                <span className="text-xs text-slate-400">Total del listado</span>
                 <strong className="text-sm font-bold tabular-nums text-emerald-300">+€{total.toFixed(2)}</strong>
               </div>
             </div>
 
             {ingresosFiltrados.length === 0 ? (
               <div className="px-5 py-12 text-center">
-                <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-800 text-slate-500">
+                <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-800 text-slate-400">
                   <Wallet className="h-5 w-5" />
                 </span>
                 <p className="mt-3 text-sm font-semibold text-slate-200">No hay ingresos para mostrar</p>
-                <p className="mt-1 text-xs text-slate-500">Prueba a cambiar los filtros o registra un nuevo ingreso.</p>
+                <p className="mt-1 text-xs text-slate-400">Prueba a cambiar los filtros o registra un nuevo ingreso.</p>
               </div>
             ) : (
-              <div className="divide-y divide-slate-800/80">
+              <div role="list" aria-label="Movimientos de ingresos" className="divide-y divide-slate-800/80">
                 {ingresosFiltrados.map((ingreso) => {
                   const cuentaNombre = String(ingreso.cuenta || '').trim();
                   const tipo = estadisticasCategorias[ingreso.categoria]?.tipo || 'variable';
                   return (
-                    <article key={ingreso.id} className="flex min-w-0 items-center gap-3 px-4 py-3.5 transition-colors hover:bg-slate-800/30 sm:px-5">
+                    <article role="listitem" key={ingreso.id} className="flex min-w-0 items-center gap-3 px-4 py-3.5 transition-colors hover:bg-slate-800/30 sm:px-5">
                       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-400/15 bg-emerald-500/10 text-emerald-300">
                         <Wallet className="h-[18px] w-[18px]" />
                       </span>
@@ -988,7 +553,7 @@ export default function TablaIngresos() {
                           <span className="max-w-full truncate rounded-md bg-slate-800 px-2 py-0.5 text-[10px] font-medium text-slate-300">{ingreso.categoria || 'Sin categoría'}</span>
                           <span className={`rounded-md px-2 py-0.5 text-[10px] font-medium ${tipo === 'fijo' ? 'bg-emerald-500/10 text-emerald-200' : 'bg-amber-500/10 text-amber-200'}`}>{tipo === 'fijo' ? 'Fijo' : 'Variable'}</span>
                         </div>
-                        <p className="mt-1 truncate text-[11px] text-slate-500">
+                        <p className="mt-1 truncate text-[11px] text-slate-400">
                           <span>{String(ingreso.fecha || '').slice(0, 10)}</span>
                           <span className="px-1.5 text-slate-700">·</span>
                           <span aria-label="Cuenta de entrada">{cuentaNombre || 'Sin cuenta registrada'}</span>
@@ -1027,7 +592,7 @@ export default function TablaIngresos() {
               </div>
             )}
             <div className="border-t border-slate-800/80 bg-slate-950/30 px-4 py-2.5 sm:px-5">
-              <p className="text-[11px] text-slate-500">Solo se muestran ingresos contabilizados en tus cuentas.</p>
+              <p className="text-[11px] text-slate-400">Solo se muestran ingresos contabilizados en tus cuentas.</p>
             </div>
           </section>
     </div>
