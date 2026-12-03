@@ -65,7 +65,7 @@ export default function PagosFijosSection({
           {pagosFijos.length === 0 ? (
             <div className="py-8 text-center">
               <ShoppingBag
-                className="mx-auto mb-3 h-12 w-12 text-slate-600"
+                className="mx-auto mb-3 h-12 w-12 text-slate-400"
                 aria-hidden="true"
               />
               <p className="text-sm text-slate-400">
