@@ -1,50 +1,63 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
+import { ACCOUNT_EXPORT_TABLES, buildAccountExportPayload } from '../src/lib/account-data-export.js'
+import {
+  ACCOUNT_DELETION_ORDER,
+  hasRecentAuthentication,
+  hasValidDeletionConfirmation,
+} from '../supabase/functions/delete-account/guards.js'
 
-const read = (path) => readFile(new URL(path, import.meta.url), 'utf8')
-
-test('Ajustes ofrece controles de privacidad y exportación de datos', async () => {
-  const [settings, component] = await Promise.all([
-    read('../src/pages/Ajustes.jsx'),
-    read('../src/components/AccountDataPrivacySettings.jsx'),
-  ])
-  assert.match(settings, /AccountDataPrivacySettings/)
-  assert.match(component, /finanzas-account-export/)
-  assert.match(component, /EXPORT_TABLES/)
-  assert.match(component, /No se ha generado un archivo parcial/)
-  assert.doesNotMatch(component, /service_role|SUPABASE_SERVICE_ROLE_KEY|SUPABASE_SECRET_KEY/)
+test('la exportación incluye los conjuntos financieros y notificaciones propios', () => {
+  for (const table of [
+    'accounts', 'transactions', 'transfers', 'budgets', 'debts', 'reservations',
+    'fixed_payments', 'installments', 'financial_items', 'notification_capture_events',
+    'notification_income_candidates', 'merchant_category_rules',
+  ]) {
+    assert.ok(ACCOUNT_EXPORT_TABLES.includes(table), `Falta la tabla ${table}`)
+  }
+  assert.equal(new Set(ACCOUNT_EXPORT_TABLES).size, ACCOUNT_EXPORT_TABLES.length)
 })
 
-test('la eliminación exige frase y correo coincidente y solo llama a la función protegida', async () => {
-  const [component, edge, config] = await Promise.all([
-    read('../src/components/AccountDataPrivacySettings.jsx'),
-    read('../supabase/functions/delete-account/index.ts'),
-    read('../supabase/config.toml'),
-  ])
-  assert.match(component, /ELIMINAR MI CUENTA/)
-  assert.match(component, /confirmationEmail: email\.trim\(\)/)
-  assert.match(component, /functions\.invoke\('delete-account'/)
-  assert.match(edge, /auth\.getUser\(token\)/)
-  assert.match(edge, /auth_time/)
-  assert.match(edge, /15 \* 60/)
-  assert.match(edge, /confirmationPhrase !== "ELIMINAR MI CUENTA"/)
-  assert.match(edge, /confirmationEmail\.trim\(\)\.toLocaleLowerCase/)
-  assert.match(edge, /auth\.admin\.deleteUser\(userId\)/)
-  assert.match(edge, /SUPABASE_SERVICE_ROLE_KEY/)
-  assert.match(config, /\[functions\.delete-account\]/)
-  assert.match(config, /verify_jwt = false/)
+test('el paquete de exportación contiene la cuenta y excluye credenciales y tokens técnicos', () => {
+  const payload = buildAccountExportPayload({
+    user: { id: 'user-1', email: 'persona@example.com', created_at: '2026-01-01T00:00:00Z' },
+    profile: { display_name: 'Persona', currency_code: 'EUR' },
+    data: { accounts: [{ id: 'account-1' }] },
+    exportedAt: '2026-12-03T12:00:00.000Z',
+  })
+  assert.equal(payload.format, 'finanzas-account-export')
+  assert.equal(payload.account.id, 'user-1')
+  assert.equal(payload.profile.currency_code, 'EUR')
+  assert.equal(payload.data.accounts.length, 1)
+  assert.ok(payload.excluded.includes('credenciales'))
+  assert.ok(payload.excluded.includes('tokens de notificaciones push'))
+  assert.equal(JSON.stringify(payload).includes('service_role'), false)
 })
 
-test('la eliminación limpia primero los registros dependientes del libro mayor', async () => {
-  const edge = await read('../supabase/functions/delete-account/index.ts')
-  const capture = edge.indexOf('"notification_capture_events"')
-  const records = edge.indexOf('"fixed_payment_records"')
-  const transactions = edge.indexOf('"transactions"')
-  const accounts = edge.indexOf('"accounts"')
-  const authUser = edge.indexOf('auth.admin.deleteUser(userId)')
-  assert.ok(capture >= 0 && capture < transactions)
-  assert.ok(records >= 0 && records < transactions)
-  assert.ok(transactions < accounts)
-  assert.ok(accounts < authUser)
+test('la autenticación reciente solo acepta sesiones de hasta 15 minutos', () => {
+  const now = 1_800_000_000
+  assert.equal(hasRecentAuthentication(now - 60, now), true)
+  assert.equal(hasRecentAuthentication(now - 900, now), true)
+  assert.equal(hasRecentAuthentication(now - 901, now), false)
+  assert.equal(hasRecentAuthentication(now + 61, now), false)
+  assert.equal(hasRecentAuthentication(null, now), false)
+})
+
+test('la eliminación exige frase exacta y correo de la cuenta sin distinguir mayúsculas', () => {
+  const valid = { confirmationPhrase: 'ELIMINAR MI CUENTA', confirmationEmail: ' Persona@Example.com ', userEmail: 'persona@example.com' }
+  assert.equal(hasValidDeletionConfirmation(valid), true)
+  assert.equal(hasValidDeletionConfirmation({ ...valid, confirmationPhrase: 'ELIMINAR CUENTA' }), false)
+  assert.equal(hasValidDeletionConfirmation({ ...valid, confirmationEmail: 'otra@example.com' }), false)
+  assert.equal(hasValidDeletionConfirmation({ ...valid, confirmationEmail: '' }), false)
+})
+
+test('la eliminación ordena primero dependencias del libro mayor y deja cuentas al final', () => {
+  const index = (table) => ACCOUNT_DELETION_ORDER.indexOf(table)
+  assert.ok(index('notification_capture_events') < index('transactions'))
+  assert.ok(index('notification_income_candidates') < index('transactions'))
+  assert.ok(index('fixed_payment_records') < index('transactions'))
+  assert.ok(index('transactions') < index('accounts'))
+  assert.ok(index('debts') < index('accounts'))
+  assert.ok(index('reservations') < index('accounts'))
+  assert.ok(index('budgets') < index('categories'))
 })
