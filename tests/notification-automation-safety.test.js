@@ -326,31 +326,15 @@ test('AI lab applies deterministic bank-notification safeguards and displays the
 })
 
 
-test('la IA analiza el aviso bancario original para decidir ingreso, gasto o ambiguo en cualquier banco autorizado', () => {
+test('el texto sincronizado se persiste redactado y solo se incluye con consentimiento', () => {
   const service = read('android/app/src/main/java/com/finanzas/companion/NotificationCaptureService.kt')
-  const captureStore = read('android/app/src/main/java/com/finanzas/companion/CaptureStore.kt')
-  const incomeStore = read('android/app/src/main/java/com/finanzas/companion/IncomeCaptureStore.kt')
   const worker = read('android/app/src/main/java/com/finanzas/companion/NotificationCaptureSyncWorker.kt')
-  const edge = read('supabase/functions/notification-capture-sync/index.ts')
-  const ai = read('supabase/functions/notification-capture-sync/finance-ai.js')
-
-  assert.match(service, /rawNotificationText = \(title\.orEmpty\(\)/)
-  assert.match(captureStore, /rawNotificationText: String = ""/)
-  assert.match(captureStore, /put\("rawNotificationText"/)
-  assert.match(incomeStore, /rawNotificationText: String = ""/)
-  assert.match(incomeStore, /put\("rawNotificationText"/)
-  assert.match(worker, /put\("notificationText", capture\.rawNotificationText\)/)
-  assert.match(worker, /put\("notificationText", candidate\.rawNotificationText\)/)
-  assert.match(edge, /classifyBankNotificationWithCloudflare/)
-  assert.match(edge, /resolvedDirection === "income"/)
-  assert.match(edge, /resolvedDirection === "expense"/)
-  assert.match(edge, /classifyExplicitBankNotificationDirection/)
-  assert.match(ai, /enum: \["income", "expense", "unknown"\]/)
-  assert.match(ai, /Bizum recibido es income y uno enviado es expense/)
-  assert.match(ai, /requiresReview: true/)
-  assert.match(ai, /CLOUDFLARE_ACCOUNT_ID/)
+  const payload = read('android/app/src/main/java/com/finanzas/companion/NotificationPayload.kt')
+  assert.match(service, /rawNotificationText = sanitizedNotificationText/)
+  assert.match(worker, /includeNotificationTextIfConsented\(captureJson, capture\.rawNotificationText, aiConsent\)/)
+  assert.match(worker, /hasAiProcessingConsent\(token, userId\)/)
+  assert.match(payload, /if \(hasExplicitAiConsent && !notificationText\.isNullOrBlank\(\)\)/)
 })
-
 
 test('los avisos bancarios no entendidos localmente se envían a IA y generan un aviso neutral', () => {
   const service = read('android/app/src/main/java/com/finanzas/companion/NotificationCaptureService.kt')
