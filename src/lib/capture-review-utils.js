@@ -1,3 +1,5 @@
+const hasSuggestedAmount = (item) => item.suggested_amount != null
+
 /**
  * Groups notification events that represent the same bank movement.
  * Pairing across two authorized apps prevents a mirrored notification from
@@ -5,8 +7,6 @@
  *
  * @param {Array<Record<string, any>>} events
  */
-const hasSuggestedAmount = (item) => item.suggested_amount != null
-
 export function groupRemoteEvents(events = []) {
   const groups = new Map()
   for (const event of events) {
