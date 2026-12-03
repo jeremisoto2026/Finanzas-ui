@@ -1,3 +1,4 @@
+import { apiFetch } from '@/lib/api'
 import { useEffect, useMemo, useState } from 'react'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { Wallet, RefreshCw, AlertCircle, Landmark, Pencil, X, Save, Loader2 } from 'lucide-react'
@@ -42,7 +43,7 @@ export default function DineroDisponible({ selectedMonth }) {
     try {
       setSavingAccount(true)
       setAccountFormError('')
-      const response = await fetch('/api/cuentas', {
+      const response = await apiFetch('/api/cuentas', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ accountId: editingAccount.id, balance }),
@@ -65,7 +66,7 @@ export default function DineroDisponible({ selectedMonth }) {
       try {
         setLoading(true)
         setError('')
-        const response = await fetch('/api/cuentas', { cache: 'no-store' })
+        const response = await apiFetch('/api/cuentas', { cache: 'no-store' })
         if (!response.ok) throw new Error('No se pudieron cargar los saldos bancarios.')
         const data = await response.json()
         if (!Array.isArray(data)) throw new Error('La respuesta de cuentas no es válida.')
@@ -90,8 +91,8 @@ export default function DineroDisponible({ selectedMonth }) {
       setBudgetSummary({ loading: true, month: '', planned: 0, spent: 0, remaining: 0 })
       try {
         const [budgetsResponse, expensesResponse] = await Promise.all([
-          fetch('/api/presupuestos', { cache: 'no-store' }),
-          fetch('/api/gastos', { cache: 'no-store' }),
+          apiFetch('/api/presupuestos', { cache: 'no-store' }),
+          apiFetch('/api/gastos', { cache: 'no-store' }),
         ])
         if (!budgetsResponse.ok || !expensesResponse.ok) throw new Error('No se pudo calcular el presupuesto.')
         const [budgets, expenses] = await Promise.all([budgetsResponse.json(), expensesResponse.json()])
@@ -130,7 +131,7 @@ export default function DineroDisponible({ selectedMonth }) {
     let cancelled = false
     const loadReservations = async () => {
       try {
-        const response = await fetch('/api/compromisos?resource=reservations', { cache: 'no-store' })
+        const response = await apiFetch('/api/compromisos?resource=reservations', { cache: 'no-store' })
         if (!response.ok) throw new Error('No se pudieron cargar las reservas activas.')
         const data = await response.json()
         if (!Array.isArray(data)) throw new Error('La respuesta de reservas no es válida.')
