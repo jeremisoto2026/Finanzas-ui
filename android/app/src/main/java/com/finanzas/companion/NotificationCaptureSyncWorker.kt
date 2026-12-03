@@ -55,7 +55,7 @@ class NotificationCaptureSyncWorker(
                             }
                         })
                         .put("isPaired", capture.isPaired)
-                        .apply { if (canSendNotificationText) put("notificationText", capture.rawNotificationText) })
+                        .apply { if (canSendNotificationText) put("notificationText", NotificationRedactor.redact(capture.rawNotificationText)) })
                 }})
                 .put("incomeCandidates", JSONArray().apply {
                     incomeCandidates.forEach { candidate ->
@@ -68,7 +68,7 @@ class NotificationCaptureSyncWorker(
                             .put("currencyCode", candidate.currencyCode)
                             .put("occurredAtMillis", candidate.occurredAtMillis)
                             .put("reason", candidate.reason)
-                            .apply { if (canSendNotificationText) put("notificationText", candidate.rawNotificationText) })
+                            .apply { if (canSendNotificationText) put("notificationText", NotificationRedactor.redact(candidate.rawNotificationText)) })
                     }
                 })
 
