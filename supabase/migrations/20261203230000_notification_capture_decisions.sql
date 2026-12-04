@@ -48,19 +48,20 @@ create policy notification_capture_decisions_owner_select
   for select to authenticated
   using ((select auth.uid()) = user_id and expires_at > now());
 
-create policy notification_capture_decisions_owner_insert
-  on public.notification_capture_decisions
-  for insert to authenticated
-  with check ((select auth.uid()) = user_id);
-
 create policy notification_capture_decisions_owner_update
   on public.notification_capture_decisions
   for update to authenticated
   using ((select auth.uid()) = user_id and expires_at > now())
   with check ((select auth.uid()) = user_id and expires_at > now());
 
-grant select, insert, update on public.notification_capture_decisions to authenticated;
-revoke all on public.notification_capture_decisions from anon, public;
+revoke all on public.notification_capture_decisions from anon, public, authenticated;
+-- The client can resolve its own row, but cannot create telemetry or rewrite
+-- model inputs/metrics. Inserts are performed by the Preview Edge Function.
+grant select (id, user_id, capture_fingerprint, expires_at)
+  on public.notification_capture_decisions to authenticated;
+grant update (final_direction, final_category, discarded, resolved_at)
+  on public.notification_capture_decisions to authenticated;
+grant all on public.notification_capture_decisions to service_role;
 
 create or replace function public.purge_expired_notification_capture_decisions()
 returns bigint
