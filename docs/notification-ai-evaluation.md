@@ -25,13 +25,13 @@ El runner usa el corpus compartido con las pruebas Android y ejecuta reglas dete
 
 ## Evaluación externa de modelos
 
-La evaluación real es manual y solo para Preview:
+La evaluación real es manual y solo para Preview. El workflow no se ejecuta con cada push para evitar llamadas inesperadas al proveedor. La comparación preparada usa Llama 3.3 70B y Gemma 4 26B:
 
 ```sh
 FINANCE_AI_EVAL_ENV=preview FINANCE_AI_ALLOW_EXTERNAL_EVAL=true npm run eval:ai
 ```
 
-Requiere `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_API_TOKEN` de Preview. No uses credenciales de Producción. El workflow manual de GitHub Actions debe ejecutarse solo después de configurar esos secretos de Preview y revisar el corpus.
+Requiere `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_API_TOKEN` de Preview. No uses credenciales de Producción. El workflow manual de GitHub Actions debe ejecutarse solo después de confirmar que la cuota de Workers AI está disponible, configurar esos secretos de Preview y revisar el corpus. Si Cloudflare devuelve el código 4006, el runner detiene las llamadas y marca la evaluación como fallida; no se deben interpretar sus métricas como precisión del modelo.
 
 Los resultados son orientativos: la latencia y el uso se registran por modelo; el coste es una estimación basada en uso devuelto por el proveedor o en tokens aproximados. No cambies el modelo activo basándote solo en un resultado aislado. Conserva el informe JSON/Markdown como artefacto del PR y revisa errores, categorías, importes y falsos ingresos/gastos.
 
