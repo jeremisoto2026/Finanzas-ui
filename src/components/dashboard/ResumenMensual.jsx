@@ -195,71 +195,74 @@ export default function ResumenMensual({ month, onMonthChange }) {
             </div>
           ) : (
             <>
-              <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-3">
-                <MetricCard
-                  label="Gastos registrados"
-                  amount={euro(totals.expenses)}
-                  description={'Dinero que ya ha salido de tus cuentas · ' + monthLabel(month)}
-                  icon={ArrowDownLeft}
-                  tone="expense"
-                  amountClass="text-white"
-                />
-                <MetricCard
-                  label="Ingresos totales del mes"
-                  amount={euro(totals.incomes)}
-                  description={'Ingresos registrados en todas las cuentas · ' + monthLabel(month)}
-                  icon={ArrowUpRight}
-                  tone="income"
-                  amountClass="text-white"
-                />
-                <MetricCard
-                  label="Dinero estimado al final del mes"
-                  amount={forecast.loading ? 'Calculando…' : forecast.error ? 'No disponible' : euro(forecast.accountsTotal - forecast.pendingTotal)}
-                  description={forecast.error || 'Saldo actual de tus cuentas menos los gastos que quedan por cubrir'}
-                  icon={Scale}
-                  tone="balance"
-                  amountClass={forecast.error || (forecast.accountsTotal - forecast.pendingTotal) < 0 ? 'text-rose-300' : 'text-emerald-300'}
-                />
+              <div className="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-2">
+                {!forecast.loading && !forecast.error ? (
+                  <section aria-label="Gasto total previsto del mes" className="rounded-2xl border border-rose-400/25 bg-gradient-to-br from-rose-500/[0.12] via-slate-900/90 to-slate-950/95 p-4 sm:p-5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-rose-300/95">Gasto total previsto del mes</p>
+                        <p className="mt-2 break-words text-[clamp(1.9rem,5vw,2.5rem)] font-bold leading-tight tracking-tight text-white tabular-nums">{euro(projectedMonthTotal)}</p>
+                        <p className="mt-1 text-[11px] leading-5 text-slate-400">Todo lo que ya has gastado más lo que todavía tienes previsto o pendiente de pagar.</p>
+                      </div>
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-rose-300/20 bg-rose-400/10 text-rose-300">
+                        <ArrowDownLeft className="h-5 w-5" strokeWidth={1.9} />
+                      </span>
+                    </div>
+
+                    <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-slate-700/80 pt-4 sm:grid-cols-4">
+                      <div>
+                        <p className="text-[10px] text-slate-400">Gastos registrados</p>
+                        <p className="mt-1 text-sm font-bold text-rose-200 tabular-nums">{euro(totals.expenses)}</p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] text-slate-400">Presupuesto libre</p>
+                        <p className="mt-1 text-sm font-bold text-sky-200 tabular-nums">{euro(forecast.budgetRemaining)}</p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] text-slate-400">Pagos fijos</p>
+                        <p className="mt-1 text-sm font-bold text-amber-200 tabular-nums">{euro(forecast.fixedPending)}</p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] text-slate-400">Cuotas</p>
+                        <p className="mt-1 text-sm font-bold text-violet-200 tabular-nums">{euro(forecast.installmentPending)}</p>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-700/80 pt-3">
+                      <span className="text-xs font-semibold text-slate-300">Compromisos pendientes</span>
+                      <span className="text-sm font-bold tabular-nums text-amber-200">{euro(forecast.fixedPending + forecast.installmentPending)}</span>
+                    </div>
+                    <p className="mt-2 text-[10px] leading-5 text-slate-500">El presupuesto libre está incluido en el total previsto, pero no es una deuda ni un pago adicional. Los compromisos pendientes reúnen únicamente pagos fijos y cuotas.</p>
+                  </section>
+                ) : (
+                  <MetricCard
+                    label="Gastos registrados"
+                    amount={euro(totals.expenses)}
+                    description={'Dinero que ya ha salido de tus cuentas · ' + monthLabel(month)}
+                    icon={ArrowDownLeft}
+                    tone="expense"
+                    amountClass="text-white"
+                  />
+                )}
+                <div className="grid min-w-0 grid-cols-1 gap-3">
+                  <MetricCard
+                    label="Ingresos totales del mes"
+                    amount={euro(totals.incomes)}
+                    description={'Ingresos registrados en todas las cuentas · ' + monthLabel(month)}
+                    icon={ArrowUpRight}
+                    tone="income"
+                    amountClass="text-white"
+                  />
+                  <MetricCard
+                    label="Dinero estimado al final del mes"
+                    amount={forecast.loading ? 'Calculando…' : forecast.error ? 'No disponible' : euro(forecast.accountsTotal - forecast.pendingTotal)}
+                    description={forecast.error || 'Saldo actual de tus cuentas menos los gastos que quedan por cubrir'}
+                    icon={Scale}
+                    tone="balance"
+                    amountClass={forecast.error || (forecast.accountsTotal - forecast.pendingTotal) < 0 ? 'text-rose-300' : 'text-emerald-300'}
+                  />
+                </div>
               </div>
-              {!forecast.loading && !forecast.error && (
-                <section aria-label="Gasto total previsto del mes" className="rounded-2xl border border-emerald-400/25 bg-gradient-to-br from-emerald-500/[0.10] via-slate-900/80 to-slate-950/90 p-4 sm:p-5">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-300/90">Gasto total previsto del mes</p>
-                      <p className="mt-2 break-words text-[clamp(1.9rem,6vw,2.5rem)] font-bold leading-tight tracking-tight text-white tabular-nums">{euro(projectedMonthTotal)}</p>
-                      <p className="mt-1 text-[11px] leading-5 text-slate-400">Todo lo que ya has gastado más lo que todavía tienes previsto o pendiente de pagar.</p>
-                    </div>
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-300/20 bg-emerald-400/10 text-emerald-300">
-                      <Scale className="h-5 w-5" strokeWidth={1.9} />
-                    </span>
-                  </div>
-
-                  <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-slate-700/80 pt-4 sm:grid-cols-4">
-                    <div>
-                      <p className="text-[10px] text-slate-400">Gastos registrados</p>
-                      <p className="mt-1 text-sm font-bold text-rose-200 tabular-nums">{euro(totals.expenses)}</p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] text-slate-400">Presupuesto libre</p>
-                      <p className="mt-1 text-sm font-bold text-sky-200 tabular-nums">{euro(forecast.budgetRemaining)}</p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] text-slate-400">Pagos fijos</p>
-                      <p className="mt-1 text-sm font-bold text-amber-200 tabular-nums">{euro(forecast.fixedPending)}</p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] text-slate-400">Cuotas</p>
-                      <p className="mt-1 text-sm font-bold text-violet-200 tabular-nums">{euro(forecast.installmentPending)}</p>
-                    </div>
-                  </div>
-
-                  <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-700/80 pt-3">
-                    <span className="text-xs font-semibold text-slate-300">Compromisos pendientes</span>
-                    <span className="text-sm font-bold tabular-nums text-amber-200">{euro(forecast.fixedPending + forecast.installmentPending)}</span>
-                  </div>
-                  <p className="mt-2 text-[10px] leading-5 text-slate-500">El presupuesto libre está incluido en el total previsto, pero no es una deuda ni un pago adicional. Los compromisos pendientes reúnen únicamente pagos fijos y cuotas.</p>
-                </section>
-              )}
               <p className="text-center text-[11px] leading-relaxed text-slate-400">
                 <span className="font-semibold text-slate-300">Previsión informativa:</span>{' '}
                 Estos importes son estimaciones calculadas según tus movimientos, presupuestos y pagos previstos. El dinero final puede variar si realizas nuevos gastos, recibes ingresos o modificas tus compromisos. No representa un saldo bancario garantizado.
