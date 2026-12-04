@@ -130,7 +130,9 @@ export function calculateMonthForecast({
   for (const plan of Array.isArray(installmentPlans) ? installmentPlans : []) {
     if (plan.activo === false) continue
     for (const installment of Array.isArray(plan.historialCuotas) ? plan.historialCuotas : []) {
-      if (installment.pagada || monthOf(installment.fecha) !== month) continue
+      // A linked ledger transaction means the installment is paid, even if a stale
+      // or partially migrated payload has not refreshed its boolean status yet.
+      if (installment.pagada || installment.transactionId || monthOf(installment.fecha) !== month) continue
       const amount = Math.max(0, cents(installment.monto))
       installmentPendingCents += amount
       const key = normalizeCategory(plan.categoria)
