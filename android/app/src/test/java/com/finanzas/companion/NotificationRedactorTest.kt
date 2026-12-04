@@ -7,10 +7,12 @@ import org.junit.Test
 class NotificationRedactorTest {
     @Test
     fun usesTheSharedNotificationRedactionCorpus() {
-        val fixture = checkNotNull(javaClass.getResourceAsStream("/notification-redaction-cases.json")) {
-            "No se encontró el recurso de test notification-redaction-cases.json en el classpath"
+        val corpusPath = checkNotNull(System.getProperty("notification.redaction.corpus")) {
+            "No se configuró la ruta del corpus de redacción de notificaciones"
         }
-        val cases = org.json.JSONArray(fixture.bufferedReader(Charsets.UTF_8).use { it.readText() })
+        val corpus = java.io.File(corpusPath)
+        check(corpus.isFile) { "No se encontró el corpus de redacción en: $corpusPath" }
+        val cases = org.json.JSONArray(corpus.readText(Charsets.UTF_8))
         for (index in 0 until cases.length()) {
             val item = cases.getJSONObject(index)
             val output = NotificationRedactor.redact(
