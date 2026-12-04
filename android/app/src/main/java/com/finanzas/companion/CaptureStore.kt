@@ -106,7 +106,7 @@ class CaptureStore(context: Context) {
                 notificationKeys = previous.notificationKeys +
                     listOfNotNull(payment.notificationKey),
                 isPaired = true,
-                rawNotificationText = listOf(previous.rawNotificationText, payment.rawNotificationText).filter { it.isNotBlank() }.distinct().joinToString("\\n").take(4_000)
+                rawNotificationText = NotificationRedactor.redact(listOf(previous.rawNotificationText, payment.rawNotificationText).filter { it.isNotBlank() }.distinct().joinToString("\\n"), redactPeople)
             )
             items[index] = merged
             persist(items)
