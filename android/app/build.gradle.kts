@@ -106,6 +106,9 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = false
     }
+
+    // Keep the shared privacy corpus available to local JVM unit tests.
+    sourceSets.getByName("test").resources.srcDir("src/test/resources")
 }
 
 dependencies {
