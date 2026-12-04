@@ -46,6 +46,26 @@ test('no vuelve a contar cuotas pagadas ni pagos fijos ya registrados en el peri
   assert.equal(result.pendingTotal, 0)
 })
 
+test('una cuota vinculada a un gasto registrado no vuelve a figurar como pendiente aunque el estado llegue desactualizado', () => {
+  const result = calculateMonthForecast({
+    month: '2026-12',
+    expenses: [{ id: 'expense-1', fecha: '2026-12-15', categoria: 'Electrónica', monto: 30 }],
+    installmentPlans: [{
+      activo: true,
+      categoria: 'Electrónica',
+      historialCuotas: [{
+        installmentId: 'installment-1',
+        fecha: '2026-12-15',
+        monto: 30,
+        pagada: false,
+        transactionId: 'expense-1',
+      }],
+    }],
+  })
+  assert.equal(result.installmentPending, 0)
+  assert.equal(result.pendingTotal, 0)
+})
+
 test('las deudas no afectan la previsión mensual', () => {
   const result = calculateMonthForecast({
     month: '2026-12',
