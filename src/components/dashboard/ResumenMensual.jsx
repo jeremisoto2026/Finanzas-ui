@@ -11,6 +11,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   RefreshCw,
   Scale,
   X,
@@ -84,6 +85,7 @@ export default function ResumenMensual({ month, onMonthChange }) {
   const [draftMonth, setDraftMonth] = useState(month)
   const [pickerYear, setPickerYear] = useState(monthParts(month).year)
   const [forecast, setForecast] = useState({ loading: true, accountsTotal: 0, pendingTotal: 0, budgetPlanned: 0, budgetSpent: 0, budgetRemaining: 0, fixedPending: 0, installmentPending: 0, additionalObligations: 0, error: '' })
+  const [breakdownOpen, setBreakdownOpen] = useState({ expenses: false, budget: false, fixed: false, installments: false })
 
   // Gastos e ingresos se leen desde la caché compartida con tablas y gráficos.
 
@@ -196,9 +198,9 @@ export default function ResumenMensual({ month, onMonthChange }) {
             <>
               <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-3">
                 <MetricCard
-                  label="Gastos totales del mes"
-                  amount={euro(totals.expenses + (forecast.loading || forecast.error ? 0 : forecast.pendingTotal))}
-                  description={'Registrados y pendientes previstos · ' + monthLabel(month)}
+                  label="Gastos registrados"
+                  amount={euro(totals.expenses)}
+                  description={'Dinero que ya ha salido de tus cuentas · ' + monthLabel(month)}
                   icon={ArrowDownLeft}
                   tone="expense"
                   amountClass="text-white"
@@ -220,6 +222,48 @@ export default function ResumenMensual({ month, onMonthChange }) {
                   amountClass={forecast.error || (forecast.accountsTotal - forecast.pendingTotal) < 0 ? 'text-rose-300' : 'text-emerald-300'}
                 />
               </div>
+              {!forecast.loading && !forecast.error && (
+                <section aria-label="Desglose del gasto y previsión del mes" className="rounded-2xl border border-slate-700/80 bg-slate-950/45 p-3 sm:p-4">
+                  <div className="mb-3">
+                    <h4 className="text-sm font-semibold text-white">Desglose del mes</h4>
+                    <p className="mt-1 text-[11px] leading-5 text-slate-400">Separamos lo que ya has gastado de lo que todavía tienes previsto o pendiente de pagar.</p>
+                  </div>
+                  <div className="space-y-2">
+                    {[
+                      { id: 'expenses', label: 'Gastos registrados', amount: totals.expenses, detail: 'Movimientos de gasto guardados durante este mes.', tone: 'text-rose-300' },
+                      { id: 'budget', label: 'Presupuesto disponible', amount: forecast.budgetRemaining, detail: 'Dinero que aún no has consumido de tus presupuestos. No es un gasto ni una deuda.', tone: 'text-sky-300' },
+                      { id: 'fixed', label: 'Pagos fijos pendientes', amount: forecast.fixedPending, detail: 'Vencimientos de pagos fijos que siguen pendientes este mes.', tone: 'text-amber-300' },
+                      { id: 'installments', label: 'Cuotas pendientes', amount: forecast.installmentPending, detail: 'Cuotas de compras que todavía no figuran como pagadas.', tone: 'text-violet-300' },
+                    ].map((item) => (
+                      <div key={item.id} className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900/55">
+                        <button
+                          type="button"
+                          aria-expanded={Boolean(breakdownOpen[item.id])}
+                          onClick={() => setBreakdownOpen((current) => ({ ...current, [item.id]: !current[item.id] }))}
+                          className="flex min-h-12 w-full items-center justify-between gap-3 px-3 py-2.5 text-left transition hover:bg-slate-800/60"
+                        >
+                          <span className="min-w-0">
+                            <span className="block text-xs font-medium text-slate-200">{item.label}</span>
+                            <span className="mt-0.5 block text-[10px] text-slate-500">{item.id === 'expenses' ? 'Ya contabilizado' : item.id === 'budget' ? 'Aún disponible' : 'Por pagar'}</span>
+                          </span>
+                          <span className="flex shrink-0 items-center gap-2">
+                            <span className={'text-sm font-bold tabular-nums ' + item.tone}>{euro(item.amount)}</span>
+                            <ChevronDown className={'h-4 w-4 text-slate-500 transition-transform ' + (breakdownOpen[item.id] ? 'rotate-180' : '')} />
+                          </span>
+                        </button>
+                        {breakdownOpen[item.id] && (
+                          <p className="border-t border-slate-800 px-3 py-2.5 text-[11px] leading-5 text-slate-400">{item.detail}</p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-800 pt-3">
+                    <span className="text-xs font-semibold text-slate-300">Compromisos pendientes</span>
+                    <span className="text-sm font-bold tabular-nums text-amber-200">{euro(forecast.fixedPending + forecast.installmentPending)}</span>
+                  </div>
+                  <p className="mt-2 text-[10px] leading-5 text-slate-500">El presupuesto disponible se muestra por separado y no se suma a los compromisos. La previsión de cierre evita volver a contar obligaciones ya cubiertas por un presupuesto.</p>
+                </section>
+              )}
               <p className="text-center text-[11px] leading-relaxed text-slate-400">
                 <span className="font-semibold text-slate-300">Previsión informativa:</span>{' '}
                 Estos importes son estimaciones calculadas según tus movimientos, presupuestos y pagos previstos. El dinero final puede variar si realizas nuevos gastos, recibes ingresos o modificas tus compromisos. No representa un saldo bancario garantizado.
