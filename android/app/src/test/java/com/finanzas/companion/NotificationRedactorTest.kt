@@ -7,10 +7,9 @@ import org.junit.Test
 class NotificationRedactorTest {
     @Test
     fun usesTheSharedNotificationRedactionCorpus() {
-        val fixture = javaClass.classLoader!!
-            .getResourceAsStream("notification-redaction-cases.json")
-            ?: error("No se encontró el corpus compartido de redacción.")
-        val cases = org.json.JSONArray(fixture.bufferedReader().use { it.readText() })
+        val fixture = java.io.File("src/test/resources/notification-redaction-cases.json")
+        check(fixture.isFile) { "No se encontró el corpus compartido de redacción: " + fixture.absolutePath }
+        val cases = org.json.JSONArray(fixture.readText())
         for (index in 0 until cases.length()) {
             val item = cases.getJSONObject(index)
             val output = NotificationRedactor.redact(
