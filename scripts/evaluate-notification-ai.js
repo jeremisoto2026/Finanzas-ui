@@ -13,6 +13,7 @@ if (evalEnvironment !== 'preview' || !allowExternalEval) {
 
 const defaultModels = [
   '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+  '@cf/google/gemma-4-26b-a4b-it',
 ]
 const models = [...new Set((process.env.FINANCE_AI_EVAL_MODELS || defaultModels.join(','))
   .split(',')
