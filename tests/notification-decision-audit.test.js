@@ -86,3 +86,21 @@ test('rechaza resultados inconsistentes antes de tocar Supabase', async () => {
   )
   assert.equal(mock.calls.table, null)
 })
+
+test('un fallo de telemetría no bloquea la revisión financiera', async () => {
+  const mock = createSupabaseMock({ data: null, error: new Error('database unavailable') })
+  const originalWarn = console.warn
+  console.warn = () => {}
+  try {
+    const updated = await recordNotificationDecisionResolution({
+      supabase: mock.client,
+      userId: 'user-1',
+      fingerprint: 'opaque-fingerprint-123456',
+      direction: 'income',
+      category: 'Nómina',
+    })
+    assert.equal(updated, false)
+  } finally {
+    console.warn = originalWarn
+  }
+})
