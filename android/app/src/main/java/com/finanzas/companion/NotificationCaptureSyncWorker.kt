@@ -27,6 +27,10 @@ class NotificationCaptureSyncWorker(
         try {
             val captures = CaptureStore(applicationContext).readAll()
             val incomeCandidates = IncomeCaptureStore(applicationContext).readAll()
+            // Fail closed: raw bank-notification text is never sent to an external AI provider
+            // until the user has explicitly granted consent in the app settings.
+            val canSendNotificationText = AiProcessingConsentStore(applicationContext).isEnabled()
+            val redactTransferNames = NotificationPrivacySettingsStore(applicationContext).shouldRedactPeople()
             if (captures.isEmpty() && incomeCandidates.isEmpty()) return@withContext Result.success()
 
             val token = SupabaseAuthRepository(applicationContext).validAccessTokenForFutureSync()
@@ -54,7 +58,7 @@ class NotificationCaptureSyncWorker(
                             }
                         })
                         .put("isPaired", capture.isPaired)
-                        .put("notificationText", capture.rawNotificationText))
+                        .apply { if (canSendNotificationText) put("notificationText", NotificationRedactor.redact(capture.rawNotificationText, redactTransferNames)) })
                 }})
                 .put("incomeCandidates", JSONArray().apply {
                     incomeCandidates.forEach { candidate ->
@@ -67,7 +71,7 @@ class NotificationCaptureSyncWorker(
                             .put("currencyCode", candidate.currencyCode)
                             .put("occurredAtMillis", candidate.occurredAtMillis)
                             .put("reason", candidate.reason)
-                            .put("notificationText", candidate.rawNotificationText))
+                            .apply { if (canSendNotificationText) put("notificationText", NotificationRedactor.redact(candidate.rawNotificationText, redactTransferNames)) })
                     }
                 })
 

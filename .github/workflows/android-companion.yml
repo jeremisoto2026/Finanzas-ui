@@ -7,6 +7,7 @@ on:
       - feat/finance-core-hardening
       - feat/finanzas-apk-capacitor
       - feat/finanzas-inteligencia-gratuita-preview
+      - feat/preview-fase-7b-port
       - feat/finanzas-cuentas-dinamicas-edicion
       - feat/fase5-alertas-inteligentes
       - feat/migracion-recharts-3

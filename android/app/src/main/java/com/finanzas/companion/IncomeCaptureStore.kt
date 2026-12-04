@@ -19,6 +19,7 @@ data class LocalIncomeCandidate(
 )
 
 class IncomeCaptureStore(context: Context) {
+    private val redactPeople = NotificationPrivacySettingsStore(context).shouldRedactPeople()
     private val encrypted = EncryptedPreferences(
         context = context,
         namespace = "finanzas_local_income_candidates",
@@ -53,7 +54,7 @@ class IncomeCaptureStore(context: Context) {
             notificationKey = notificationKey,
             suggestedCategory = classification.suggestedCategory,
             classificationConfidence = classification.classificationConfidence.coerceIn(0.0, 1.0),
-            rawNotificationText = rawNotificationText.take(4_000)
+            rawNotificationText = NotificationRedactor.redact(rawNotificationText, redactPeople)
         ))
         persist(items)
         return true
@@ -62,7 +63,7 @@ class IncomeCaptureStore(context: Context) {
     @Synchronized
     fun readAll(): List<LocalIncomeCandidate> {
         val raw = encrypted.getString(KEY) ?: return emptyList()
-        return try {
+        val candidates = try {
             val array = JSONArray(raw)
             buildList {
                 for (index in 0 until array.length()) {
@@ -82,13 +83,17 @@ class IncomeCaptureStore(context: Context) {
                         notificationKey = item.optString("notificationKey").takeIf { it.isNotBlank() && it != "null" },
                         suggestedCategory = item.optString("suggestedCategory").takeIf { it.isNotBlank() && it != "null" },
                         classificationConfidence = item.optDouble("classificationConfidence", 0.0).coerceIn(0.0, 1.0),
-                        rawNotificationText = item.optString("rawNotificationText").take(4_000)
+                        rawNotificationText = NotificationRedactor.redact(item.optString("rawNotificationText"), redactPeople)
                     ))
                 }
-            }.sortedByDescending { it.occurredAtMillis }
+            }
         } catch (_: Exception) {
             emptyList()
         }
+
+        // Rewrite legacy encrypted queues so old unredacted alert text is sanitized on first read.
+        persist(candidates)
+        return candidates.sortedByDescending { it.occurredAtMillis }
     }
 
     @Synchronized
@@ -111,7 +116,7 @@ class IncomeCaptureStore(context: Context) {
                 .put("notificationKey", item.notificationKey ?: JSONObject.NULL)
                 .put("suggestedCategory", item.suggestedCategory ?: JSONObject.NULL)
                 .put("classificationConfidence", item.classificationConfidence)
-                .put("rawNotificationText", item.rawNotificationText.take(4_000)))
+                .put("rawNotificationText", NotificationRedactor.redact(item.rawNotificationText, redactPeople)))
         }
         encrypted.putString(KEY, array.toString())
     }

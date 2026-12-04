@@ -106,6 +106,7 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = false
     }
+
 }
 
 dependencies {
@@ -123,4 +124,13 @@ dependencies {
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     testImplementation("junit:junit:4.13.2")
+}
+
+// Pass the corpus as an absolute path: Android's local JVM test runtime does not
+// consistently package src/test/resources on every Gradle/AGP combination.
+tasks.withType(org.gradle.api.tasks.testing.Test::class.java).configureEach {
+    systemProperty(
+        "notification.redaction.corpus",
+        layout.projectDirectory.file("src/test/resources/notification-redaction-cases.json").asFile.absolutePath
+    )
 }
