@@ -79,3 +79,69 @@ test('las deudas no afectan la previsión mensual', () => {
   assert.equal(result.pendingTotal, 120)
   assert.equal(result.debtPending, undefined)
 })
+
+test('marcar un pago fijo como pagado mueve el importe de pendiente a registrado sin duplicarlo', () => {
+  const budgets = [{ month: '2026-12', category: 'Vivienda', amount: 40 }]
+  const fixedPayment = { activo: true, fechaInicio: '2026-12-10', frecuencia: 'mensual', monto: 40, categoria: 'Vivienda' }
+
+  const before = calculateMonthForecast({
+    month: '2026-12',
+    budgets,
+    fixedPayments: [fixedPayment],
+  })
+  const after = calculateMonthForecast({
+    month: '2026-12',
+    budgets,
+    expenses: [{ id: 'fixed-expense-1', fecha: '2026-12-10', categoria: 'Vivienda', monto: 40 }],
+    fixedPayments: [{
+      ...fixedPayment,
+      historialPagos: [{
+        periodo: '2026-12-10',
+        vencimiento: '2026-12-10',
+        monto: 40,
+        transactionId: 'fixed-expense-1',
+      }],
+    }],
+  })
+
+  assert.equal(before.pendingTotal, 40)
+  assert.equal(after.budgetSpent, 40)
+  assert.equal(after.pendingTotal, 0)
+  assert.equal(40 + before.pendingTotal, 40 + after.pendingTotal)
+})
+
+test('marcar una cuota como pagada mueve el importe de pendiente a registrado sin duplicarlo', () => {
+  const budgets = [{ month: '2026-12', category: 'Electrónica', amount: 30 }]
+  const plan = {
+    activo: true,
+    categoria: 'Electrónica',
+    historialCuotas: [{ installmentId: 'installment-1', fecha: '2026-12-15', monto: 30, pagada: false }],
+  }
+
+  const before = calculateMonthForecast({
+    month: '2026-12',
+    budgets,
+    installmentPlans: [plan],
+  })
+  const after = calculateMonthForecast({
+    month: '2026-12',
+    budgets,
+    expenses: [{ id: 'installment-expense-1', fecha: '2026-12-15', categoria: 'Electrónica', monto: 30 }],
+    installmentPlans: [{
+      ...plan,
+      historialCuotas: [{
+        installmentId: 'installment-1',
+        fecha: '2026-12-15',
+        monto: 30,
+        pagada: true,
+        transactionId: 'installment-expense-1',
+      }],
+    }],
+  })
+
+  assert.equal(before.pendingTotal, 30)
+  assert.equal(after.budgetSpent, 30)
+  assert.equal(after.pendingTotal, 0)
+  assert.equal(30 + before.pendingTotal, 30 + after.pendingTotal)
+})
+
