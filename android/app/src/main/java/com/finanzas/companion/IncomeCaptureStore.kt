@@ -63,7 +63,7 @@ class IncomeCaptureStore(context: Context) {
     @Synchronized
     fun readAll(): List<LocalIncomeCandidate> {
         val raw = encrypted.getString(KEY) ?: return emptyList()
-        return try {
+        val candidates = try {
             val array = JSONArray(raw)
             buildList {
                 for (index in 0 until array.length()) {
