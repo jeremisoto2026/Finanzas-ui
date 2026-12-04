@@ -76,7 +76,7 @@ test('inicia sesión, crea, edita, filtra por mes y anula un gasto en Preview', 
     await expect(notificationWelcome).toHaveCount(0)
   }
 
-  const summaryMetric = () => page.locator('article').filter({ hasText: 'Gastos totales del mes' }).first()
+  const summaryMetric = () => page.locator('article').filter({ hasText: 'Gastos registrados' }).first()
 
   // Remove only leftovers from earlier runs before capturing the initial dashboard total.
   await cleanupE2eExpenses(page)
