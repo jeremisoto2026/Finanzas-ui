@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { isWorkersAiDailyQuotaError } from './notification-ai-eval-utils.js'
 
 const accountId = process.env.CLOUDFLARE_ACCOUNT_ID
 const apiToken = process.env.CLOUDFLARE_API_TOKEN
@@ -123,15 +124,15 @@ async function classify(model, item) {
           body: requestBody,
         },
       )
-      if (response.status !== 429) break
-      const rateLimitBody = await response.clone().text().catch(() => '')
-      if (/daily free allocation|"code"\\s*:\\s*4006/i.test(rateLimitBody)) {
+      if (response.ok) break
+      const errorBody = await response.clone().text().catch(() => '')
+      if (isWorkersAiDailyQuotaError(response.status, errorBody)) {
         quotaExhausted = true
         consecutiveRateLimits = 3
         console.log('Cuota diaria gratuita de Workers AI agotada (código 4006); se detiene la evaluación sin más reintentos.')
         break
       }
-      if (attempt === 2) break
+      if (response.status !== 429 || attempt === 2) break
       const retryAfter = Number(response.headers.get('retry-after'))
       const delayMs = Number.isFinite(retryAfter) && retryAfter > 0
         ? Math.min(15000, retryAfter * 1000)
