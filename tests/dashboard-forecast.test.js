@@ -107,7 +107,7 @@ test('marcar un pago fijo como pagado mueve el importe de pendiente a registrado
   assert.equal(before.pendingTotal, 40)
   assert.equal(after.budgetSpent, 40)
   assert.equal(after.pendingTotal, 0)
-  assert.equal(40 + before.pendingTotal, 40 + after.pendingTotal)
+  assert.equal(0 + before.pendingTotal, 40 + after.pendingTotal)
 })
 
 test('marcar una cuota como pagada mueve el importe de pendiente a registrado sin duplicarlo', () => {
@@ -142,6 +142,6 @@ test('marcar una cuota como pagada mueve el importe de pendiente a registrado si
   assert.equal(before.pendingTotal, 30)
   assert.equal(after.budgetSpent, 30)
   assert.equal(after.pendingTotal, 0)
-  assert.equal(30 + before.pendingTotal, 30 + after.pendingTotal)
+  assert.equal(0 + before.pendingTotal, 30 + after.pendingTotal)
 })
 
