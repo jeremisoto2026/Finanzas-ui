@@ -60,9 +60,7 @@ function fixedPaymentOccurrences(payment, month) {
     const alreadyPaid = (Array.isArray(payment.historialPagos) ? payment.historialPagos : [])
       .some((record) => {
         const key = String(record.periodo || '').slice(0, 10)
-        // A linked transaction is definitive evidence that this exact period was paid.
-        return Boolean(record.transactionId) && (key === due || key === period)
-          || key === due || key === period
+        return key === due || key === period
       })
     if (due >= start && !alreadyPaid) occurrences.push(payment)
     if (!recurring) break
