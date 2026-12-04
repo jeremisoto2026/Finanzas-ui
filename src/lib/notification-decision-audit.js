@@ -36,7 +36,11 @@ export async function recordNotificationDecisionResolution({
     .select('id')
     .maybeSingle()
 
-  if (error) throw error
+  if (error) {
+    // Audit telemetry must never prevent a user-approved movement from being saved.
+    console.warn('No se pudo actualizar la auditoría de la captura.')
+    return false
+  }
   // No row is expected for deterministic captures that were never sent to AI.
   return Boolean(data?.id)
 }
