@@ -1,7 +1,7 @@
 
 begin;
 
-select plan(6);
+select plan(12);
 
 select is(
   (
@@ -73,6 +73,76 @@ select ok(
       and pg_get_constraintdef(oid) like '%confidence < 0.900%'
   ),
   'La caché nunca debe almacenar sugerencias con confianza suficiente para convertirse en regla confirmada'
+);
+
+
+select ok(
+  (
+    select relrowsecurity and relforcerowsecurity
+    from pg_class
+    where oid = 'public.notification_capture_decisions'::regclass
+  ),
+  'Las decisiones de captura fuerzan RLS'
+);
+
+select is(
+  (
+    select count(*)::integer
+    from pg_policies
+    where schemaname = 'public'
+      and tablename = 'notification_capture_decisions'
+  ),
+  2,
+  'Las decisiones solo exponen SELECT y UPDATE por propietario; no hay INSERT ni DELETE del cliente'
+);
+
+select ok(
+  not exists (
+    select 1
+    from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'notification_capture_decisions'
+      and column_name in ('notification_text', 'raw_text', 'amount', 'parsed_amount', 'merchant_text', 'evidence')
+  ),
+  'La telemetría no conserva texto de notificación, evidencia ni importes'
+);
+
+select is(
+  (
+    select count(*)::integer
+    from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'notification_capture_decisions'
+      and column_name in ('final_direction', 'final_category', 'resolved_at')
+  ),
+  3,
+  'La auditoría permite registrar dirección final, categoría y fecha de revisión'
+);
+
+select ok(
+  has_column_privilege('authenticated', 'public.notification_capture_decisions', 'id', 'SELECT')
+  and has_column_privilege('authenticated', 'public.notification_capture_decisions', 'user_id', 'SELECT')
+  and has_column_privilege('authenticated', 'public.notification_capture_decisions', 'capture_fingerprint', 'SELECT')
+  and has_column_privilege('authenticated', 'public.notification_capture_decisions', 'final_direction', 'UPDATE')
+  and has_column_privilege('authenticated', 'public.notification_capture_decisions', 'final_category', 'UPDATE')
+  and has_column_privilege('authenticated', 'public.notification_capture_decisions', 'discarded', 'UPDATE')
+  and not has_column_privilege('authenticated', 'public.notification_capture_decisions', 'ai_model', 'UPDATE')
+  and not has_table_privilege('authenticated', 'public.notification_capture_decisions', 'INSERT'),
+  'El cliente solo puede consultar su clave opaca y actualizar el resultado de revisión'
+);
+
+select ok(
+  has_function_privilege(
+    'service_role',
+    'public.purge_expired_notification_capture_decisions()',
+    'EXECUTE'
+  )
+  and not has_function_privilege(
+    'authenticated',
+    'public.purge_expired_notification_capture_decisions()',
+    'EXECUTE'
+  ),
+  'Solo service_role puede ejecutar la purga de retención'
 );
 
 select * from finish();
