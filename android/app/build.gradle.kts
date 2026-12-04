@@ -81,6 +81,7 @@ android {
     namespace = "com.finanzas.companion"
     compileSdk = 36
 
+
     defaultConfig {
         applicationId = "com.finanzas.mobile"
         minSdk = 26
@@ -152,6 +153,15 @@ android {
     kotlinOptions { jvmTarget = "21" }
 
     testOptions { unitTests.isIncludeAndroidResources = false }
+
+}
+
+
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    testLogging {
+        events("failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
 }
 
 dependencies {
@@ -169,4 +179,5 @@ dependencies {
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20250517")
 }
