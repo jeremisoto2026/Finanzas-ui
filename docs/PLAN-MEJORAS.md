@@ -20,6 +20,7 @@ Este documento es una lista de trabajo para un agente de código (ChatGPT/Codex,
 - **Android:** Capacitor 8 + código nativo Kotlin en `android/` (captura de notificaciones bancarias, bloqueo biométrico, FCM). Identificador `com.finanzas.mobile`.
 - **CI:** `.github/workflows/` (`ci.yml`, `finance-ci.yml`, `android-production.yml`, `android-companion.yml`).
 - **Tests:** `npm test` (= `node --test`) sobre `tests/`, `src/lib/*.test.js` y `src/lib/__tests__/`. Tests Kotlin en `android/app/src/test/`.
+- **Entornos y Laboratorio de IA:** hay dos entornos, Preview (pruebas) y Producción. El **Laboratorio de IA** (`src/pages/LaboratorioIA.jsx` y la Edge Function `finance-ai-lab`) es **solo una herramienta de pruebas para Preview** y **nunca debe habilitarse ni desplegarse en Producción**. La interfaz solo aparece con `VITE_FINANCE_AI_LAB_ENABLED=true` (por defecto `false`; hoy solo lo activa el workflow `android-companion.yml`). Ojo: ese interruptor solo oculta la pantalla; la Edge Function `finance-ai-lab` no comprueba el entorno. La IA que sí procesa datos reales es la clasificación de notificaciones bancarias de `notification-capture-sync` (Cloudflare Workers AI), que no depende del laboratorio.
 
 ### Lo que ya está bien y NO debe empeorar
 
@@ -46,6 +47,7 @@ Este documento es una lista de trabajo para un agente de código (ChatGPT/Codex,
 - Mantén los mensajes de commit claros y en imperativo. Un PR no debe mezclar fases.
 - **Cambios grandes (fase 2, tarea 2.4):** propón el diseño por escrito en el PR o en un archivo `docs/` y espera aprobación antes de implementar.
 - Si algo es ambiguo, destructivo o requiere un secreto o un paso manual, **no lo inventes**: déjalo documentado en "Pasos manuales para el propietario".
+- **El Laboratorio de IA es solo para Preview.** No lo habilites, no despliegues `finance-ai-lab` en Producción y no añadas `VITE_FINANCE_AI_LAB_ENABLED=true` a workflows o configuración de Producción. Las mejoras de IA con datos reales (consentimiento de la tarea 6.1, redacción y evaluación de la Fase 7) se centran en `notification-capture-sync`. Interpreta la tarea 6.1 así: el consentimiento es imprescindible para `notification-capture-sync`; para el laboratorio es solo un requisito de Preview y nunca una razón para exponerlo en Producción.
 
 ---
 
@@ -227,6 +229,7 @@ Objetivo: que la detección de ingresos y gastos acierte más, filtre menos dato
 - Los límites de uso existentes (`consume_user_rate_limit`) se mantienen en cualquier flujo nuevo que llame a un modelo.
 - Toda tabla o columna nueva va en una **migración nueva**, con RLS por `user_id`.
 - Los tests deben ejecutar el comportamiento. No añadas tests que lean el código fuente con `readFileSync` + `assert.match`.
+- **Alcance:** esta fase trabaja sobre `notification-capture-sync`, que es la IA que ve datos reales. El Laboratorio de IA es solo una herramienta de pruebas para Preview: puedes usarlo para probar prompts y modelos (7.8), pero no lo conviertas en dependencia del flujo de producción ni lo habilites allí. El script `npm run eval:ai` (7.6) y la comparación de modelos se ejecutan solo con secretos de Preview.
 - Divide la fase en cuatro PR: **7A** (7.1, 7.2, 7.3, 7.12), **7B** (7.6, 7.7, 7.8), **7C** (7.4, 7.5) y **7D** (7.9, 7.10, 7.11).
 
 ### 7A · Correcciones rápidas de privacidad y precisión

@@ -4,7 +4,7 @@ Instrucciones para agentes de código (Codex, ChatGPT, Claude Code, etc.) que tr
 
 ## Tarea pendiente principal
 
-Hay un plan de mejoras detallado en [`docs/PLAN-MEJORAS.md`](docs/PLAN-MEJORAS.md). Léelo entero antes de empezar y trabaja **una fase cada vez**, con una rama y un PR por fase. Si el usuario no indica otra cosa, empieza por la Fase 1.
+Hay un plan de mejoras detallado en [`docs/PLAN-MEJORAS.md`](docs/PLAN-MEJORAS.md). Léelo entero antes de empezar y trabaja **una fase cada vez**, con una rama y un PR por fase. Si el usuario no indica qué fase ejecutar, pregúntaselo antes de empezar.
 
 ## Proyecto en una línea
 
@@ -28,5 +28,6 @@ Ejecuta `npm test` y `npm run build` antes de dar nada por terminado.
 - No pongas secretos (`service_role`, claves VAPID privadas, `CRON_SECRET`, tokens de IA) en código, en variables `VITE_*` ni en workflows.
 - No cambies el comportamiento visible salvo que la tarea lo pida.
 - Antes de borrar código o dependencias, comprueba con búsqueda que no se usan.
+- El Laboratorio de IA (`finance-ai-lab`, `VITE_FINANCE_AI_LAB_ENABLED`) es solo una herramienta de pruebas para Preview: no lo habilites ni lo despliegues en Producción. Las tareas de IA con datos reales se centran en `notification-capture-sync`.
 - Interfaz y mensajes de error en español.
 - Si algo es ambiguo, destructivo o necesita un secreto o un paso manual, no lo inventes: documéntalo en `docs/PLAN-MEJORAS.md`, sección "Pasos manuales para el propietario".
