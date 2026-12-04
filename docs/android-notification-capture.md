@@ -2,42 +2,44 @@
 
 ## Funcionamiento en Preview
 
-Finanzas reconoce avisos compatibles de Revolut, BBVA y Google Wallet mediante el identificador del paquete de Android. El usuario concede el permiso de notificaciones del sistema y después vincula cada aplicación bancaria con una cuenta de Finanzas.
+Finanzas reconoce avisos compatibles únicamente de Revolut y BBVA mediante el identificador del paquete de Android. El usuario concede el permiso de notificaciones del sistema y autoriza expresamente las aplicaciones bancarias que desea vincular a sus cuentas de Finanzas.
 
-La configuración es directa: **una aplicación bancaria → una cuenta de Finanzas por defecto**. No se solicitan ni se guardan datos de tarjetas bancarias. El sistema interpreta localmente el aviso y sincroniza únicamente el comercio, importe, moneda, fecha, aplicación de origen y categoría sugerida. El texto original del aviso no se transmite ni se conserva en el buzón remoto.
+Google Wallet está excluida de la detección y no es una fuente autorizada. Las notificaciones de Wallet no deben crear capturas, gastos ni ingresos, ni emparejarse con avisos bancarios. El backend también rechaza cualquier captura que incluya Wallet como origen.
+
+La configuración bancaria asocia cada aplicación autorizada a una cuenta de Finanzas. No se solicitan ni se guardan datos de tarjetas bancarias. El sistema interpreta localmente el aviso y sincroniza únicamente los campos normalizados necesarios para la revisión.
 
 ## Identificación de la aplicación
 
-El servicio Android comprueba el paquete de origen antes de leer el aviso:
-
 - Revolut: `com.revolut.revolut`
 - BBVA: `com.bbva.bbvacontigo`
-- Google Wallet: `com.google.android.apps.walletnfcrel`
 
-Otras aplicaciones Android que no pertenezcan al sistema también pueden detectarse como fuentes candidatas. El parser comprueba señales de pago y descarta avisos que no parecen compras. Antes de capturar el importe, también excluye operaciones rechazadas, denegadas, fallidas, canceladas o con fondos/saldo insuficientes; esos avisos nunca se convierten en gastos. Google Wallet es una fuente complementaria; las apps bancarias determinan la cuenta de destino.
+Google Wallet (`com.google.android.apps.walletnfcrel`) se descarta y no se procesa como fuente de movimientos. Otras aplicaciones no autorizadas tampoco deben generar capturas.
+
+El parser comprueba señales de pago y descarta avisos que no parecen compras. Antes de capturar el importe, también excluye operaciones rechazadas, denegadas, fallidas, canceladas o con fondos/saldo insuficientes; esos avisos nunca se convierten en gastos.
 
 ## Emparejamiento y registro
 
-Dos avisos representan la misma compra cuando coinciden el importe exacto, el comercio normalizado y la moneda, y llegan dentro de una ventana máxima de tres minutos. Si hay más de una coincidencia posible, no se elige al azar: la compra queda pendiente de revisión.
+Dos avisos bancarios representan la misma compra cuando coinciden el importe exacto, el comercio normalizado y la moneda, y llegan dentro de una ventana máxima de tres minutos. Si hay más de una coincidencia posible, no se elige al azar: la compra queda pendiente de revisión.
 
 El comportamiento de asignación es:
 
-1. Aviso bancario de Revolut o BBVA: se registra directamente en la cuenta vinculada a esa aplicación.
-2. Aviso de banco y Google Wallet: se agrupan como una compra y se usa la cuenta de la aplicación bancaria.
-3. Aviso de Wallet sin aviso bancario: se usa el emisor explícito si Wallet lo identifica; si no, solo se asigna automáticamente cuando existe una única aplicación bancaria vinculada.
-4. Si hay varias cuentas bancarias vinculadas y Wallet no permite identificar el banco, la compra queda pendiente de revisión para evitar asignaciones incorrectas.
+1. Aviso autorizado de Revolut o BBVA: se asocia a la cuenta vinculada a esa aplicación.
+2. Si no existe una vinculación inequívoca, el movimiento queda pendiente de revisión.
+3. Los avisos de Google Wallet se descartan; nunca se emparejan con avisos bancarios.
 
-La creación del gasto requiere una cuenta activa y una categoría válida. Se usa la categoría sugerida cuando existe; en caso contrario se utiliza una categoría de gastos disponible, como «Otros». La clave idempotente impide que una repetición del mismo aviso cree otro gasto.
+La creación del gasto requiere una cuenta activa y una categoría válida. La clave idempotente impide que una repetición del mismo aviso cree otro gasto. Los movimientos capturados permanecen pendientes de confirmación manual; `autoPost=false`.
 
 ## Privacidad y seguridad
 
 - El permiso de lectura de notificaciones lo concede el usuario desde los ajustes de Android.
-- Se procesan Revolut, BBVA, Google Wallet y otras apps Android candidatas, filtrando localmente los avisos que no parecen pagos.
-- El texto original de la notificación se interpreta localmente y no se sincroniza. Para comercios desconocidos, la Edge Function puede enviar a Cloudflare Workers AI únicamente el nombre del comercio y los nombres de las categorías de gasto permitidas por el usuario; nunca envía el texto original, importe, fecha, cuenta ni datos de tarjeta. La sugerencia de IA queda siempre pendiente de revisión y nunca provoca un registro automático.
+- Solo se procesan las aplicaciones bancarias autorizadas BBVA y Revolut. Google Wallet queda excluida.
+- El texto original de la notificación se interpreta localmente y no se persiste en la bandeja remota.
+- Cuando el usuario ha dado consentimiento para IA, solo se envía el contenido mínimo permitido por la configuración de privacidad y por el clasificador. Sin consentimiento, no se debe enviar `notificationText`.
+- Las sugerencias de IA quedan siempre pendientes de revisión y nunca provocan un registro automático.
 - No se extraen, solicitan, envían ni almacenan sufijos o números de tarjetas.
-- La cola local permanece cifrada con Android Keystore. Al leer capturas guardadas por versiones anteriores, la APK nueva reescribe la cola sin el campo retirado.
+- La cola local permanece cifrada con Android Keystore.
 - La Edge Function valida la sesión del usuario y usa su JWT con RLS; no usa la clave `service_role`.
-- Los gastos automáticos se insertan en el libro de movimientos con una clave idempotente. Las capturas ambiguas permanecen en la bandeja de revisión.
+- Ninguna notificación bancaria debe crear, modificar ni contabilizar automáticamente una transacción.
 
 ## Contrato de sincronización
 
@@ -45,43 +47,18 @@ La APK invoca la Edge Function autenticada:
 
 `notification-capture-sync`
 
-El cuerpo contiene únicamente campos interpretados:
+El cuerpo contiene únicamente campos interpretados y normalizados. Las fuentes válidas son Revolut y BBVA; cualquier payload que incluya Google Wallet debe rechazarse antes de escribir en la base de datos.
 
-```json
-{
-  "captures": [
-    {
-      "id": "UUID-generado-en-el-teléfono",
-      "merchant": "Supermercado Altet",
-      "amountCents": 250,
-      "currencyCode": "EUR",
-      "occurredAtMillis": 1794955320000,
-      "accountName": "Revolut",
-      "categorySuggestion": "Alimentación",
-      "sources": ["revolut", "google_wallet"],
-      "isPaired": true
-    }
-  ]
-}
-```
-
-No se transmite el título o cuerpo original, identificadores internos de Android ni datos de tarjetas. El backend genera huellas SHA-256 por usuario, captura y aplicación, y actualiza los eventos de forma idempotente.
+No se transmite el título o cuerpo original sin consentimiento, identificadores internos de Android ni datos de tarjetas. El backend genera huellas SHA-256 por usuario, captura y aplicación, y actualiza los eventos de forma idempotente.
 
 ## Persistencia
 
-- `account_notification_sources`: una vinculación por usuario y aplicación bancaria.
+- `account_notification_sources`: una vinculación por usuario y aplicación bancaria autorizada.
 - `notification_capture_events`: bandeja y trazabilidad mínima de origen, comercio, importe y hora.
-- `transactions`: gastos contabilizados cuando la cuenta y categoría se resuelven automáticamente o tras revisión del usuario.
+- `transactions`: solo movimientos confirmados por el usuario mediante el flujo normal de revisión.
 
-Las tablas están protegidas mediante RLS por usuario. La migración de retirada de datos antiguos elimina los campos heredados de sufijos y limpia el texto completo que pudiera haberse almacenado en capturas históricas.
+Las tablas están protegidas mediante RLS por usuario. Las migraciones de privacidad deben validarse exclusivamente en Supabase Preview antes de cualquier despliegue.
 
+## Aviso de movimiento pendiente
 
-## Aviso de gasto registrado
-
-Cuando la Edge Function confirma que acaba de insertar un gasto automático nuevo, devuelve a la APK un resumen normalizado del movimiento. Android muestra una notificación nativa del canal **Gastos registrados** con este formato:
-
-- Título: **Gasto registrado**.
-- Texto principal: comercio e importe, por ejemplo **SUPERMERCADO ALTET · 2,30 €**.
-- Detalle ampliado: categoría y cuenta de Finanzas.
-
-El aviso se genera en el trabajador de sincronización nativo, por lo que no hace falta mantener la pantalla abierta. No se envía por capturas pendientes ni por reintentos que encuentran un gasto ya existente. Se utiliza un identificador estable para evitar repetir el mismo aviso. El contenido se mantiene privado en la pantalla de bloqueo; Android permite ajustar el sonido y la visualización del canal desde los ajustes de notificaciones de Finanzas. Si el permiso de notificaciones está desactivado, el gasto se registra igualmente, pero Android no muestra el aviso.
+Los movimientos capturados se muestran en la bandeja de revisión. No debe mostrarse un aviso de «gasto registrado» hasta que el usuario confirme el movimiento y el backend confirme su registro. Los reintentos idempotentes no deben duplicar movimientos ni notificaciones.
