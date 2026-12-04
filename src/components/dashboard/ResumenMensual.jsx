@@ -149,6 +149,7 @@ export default function ResumenMensual({ month, onMonthChange }) {
   }
 
   const currentMonth = monthValue(new Date().getFullYear(), new Date().getMonth() + 1)
+  const projectedMonthTotal = totals.expenses + forecast.budgetRemaining + forecast.fixedPending + forecast.installmentPending
   const draftParts = monthParts(draftMonth)
 
   return (
@@ -224,6 +225,24 @@ export default function ResumenMensual({ month, onMonthChange }) {
               </div>
               {!forecast.loading && !forecast.error && (
                 <section aria-label="Desglose del gasto y previsión del mes" className="rounded-2xl border border-slate-700/80 bg-slate-950/45 p-3 sm:p-4">
+                  <div className="mb-4 overflow-hidden rounded-2xl border border-emerald-400/25 bg-gradient-to-br from-emerald-500/[0.14] via-slate-900/90 to-slate-950/95 p-4 sm:p-5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-300/90">Gasto total previsto del mes</p>
+                        <p className="mt-2 break-words text-[clamp(1.9rem,6vw,2.5rem)] font-bold leading-tight tracking-tight text-white tabular-nums">{euro(projectedMonthTotal)}</p>
+                        <p className="mt-1 text-[11px] leading-5 text-slate-400">Todo lo que ya has gastado más lo que todavía tienes previsto o pendiente de pagar.</p>
+                      </div>
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-300/20 bg-emerald-400/10 text-emerald-300">
+                        <Scale className="h-5 w-5" strokeWidth={1.9} />
+                      </span>
+                    </div>
+                    <div className="mt-4 grid grid-cols-2 gap-2 border-t border-emerald-300/15 pt-3 sm:grid-cols-4">
+                      <div><p className="text-[9px] uppercase tracking-wide text-slate-500">Registrados</p><p className="mt-1 text-xs font-semibold text-rose-200 tabular-nums">{euro(totals.expenses)}</p></div>
+                      <div><p className="text-[9px] uppercase tracking-wide text-slate-500">Presupuesto libre</p><p className="mt-1 text-xs font-semibold text-sky-200 tabular-nums">{euro(forecast.budgetRemaining)}</p></div>
+                      <div><p className="text-[9px] uppercase tracking-wide text-slate-500">Pagos fijos</p><p className="mt-1 text-xs font-semibold text-amber-200 tabular-nums">{euro(forecast.fixedPending)}</p></div>
+                      <div><p className="text-[9px] uppercase tracking-wide text-slate-500">Cuotas</p><p className="mt-1 text-xs font-semibold text-violet-200 tabular-nums">{euro(forecast.installmentPending)}</p></div>
+                    </div>
+                  </div>
                   <div className="mb-3">
                     <h4 className="text-sm font-semibold text-white">Desglose del mes</h4>
                     <p className="mt-1 text-[11px] leading-5 text-slate-400">Separamos lo que ya has gastado de lo que todavía tienes previsto o pendiente de pagar.</p>
@@ -261,7 +280,7 @@ export default function ResumenMensual({ month, onMonthChange }) {
                     <span className="text-xs font-semibold text-slate-300">Compromisos pendientes</span>
                     <span className="text-sm font-bold tabular-nums text-amber-200">{euro(forecast.fixedPending + forecast.installmentPending)}</span>
                   </div>
-                  <p className="mt-2 text-[10px] leading-5 text-slate-500">El presupuesto disponible se muestra por separado y no se suma a los compromisos. La previsión de cierre evita volver a contar obligaciones ya cubiertas por un presupuesto.</p>
+                  <p className="mt-2 text-[10px] leading-5 text-slate-500">El total previsto reúne los cuatro importes mostrados arriba. El presupuesto disponible se mantiene separado de los compromisos pendientes: no es una deuda ni un pago adicional.</p>
                 </section>
               )}
               <p className="text-center text-[11px] leading-relaxed text-slate-400">
