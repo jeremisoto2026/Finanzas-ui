@@ -8,6 +8,7 @@ import { merchantKeyFromName as normalizeMerchantKey } from "../_shared/merchant
 import { classifyExpenseMerchant, classifyIncomeNotice, classifyExplicitBankNotificationDirection } from "./finance-intelligence.js"
 import { classifyUnknownMerchantWithCloudflare, classifyBankNotificationWithCloudflare } from "./finance-ai.js"
 import { buildUserCategoryExamples } from "./user-category-examples.js"
+import { applyEnrichmentUpdates, buildEnrichmentUpdates, EXPENSE_ENRICHMENT_FIELDS, INCOME_ENRICHMENT_FIELDS } from "./capture-enrichment.js"
 
 const KNOWN_SOURCES: Record<string, { packageName: string; label: string; isWallet: boolean }> = {
   revolut: {
@@ -548,6 +549,7 @@ Deno.serve(async (req: Request) => {
     let autoPosted = 0
     let pendingReview = 0
     const MAX_AI_CLASSIFICATIONS_PER_SYNC = 20
+    const analyzedAt = new Date().toISOString()
     const aiDeadlineAt = Date.now() + 20_000
     const aiDirectionTasks = [
       ...captures.map((capture) => ({ id: capture.id, notificationText: capture.notificationText })),
@@ -717,6 +719,7 @@ Deno.serve(async (req: Request) => {
                 ? "explicit-bank-direction"
                 : "cloudflare-workers-ai-direction",
               status: "needs_review",
+              ai_analyzed_at: notificationAnalysis ? analyzedAt : null,
             })
             reclassifiedIncomeCaptures.push(capture)
           }
@@ -892,6 +895,7 @@ Deno.serve(async (req: Request) => {
             " · " + source.label + " · Cuenta " + (accountLabel || "sin identificar"),
           occurred_at: capture.occurredAt,
           status: autoPost ? "posted" : "needs_review",
+          ai_analyzed_at: notificationAnalysis ? analyzedAt : null,
           pair_key: pairKey,
           parsed_merchant: notificationAnalysis?.description || capture.merchant,
           parsed_amount: capture.amountCents / 100,
@@ -926,6 +930,8 @@ Deno.serve(async (req: Request) => {
         .select("id")
       : { data: [], error: null }
     if (saveError) throw saveError
+    let enrichedRows = await applyEnrichmentUpdates(supabase, "notification_capture_events", userId,
+      buildEnrichmentUpdates(rows, { fields: EXPENSE_ENRICHMENT_FIELDS, keyFields: ["source_app", "fingerprint"] }))
 
     let syncedIncomeCandidates = 0
     if (incomeCandidates.length > 0 || aiIncomeRows.length > 0) {
@@ -1003,6 +1009,7 @@ Deno.serve(async (req: Request) => {
             notification_text: "Dirección de gasto detectada · Pendiente de confirmación",
             occurred_at: candidate.occurredAt,
             status: "needs_review",
+            ai_analyzed_at: notificationAnalysis ? analyzedAt : null,
             pair_key: expensePairKey,
             parsed_merchant: notificationAnalysis?.description || "Movimiento bancario",
             parsed_amount: candidateAmountResolution.amountCents === null
@@ -1101,6 +1108,7 @@ Deno.serve(async (req: Request) => {
         classification_confidence: classificationConfidence,
         classification_source: classificationSource,
         status: "needs_review",
+        ai_analyzed_at: notificationAnalysis ? analyzedAt : null,
       }
       }))].filter(Boolean)
       const { data: savedIncomeRows, error: incomeSaveError } = incomeRows.length > 0
@@ -1113,6 +1121,8 @@ Deno.serve(async (req: Request) => {
           .select("id")
         : { data: [], error: null }
       if (incomeSaveError) throw incomeSaveError
+      enrichedRows += await applyEnrichmentUpdates(supabase, "notification_income_candidates", userId,
+        buildEnrichmentUpdates(incomeRows, { fields: INCOME_ENRICHMENT_FIELDS, keyFields: ["fingerprint"] }))
       syncedIncomeCandidates = savedIncomeRows?.length || 0
       if (aiExpenseRows.length > 0) {
         const { error: aiExpenseSaveError } = await supabase
@@ -1122,6 +1132,8 @@ Deno.serve(async (req: Request) => {
             ignoreDuplicates: true,
           })
         if (aiExpenseSaveError) throw aiExpenseSaveError
+        enrichedRows += await applyEnrichmentUpdates(supabase, "notification_capture_events", userId,
+          buildEnrichmentUpdates(aiExpenseRows, { fields: EXPENSE_ENRICHMENT_FIELDS, keyFields: ["source_app", "fingerprint"] }))
       }
     }
 
@@ -1144,6 +1156,7 @@ Deno.serve(async (req: Request) => {
       skippedCaptures: rejectedCaptures,
       syncedEvents: savedRows?.length || rows.length,
       syncedIncomeCandidates,
+      enrichedRows,
       autoPosted,
       pendingReview,
     }, 200, origin)
