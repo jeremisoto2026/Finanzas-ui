@@ -387,7 +387,7 @@ function validateCapture(value: unknown, redactPeople = true): ValidCapture {
     categorySuggestion,
     sources,
     isPaired: sources.length > 1 && item.isPaired === true,
-    notificationText: redactNotificationText(item.notificationText),
+    notificationText: redactNotificationText(item.notificationText, { redactPeople }),
   }
 }
 
