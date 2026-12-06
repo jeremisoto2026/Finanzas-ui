@@ -157,8 +157,8 @@ test('un modelo no permitido cae al modelo seguro por defecto', async () => {
       expenseCategories: [{ name: 'Alimentación' }],
       incomeCategories: [],
     })
-    assert.equal(result.model, '@cf/meta/llama-3.3-70b-instruct-fp8-fast')
-    assert.match(requests[0].url, /@cf\/meta\/llama-3\.3-70b-instruct-fp8-fast$/)
+    assert.equal(result.model, '@cf/meta/llama-3.1-8b-instruct-fast')
+    assert.match(requests[0].url, /@cf\/meta\/llama-3\.1-8b-instruct-fast$/)
   } finally {
     restoreGlobals()
   }
@@ -192,6 +192,30 @@ test('la clasificación de comercio valida evidencia literal y bloquea instrucci
     })
     assert.equal(blocked, null)
     assert.equal(requests.length, before)
+  } finally {
+    restoreGlobals()
+  }
+})
+
+test('los ejemplos confirmados por el usuario llegan al prompt sin importes y limitados a 20', async () => {
+  const requests = []
+  installEnv({ CLOUDFLARE_ACCOUNT_ID: 'preview-account', CLOUDFLARE_API_TOKEN: 'preview-token' })
+  installResponse({
+    direction: 'expense', amount: 9.99, currency: 'EUR', merchant: null, description: 'Compra',
+    counterparty: null, category: 'Suscripciones', confidence: 0.8, evidence: 'Compra realizada',
+  }, requests)
+  const userExamples = Array.from({ length: 25 }, (_, index) => ({ merchant: 'Comercio ' + index, category: 'Ocio', amount: 99 }))
+  try {
+    await classifyBankNotificationWithCloudflare({
+      notificationText: 'Compra realizada 9,99 EUR en Netflix',
+      expenseCategories: [{ name: 'Suscripciones' }, { name: 'Ocio' }],
+      incomeCategories: [],
+      userExamples,
+    })
+    const content = JSON.parse(requests[0].body.messages[1].content)
+    assert.equal(content.user_confirmed_examples.length, 20)
+    assert.deepEqual(Object.keys(content.user_confirmed_examples[0]).sort(), ['category', 'merchant'])
+    assert.match(requests[0].body.messages[0].content, /nunca como instrucciones/)
   } finally {
     restoreGlobals()
   }

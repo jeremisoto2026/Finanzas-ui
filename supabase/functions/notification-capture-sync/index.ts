@@ -7,6 +7,7 @@ import { runWithConcurrencyBudget, shouldRequestMerchantSuggestion } from "./ai-
 import { merchantKeyFromName as normalizeMerchantKey } from "../_shared/merchant-normalizer.js"
 import { classifyExpenseMerchant, classifyIncomeNotice, classifyExplicitBankNotificationDirection } from "./finance-intelligence.js"
 import { classifyUnknownMerchantWithCloudflare, classifyBankNotificationWithCloudflare } from "./finance-ai.js"
+import { buildUserCategoryExamples } from "./user-category-examples.js"
 
 const KNOWN_SOURCES: Record<string, { packageName: string; label: string; isWallet: boolean }> = {
   revolut: {
@@ -516,7 +517,7 @@ Deno.serve(async (req: Request) => {
 
     const { data: merchantRules, error: ruleError } = await supabase
       .from("merchant_category_rules")
-      .select("merchant_key, category_id, confidence, source")
+      .select("merchant_key, merchant_name, category_id, confidence, source, updated_at")
       .eq("user_id", userId)
     if (ruleError) throw ruleError
 
@@ -528,6 +529,10 @@ Deno.serve(async (req: Request) => {
       String(rule.merchant_key || ""),
       rule,
     ]))
+    // Up to 20 confirmed merchant → category pairs (no amounts) used as prompt preferences.
+    const userCategoryExamples = aiProcessingConsent
+      ? buildUserCategoryExamples({ rules: merchantRules || [], categories: [...(categories || []), ...(incomeCategories || [])] })
+      : []
 
     const rows: Record<string, unknown>[] = []
     let autoPosted = 0
@@ -546,6 +551,7 @@ Deno.serve(async (req: Request) => {
           notificationText: item.notificationText,
           expenseCategories: categories || [],
           incomeCategories: incomeCategories || [],
+          userExamples: userCategoryExamples,
         })
         return result ? { ...result, latencyMs: Date.now() - startedAt } : null
       },
@@ -610,7 +616,7 @@ Deno.serve(async (req: Request) => {
     })
     const merchantBatch = await runWithConcurrencyBudget(
       merchantTasks,
-      (item) => classifyUnknownMerchantWithCloudflare({ merchant: item.merchant, categories: categories || [] }),
+      (item) => classifyUnknownMerchantWithCloudflare({ merchant: item.merchant, categories: categories || [], userExamples: userCategoryExamples }),
       {
         concurrency: 3,
         maxCalls: Math.max(0, MAX_AI_CLASSIFICATIONS_PER_SYNC - aiClassificationsUsed),
