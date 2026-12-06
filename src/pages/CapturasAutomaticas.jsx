@@ -10,6 +10,7 @@ import { DEFAULT_INCOME_CATEGORIES } from '@/lib/category-catalog'
 import { findFixedPaymentReconciliation } from '@/lib/fixed-payment-reconciliation'
 import BankAppAuthorizationSetup from '@/components/BankAppAuthorizationSetup'
 import { parsePositiveIncomeAmount } from '@/lib/income-amount'
+import { recordNotificationDecisionResolution } from '@/lib/notification-decision-audit'
 
 
 const formatAmount = (amount, currencyCode = 'EUR') => new Intl.NumberFormat('es-ES', {
@@ -85,7 +86,7 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
           .limit(200),
         supabase
           .from('notification_income_candidates')
-          .select('id, source_app, source_label, amount, suggested_amount, amount_source, amount_mismatch, currency_code, occurred_at, reason, status, account_id, matched_transaction_id, suggested_category, classification_confidence, classification_source')
+          .select('id, fingerprint, source_app, source_label, amount, suggested_amount, amount_source, amount_mismatch, currency_code, occurred_at, reason, status, account_id, matched_transaction_id, suggested_category, classification_confidence, classification_source')
           .eq('status', 'needs_review')
           .order('occurred_at', { ascending: false })
           .limit(100),
@@ -259,6 +260,13 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
         .eq('user_id', userId)
         .in('id', item.eventIds)
       if (updateError) throw updateError
+      await recordNotificationDecisionResolution({
+        supabase,
+        userId,
+        fingerprint: item.id,
+        direction: 'expense',
+        category: categories.find((category) => category.id === recordedCategoryId)?.name || null,
+      })
 
       let linkedPayment = null
       let suggestions = []
@@ -465,6 +473,13 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
         .eq('user_id', userId)
         .eq('id', item.id)
       if (updateError) throw updateError
+      await recordNotificationDecisionResolution({
+        supabase,
+        userId,
+        fingerprint: item.fingerprint,
+        direction: 'income',
+        category: categoryName,
+      })
       setNotice(`Ingreso de ${formatAmount(amount, item.currency_code)} registrado en ${accounts.find((account) => account.id === accountId)?.name || 'la cuenta seleccionada'}.`)
       await loadCaptures(false)
     } catch (saveError) {
@@ -487,6 +502,13 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
         .eq('user_id', authData.user.id)
         .eq('id', item.id)
       if (updateError) throw updateError
+      await recordNotificationDecisionResolution({
+        supabase,
+        userId: authData.user.id,
+        fingerprint: item.fingerprint,
+        direction: 'ignored',
+        discarded: true,
+      })
       setNotice('Posible ingreso descartado. No se creó ningún movimiento.')
       await loadCaptures(false)
     } catch (ignoreError) {
@@ -509,6 +531,13 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
         .eq('user_id', authData.user.id)
         .in('id', item.eventIds)
       if (updateError) throw updateError
+      await recordNotificationDecisionResolution({
+        supabase,
+        userId: authData.user.id,
+        fingerprint: item.id,
+        direction: 'ignored',
+        discarded: true,
+      })
       setNotice('Compra descartada de la bandeja de revisión.')
       await loadCaptures(false)
     } catch (ignoreError) {
