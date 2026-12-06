@@ -2,21 +2,10 @@ import { apiFetch, getGastos, getIngresos } from '@/lib/api'
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { transactionQueryKeys } from '@/lib/transaction-queries'
-import { Card, CardContent } from '@/components/ui/card'
-import {
-  AlertCircle,
-  ArrowDownLeft,
-  ArrowUpRight,
-  CalendarDays,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  RefreshCw,
-  Scale,
-  X,
-} from 'lucide-react'
+import { AlertCircle, Check, ChevronLeft, ChevronRight, RefreshCw, X } from 'lucide-react'
 import { calculateMonthlySummary } from '@/lib/dashboard-monthly-summary'
 import { calculateMonthForecast } from '@/lib/dashboard-forecast'
+import { fromCents, sumMoney, toCents } from '@/lib/finance-core'
 
 const MONTHS = [
   'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
@@ -43,31 +32,12 @@ function monthLabel(value) {
   return MONTHS[month - 1] + ' de ' + year
 }
 
-function MetricCard({ label, amount, description, icon: Icon, tone, amountClass }) {
-  const tones = {
-    expense: 'border-rose-400/15 bg-gradient-to-br from-rose-500/[0.09] via-slate-900/90 to-slate-950/90',
-    income: 'border-emerald-400/20 bg-gradient-to-br from-emerald-500/[0.10] via-slate-900/90 to-slate-950/90',
-    balance: 'border-sky-400/15 bg-gradient-to-br from-sky-500/[0.08] via-slate-900/90 to-slate-950/90',
-  }
-  const accents = {
-    expense: 'text-rose-300 bg-rose-400/10 border-rose-300/10',
-    income: 'text-emerald-300 bg-emerald-400/10 border-emerald-300/10',
-    balance: 'text-sky-300 bg-sky-400/10 border-sky-300/10',
-  }
-
+function Metric({ label, value, tone = 'text-slate-100' }) {
   return (
-    <article className={'relative min-w-0 overflow-hidden rounded-2xl border p-4 sm:p-[18px] ' + tones[tone]}>
-      <div className="flex items-start justify-between gap-3">
-        <p className="min-w-0 text-[10px] font-bold uppercase tracking-[0.15em] text-slate-400 sm:text-[11px]">{label}</p>
-        <span className={'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ' + accents[tone]}>
-          <Icon className="h-[17px] w-[17px]" strokeWidth={1.9} />
-        </span>
-      </div>
-      <p className={'mt-4 break-words text-[clamp(1.35rem,4vw,1.8rem)] font-bold leading-tight tracking-tight tabular-nums ' + amountClass}>
-        {amount}
-      </p>
-      <p className="mt-2 text-[11px] leading-5 text-slate-500">{description}</p>
-    </article>
+    <div className="min-w-0">
+      <p className="text-xs text-slate-400">{label}</p>
+      <p className={'mt-0.5 truncate text-sm font-semibold tabular-nums ' + tone}>{value}</p>
+    </div>
   )
 }
 
@@ -87,7 +57,6 @@ export default function ResumenMensual({ month, onMonthChange }) {
 
   // Gastos e ingresos se leen desde la caché compartida con tablas y gráficos.
 
-
   useEffect(() => {
     let cancelled = false
     async function loadForecast() {
@@ -98,9 +67,11 @@ export default function ResumenMensual({ month, onMonthChange }) {
         if (responses.some((response) => !response.ok)) throw new Error('No se pudo calcular la previsión de cierre.')
         const [accounts, budgets, fixedPayments, installmentPlans] = await Promise.all(responses.map((response) => response.json()))
         const result = calculateMonthForecast({ budgets, expenses: movements.expenses, fixedPayments, installmentPlans, month })
-        const accountsTotal = (Array.isArray(accounts) ? accounts : [])
-          .filter((account) => account.isActive !== false && String(account.currencyCode || 'EUR').toUpperCase() === 'EUR')
-          .reduce((sum, account) => sum + Number(account.balance || 0), 0)
+        const accountsTotal = sumMoney(
+          (Array.isArray(accounts) ? accounts : [])
+            .filter((account) => account.isActive !== false && String(account.currencyCode || 'EUR').toUpperCase() === 'EUR'),
+          (account) => account.balance || 0
+        )
         if (!cancelled) setForecast({ ...result, loading: false, accountsTotal, error: '' })
       } catch (loadError) {
         if (!cancelled) setForecast((current) => ({ ...current, loading: false, error: loadError.message || 'No se pudo calcular la previsión.' }))
@@ -146,141 +117,85 @@ export default function ResumenMensual({ month, onMonthChange }) {
     setPickerOpen(false)
   }
 
-  const currentMonth = monthValue(new Date().getFullYear(), new Date().getMonth() + 1)
-  const projectedMonthTotal = totals.expenses + forecast.budgetRemaining + forecast.fixedPending + forecast.installmentPending
+  const now = new Date()
+  const currentMonth = monthValue(now.getFullYear(), now.getMonth() + 1)
+  const forecastReady = !forecast.loading && !forecast.error
+  const commitments = sumMoney([forecast.fixedPending, forecast.installmentPending])
+  const projectedMonthTotal = sumMoney([totals.expenses, forecast.budgetRemaining, forecast.fixedPending, forecast.installmentPending])
+  const estimatedEnd = fromCents(toCents(forecast.accountsTotal || 0) - toCents(forecast.pendingTotal || 0))
+  const progress = projectedMonthTotal > 0 ? Math.min(100, (totals.expenses / projectedMonthTotal) * 100) : 0
+  const parts = monthParts(month)
   const draftParts = monthParts(draftMonth)
+  const title = MONTHS[parts.month - 1] + (parts.year !== now.getFullYear() ? ' ' + parts.year : '')
 
   return (
     <>
-      <Card className="overflow-hidden border border-slate-700/70 bg-[#12161c] shadow-xl shadow-black/15">
-        <div className="flex flex-col gap-4 border-b border-slate-800/90 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-[18px]">
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-emerald-400/15 bg-emerald-400/[0.08] text-emerald-300">
-              <CalendarDays className="h-5 w-5" strokeWidth={1.8} />
-            </span>
-            <div className="min-w-0">
-              <p className="text-[9px] font-bold uppercase tracking-[0.17em] text-emerald-400/80">Resumen financiero</p>
-              <h3 className="mt-0.5 text-base font-semibold tracking-tight text-white sm:text-[17px]">Resumen del mes</h3>
-              <p className="mt-0.5 text-xs capitalize text-slate-400">{monthLabel(month)}</p>
-            </div>
-          </div>
-
-          <div className="w-full sm:w-auto">
-            <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.13em] text-slate-500 sm:text-right">Mes consultado</p>
-            <button
-              type="button"
-              aria-label={'Cambiar mes. Mes seleccionado: ' + monthLabel(month)}
-              onClick={openPicker}
-              className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-slate-700/90 bg-slate-950/75 px-3.5 py-2.5 text-left shadow-inner shadow-black/10 transition hover:border-emerald-500/50 hover:bg-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 sm:min-w-[220px] sm:w-auto"
-            >
-              <span className="flex min-w-0 items-center gap-2.5">
-                <CalendarDays className="h-4 w-4 shrink-0 text-emerald-300" />
-                <span className="truncate text-sm font-semibold capitalize text-slate-100">{monthLabel(month)}</span>
-              </span>
-              <ChevronRight className="h-4 w-4 shrink-0 text-slate-500" />
-            </button>
-          </div>
+      <section aria-label="Resumen del mes" className="rounded-2xl border border-white/[0.06] bg-slate-900 p-[18px]">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-[15px] font-semibold text-slate-100 first-letter:uppercase">{title}</h2>
+          <button
+            type="button"
+            aria-label={'Cambiar mes. Mes seleccionado: ' + monthLabel(month)}
+            onClick={openPicker}
+            className="-mr-1 inline-flex min-h-11 items-center px-1 text-[13px] font-medium text-slate-400 transition hover:text-slate-200"
+          >
+            Cambiar mes
+          </button>
         </div>
 
-        <CardContent className="space-y-4 p-4 sm:p-5">
-          {loading ? (
-            <div role="status" className="flex min-h-32 items-center justify-center gap-2 text-sm text-slate-400">
-              <RefreshCw className="h-4 w-4 animate-spin text-emerald-400" />
-              Calculando tus movimientos…
+        {loading ? (
+          <div role="status" className="flex min-h-24 items-center justify-center gap-2 text-sm text-slate-400">
+            <RefreshCw className="h-4 w-4 animate-spin text-emerald-400" />
+            Calculando tus movimientos…
+          </div>
+        ) : error ? (
+          <div role="alert" className="mt-2 flex items-start gap-2 rounded-xl border border-rose-400/20 bg-rose-500/[0.06] p-3 text-sm text-rose-200">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            {error}
+          </div>
+        ) : (
+          <>
+            <p className="mt-1 text-[26px] font-bold leading-tight tracking-[-0.02em] tabular-nums text-slate-100">
+              {euro(totals.expenses)}{' '}
+              <span className="text-sm font-medium tracking-normal text-slate-400">
+                {forecastReady ? 'de ' + euro(projectedMonthTotal) + ' previstos' : 'gastados'}
+              </span>
+            </p>
+            <div
+              role="progressbar"
+              aria-label="Gasto del mes respecto a lo previsto"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(progress)}
+              className="mt-3.5 h-1.5 overflow-hidden rounded-full bg-slate-800"
+            >
+              <div className="h-full rounded-full bg-emerald-400" style={{ width: (forecastReady ? progress : 0) + '%' }} />
             </div>
-          ) : error ? (
-            <div role="alert" className="flex items-start gap-2 rounded-xl border border-rose-800/50 bg-rose-950/20 p-3 text-sm text-rose-200">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              {error}
-            </div>
-          ) : (
-            <>
-              <div className="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-2">
-                {!forecast.loading && !forecast.error ? (
-                  <section aria-label="Gasto total previsto del mes" className="rounded-2xl border border-rose-400/25 bg-gradient-to-br from-rose-500/[0.12] via-slate-900/90 to-slate-950/95 p-4 sm:p-5">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-rose-300/95">Gasto total previsto del mes</p>
-                        <p className="mt-2 break-words text-[clamp(1.9rem,5vw,2.5rem)] font-bold leading-tight tracking-tight text-white tabular-nums">{euro(projectedMonthTotal)}</p>
-                        <p className="mt-1 text-[11px] leading-5 text-slate-400">Todo lo que ya has gastado más lo que todavía tienes previsto o pendiente de pagar.</p>
-                      </div>
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-rose-300/20 bg-rose-400/10 text-rose-300">
-                        <ArrowDownLeft className="h-5 w-5" strokeWidth={1.9} />
-                      </span>
-                    </div>
 
-                    <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-slate-700/80 pt-4 sm:grid-cols-4">
-                      <div>
-                        <p className="text-[10px] text-slate-400">Gastos registrados</p>
-                        <p className="mt-1 text-sm font-bold text-rose-200 tabular-nums">{euro(totals.expenses)}</p>
-                      </div>
-                      <div>
-                        <p className="text-[10px] text-slate-400">Presupuesto libre</p>
-                        <p className="mt-1 text-sm font-bold text-sky-200 tabular-nums">{euro(forecast.budgetRemaining)}</p>
-                      </div>
-                      <div>
-                        <p className="text-[10px] text-slate-400">Pagos fijos</p>
-                        <p className="mt-1 text-sm font-bold text-amber-200 tabular-nums">{euro(forecast.fixedPending)}</p>
-                      </div>
-                      <div>
-                        <p className="text-[10px] text-slate-400">Cuotas</p>
-                        <p className="mt-1 text-sm font-bold text-violet-200 tabular-nums">{euro(forecast.installmentPending)}</p>
-                      </div>
-                    </div>
-
-                    <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-700/80 pt-3">
-                      <span className="text-xs font-semibold text-slate-300">Compromisos pendientes</span>
-                      <span className="text-sm font-bold tabular-nums text-amber-200">{euro(forecast.fixedPending + forecast.installmentPending)}</span>
-                    </div>
-                    <p className="mt-2 text-[10px] leading-5 text-slate-500">El presupuesto libre está incluido en el total previsto, pero no es una deuda ni un pago adicional. Los compromisos pendientes reúnen únicamente pagos fijos y cuotas.</p>
-                  </section>
-                ) : (
-                  <MetricCard
-                    label="Gastos registrados"
-                    amount={euro(totals.expenses)}
-                    description={'Dinero que ya ha salido de tus cuentas · ' + monthLabel(month)}
-                    icon={ArrowDownLeft}
-                    tone="expense"
-                    amountClass="text-white"
-                  />
-                )}
-                <div className="grid min-w-0 grid-cols-1 gap-3">
-                  <MetricCard
-                    label="Ingresos totales del mes"
-                    amount={euro(totals.incomes)}
-                    description={'Ingresos registrados en todas las cuentas · ' + monthLabel(month)}
-                    icon={ArrowUpRight}
-                    tone="income"
-                    amountClass="text-white"
-                  />
-                  <MetricCard
-                    label="Dinero estimado al final del mes"
-                    amount={forecast.loading ? 'Calculando…' : forecast.error ? 'No disponible' : euro(forecast.accountsTotal - forecast.pendingTotal)}
-                    description={forecast.error || 'Saldo actual de tus cuentas menos los gastos que quedan por cubrir'}
-                    icon={Scale}
-                    tone="balance"
-                    amountClass={forecast.error || (forecast.accountsTotal - forecast.pendingTotal) < 0 ? 'text-rose-300' : 'text-emerald-300'}
-                  />
-                </div>
+            {forecast.loading ? (
+              <p role="status" className="mt-4 text-xs text-slate-400">Calculando los gastos pendientes del mes…</p>
+            ) : forecast.error ? (
+              <p role="alert" className="mt-4 text-xs text-rose-300">{forecast.error}</p>
+            ) : (
+              <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3">
+                <Metric label="Presupuesto libre" value={euro(forecast.budgetRemaining)} />
+                <Metric label="Pagos fijos" value={euro(forecast.fixedPending)} />
+                <Metric label="Cuotas" value={euro(forecast.installmentPending)} />
+                <Metric label="Compromisos" value={euro(commitments)} />
               </div>
-              <p className="text-center text-[11px] leading-relaxed text-slate-400">
-                <span className="font-semibold text-slate-300">Previsión informativa:</span>{' '}
-                Estos importes son estimaciones calculadas según tus movimientos, presupuestos y pagos previstos. El dinero final puede variar si realizas nuevos gastos, recibes ingresos o modificas tus compromisos. No representa un saldo bancario garantizado.
-              </p>
-              <p className="flex items-start justify-center gap-2 text-center text-[11px] leading-relaxed text-slate-400">
-                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-400" />
-                <span><span className="font-semibold text-slate-300">Información sobre las deudas:</span>{' '}Las deudas que debes o que te deben no están incluidas en esta previsión ni en el cálculo del dinero estimado al final del mes.</span>
-              </p>
-              {forecast.loading && (
-                <p role="status" className="text-center text-[11px] text-slate-500">Calculando los gastos pendientes del mes…</p>
-              )}
-              {forecast.error && (
-                <p role="alert" className="text-center text-[11px] text-rose-300">{forecast.error}</p>
-              )}
-            </>
-          )}
-        </CardContent>
-      </Card>
+            )}
+
+            <div className="mt-4 grid grid-cols-2 gap-x-4 border-t border-white/[0.06] pt-3">
+              <Metric label="Ingresos del mes" value={'+' + euro(totals.incomes)} tone="text-emerald-400" />
+              <Metric
+                label="Estimado a fin de mes"
+                value={forecastReady ? euro(estimatedEnd) : '—'}
+                tone={forecastReady && estimatedEnd < 0 ? 'text-rose-300' : 'text-slate-100'}
+              />
+            </div>
+          </>
+        )}
+      </section>
 
       {pickerOpen && (
         <div className="fixed inset-0 z-[100] flex items-end justify-center p-0 sm:items-center sm:p-4">
@@ -294,39 +209,36 @@ export default function ResumenMensual({ month, onMonthChange }) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="month-picker-title"
-            className="relative z-10 w-full max-w-[390px] overflow-hidden rounded-t-[26px] border border-slate-700/90 bg-[#12161c] shadow-2xl shadow-black/50 sm:rounded-[26px]"
+            className="relative z-10 w-full max-w-[390px] overflow-hidden rounded-t-2xl border border-white/[0.08] bg-slate-900 sm:rounded-2xl"
           >
-            <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
-              <div>
-                <p className="text-[9px] font-bold uppercase tracking-[0.17em] text-emerald-400">Finanzas</p>
-                <h3 id="month-picker-title" className="mt-1 text-lg font-semibold text-white">Seleccionar mes</h3>
-              </div>
+            <div className="flex items-center justify-between border-b border-white/[0.06] px-5 py-4">
+              <h3 id="month-picker-title" className="text-lg font-semibold text-slate-100">Seleccionar mes</h3>
               <button
                 type="button"
                 aria-label="Cerrar"
                 onClick={() => setPickerOpen(false)}
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-700 bg-slate-900 text-slate-400 transition hover:text-white"
+                className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-800 hover:text-slate-100"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             <div className="p-5">
-              <div className="mb-4 flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/65 px-3 py-2">
+              <div className="mb-4 flex items-center justify-between rounded-xl bg-slate-950 px-2 py-1.5">
                 <button
                   type="button"
                   aria-label="Año anterior"
                   onClick={() => changeYear(-1)}
-                  className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-800 hover:text-white"
+                  className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-800 hover:text-slate-100"
                 >
                   <ChevronLeft className="h-5 w-5" />
                 </button>
-                <span className="text-lg font-bold tabular-nums text-white">{pickerYear}</span>
+                <span className="text-lg font-bold tabular-nums text-slate-100">{pickerYear}</span>
                 <button
                   type="button"
                   aria-label="Año siguiente"
                   onClick={() => changeYear(1)}
-                  className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-800 hover:text-white"
+                  className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-800 hover:text-slate-100"
                 >
                   <ChevronRight className="h-5 w-5" />
                 </button>
@@ -342,10 +254,10 @@ export default function ResumenMensual({ month, onMonthChange }) {
                       type="button"
                       aria-pressed={selected}
                       onClick={() => chooseMonth(index + 1)}
-                      className={'min-h-11 rounded-xl border px-2 py-2 text-xs font-semibold capitalize transition ' + (
+                      className={'min-h-11 rounded-xl px-2 py-2 text-xs font-semibold transition first-letter:uppercase ' + (
                         selected
-                          ? 'border-emerald-400/60 bg-emerald-400/15 text-emerald-200 shadow-[inset_0_0_0_1px_rgba(52,211,153,0.12)]'
-                          : 'border-slate-800 bg-slate-900/65 text-slate-300 hover:border-slate-600 hover:bg-slate-800'
+                          ? 'bg-emerald-400 text-emerald-950'
+                          : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                       )}
                     >
                       {name}
@@ -361,26 +273,26 @@ export default function ResumenMensual({ month, onMonthChange }) {
                     setDraftMonth(currentMonth)
                     setPickerYear(monthParts(currentMonth).year)
                   }}
-                  className="rounded-lg px-2 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-400/10"
+                  className="min-h-11 rounded-lg px-2 text-xs font-semibold text-emerald-400 transition hover:bg-emerald-400/10"
                 >
                   Mes actual
                 </button>
-                <span className="text-xs capitalize text-slate-500">{MONTHS[draftParts.month - 1]} {draftParts.year}</span>
+                <span className="text-xs text-slate-400 first-letter:uppercase">{MONTHS[draftParts.month - 1]} {draftParts.year}</span>
               </div>
             </div>
 
-            <div className="flex gap-2 border-t border-slate-800 bg-slate-950/35 p-4">
+            <div className="flex gap-2 border-t border-white/[0.06] p-4">
               <button
                 type="button"
                 onClick={() => setPickerOpen(false)}
-                className="min-h-11 flex-1 rounded-xl border border-slate-700 bg-slate-900 px-4 text-sm font-semibold text-slate-300 transition hover:bg-slate-800"
+                className="min-h-12 flex-1 rounded-xl border border-white/10 px-4 text-sm font-semibold text-slate-300 transition hover:bg-slate-800"
               >
                 Cancelar
               </button>
               <button
                 type="button"
                 onClick={applyMonth}
-                className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-slate-950 shadow-lg shadow-emerald-950/25 transition hover:bg-emerald-400"
+                className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-400 px-4 text-sm font-semibold text-emerald-950 transition hover:bg-emerald-300"
               >
                 <Check className="h-4 w-4" />
                 Aplicar mes
