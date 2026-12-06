@@ -568,9 +568,8 @@ export default function CapturasAutomaticas({ mode = 'review', onNavigate } = {}
     return (
       <section className="mx-auto max-w-4xl space-y-5">
         <header>
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-300">AJUSTES / APLICACIONES BANCARIAS</p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">Configuración bancaria</h1>
-          <p className="mt-2 text-sm leading-6 text-slate-400">Autoriza las apps que utilizas. Finanzas creará automáticamente sus cuentas o reutilizará las que ya tienes, sin una vinculación manual adicional.</p>
+          <h2 className="text-sm font-semibold text-slate-100">Configuración bancaria</h2>
+          <p className="mt-1 text-xs leading-5 text-slate-400">Autoriza las apps que utilizas. Finanzas creará automáticamente sus cuentas o reutilizará las que ya tienes, sin una vinculación manual adicional.</p>
         </header>
         <BankAppAuthorizationSetup />
       </section>

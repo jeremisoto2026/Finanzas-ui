@@ -14,7 +14,6 @@ import { calculatePlanningSummary } from '@/lib/planning-summary'
 import { useScrollToForm } from '@/lib/useScrollToForm'
 import { useConfirmationDialog } from '@/components/ui/ConfirmationDialog'
 import { 
-  Settings, 
   Plus,
   CheckCircle,
   X,
@@ -45,6 +44,8 @@ import {
   Percent,
   TrendingUp as TrendingUpIcon
 } from 'lucide-react'
+
+const formatEuro = (value) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(value || 0))
 
 export default function Configuracion() {
   const confirm = useConfirmationDialog()
@@ -773,46 +774,42 @@ export default function Configuracion() {
       <header className="space-y-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex min-w-0 items-start gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-emerald-500/20 bg-emerald-500/10 text-emerald-300">
-              <Settings className="h-5 w-5" />
-            </span>
             <div className="min-w-0">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-400">Planificación y control</p>
-              <h1 className="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">Gestión financiera</h1>
-              <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-400">Organiza pagos recurrentes, compras a cuotas y presupuestos desde un solo lugar. La planificación no modifica el saldo de tus cuentas.</p>
+              <h1 className="sr-only">Gestión financiera</h1>
+              <p className="max-w-3xl text-[13px] leading-6 text-slate-400">Organiza pagos recurrentes, compras a cuotas y presupuestos desde un solo lugar. La planificación no modifica el saldo de tus cuentas.</p>
             </div>
           </div>
-          <div className="shrink-0 rounded-xl border border-slate-800 bg-slate-900/60 px-4 py-3 sm:text-right">
+          <div className="shrink-0 rounded-xl border border-white/[0.06] bg-slate-900 px-4 py-3 sm:text-right">
             <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Próximo periodo</p>
-            <p className="mt-1 text-sm font-semibold capitalize text-slate-200">{mesProximoTexto}</p>
+            <p className="mt-1 text-sm font-semibold text-slate-200 first-letter:uppercase">{mesProximoTexto}</p>
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-          <article className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+          <article className="min-w-0 rounded-2xl border border-white/[0.06] bg-slate-900 p-4">
             <p className="text-xs text-slate-400">Pagos fijos activos</p>
             <p className="mt-2 text-2xl font-bold tabular-nums text-white">{pagosFijos.filter((pago) => pago.activo).length}</p>
             <p className="mt-1 text-[11px] text-slate-400">Servicios y compromisos</p>
           </article>
-          <article className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+          <article className="min-w-0 rounded-2xl border border-white/[0.06] bg-slate-900 p-4">
             <p className="text-xs text-slate-400">Coste fijo mensual</p>
-            <p className="mt-2 truncate text-xl font-bold tabular-nums text-amber-300">€{totalPagosMensuales.toFixed(2)}</p>
+            <p className="mt-2 truncate text-xl font-bold tabular-nums text-amber-300">{formatEuro(totalPagosMensuales)}</p>
             <p className="mt-1 text-[11px] text-slate-400">Equivalente mensual</p>
           </article>
-          <article className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+          <article className="min-w-0 rounded-2xl border border-white/[0.06] bg-slate-900 p-4">
             <p className="text-xs text-slate-400">Cuotas pendientes</p>
-            <p className="mt-2 truncate text-xl font-bold tabular-nums text-rose-300">€{totalCuotasPendientes.toFixed(2)}</p>
+            <p className="mt-2 truncate text-xl font-bold tabular-nums text-rose-300">{formatEuro(totalCuotasPendientes)}</p>
             <p className="mt-1 text-[11px] text-slate-400">Saldo por pagar</p>
           </article>
-          <article className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+          <article className="min-w-0 rounded-2xl border border-white/[0.06] bg-slate-900 p-4">
             <p className="text-xs text-slate-400">Cuotas del próximo mes</p>
-            <p className="mt-2 truncate text-xl font-bold tabular-nums text-purple-300">€{totalCuotasProximoMes.toFixed(2)}</p>
-            <p className="mt-1 truncate text-[11px] capitalize text-slate-400">{mesProximoTexto}</p>
+            <p className="mt-2 truncate text-xl font-bold tabular-nums text-purple-300">{formatEuro(totalCuotasProximoMes)}</p>
+            <p className="mt-1 truncate text-[11px] text-slate-400 first-letter:uppercase">{mesProximoTexto}</p>
           </article>
-          <article className="col-span-2 min-w-0 rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:col-span-1">
+          <article className="col-span-2 min-w-0 rounded-2xl border border-white/[0.06] bg-slate-900 p-4 sm:col-span-1">
             <p className="text-xs text-slate-400">Presupuesto previsto</p>
-            <p className="mt-2 truncate text-xl font-bold tabular-nums text-sky-300">€{totalPresupuestoMesProximo.toFixed(2)}</p>
-            <p className="mt-1 truncate text-[11px] capitalize text-slate-400">{mesProximoTexto}</p>
+            <p className="mt-2 truncate text-xl font-bold tabular-nums text-sky-300">{formatEuro(totalPresupuestoMesProximo)}</p>
+            <p className="mt-1 truncate text-[11px] text-slate-400 first-letter:uppercase">{mesProximoTexto}</p>
           </article>
         </div>
       </header>
@@ -842,9 +839,9 @@ export default function Configuracion() {
             <p className="text-xs text-slate-400">Crea o actualiza tus elementos de planificación.</p>
           </div>
           <nav aria-label="Secciones de gestión financiera" className="flex flex-wrap gap-2">
-            <a href="#pagos-fijos" className="rounded-full border border-slate-700 bg-slate-900/70 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-emerald-500/40 hover:text-emerald-200">Pagos fijos</a>
-            <a href="#presupuestos-mensuales" className="rounded-full border border-slate-700 bg-slate-900/70 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-emerald-500/40 hover:text-emerald-200">Presupuestos</a>
-            <a href="#compras-cuotas" className="rounded-full border border-slate-700 bg-slate-900/70 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-emerald-500/40 hover:text-emerald-200">Compras a cuotas</a>
+            <a href="#pagos-fijos" className="rounded-full border border-white/10 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-emerald-500/40 hover:text-emerald-200">Pagos fijos</a>
+            <a href="#presupuestos-mensuales" className="rounded-full border border-white/10 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-emerald-500/40 hover:text-emerald-200">Presupuestos</a>
+            <a href="#compras-cuotas" className="rounded-full border border-white/10 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-emerald-500/40 hover:text-emerald-200">Compras a cuotas</a>
           </nav>
         </div>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">

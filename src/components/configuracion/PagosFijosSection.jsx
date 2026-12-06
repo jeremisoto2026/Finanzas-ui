@@ -9,6 +9,11 @@ import {
   Trash2,
 } from 'lucide-react'
 
+const formatEuro = (value) =>
+  new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(
+    Number(value || 0),
+  )
+
 export default function PagosFijosSection({
   pagosFijos,
   open,
@@ -23,7 +28,7 @@ export default function PagosFijosSection({
   return (
     <section
       id="pagos-fijos"
-      className="mb-8 scroll-mt-24 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/50 shadow-sm"
+      className="mb-8 scroll-mt-24 overflow-hidden rounded-2xl border border-white/[0.06] bg-slate-900 shadow-sm"
     >
       <div className="flex items-center justify-between px-6 py-4">
         <div className="flex items-center gap-3">
@@ -60,7 +65,7 @@ export default function PagosFijosSection({
       {open && (
         <div
           id="pagos-fijos-panel"
-          className="border-t border-slate-800 px-6 py-4"
+          className="border-t border-white/[0.06] px-6 py-4"
         >
           {pagosFijos.length === 0 ? (
             <div className="py-8 text-center">
@@ -113,7 +118,7 @@ export default function PagosFijosSection({
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800">
+                <tbody className="divide-y divide-white/[0.06]">
                   {pagosFijos.map((pago) => (
                     <tr key={pago.id} className="hover:bg-slate-800/30">
                       <td className="whitespace-nowrap px-4 py-3">
@@ -133,7 +138,7 @@ export default function PagosFijosSection({
                       </td>
                       <td className="whitespace-nowrap px-4 py-3">
                         <div className="text-sm font-bold text-red-400">
-                          €{pago.monto.toFixed(2)}
+                          {formatEuro(pago.monto)}
                         </div>
                         <div className="mt-1 text-xs text-slate-400">
                           Vence: {pago.fechaInicio || 'Sin fecha'}
