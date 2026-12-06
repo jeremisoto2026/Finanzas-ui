@@ -2,10 +2,11 @@ import { apiFetch, getGastos, getIngresos } from '@/lib/api'
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { transactionQueryKeys } from '@/lib/transaction-queries'
-import { AlertCircle, Check, ChevronLeft, ChevronRight, RefreshCw, X } from 'lucide-react'
+import { AlertCircle, AlertTriangle, Check, ChevronLeft, ChevronRight, RefreshCw, X } from 'lucide-react'
 import { calculateMonthlySummary } from '@/lib/dashboard-monthly-summary'
 import { calculateMonthForecast } from '@/lib/dashboard-forecast'
 import { fromCents, sumMoney, toCents } from '@/lib/finance-core'
+import { summarizeDebtsForMonth } from '@/lib/dashboard-debts'
 
 const MONTHS = [
   'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
@@ -41,7 +42,7 @@ function Metric({ label, value, tone = 'text-slate-100' }) {
   )
 }
 
-export default function ResumenMensual({ month, onMonthChange }) {
+export default function ResumenMensual({ month, onMonthChange, onNavigate }) {
   const expensesQuery = useQuery({ queryKey: transactionQueryKeys.expenses, queryFn: ({ signal }) => getGastos({ signal }) })
   const incomesQuery = useQuery({ queryKey: transactionQueryKeys.incomes, queryFn: ({ signal }) => getIngresos({ signal }) })
   const movements = useMemo(() => ({
@@ -53,6 +54,7 @@ export default function ResumenMensual({ month, onMonthChange }) {
   const [pickerOpen, setPickerOpen] = useState(false)
   const [draftMonth, setDraftMonth] = useState(month)
   const [pickerYear, setPickerYear] = useState(monthParts(month).year)
+  const [debts, setDebts] = useState({ loaded: false, rows: [] })
   const [forecast, setForecast] = useState({ loading: true, accountsTotal: 0, pendingTotal: 0, budgetPlanned: 0, budgetSpent: 0, budgetRemaining: 0, fixedPending: 0, installmentPending: 0, additionalObligations: 0, error: '' })
 
   // Gastos e ingresos se leen desde la caché compartida con tablas y gráficos.
@@ -80,6 +82,16 @@ export default function ResumenMensual({ month, onMonthChange }) {
     loadForecast()
     return () => { cancelled = true }
   }, [month, movements.expenses])
+
+  // Las deudas son opcionales en la previsión: si fallan, la tarjeta sigue funcionando.
+  useEffect(() => {
+    let cancelled = false
+    apiFetch('/api/deudas', { cache: 'no-store' })
+      .then((response) => (response.ok ? response.json() : []))
+      .then((rows) => { if (!cancelled) setDebts({ loaded: true, rows: Array.isArray(rows) ? rows : [] }) })
+      .catch(() => { if (!cancelled) setDebts({ loaded: true, rows: [] }) })
+    return () => { cancelled = true }
+  }, [])
 
   useEffect(() => {
     if (!pickerOpen) return undefined
@@ -122,7 +134,11 @@ export default function ResumenMensual({ month, onMonthChange }) {
   const forecastReady = !forecast.loading && !forecast.error
   const commitments = sumMoney([forecast.fixedPending, forecast.installmentPending])
   const projectedMonthTotal = sumMoney([totals.expenses, forecast.budgetRemaining, forecast.fixedPending, forecast.installmentPending])
-  const estimatedEnd = fromCents(toCents(forecast.accountsTotal || 0) - toCents(forecast.pendingTotal || 0))
+  const todayKey = monthValue(now.getFullYear(), now.getMonth() + 1) + '-' + String(now.getDate()).padStart(2, '0')
+  const debtSummary = useMemo(() => summarizeDebtsForMonth(debts.rows, month, todayKey), [debts.rows, month, todayKey])
+  // «Debes» se resta del dinero estimado; «Te deben» no se suma hasta cobrarlo.
+  const estimatedEnd = fromCents(toCents(forecast.accountsTotal || 0) - toCents(forecast.pendingTotal || 0) - toCents(debtSummary.payableDue))
+  const showDebts = debts.loaded && (debtSummary.payableCount > 0 || debtSummary.receivableCount > 0 || debtSummary.overdueCount > 0)
   const progress = projectedMonthTotal > 0 ? Math.min(100, (totals.expenses / projectedMonthTotal) * 100) : 0
   const parts = monthParts(month)
   const draftParts = monthParts(draftMonth)
@@ -182,6 +198,29 @@ export default function ResumenMensual({ month, onMonthChange }) {
                 <Metric label="Pagos fijos" value={euro(forecast.fixedPending)} />
                 <Metric label="Cuotas" value={euro(forecast.installmentPending)} />
                 <Metric label="Compromisos" value={euro(commitments)} />
+              </div>
+            )}
+
+            {showDebts && (
+              <div className="mt-4 border-t border-white/[0.06] pt-3">
+                <div className="grid grid-cols-2 gap-x-4">
+                  <Metric label="Debes este mes" value={euro(debtSummary.payableDue)} tone={debtSummary.payableDue > 0 ? 'text-rose-300' : 'text-slate-100'} />
+                  <Metric label="Te deben este mes" value={euro(debtSummary.receivableDue)} tone={debtSummary.receivableDue > 0 ? 'text-emerald-400' : 'text-slate-100'} />
+                </div>
+                {debtSummary.overdueCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigate?.('Deudas')}
+                    className="mt-3 flex w-full items-center gap-2 rounded-xl border border-amber-400/20 bg-amber-400/[0.06] px-3 py-2.5 text-left text-xs text-amber-200 transition-colors hover:bg-amber-400/[0.1]"
+                  >
+                    <AlertTriangle className="h-4 w-4 shrink-0 text-amber-300" />
+                    <span className="min-w-0 flex-1">
+                      {debtSummary.overdueCount === 1 ? 'Tienes 1 deuda vencida sin saldar' : 'Tienes ' + debtSummary.overdueCount + ' deudas vencidas sin saldar'}
+                    </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-amber-300" />
+                  </button>
+                )}
+                <p className="mt-2 text-[11px] leading-4 text-slate-500">Lo que debes se resta del estimado; lo que te deben no se suma hasta que lo cobres.</p>
               </div>
             )}
 

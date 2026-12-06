@@ -80,7 +80,7 @@ export default function Dashboard({ onNavigate, onAdd, pendingCount = 0 }) {
         )}
       </DineroDisponible>
 
-      <ResumenMensual month={selectedMonth} onMonthChange={setSelectedMonth} />
+      <ResumenMensual month={selectedMonth} onMonthChange={setSelectedMonth} onNavigate={onNavigate} />
 
       <section aria-labelledby="inicio-proximos">
         <div className="mb-0.5 flex items-center justify-between gap-3">
