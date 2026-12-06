@@ -456,6 +456,44 @@
     }
   },
   {
+    "id": "expense-25",
+    "sourceApp": "revolut",
+    "sourceLabel": "Revolut",
+    "title": "Pago con tarjeta",
+    "text": "Has pagado $12.50 en Primark",
+    "merchant": "Primark",
+    "expected": {
+      "direction": "expense",
+      "androidDecision": "IGNORE",
+      "amountCents": 1250,
+      "currency": "USD",
+      "merchant": "Primark",
+      "category": "Ropa",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "expense-26",
+    "sourceApp": "revolut",
+    "sourceLabel": "Revolut",
+    "title": "Pago con tarjeta",
+    "text": "Has pagado £8 en Consum",
+    "merchant": "Consum",
+    "expected": {
+      "direction": "expense",
+      "androidDecision": "IGNORE",
+      "amountCents": 800,
+      "currency": "GBP",
+      "merchant": "Consum",
+      "category": "Alimentación",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
     "id": "income-01",
     "sourceApp": "caixabank",
     "sourceLabel": "CaixaBank",
@@ -795,6 +833,44 @@
       "ignore": false,
       "skipExpense": false,
       "androidCategory": ""
+    }
+  },
+  {
+    "id": "income-19",
+    "sourceApp": "revolut",
+    "sourceLabel": "Revolut",
+    "title": "Aviso bancario",
+    "text": "You have received 21.00 USD",
+    "merchant": null,
+    "expected": {
+      "direction": "income",
+      "androidDecision": "NEEDS_REVIEW",
+      "amountCents": 2100,
+      "currency": "USD",
+      "merchant": null,
+      "category": null,
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "income-20",
+    "sourceApp": "santander",
+    "sourceLabel": "Santander",
+    "title": "Aviso bancario",
+    "text": "Payroll credited 1,200.00 GBP",
+    "merchant": null,
+    "expected": {
+      "direction": "income",
+      "androidDecision": "AUTO_INCOME",
+      "amountCents": 120000,
+      "currency": "GBP",
+      "merchant": null,
+      "category": "Nómina",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": "Nómina"
     }
   },
   {

@@ -110,7 +110,8 @@ test('Automatic capture accepts bank-only alerts and rejects Google Wallet at ev
   assert.match(sync, /exactMatches\.length === 1/)
   assert.match(sync, /normalizeText\(String\(item\.institution \|\| ""\)\) === sourceLabel/)
   assert.match(plugin, /sourceDetails/)
-  assert.match(foregroundSync, /capture\.sourceDetails/)
+  // 7.11: the foreground sync sends the native-built payload (same sources as the worker).
+  assert.match(foregroundSync, /LocalCaptures.getSyncPayload()/)
   assert.match(sync, /pendingReview\+\+/)
   assert.match(sync, /const autoPost = false/)
   assert.doesNotMatch(sync, /\.update\(\{ description: capture\.merchant \}\)/)

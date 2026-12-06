@@ -89,3 +89,16 @@ test('parser amount remains authoritative when AI suggests a different amount', 
   assert.equal(item.amountSource, 'parser')
   assert.equal(item.amountMismatch, true)
 })
+
+test('marca el grupo como posible traspaso si algún aviso tiene la pista y conserva la moneda', () => {
+  const [item] = groupRemoteEvents([
+    { id: 'a', pair_key: 'p1', source_app: 'bbva', parsed_amount: 200, currency_code: 'EUR', occurred_at: '2026-12-06T10:00:00Z', status: 'needs_review', own_transfer_hint: false },
+    { id: 'b', pair_key: 'p1', source_app: 'revolut', parsed_amount: 200, currency_code: 'EUR', occurred_at: '2026-12-06T10:00:00Z', status: 'needs_review', own_transfer_hint: true },
+  ])
+  assert.equal(item.ownTransferHint, true)
+  const [usd] = groupRemoteEvents([
+    { id: 'c', source_app: 'revolut', parsed_amount: 12.5, currency_code: 'USD', occurred_at: '2026-12-06T10:00:00Z', status: 'needs_review' },
+  ])
+  assert.equal(usd.ownTransferHint, false)
+  assert.equal(usd.currencyCode, 'USD')
+})

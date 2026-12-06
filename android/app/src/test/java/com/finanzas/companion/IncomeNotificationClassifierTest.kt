@@ -348,4 +348,17 @@ class IncomeNotificationClassifierTest {
         assertEquals(31000L, result.amountCents)
     }
 
+    @Test
+    fun keepsTheCurrencyOfAnIncomingForeignTransfer() {
+        val usd = IncomeNotificationClassifier.classify("Transferencia recibida", "Has recibido 12,50 USD de Acme Inc")
+        assertEquals(1250L, usd.amountCents)
+        assertEquals("USD", usd.currencyCode)
+
+        val gbp = IncomeNotificationClassifier.classify("Payment received", "You have received £8 from Acme")
+        assertEquals(800L, gbp.amountCents)
+        assertEquals("GBP", gbp.currencyCode)
+
+        val eur = IncomeNotificationClassifier.classify("Transferencia recibida", "Has recibido una transferencia de 75,00 EUR")
+        assertEquals("EUR", eur.currencyCode)
+    }
 }

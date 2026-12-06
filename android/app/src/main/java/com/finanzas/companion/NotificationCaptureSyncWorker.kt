@@ -11,7 +11,6 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedReader
 import java.io.InputStreamReader
@@ -25,54 +24,11 @@ class NotificationCaptureSyncWorker(
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         try {
-            val captures = CaptureStore(applicationContext).readAll()
-            val incomeCandidates = IncomeCaptureStore(applicationContext).readAll()
-            val canSendNotificationText = AiProcessingConsentStore(applicationContext).isEnabled()
-            val redactTransferNames = NotificationPrivacySettingsStore(applicationContext).shouldRedactPeople()
-            if (captures.isEmpty() && incomeCandidates.isEmpty()) return@withContext Result.success()
+            val payload = NotificationSyncPayload.fromDevice(applicationContext)
+                ?: return@withContext Result.success()
 
             val token = SupabaseAuthRepository(applicationContext).validAccessTokenForFutureSync()
                 ?: return@withContext Result.success()
-
-            val payload = JSONObject()
-                .put("redactTransferNames", redactTransferNames)
-                .put("captures", JSONArray().apply {
-                captures.forEach { capture ->
-                    put(JSONObject()
-                        .put("id", capture.id)
-                        .put("merchant", capture.merchant)
-                        .put("merchantKey", capture.merchantKey)
-                        .put("amountCents", capture.amountCents)
-                        .put("currencyCode", capture.currencyCode)
-                        .put("occurredAtMillis", capture.occurredAtMillis)
-                        .put("accountName", capture.accountName ?: JSONObject.NULL)
-                        .put("categorySuggestion", capture.categorySuggestion ?: JSONObject.NULL)
-                        .put("sources", JSONArray().apply {
-                            capture.sources.sortedBy { it.sourceApp }.forEach { source ->
-                                put(JSONObject()
-                                    .put("sourceApp", source.sourceApp)
-                                    .put("packageName", source.packageName)
-                                    .put("label", source.label)
-                                    .put("isBank", source.isBank))
-                            }
-                        })
-                        .put("isPaired", capture.isPaired)
-                        .apply { if (canSendNotificationText) put("notificationText", NotificationRedactor.redact(capture.rawNotificationText, redactTransferNames)) })
-                }})
-                .put("incomeCandidates", JSONArray().apply {
-                    incomeCandidates.forEach { candidate ->
-                        put(JSONObject()
-                            .put("id", candidate.id)
-                            .put("sourceApp", candidate.source.sourceApp)
-                            .put("packageName", candidate.source.packageName)
-                            .put("sourceLabel", candidate.source.label)
-                            .put("amountCents", candidate.amountCents ?: JSONObject.NULL)
-                            .put("currencyCode", candidate.currencyCode)
-                            .put("occurredAtMillis", candidate.occurredAtMillis)
-                            .put("reason", candidate.reason)
-                            .apply { if (canSendNotificationText) put("notificationText", NotificationRedactor.redact(candidate.rawNotificationText, redactTransferNames)) })
-                    }
-                })
 
             val connection = (URL(BuildConfig.SUPABASE_URL.trimEnd('/') +
                 "/functions/v1/notification-capture-sync").openConnection() as HttpURLConnection).apply {

@@ -49,7 +49,7 @@ export default function NotificationCaptureSync() {
 
         if (!signature || signature === lastSyncedSignature.current) continue
 
-        await syncLocalCaptures(captures)
+        await syncLocalCaptures()
         lastSyncedSignature.current = signature
       } while (rerun.current)
     } catch (error) {

@@ -185,6 +185,23 @@ class LocalCapturesPlugin : Plugin() {
         }
     }
 
+    /**
+     * Returns the same request body the background worker sends (task 7.11), so the in-app
+     * synchronisation never sends a different format, text or consent state.
+     */
+    @PluginMethod
+    fun getSyncPayload(call: PluginCall) {
+        try {
+            val payload = NotificationSyncPayload.fromDevice(getContext())
+            call.resolve(JSObject().apply {
+                put("hasPending", payload != null)
+                put("payload", if (payload == null) JSObject() else JSObject(payload.toString()))
+            })
+        } catch (error: Exception) {
+            call.reject("No se pudieron preparar las capturas para sincronizar.", error)
+        }
+    }
+
     @PluginMethod
     fun setAiProcessingConsent(call: PluginCall) {
         try {

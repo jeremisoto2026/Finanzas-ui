@@ -78,7 +78,7 @@ function PageContent({ activePage, onNavigate, attentionCounts }) {
   if (activePage === 'Ajustes') return <Ajustes onNavigate={onNavigate} attentionCounts={attentionCounts} />
   if (activePage === 'Recordatorios') return <Recordatorios />
   if (activePage === 'Automatizaciones') return <Automatizaciones onNavigate={onNavigate} />
-  if (activePage === 'Movimientos pendientes') return <CapturasAutomaticas />
+  if (activePage === 'Movimientos pendientes') return <CapturasAutomaticas onNavigate={onNavigate} />
   if (activePage === 'Gestión financiera') return <Configuracion />
   if (activePage === 'Cuentas') return <Cuentas />
   if (activePage === 'Transferencias') return <Transferencias />

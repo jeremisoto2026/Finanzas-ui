@@ -32,3 +32,17 @@ test('returns no amount when neither source has a valid amount', () => {
   assert.equal(result.source, 'none')
   assert.equal(result.requiresReview, true)
 })
+
+test('no compara importes de la IA y del parser en monedas distintas', () => {
+  const result = resolveAmount({ parserCents: 1250, aiAmount: 11.4, parserCurrency: 'USD', aiCurrency: 'EUR' })
+  assert.equal(result.amountCents, 1250)
+  assert.equal(result.mismatch, false)
+  assert.equal(result.requiresReview, false)
+  assert.equal(result.suggestedAmountCents, null)
+})
+
+test('sigue marcando la discrepancia si las dos monedas coinciden', () => {
+  const result = resolveAmount({ parserCents: 1250, aiAmount: 15, parserCurrency: 'usd', aiCurrency: 'USD' })
+  assert.equal(result.mismatch, true)
+  assert.equal(result.suggestedAmountCents, 1500)
+})

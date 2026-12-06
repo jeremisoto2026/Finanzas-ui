@@ -392,4 +392,35 @@ class NotificationParserTest {
         )
         assertNull(NotificationSource.fromPersisted("GOOGLE_WALLET", null, null))
     }
+
+    @Test
+    fun detectsForeignCurrencyWithoutTouchingEuroCases() {
+        val cases = listOf(
+            "Has pagado $12.50 en Starbucks" to (1250L to "USD"),
+            "Has pagado 12,50 USD en Starbucks" to (1250L to "USD"),
+            "Has pagado £8 en Pret A Manger" to (800L to "GBP"),
+            "Has pagado 1.234,56 € en Supermercado Altet" to (123456L to "EUR")
+        )
+        for ((text, expected) in cases) {
+            val result = NotificationParser.parse(
+                source = NotificationSource.REVOLUT,
+                title = "Revolut",
+                text = text,
+                occurredAtMillis = 1794958920000L
+            )
+            assertNotNull(text, result)
+            assertEquals(text, expected.first, result?.amountCents)
+            assertEquals(text, expected.second, result?.currencyCode)
+        }
+    }
+
+    @Test
+    fun mapsCurrencyTokensToIsoCodes() {
+        assertEquals("EUR", CurrencyDetection.codeFor(null))
+        assertEquals("EUR", CurrencyDetection.codeFor("€"))
+        assertEquals("USD", CurrencyDetection.codeFor("us$"))
+        assertEquals("USD", CurrencyDetection.codeFor("$"))
+        assertEquals("GBP", CurrencyDetection.codeFor("£"))
+        assertEquals("CHF", CurrencyDetection.codeFor("chf"))
+    }
 }

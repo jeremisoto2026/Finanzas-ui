@@ -267,14 +267,14 @@ Objetivo: que la detección de ingresos y gastos acierte más, filtre menos dato
 
 ### 7B · Medir antes de cambiar el modelo
 
-- [ ] **7.6 Corpus de evaluación y arnés.**
+- [x] **7.6 Corpus de evaluación y arnés.**
   - Crea `tests/fixtures/notifications/` con casos en JSON: `{ id, sourceLabel, title, text, expected: { direction, amountCents, currency, merchant, category, ignore } }`. Empieza con **al menos 60 casos sintéticos** sin datos reales. Cubre estilos de BBVA, Revolut, CaixaBank, Santander e ING; Bizum enviado y recibido; nómina; reembolso; devolución de préstamo; retirada y ingreso en efectivo; pago rechazado; OTP; aviso de saldo; varios importes; USD y GBP; transferencia entre cuentas propias; "Pago aceptado con Bizum"; "cancelado… reembolsado".
   - Un runner en Node (`node:test`) que pase el corpus por las capas deterministas (`classifyExplicitBankNotificationDirection`, `classifyIncomeNotice`, `classifyExpenseMerchant`) e imprima acierto por campo con umbrales mínimos. Otro en Kotlin que lea **los mismos JSON** (configura el `sourceSet` de recursos de test para apuntar a esa carpeta) y pase `NotificationParser` e `IncomeNotificationClassifier`.
   - Un script manual `npm run eval:ai` (no se ejecuta en CI por defecto; añade un workflow `workflow_dispatch` que use secretos de Preview) que llame al proveedor real con el corpus y muestre la matriz de confusión de dirección, el acierto de importe y categoría, la latencia y el coste.
   - Sustituye el test de IA de `tests/notification-automation-safety.test.js` (línea ≈340, que solo hace `assert.match` sobre el código) por tests de comportamiento con `fetch` simulado. Como `finance-ai.js` usa `Deno.env`, define un `globalThis.Deno = { env: { get } }` en el test.
   - Documenta en `docs/` cómo añadir casos reales **anonimizados** (sustituir nombres, IBAN y cifras) y que nunca se suben notificaciones sin anonimizar.
   - **Criterios:** el corpus corre en CI en JS y en Kotlin; `eval:ai` produce un informe; ningún test de la IA depende de leer el código fuente.
-- [ ] **7.7 Registro de decisiones sin texto.**
+- [x] **7.7 Registro de decisiones sin texto.**
   - Tabla nueva `capture_decisions` (RLS por `user_id`) con: huella de la captura, quién decidió (`saved_rule`, `explicit_regex`, `ai`, `deterministic_merchant`, `none`), dirección según regex y según IA, confianza de la IA, si discreparon, modelo, latencia, si falló la IA y, cuando el usuario confirme o descarte, el resultado final (dirección o categoría cambiadas, descartado). **Sin texto de la notificación ni importes.**
   - Documenta consultas SQL de ejemplo para ver el acierto de la IA, el porcentaje de discrepancias con la regex y las correcciones más frecuentes. Define una política de retención (por ejemplo, 90 días) y cómo aplicarla.
   - **Criterios:** ninguna columna contiene texto de notificación; el chequeo de RLS de la tarea 4.5 pasa con la tabla nueva.
@@ -289,26 +289,26 @@ Objetivo: que la detección de ingresos y gastos acierte más, filtre menos dato
 
 ### 7C · Que el sistema aprenda de tus confirmaciones
 
-- [ ] **7.4 Reglas de comercio a partir de lo que confirmas.**
+- [x] **7.4 Reglas de comercio a partir de lo que confirmas.**
   - **Problema:** `merchant_category_rules` solo se escribe desde `server/merchant-capture.js` (la pantalla de reglas). Ni la app, ni las APIs, ni ninguna función SQL de `supabase/migrations/` crean o refuerzan una regla cuando confirmas un pendiente (verifica por si algo ha cambiado).
   - **Qué hacer:** localiza el flujo de confirmación en `src/pages/CapturasAutomaticas.jsx` y en la revisión de ingresos. Al confirmar con una categoría, crea o refuerza la regla del comercio (migración con contador de confirmaciones y fecha). Por ejemplo, confianza 0,75 con la primera confirmación, 0,90 con la segunda coincidente y 0,95 con la tercera; si el usuario elige otra categoría, la regla pierde confianza o se reemplaza. La escritura debe pasar por `finance-management-write` (fuente única de escrituras, tarea 2.4) para que funcione igual en web y en Android. Usa un RPC con `auth.uid()` y RLS; evita `SECURITY DEFINER` salvo justificación documentada.
   - **Criterios:** tests del ciclo de confianza (1, 2, 3 confirmaciones y cambio de categoría); tras dos confirmaciones iguales el comercio se categoriza solo en la siguiente captura (sigue pendiente de confirmar).
-- [ ] **7.5 Reglas y búsqueda de comercios también en la APK.**
+- [x] **7.5 Reglas y búsqueda de comercios también en la APK.**
   - **Problema (por lo que se lee en el código, sin probar en dispositivo):** en Android, `getReadOnlyFinanceResource` (`src/lib/native-dashboard-api.js`) solo reconoce `?resource=categories`; un `GET /api/gastos?resource=merchant-rules` o `merchant-lookup` caería en la lectura de `expenses` y devolvería datos que la pantalla de Automatizaciones no espera. Los POST de esas rutas van a `finance-management-write`, que no tiene manejadores de comercio. La gestión de reglas solo existe en las rutas de Vercel (`handleMerchantResource` en `server/merchant-capture.js`).
   - **Qué hacer:** prueba en un dispositivo y, si se confirma, mueve `merchant-rules`, `merchant-lookup` y `notification-captures` a la misma Edge Function que usan las demás escrituras, con adaptadores en Vercel como en la tarea 2.4. Añade pruebas de contrato.
   - **Criterios:** crear, editar y borrar una regla funciona igual en web y en la APK.
 
 ### 7D · Casos que hoy se pierden o se duplican
 
-- [ ] **7.9 Multimoneda.**
+- [x] **7.9 Multimoneda.** _(nivel 1 aprobado por el propietario: sin conversión, importe en euros escrito a mano)_
   - **Problema:** el parser Kotlin exige `€` o `EUR` y fija `currencyCode = "EUR"` (`NotificationParser.kt`, `amountPattern` y `ParsedPayment`); `BankNotificationAiFallback.moneySignal` y `IncomeNotificationClassifier.amountPattern` tienen la misma limitación. Un pago en USD o GBP con Revolut se descarta antes de llegar a la IA.
   - **Qué hacer:** reconoce símbolos (`$`, `£`, `CHF`…) y códigos ISO, conserva la moneda detectada y envíala al servidor (que ya valida tres letras). Si la moneda difiere de la de la cuenta, la revisión debe mostrarlo y pedir el importe en la moneda de la cuenta; **no conviertas ni modifiques saldos automáticamente**. **Propón el diseño del manejo de cambio de divisa y espera mi OK antes de implementarlo.** El comportamiento actual con euros no puede cambiar.
   - **Criterios:** tests Kotlin con `$12.50`, `12,50 USD`, `£8`, `1.234,56 €` y los casos en euros existentes en verde; el corpus de 7.6 incluye casos en otras monedas.
-- [ ] **7.10 Transferencias entre cuentas propias.**
+- [x] **7.10 Transferencias entre cuentas propias.** _(versión mínima aprobada por el propietario: pregunta en la revisión, sin emparejamiento automático)_
   - **Problema:** hay tres políticas contradictorias. `docs/fase4-deteccion-prudente-ingresos.md` dice que se ignoran. El prompt de `classifyBankNotificationWithCloudflare` dice que no se descarten. El código Kotlin las captura.
   - **Qué hacer:** **propón primero el diseño y espera mi OK.** La propuesta base: si sale un importe de la cuenta A y entra el mismo importe en la cuenta B (ambas con `account_notification_sources`) dentro de un margen configurable (por ejemplo 10 minutos), ofrecer **una transferencia** en lugar de un gasto más un ingreso, con confirmación en un toque. Reutiliza la lógica de emparejamiento existente (`pair_key` y la comparación por origen, importe y marca de tiempo que hace `index.ts` entre capturas y candidatos de ingreso) y las RPC de transferencias. Si hay ambigüedad (dos movimientos idénticos), no emparejes: pregunta.
   - **Criterios:** tests de emparejamiento (coincidencia, fuera de margen, ambigüedad, cuentas no vinculadas); la documentación refleja la política final.
-- [ ] **7.11 Unificar las dos rutas de sincronización.**
+- [x] **7.11 Unificar las dos rutas de sincronización.**
   - **Problema:** `NotificationCaptureSync.jsx` sincroniza desde la interfaz con `syncLocalCaptures` y `NotificationCaptureSyncWorker.kt` lo hace en segundo plano. Por lo que se lee, solo el worker envía el texto de la notificación; y como el servidor usa `ignoreDuplicates: true`, gana el primero que llegue y el otro no aporta nada.
   - **Qué hacer:** confirma qué campos envía cada ruta, haz que el payload sea idéntico (mismo texto redactado y mismo consentimiento) y deja que el servidor complete la clasificación cuando la fila siga en `needs_review` y aún no tenga análisis, sin degradar nunca una fila ya revisada (`posted` o `ignored`).
   - **Criterios:** test de contrato de que ambas rutas generan el mismo formato; test de que una fila revisada no cambia.
@@ -316,7 +316,42 @@ Objetivo: que la detección de ingresos y gastos acierte más, filtre menos dato
 **Criterios de aceptación de la fase:** el corpus de 7.6 corre en CI; el payload a la IA no contiene datos sensibles (7.1); el importe determinista no se sobrescribe (7.2); cada captura hace como máximo una llamada a la IA salvo caso justificado (7.3); `autoPost` sigue en `false`; migraciones aplicables en base vacía y en una existente.
 
 ### Informe de la fase 7
-_(rellenar al terminar, por sub-PR: 7A, 7B, 7C, 7D)_
+
+Revisión del 6 de diciembre de 2026. Las fases 1 a 6 en `main` pasan `npm test` y `npm run build`. Las casillas 5.1, 5.3 y 5.4 siguen sin marcar por decisión del propietario.
+
+**7A (#80).** Corrección posterior a la revisión, aplicada en el mismo PR:
+- El redactor se tragaba el importe tras un IBAN ("…1332 de 500,00 €"), trataba fechas como teléfonos, borraba la línea entera del movimiento si llevaba el saldo y no ocultaba el nombre en "Has recibido … de Ana García". También ocultaba comercios de pagos con tarjeta ("Payment to Netflix").
+- Se reescribió con las mismas reglas en JS y Kotlin, y se añadieron 8 casos al corpus común. Los dos lenguajes pasan en CI.
+- El servidor ignoraba la preferencia de ocultar nombres en los gastos; ya la respeta.
+- Las migraciones de 7A sí están aplicadas en Supabase Preview (no en Producción).
+
+**7B (#81).**
+- 7.6: corpus de 60 casos sintéticos, `npm run eval:notifications` (dirección 60/60, categoría 42/42) y runner Kotlin con los mismos JSON.
+- 7.7: tabla `notification_capture_decisions` sin texto ni importes, con RLS, caducidad de 90 días y función de purga. Las consultas SQL de ejemplo y la retención están en `docs/notification-ai-evaluation.md`.
+- 7.8 queda **parcial**. Hechos: modelo configurable (`FINANCE_AI_MODEL` y `FINANCE_AI_MERCHANT_MODEL`), evidencia literal validada, prueba de texto hostil y hasta 20 confirmaciones del usuario (comercio → categoría, sin importes) en el prompt. Se devolvió el modelo por defecto a `llama-3.1-8b-instruct-fast` porque se había cambiado a Llama 3.3 70B sin cifras. Falta la comparación de modelos: el workflow manual se quedó sin cuota gratuita de Workers AI y no hay números.
+
+**7C (#89).**
+- 7.4: RPC `reinforce_merchant_category_rule` (SECURITY INVOKER y RLS) con la escalera 0,75 → 0,90 → 0,95, probada con pgTAP. Al confirmar un gasto se refuerza la regla.
+- Corregido en el servidor: la categoría de la IA ganaba a la regla confirmada, y la regla no se encontraba si la IA cambiaba la descripción.
+- 7.5: confirmado leyendo el código. En la APK, las reglas devolvían la lista de gastos. Las escrituras de reglas iban a `finance-management-write` también en la web, así que no se podían guardar en ninguna plataforma. Ahora un módulo único (`src/lib/merchant-resources.js`) sirve a Vercel y a la APK.
+- Desviación documentada: no se movió a la Edge Function, para evitar una tercera copia del código.
+
+**7D.**
+- 7.11 hecha:
+  - Un único constructor del envío (`NotificationSyncPayload.kt`) para el worker y la interfaz.
+  - El servidor completa filas `needs_review` sin análisis (`ai_analyzed_at`) y nunca toca filas revisadas.
+- 7.9, nivel 1, según tu decisión:
+  - El móvil detecta USD, GBP y otras monedas comunes y conserva la moneda.
+  - El servidor la respeta y no compara importes en monedas distintas.
+  - La revisión avisa, pide el importe en euros antes de confirmar y guarda "Original: 12,50 USD" como nota.
+  - El corpus tiene 64 casos (4 en otras monedas): dirección 64/64 y categoría 46/46.
+- 7.10, versión mínima, según tu decisión:
+  - Detección determinista de "traspaso" y equivalentes, sin llamar a la IA.
+  - Pregunta "¿Es un traspaso entre tus cuentas?" con *Descartar* y *Abrir Transferencias*.
+  - Migración `own_transfer_hint` sin cambios de RLS.
+  - Una sola política documentada.
+- **Desviación respecto al plan:** 7.10 no empareja transferencias. Lo decidiste tú (decisión C en `docs/PROPUESTA-7D-MONEDAS-Y-TRANSFERENCIAS.md`), así que no hay tests de emparejamiento. A cambio hay tests de la detección.
+- La página lee `own_transfer_hint` con una consulta de respaldo: si la web se publica antes que la migración, la revisión sigue funcionando sin la pregunta.
 
 ---
 
@@ -340,6 +375,8 @@ Condiciones comunes:
 - [ ] **8.7 Devoluciones de préstamos.** Cuando llegue un "te ha devuelto", proponer enlazarlo con la deuda correspondiente (`deudas`) y reducir el saldo pendiente.
 - [ ] **8.8 Previsión de saldo y presupuestos sugeridos.** Proyección a fin de mes y propuestas de presupuesto por categoría a partir del historial (percentiles). La IA solo redacta la explicación.
 - [ ] **8.9 Confirmación en lote opcional.** Permitir confirmar de una vez los pendientes de comercios con regla confirmada varias veces, con botón de deshacer. Debe ser opt-in y no cambia `autoPost = false`.
+- [ ] **8.10 Divisas, nivel 2.** Sugerir el importe en euros con un tipo de cambio del día. Enviaría la moneda y la fecha a un servicio externo de cambio; el usuario sigue confirmando el importe.
+- [ ] **8.11 Divisas, nivel 3.** Cuentas en otras monedas con saldo propio, conversión en transferencias entre monedas y totales del panel en una moneda de referencia. Necesita migraciones y cambios en informes.
 
 ### Informe de la fase 8
 _(rellenar al terminar, por función)_
@@ -363,7 +400,13 @@ Un agente no puede ni debe hacer esto: apúntalos aquí según vayan apareciendo
 - **Fase 7:** aportar ejemplos bancarios sintéticos o notificaciones reales completamente anonimizadas (sin nombres, IBAN ni cifras identificables) para ampliar el corpus de evaluación.
 - **Fase 7:** configurar `FINANCE_AI_MODEL` y los secretos de Cloudflare en Preview, y lanzar a mano el workflow de evaluación de la IA.
 - **Fase 7:** aplicar las migraciones nuevas (`capture_decisions`, importe y reglas de comercio) en Preview, validarlas y solo después en Producción.
-- **Fase 7:** decidir la política de transferencias entre cuentas propias y el tratamiento de divisas (7.9 y 7.10), y probar en el dispositivo real los flujos de captura, revisión y reglas de comercio en la APK.
+- **Fase 7:** aplicar en Preview las migraciones `20261206120000_merchant_rule_learning` y `20261206130000_capture_ai_enrichment`, desplegar `notification-capture-sync` en Preview y probar en la APK Preview: crear, editar y borrar reglas; confirmar dos veces un comercio; sincronizar con la app abierta y cerrada.
+- **Fase 7:** programar la purga de `notification_capture_decisions` con `pg_cron` en cada entorno (ver `docs/notification-ai-evaluation.md`).
+- **Fase 7:** cuando haya cuota de Workers AI, lanzar el workflow "Preview notification AI evaluation" y adjuntar el informe al PR #81 antes de cambiar el modelo por defecto.
+- **Fase 7:** la migración `20261206140000_own_transfer_hint` ya está aplicada en Preview. Falta desplegar `notification-capture-sync` en Preview; Producción, solo después de validar Preview.
+- **Fase 7:** probar en la APK Preview un pago en USD o GBP (por ejemplo con Revolut): debe aparecer el aviso de moneda, el botón Confirmar desactivado hasta escribir el importe en euros y la nota "Original: …" en el movimiento.
+- **Fase 7:** probar un aviso de traspaso entre tus cuentas con el consentimiento de IA activo: debe aparecer la pregunta "¿Es un traspaso entre tus cuentas?" y el botón *Abrir Transferencias* debe abrir esa sección.
+- **Fase 7:** probar en el dispositivo real los flujos de captura, revisión y reglas de comercio en la APK.
 
 ## Entregable final
 
