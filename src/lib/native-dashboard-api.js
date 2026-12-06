@@ -12,7 +12,10 @@ const READ_ONLY_DASHBOARD_ROUTES = Object.freeze({
 export function getReadOnlyFinanceResource(pathname, search = '') {
   if (pathname === '/api/gastos') {
     const query = new URLSearchParams(String(search || '').replace(/^\?/, ''))
-    if (query.get('resource') === 'categories') return 'expenseCategories'
+    const resource = query.get('resource')
+    if (resource === 'categories') return 'expenseCategories'
+    // Any other resource (merchant rules, lookups, captures) is not the expense list.
+    if (resource) return null
   }
 
   return READ_ONLY_DASHBOARD_ROUTES[pathname] || null

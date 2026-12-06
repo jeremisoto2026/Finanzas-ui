@@ -11,6 +11,7 @@ import { findFixedPaymentReconciliation } from '@/lib/fixed-payment-reconciliati
 import BankAppAuthorizationSetup from '@/components/BankAppAuthorizationSetup'
 import { parsePositiveIncomeAmount } from '@/lib/income-amount'
 import { recordNotificationDecisionResolution } from '@/lib/notification-decision-audit'
+import { reinforceMerchantRuleFromConfirmation } from '@/lib/merchant-rule-learning'
 
 
 const formatAmount = (amount, currencyCode = 'EUR') => new Intl.NumberFormat('es-ES', {
@@ -266,6 +267,11 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
         fingerprint: item.id,
         direction: 'expense',
         category: categories.find((category) => category.id === recordedCategoryId)?.name || null,
+      })
+      await reinforceMerchantRuleFromConfirmation({
+        supabase,
+        merchant: item.merchant,
+        categoryId: recordedCategoryId,
       })
 
       let linkedPayment = null
