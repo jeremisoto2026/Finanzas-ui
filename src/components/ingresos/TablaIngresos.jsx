@@ -381,7 +381,7 @@ export default function TablaIngresos() {
       )}
 
       {/* CABECERA PRINCIPAL, CON LA MISMA JERARQUÍA VISUAL QUE GASTOS */}
-      <section className="relative isolate overflow-hidden rounded-[26px] border border-slate-800/90 bg-gradient-to-br from-[#101b2d] via-slate-900 to-[#142b2a] p-5 shadow-2xl shadow-black/20 sm:p-7">
+      <section className="relative isolate overflow-hidden rounded-[26px] border border-slate-800/90 bg-gradient-to-br from-[#12161c] via-slate-900 to-[#142b2a] p-5 shadow-2xl shadow-black/20 sm:p-7">
         <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-emerald-500/10 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 left-1/3 h-48 w-48 rounded-full bg-cyan-500/5 blur-3xl" />
         <div className="relative flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
@@ -479,7 +479,7 @@ export default function TablaIngresos() {
       />
 
       {resumenCategorias.length > 0 && (
-        <section className="rounded-2xl border border-slate-800/90 bg-[#0f1a2a] p-4 shadow-lg shadow-black/10 sm:p-5">
+        <section className="rounded-2xl border border-slate-800/90 bg-[#12161c] p-4 shadow-lg shadow-black/10 sm:p-5">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <h2 className="text-sm font-semibold text-white">De dónde vienen tus ingresos</h2>
@@ -510,7 +510,7 @@ export default function TablaIngresos() {
         </section>
       )}
 
-<section aria-label="Todos los ingresos" className="min-w-0 overflow-hidden rounded-2xl border border-slate-800/90 bg-[#0f1a2a] shadow-xl shadow-black/10">
+<section aria-label="Todos los ingresos" className="min-w-0 overflow-hidden rounded-2xl border border-slate-800/90 bg-[#12161c] shadow-xl shadow-black/10">
             <div className="flex flex-col gap-3 border-b border-slate-800/80 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">

@@ -217,7 +217,7 @@ export default function FirstLoginPermissions({ userId }) {
   if (step === 'banks') {
     return (
       <div
-        className="fixed inset-0 z-[100] overflow-y-auto bg-[#080F1C]/[0.97] px-4 py-5 backdrop-blur-xl"
+        className="fixed inset-0 z-[100] overflow-y-auto bg-[#0b0e12]/[0.97] px-4 py-5 backdrop-blur-xl"
         style={{
           paddingTop: 'calc(1.25rem + var(--safe-area-inset-top, env(safe-area-inset-top, 0px)))',
           paddingBottom: 'calc(1.25rem + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))',
@@ -253,7 +253,7 @@ export default function FirstLoginPermissions({ userId }) {
 
   return (
     <div
-      className="fixed inset-0 z-[100] overflow-y-auto bg-[#080F1C]/[0.97] px-4 py-5 backdrop-blur-xl"
+      className="fixed inset-0 z-[100] overflow-y-auto bg-[#0b0e12]/[0.97] px-4 py-5 backdrop-blur-xl"
       style={{
         paddingTop: 'calc(1.25rem + var(--safe-area-inset-top, env(safe-area-inset-top, 0px)))',
         paddingBottom: 'calc(1.25rem + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))',

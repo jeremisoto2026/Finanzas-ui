@@ -152,7 +152,7 @@ export default function ResumenMensual({ month, onMonthChange }) {
 
   return (
     <>
-      <Card className="overflow-hidden border border-slate-700/70 bg-[#0b1424] shadow-xl shadow-black/15">
+      <Card className="overflow-hidden border border-slate-700/70 bg-[#12161c] shadow-xl shadow-black/15">
         <div className="flex flex-col gap-4 border-b border-slate-800/90 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-[18px]">
           <div className="flex min-w-0 items-center gap-3">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-emerald-400/15 bg-emerald-400/[0.08] text-emerald-300">
@@ -294,7 +294,7 @@ export default function ResumenMensual({ month, onMonthChange }) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="month-picker-title"
-            className="relative z-10 w-full max-w-[390px] overflow-hidden rounded-t-[26px] border border-slate-700/90 bg-[#0b1424] shadow-2xl shadow-black/50 sm:rounded-[26px]"
+            className="relative z-10 w-full max-w-[390px] overflow-hidden rounded-t-[26px] border border-slate-700/90 bg-[#12161c] shadow-2xl shadow-black/50 sm:rounded-[26px]"
           >
             <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
               <div>

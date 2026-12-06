@@ -16,7 +16,7 @@ export default function ExpenseFilters({
   return (
     <>
       {/* FILTROS DEL HISTORIAL */}
-      <section aria-label="Filtros de gastos" className="overflow-hidden rounded-2xl border border-slate-800/90 bg-[#0f1a2a] shadow-lg shadow-black/10">
+      <section aria-label="Filtros de gastos" className="overflow-hidden rounded-2xl border border-slate-800/90 bg-[#12161c] shadow-lg shadow-black/10">
       <div className="flex flex-col gap-3 border-b border-slate-800/80 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
       <div className="flex items-start gap-3">
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-rose-400/15 bg-rose-500/10 text-rose-300">

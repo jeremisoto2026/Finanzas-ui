@@ -108,7 +108,7 @@ export default function FirstLoginWebSetup({ userId }) {
   const denied = permission === 'denied'
 
   return (
-    <div className="fixed inset-0 z-[100] overflow-y-auto bg-[#080F1C]/[0.97] px-4 py-6 backdrop-blur-xl" role="presentation">
+    <div className="fixed inset-0 z-[100] overflow-y-auto bg-[#0b0e12]/[0.97] px-4 py-6 backdrop-blur-xl" role="presentation">
       <div className="flex min-h-full items-center justify-center">
         <section
           role="dialog"

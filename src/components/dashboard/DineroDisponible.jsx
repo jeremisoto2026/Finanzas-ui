@@ -11,6 +11,14 @@ const formatMoney = (amount, currency = 'EUR') => new Intl.NumberFormat('es-ES',
   currency,
 }).format(Number(amount || 0))
 
+// Muestra los céntimos atenuados para que la cifra principal se lea de un vistazo.
+function MoneyFigure({ value }) {
+  const text = String(value || '')
+  const match = text.match(/^(.*?)(,d{2})(s*S*)$/)
+  if (!match) return text
+  return <>{match[1]}<span className="text-slate-500">{match[2]}</span>{match[3]}</>
+}
+
 export default function DineroDisponible({ selectedMonth }) {
   const [accounts, setAccounts] = useState([])
   const [reservations, setReservations] = useState([])
@@ -173,7 +181,7 @@ export default function DineroDisponible({ selectedMonth }) {
   ), [totalsByCurrency, reservedByCurrency])
 
   return (
-    <Card className="overflow-hidden rounded-[1.65rem] border border-slate-700/80 bg-[#0b1424] shadow-2xl shadow-black/20 ring-1 ring-white/[0.025]">
+    <Card className="overflow-hidden rounded-[1.65rem] border border-slate-700/80 bg-[#12161c] shadow-2xl shadow-black/20 ring-1 ring-white/[0.025]">
       <CardHeader className="mb-5 flex flex-col gap-3 border-b border-slate-800/90 bg-gradient-to-r from-emerald-950/35 via-slate-900/10 to-transparent px-5 pb-5 pt-5 sm:flex-row sm:items-center sm:px-6">
         <div className="flex items-center gap-3">
           <div className="rounded-2xl border border-emerald-400/20 bg-emerald-400/10 p-3 shadow-lg shadow-emerald-950/30">
@@ -210,24 +218,20 @@ export default function DineroDisponible({ selectedMonth }) {
         ) : (
           <>
             <div className="grid gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-              <div className="relative isolate flex min-h-52 flex-col justify-center overflow-hidden rounded-[1.4rem] border border-emerald-400/20 bg-gradient-to-br from-emerald-950 via-[#0c2828] to-slate-950 p-6 shadow-xl shadow-emerald-950/20 sm:p-7">
-                <div className="flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.7)]" />
-                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-200">Dinero disponible</p>
-                </div>
-                <p className="mt-2 max-w-md text-xs leading-5 text-emerald-100/65">Lo que tienes libre para gastar o utilizar. Ya se han restado tus reservas.</p>
+              <div className="relative isolate flex min-h-48 flex-col justify-center overflow-hidden rounded-2xl border border-white/[0.06] bg-slate-900 p-5 sm:p-7">
+                <p className="text-xs font-medium text-slate-400">Dinero disponible</p>
                 {Object.entries(availableByCurrency).length === 0 ? (
                   <p className="mt-4 text-2xl font-semibold text-white">Sin cuentas</p>
                 ) : reservationsLoading ? (
-                  <p className="mt-4 text-sm text-emerald-100/80">Calculando tu dinero libre…</p>
+                  <p className="mt-4 text-sm text-slate-300">Calculando tu dinero libre…</p>
                 ) : reservationsError ? (
                   <p className="mt-4 text-sm font-medium text-rose-200">No podemos confirmar el dinero disponible</p>
                 ) : (
                   <div className="relative z-10 mt-3 space-y-3">
                     {Object.entries(availableByCurrency).map(([currency, amount]) => (
                       <div key={currency}>
-                        <p className="text-4xl font-extrabold tracking-[-0.05em] text-white sm:text-5xl lg:text-[3.35rem]">{formatMoney(amount, currency)}</p>
-                        <p className="mt-1 text-[11px] font-medium text-emerald-100/65">Disponible en {currency}</p>
+                        <p className="text-[2.6rem] font-bold leading-none tracking-[-0.03em] tabular-nums text-slate-100 sm:text-5xl"><MoneyFigure value={formatMoney(amount, currency)} /></p>
+                        <p className="mt-2 text-xs text-slate-400">Libre para gastar en {currency}, con tus reservas ya restadas.</p>
                       </div>
                     ))}
                   </div>
@@ -246,11 +250,11 @@ export default function DineroDisponible({ selectedMonth }) {
                 ) : (
                   <div className="grid gap-3 sm:grid-cols-2">
                     {accounts.map((account) => (
-                      <div key={account.id} className="min-w-0 rounded-2xl border border-slate-800/90 bg-slate-900/65 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-500/30 hover:bg-slate-900">
+                      <div key={account.id} className="min-w-0 rounded-2xl border border-white/[0.06] bg-slate-900 p-4 transition-colors duration-200 hover:bg-slate-800/70">
                         <div className="flex items-center gap-2">
                           <Landmark className="h-4 w-4 shrink-0 text-slate-500" />
                           <span className="min-w-0 truncate text-sm font-medium text-slate-200">{account.name}</span>
-                          <button type="button" onClick={() => openAccountBalanceEditor(account)} className="ml-auto rounded-lg p-1.5 text-sky-300 transition hover:bg-slate-800" title={`Ajustar saldo de ${account.name}`} aria-label={`Ajustar saldo de ${account.name}`}><Pencil className="h-4 w-4" /></button>
+                          <button type="button" onClick={() => openAccountBalanceEditor(account)} className="ml-auto rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-slate-100" title={`Ajustar saldo de ${account.name}`} aria-label={`Ajustar saldo de ${account.name}`}><Pencil className="h-4 w-4" /></button>
                         </div>
                         <p className="mt-3 text-2xl font-bold tracking-tight tabular-nums text-white">
                           {formatMoney(account.balance, account.currencyCode)}
@@ -268,20 +272,20 @@ export default function DineroDisponible({ selectedMonth }) {
             </div>
 
             <div className="grid gap-3 border-t border-slate-800/90 pt-5 sm:grid-cols-2">
-              <div className="rounded-2xl border border-slate-700/80 bg-slate-900/55 p-4">
+              <div className="rounded-2xl border border-white/[0.06] bg-slate-900 p-4">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.13em] text-slate-400">Dinero total en tus cuentas</p>
                 {Object.entries(totalsByCurrency).map(([currency, amount]) => <p key={currency} className="mt-2 text-2xl font-bold tabular-nums text-white">{formatMoney(amount, currency)}</p>)}
                 <p className="mt-1 text-xs text-slate-500">Dinero registrado en tus bancos, antes de restar reservas.</p>
               </div>
               {budgetSummary.month && (
-                <div className="rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/[0.09] to-slate-950/50 p-4 shadow-lg shadow-black/10">
+                <div className="rounded-2xl border border-white/[0.06] bg-slate-900 p-4">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.13em] text-amber-300/80">Margen de presupuesto · {new Date(budgetSummary.month + '-01T00:00:00').toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}</p>
                   <p className="mt-2 text-2xl font-semibold tabular-nums text-white">{formatMoney(budgetSummary.remaining)}</p>
                   <p className="mt-1 text-xs text-slate-400">Límite {formatMoney(budgetSummary.planned)} · Gastado {formatMoney(budgetSummary.spent)}.</p>
                 </div>
               )}
 
-              <div className="rounded-xl border border-amber-500/20 bg-amber-500/[0.06] p-4">
+              <div className="rounded-2xl border border-white/[0.06] bg-slate-900 p-4">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.13em] text-amber-300/80">Dinero reservado</p>
                 {reservationsLoading ? (
                   <p className="mt-2 text-sm text-slate-300">Comprobando reservas…</p>

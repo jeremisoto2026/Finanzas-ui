@@ -1,5 +1,6 @@
-import { lazy, Suspense, useState } from 'react'
-import { CalendarDays, ChevronRight, CircleDollarSign, BarChart3, Wallet } from 'lucide-react'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronRight, Inbox, Wallet } from 'lucide-react'
+import { supabase } from '@/lib/supabase'
 import DineroDisponible from '@/components/dashboard/DineroDisponible'
 import ResumenMensual from '@/components/dashboard/ResumenMensual'
 import { getMadridMonth } from '@/lib/dashboard-monthly-summary'
@@ -8,70 +9,119 @@ import ResumenObligaciones from '@/components/dashboard/ResumenObligaciones'
 const GraficoGastos = lazy(() => import('@/components/dashboard/GraficoGastos'))
 const GraficoIngresos = lazy(() => import('@/components/dashboard/GraficoIngresos'))
 
-function SectionHeading({ icon: Icon, eyebrow, title, description, trailing }) {
+function SectionHeading({ title, description, trailing }) {
   return (
-    <div className="flex flex-col gap-3 border-b border-slate-800/80 pb-3 sm:flex-row sm:items-end sm:justify-between">
-      <div className="flex min-w-0 items-start gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-400/15 bg-emerald-400/[0.08] text-emerald-300"><Icon className="h-[18px] w-[18px]" strokeWidth={1.9} /></span>
-        <div className="min-w-0">
-          <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-emerald-400/85">{eyebrow}</p>
-          <h2 className="mt-1 text-lg font-semibold tracking-tight text-white sm:text-xl">{title}</h2>
-          {description && <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-400 sm:text-sm">{description}</p>}
-        </div>
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+      <div className="min-w-0">
+        <h2 className="text-base font-semibold tracking-tight text-slate-100 sm:text-lg">{title}</h2>
+        {description && <p className="mt-0.5 max-w-2xl text-xs leading-5 text-slate-400 sm:text-sm">{description}</p>}
       </div>
       {trailing && <div className="sm:ml-auto">{trailing}</div>}
     </div>
   )
 }
 
+function useDisplayName() {
+  const [name, setName] = useState('')
+  useEffect(() => {
+    let active = true
+    ;(async () => {
+      try {
+        const { data: auth } = await supabase.auth.getUser()
+        const user = auth?.user
+        if (!user) return
+        const { data } = await supabase.from('profiles').select('display_name').eq('id', user.id).maybeSingle()
+        const raw = String(data?.display_name || user.user_metadata?.full_name || user.user_metadata?.name || '').trim()
+        if (active && raw) setName(raw.split(/s+/)[0])
+      } catch {
+        // El saludo es decorativo: sin nombre se muestra «Hola».
+      }
+    })()
+    return () => { active = false }
+  }, [])
+  return name
+}
+
+const quickActions = [
+  { key: 'expense', label: 'Gasto', icon: ArrowUpRight },
+  { key: 'income', label: 'Ingreso', icon: ArrowDownLeft },
+  { key: 'transfer', label: 'Traspaso', icon: ArrowLeftRight },
+]
+
 function ChartLoading() {
   return <div role="status" className="min-h-72 animate-pulse rounded-2xl border border-slate-800 bg-slate-900/60" />
 }
 
-export default function Dashboard({ onNavigate }) {
+export default function Dashboard({ onNavigate, onAdd, pendingCount = 0 }) {
+  const displayName = useDisplayName()
   const [selectedMonth, setSelectedMonth] = useState(getMadridMonth)
   const today = new Date()
-  const dateLabel = today.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  const dateLabel = today.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
 
   return (
-    <div className="mx-auto w-full max-w-[1500px] space-y-7 pb-8 md:space-y-9">
-      <header className="relative isolate overflow-hidden rounded-2xl border border-slate-800/90 bg-[#0f1a2a] shadow-xl shadow-black/15">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,rgba(16,185,129,0.12),transparent_54%)]" />
-        <div className="p-4 sm:p-6 lg:p-7">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-            <div className="min-w-0 max-w-2xl">
-              <p className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-300"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />Resumen financiero</p>
-              <h1 className="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">Inicio</h1>
-              <p className="mt-1.5 max-w-xl text-sm leading-6 text-slate-400">Tu dinero, tus pagos y tus movimientos en un solo vistazo.</p>
-            </div>
-            <div className="flex w-fit items-center gap-3 rounded-xl border border-slate-700/80 bg-slate-950/45 px-3.5 py-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-400/10 text-emerald-300"><CalendarDays className="h-[17px] w-[17px]" /></span>
-              <span><span className="block text-[9px] font-bold uppercase tracking-[0.15em] text-slate-500">Hoy</span><span className="mt-0.5 block text-xs font-semibold capitalize text-slate-100">{dateLabel}</span></span>
-            </div>
+    <div className="mx-auto w-full max-w-[1500px] space-y-8 pb-8 md:space-y-10">
+      <header className="space-y-5">
+        <div className="flex items-center gap-3">
+          <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-800 text-sm font-semibold text-slate-200">{(displayName || 'F').charAt(0).toUpperCase()}</span>
+          <div className="min-w-0">
+            <p className="text-xs capitalize text-slate-400">{dateLabel}</p>
+            <h1 className="truncate text-xl font-bold tracking-tight text-slate-100 sm:text-2xl">{displayName ? 'Hola, ' + displayName : 'Hola'}</h1>
           </div>
         </div>
+
+        <div className="grid grid-cols-3 gap-2.5 sm:max-w-md">
+          {quickActions.map((action) => {
+            const Icon = action.icon
+            return (
+              <button
+                key={action.key}
+                type="button"
+                onClick={() => action.key === 'transfer' ? onNavigate?.('Transferencias') : onAdd?.(action.key)}
+                className="flex min-h-[4.5rem] flex-col items-center justify-center gap-1.5 rounded-2xl border border-white/[0.06] bg-slate-900 text-xs font-medium text-slate-300 transition-colors hover:bg-slate-800"
+              >
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-800 text-slate-100"><Icon className="h-4 w-4" strokeWidth={2} /></span>
+                {action.label}
+              </button>
+            )
+          })}
+        </div>
+
+        {pendingCount > 0 && (
+          <button
+            type="button"
+            onClick={() => onNavigate?.('Movimientos pendientes')}
+            className="flex w-full items-center gap-3 rounded-2xl border border-amber-400/20 bg-amber-400/[0.07] p-3.5 text-left transition-colors hover:bg-amber-400/[0.11] sm:max-w-md"
+          >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-400/15 text-amber-300"><Inbox className="h-[18px] w-[18px]" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold text-amber-100"><span className="tabular-nums">{pendingCount}</span> {pendingCount === 1 ? 'movimiento por revisar' : 'movimientos por revisar'}</span>
+              <span className="block text-xs text-amber-200/70">Detectados en los avisos de tu banco</span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-amber-300" />
+          </button>
+        )}
       </header>
 
       <section aria-label="Dinero disponible" className="space-y-4">
-        <SectionHeading icon={CircleDollarSign} eyebrow="01 · TU DINERO" title="Tu dinero disponible" description="La cantidad que puedes utilizar ahora, después de descontar tus reservas activas." />
+        <SectionHeading title="Tu dinero disponible" description="La cantidad que puedes utilizar ahora, después de descontar tus reservas activas." />
         <DineroDisponible selectedMonth={selectedMonth} />
         <ResumenMensual month={selectedMonth} onMonthChange={setSelectedMonth} />
       </section>
 
       <section aria-label="Próximos compromisos" className="space-y-4">
-        <SectionHeading icon={CalendarDays} eyebrow="02 · LO QUE VIENE" title="Pagos y compromisos" description="Ten a la vista las cuotas, pagos fijos y cantidades pendientes." trailing={<button type="button" onClick={() => onNavigate?.('Calendario')} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900/60 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:border-emerald-500/35 hover:text-emerald-300">Abrir calendario <ChevronRight className="h-3.5 w-3.5" /></button>} />
+        <SectionHeading title="Próximos pagos" description="Ten a la vista las cuotas, pagos fijos y cantidades pendientes." trailing={<button type="button" onClick={() => onNavigate?.('Calendario')} className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-emerald-400 transition hover:text-emerald-300">Ver calendario <ChevronRight className="h-3.5 w-3.5" /></button>} />
         <ResumenObligaciones />
       </section>
 
       <section aria-label="Evolución financiera" className="space-y-4">
-        <SectionHeading icon={BarChart3} eyebrow="03 · TU EVOLUCIÓN" title="Ingresos y gastos" description="Compara tus entradas y salidas contabilizadas del mismo mes. Cambia el periodo desde el resumen mensual." trailing={<span className="inline-flex w-fit items-center gap-2 rounded-lg border border-slate-700/80 bg-slate-900/60 px-3 py-2 text-[10px] font-medium text-slate-400"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />Datos registrados</span>} />
+        <SectionHeading title="Ingresos y gastos" description="Compara tus entradas y salidas contabilizadas del mismo mes. Cambia el periodo desde el resumen mensual."  />
         <div className="grid min-w-0 grid-cols-1 items-start gap-4 2xl:grid-cols-2">
           <div className="min-w-0"><Suspense fallback={<ChartLoading />}><GraficoIngresos month={selectedMonth} /></Suspense></div>
           <div className="min-w-0"><Suspense fallback={<ChartLoading />}><GraficoGastos month={selectedMonth} /></Suspense></div>
         </div>
       </section>
 
-      <div className="flex items-start gap-2 rounded-xl border border-slate-800/80 bg-slate-900/35 px-3.5 py-3 text-[11px] leading-5 text-slate-500">
+      <div className="flex items-start gap-2 rounded-xl border border-slate-800/80 bg-slate-900/35 px-3.5 py-3 text-[11px] leading-5 text-slate-400">
         <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
         <p>El resumen reúne información de tus cuentas y movimientos. Los presupuestos orientan tus gastos y las reservas representan dinero apartado; no son cargos bancarios.</p>
       </div>

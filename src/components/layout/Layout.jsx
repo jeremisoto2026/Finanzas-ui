@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
-import { Home, Receipt, TrendingUp, Landmark, MoreHorizontal, X, ChevronRight, ArrowLeftRight, Wallet, CalendarDays, CircleDollarSign, ArrowDownCircle, BellRing, Settings, BrainCircuit } from 'lucide-react'
+import { Home, Receipt, TrendingUp, Landmark, MoreHorizontal, X, ChevronRight, ArrowLeftRight, Wallet, CalendarDays, CircleDollarSign, ArrowDownCircle, BellRing, Settings, BrainCircuit, Inbox, PieChart, LogOut } from 'lucide-react'
 import Sidebar from './Sidebar'
 import Navbar from './Navbar'
 import { useSettingsAttention } from '@/hooks/useSettingsAttention'
@@ -24,55 +24,48 @@ const showAiLab = import.meta.env.VITE_FINANCE_AI_LAB_ENABLED === 'true'
 const primaryItems = [
   { name: 'Dashboard', label: 'Inicio', icon: Home },
   { name: 'Gastos', label: 'Gastos', icon: Receipt },
+  { name: 'Movimientos pendientes', label: 'Revisar', icon: Inbox },
   { name: 'Calendario', label: 'Calendario', icon: CalendarDays },
-  { name: 'Ingresos', label: 'Ingresos', icon: TrendingUp },
   { name: 'Mas', label: 'Más', icon: MoreHorizontal },
 ]
 
+const primaryPages = ['Dashboard', 'Gastos', 'Movimientos pendientes', 'Calendario']
+
 const mobileSections = [
   {
-    title: 'Cuentas y dinero',
-    description: 'Administra tus cuentas y movimientos entre ellas',
+    title: 'Dinero',
     items: [
-      { name: 'Cuentas', description: 'Consulta saldos y el estado de tus cuentas', icon: Landmark },
-      { name: 'Transferencias', description: 'Mueve dinero entre tus propias cuentas', icon: ArrowLeftRight },
+      { name: 'Ingresos', description: 'Entradas de dinero', icon: TrendingUp },
+      { name: 'Cuentas', description: 'Saldos y estado de tus cuentas', icon: Landmark },
+      { name: 'Transferencias', description: 'Entre tus propias cuentas', icon: ArrowLeftRight },
+      { name: 'Deudas y reposiciones', description: 'Préstamos y dinero por recuperar', icon: CircleDollarSign },
+      { name: 'Reservas', description: 'Dinero que has apartado', icon: Wallet },
     ],
   },
   {
     title: 'Planificación',
-    description: 'Organiza tus pagos y tu presupuesto',
     items: [
-      { name: 'Gestión financiera', description: 'Pagos fijos, cuotas y presupuestos', icon: Wallet },
+      { name: 'Gestión financiera', description: 'Presupuestos, pagos fijos y cuotas', icon: PieChart },
     ],
   },
   {
-    title: 'Control financiero',
-    description: 'Haz seguimiento del dinero pendiente y apartado',
+    title: 'Automatización',
     items: [
-      { name: 'Deudas y reposiciones', description: 'Controla préstamos y dinero pendiente de recuperar', icon: CircleDollarSign },
-      { name: 'Reservas', description: 'Consulta el dinero que has apartado', icon: Wallet },
+      { name: 'Movimientos pendientes', description: 'Confirma los movimientos detectados', icon: ArrowDownCircle },
+      ...(showAiLab ? [{ name: 'Laboratorio de IA', description: 'Prueba la clasificación inteligente', icon: BrainCircuit }] : []),
     ],
   },
   {
-    title: 'Herramientas',
-    description: 'Consulta y confirma los movimientos detectados',
-    items: [
-      { name: 'Movimientos pendientes', description: 'Consulta y confirma los movimientos detectados', icon: ArrowDownCircle },
-    ],
-  },
-  ...(showAiLab ? [{ title: 'Inteligencia', description: 'Herramientas de pruebas', items: [{ name: 'Laboratorio de IA', description: 'Prueba y valida la clasificación inteligente', icon: BrainCircuit }] }] : []),
-  {
-    title: 'Preferencias',
-    description: 'Configura avisos y protege tu aplicación',
+    title: 'Ajustes',
     items: [
       { name: 'Recordatorios', description: 'Avisos de pagos y fechas importantes', icon: BellRing },
-      { name: 'Ajustes', description: 'Aplicaciones bancarias, permisos y seguridad', icon: Settings },
+      { name: 'Ajustes', description: 'Apps del banco, privacidad e IA, seguridad', icon: Settings },
     ],
   },
 ]
 
-function PageContent({ activePage, onNavigate, attentionCounts }) {
-  if (activePage === 'Dashboard') return <Dashboard onNavigate={onNavigate} />
+function PageContent({ activePage, onNavigate, attentionCounts, onAdd }) {
+  if (activePage === 'Dashboard') return <Dashboard onNavigate={onNavigate} onAdd={onAdd} pendingCount={Number(attentionCounts['Movimientos pendientes'] || 0)} />
   if (activePage === 'Gastos') return <Gastos />
   if (activePage === 'Ingresos') return <Ingresos />
   if (activePage === 'Ajustes') return <Ajustes onNavigate={onNavigate} attentionCounts={attentionCounts} />
@@ -252,7 +245,7 @@ export default function Layout({ onSignOut }) {
 
         <main className="app-main mx-auto min-w-0 w-full max-w-[1760px] px-3 pb-28 pt-5 sm:px-5 md:px-7 md:pt-7 lg:px-8 lg:pb-10 2xl:px-10">
           <Suspense fallback={<LoadingView />}>
-            <PageContent activePage={activePage} onNavigate={cambiarPagina} attentionCounts={attentionCounts} />
+            <PageContent activePage={activePage} onNavigate={cambiarPagina} attentionCounts={attentionCounts} onAdd={abrirNuevoMovimiento} />
           </Suspense>
         </main>
       </div>
@@ -269,62 +262,61 @@ export default function Layout({ onSignOut }) {
             className="mobile-more-sheet"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="mb-4 flex items-start justify-between gap-3">
-              <div>
-                <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-emerald-400">Tu espacio financiero</p>
-                <h2 id="mobile-more-title" className="mt-1 text-xl font-semibold tracking-tight text-white">Más herramientas</h2>
-                <p className="mt-1 text-xs leading-5 text-slate-400">Todo lo que necesitas, organizado por función.</p>
-              </div>
-              <button type="button" onClick={cerrarMenuMas} aria-label="Cerrar menú" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-slate-800 text-slate-300">
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <h2 id="mobile-more-title" className="text-[22px] font-bold tracking-tight text-slate-100">Más</h2>
+              <button type="button" onClick={cerrarMenuMas} aria-label="Cerrar menú" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-slate-900 text-slate-300">
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="space-y-4">
-              {mobileSections.map((section) => {
-                // No mostrar en el menú el destino que ya está abierto: evita un acceso redundante.
-                const visibleItems = section.items.filter((item) => item.name !== activePage)
-                if (visibleItems.length === 0) return null
-                return (
+            {mobileSections.map((section) => {
+              // No mostrar en el menú el destino que ya está abierto: evita un acceso redundante.
+              const visibleItems = section.items.filter((item) => item.name !== activePage)
+              if (visibleItems.length === 0) return null
+              return (
                 <div key={section.title}>
-                  <div className="mb-2 px-1">
-                    <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-300">{section.title}</h3>
-                    <p className="mt-0.5 text-[10px] text-slate-500">{section.description}</p>
-                  </div>
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    {visibleItems.map((item) => {
+                  <h3 className="mb-1.5 mt-5 px-1 text-xs font-semibold text-slate-500">{section.title}</h3>
+                  <nav aria-label={section.title} className="overflow-hidden rounded-2xl border border-white/[0.06] bg-slate-900">
+                    {visibleItems.map((item, index) => {
                       const ItemIcon = item.icon
                       const itemAttention = Number(attentionCounts[item.name] || 0)
                       return (
-                      <button
-                        key={item.name}
-                        type="button"
-                        onClick={() => cambiarPagina(item.name)}
-                        className="group flex min-h-[4.15rem] items-center gap-3 rounded-xl border border-slate-700/60 bg-slate-800/45 px-3 py-3 text-left transition-all hover:border-emerald-400/30 hover:bg-slate-800/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
-                      >
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-700/70 text-emerald-300 transition-colors group-hover:bg-emerald-400/10">
-                          <ItemIcon className="h-[17px] w-[17px]" strokeWidth={1.9} />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-xs font-semibold text-slate-100">{item.name}</span>
-                          <span className="mt-0.5 block text-[10px] leading-4 text-slate-400">{item.description}</span>
-                        </span>
-                        {itemAttention > 0 && (
-                          <span
-                            aria-label={itemAttention + (itemAttention === 1 ? ' pendiente sin revisar' : ' pendientes sin revisar')}
-                            className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-bold leading-none tabular-nums text-white"
-                          >
-                            {itemAttention > 99 ? '99+' : itemAttention}
+                        <button
+                          key={item.name}
+                          type="button"
+                          onClick={() => cambiarPagina(item.name)}
+                          className={'group flex min-h-14 w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-slate-800/60 ' + (index > 0 ? 'border-t border-white/[0.05]' : '')}
+                        >
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-slate-800 text-slate-300">
+                            <ItemIcon className="h-4 w-4" strokeWidth={1.8} />
                           </span>
-                        )}
-                        <ChevronRight className="h-4 w-4 shrink-0 text-slate-500 transition-transform group-hover:translate-x-0.5 group-hover:text-emerald-300" />
-                      </button>
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-sm font-medium text-slate-100">{item.name}</span>
+                            <span className="block truncate text-xs text-slate-500">{item.description}</span>
+                          </span>
+                          {itemAttention > 0 && (
+                            <span
+                              aria-label={itemAttention + (itemAttention === 1 ? ' pendiente sin revisar' : ' pendientes sin revisar')}
+                              className="inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-amber-400/15 px-2 text-xs font-semibold tabular-nums text-amber-300"
+                            >
+                              {itemAttention > 99 ? '99+' : itemAttention}
+                            </span>
+                          )}
+                          <ChevronRight className="h-4 w-4 shrink-0 text-slate-500" />
+                        </button>
                       )
                     })}
-                  </div>
+                  </nav>
                 </div>
-                )
-              })}
-            </div>
+              )
+            })}
+            <button
+              type="button"
+              onClick={() => { cerrarMenuMas(); onSignOut?.() }}
+              className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-rose-400/25 bg-transparent text-sm font-semibold text-rose-300 transition-colors hover:bg-rose-500/10"
+            >
+              <LogOut className="h-4 w-4" />
+              Cerrar sesión
+            </button>
           </section>
         </div>
       )}
@@ -333,20 +325,25 @@ export default function Layout({ onSignOut }) {
         {primaryItems.map((item) => {
           const Icon = item.icon
           const active = item.name === 'Mas'
-            ? mobileMoreOpen || !['Dashboard', 'Gastos', 'Ingresos', 'Calendario'].includes(activePage)
-            : activePage === item.name
+            ? mobileMoreOpen || !primaryPages.includes(activePage)
+            : activePage === item.name && !mobileMoreOpen
+          const reviewCount = Number(attentionCounts['Movimientos pendientes'] || 0)
+          const badge = item.name === 'Movimientos pendientes'
+            ? reviewCount
+            : item.name === 'Mas' ? Math.max(0, attentionTotal - reviewCount) : 0
           return (
             <button
               key={item.name}
               type="button"
               aria-current={active ? 'page' : undefined}
               aria-expanded={item.name === 'Mas' ? mobileMoreOpen : undefined}
+              aria-label={badge > 0 ? item.label + ', ' + badge + ' por revisar' : undefined}
               onClick={() => cambiarPagina(item.name)}
               className={'mobile-nav-item ' + (active ? 'is-active' : '')}
             >
               <span className="relative inline-flex">
-                <Icon className="h-5 w-5" strokeWidth={active ? 2.4 : 1.8} />
-                {item.name === 'Mas' && attentionTotal > 0 && <span className="absolute -right-2 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-bold leading-none text-white">{attentionTotal > 99 ? '99+' : attentionTotal}</span>}
+                <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.1 : 1.8} />
+                {badge > 0 && <span className={'absolute -right-1.5 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold leading-none ' + (item.name === 'Mas' ? 'bg-rose-500 text-white' : 'bg-amber-400 text-slate-950')}>{badge > 99 ? '99+' : badge}</span>}
               </span>
               <span>{item.label}</span>
             </button>

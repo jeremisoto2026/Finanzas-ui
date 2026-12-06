@@ -65,7 +65,7 @@ const groups = [
 
 export default function Sidebar({ activePage, setActivePage, attentionCount = 0 }) {
   return (
-    <aside className="app-sidebar hidden w-[17rem] shrink-0 flex-col border-r border-slate-800/80 bg-[#0A1423] shadow-xl shadow-black/10 lg:sticky lg:top-0 lg:flex lg:h-screen lg:overflow-y-auto">
+    <aside className="app-sidebar hidden w-[17rem] shrink-0 flex-col border-r border-slate-800/80 bg-[#0b0e12] shadow-xl shadow-black/10 lg:sticky lg:top-0 lg:flex lg:h-screen lg:overflow-y-auto">
       <div className="border-b border-slate-800/80 px-5 pb-5 pt-6">
         <img
           src="/finanzas-logo-horizontal-dark.svg"
