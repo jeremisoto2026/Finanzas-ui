@@ -25,3 +25,9 @@ test('allows only expense and income creation from Android', () => {
   assert.equal(getAndroidCreateKind('/api/cuentas'), null)
   assert.equal(getAndroidCreateKind('/api/transferencias'), null)
 })
+
+test('merchant resources never fall back to the expense list on Android', () => {
+  assert.equal(getReadOnlyFinanceResource('/api/gastos', '?resource=merchant-rules'), null)
+  assert.equal(getReadOnlyFinanceResource('/api/gastos', '?resource=merchant-lookup'), null)
+  assert.equal(getReadOnlyFinanceResource('/api/gastos', '?resource=notification-captures'), null)
+})

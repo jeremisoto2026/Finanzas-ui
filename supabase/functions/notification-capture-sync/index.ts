@@ -529,6 +529,16 @@ Deno.serve(async (req: Request) => {
       String(rule.merchant_key || ""),
       rule,
     ]))
+    // Rules learned from confirmations (7.4) are keyed by the reviewed merchant name, which may be
+    // the parser merchant or the AI description; look up both so either source finds the rule.
+    const findSavedMerchantRule = (rules: Map<string, any>, names: string[]) => {
+      for (const name of names) {
+        const key = normalizeMerchantKey(String(name || ""))
+        const rule = key.length >= 2 ? rules.get(key) || rules.get(name) : null
+        if (rule) return rule
+      }
+      return null
+    }
     // Up to 20 confirmed merchant → category pairs (no amounts) used as prompt preferences.
     const userCategoryExamples = aiProcessingConsent
       ? buildUserCategoryExamples({ rules: merchantRules || [], categories: [...(categories || []), ...(incomeCategories || [])] })
@@ -591,7 +601,7 @@ Deno.serve(async (req: Request) => {
       const analysis = directionById.get(capture.id)
       const direction = classifyExplicitBankNotificationDirection(capture.notificationText) || analysis?.direction || null
       const merchantKey = normalizeMerchantKey(analysis?.description || capture.merchant)
-      const savedRule = rulesByKey.get(merchantKey)
+      const savedRule = findSavedMerchantRule(rulesByKey, [capture.merchant, merchantKey])
       const hasConfirmedRule = savedRule &&
         Number(savedRule.confidence || 0) >= 0.9 &&
         expenseCategoryIds.has(savedRule.category_id)
@@ -735,7 +745,7 @@ Deno.serve(async (req: Request) => {
         continue
       }
       const merchantKey = normalizeMerchantKey(notificationAnalysis?.description || capture.merchant)
-      const savedRule = rulesByKey.get(merchantKey)
+      const savedRule = findSavedMerchantRule(rulesByKey, [capture.merchant, merchantKey])
       const ruleCategoryId = savedRule &&
         Number(savedRule.confidence || 0) >= 0.9 &&
         expenseCategoryIds.has(savedRule.category_id)
@@ -766,7 +776,8 @@ Deno.serve(async (req: Request) => {
       // Automatic posting is disabled: every newly captured expense requires manual confirmation.
       const categoryId = resolvedDirection === "unknown"
         ? null
-        : directionCategoryId || ruleCategoryId || suggestedCategoryId ||
+        // A rule the user confirmed twice (confidence >= 0.9) wins over the AI suggestion.
+        : ruleCategoryId || directionCategoryId || suggestedCategoryId ||
           deterministic.category?.id || aiCategoryId || null
 
 

@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import { getReadOnlyFinanceResource } from '@/lib/native-dashboard-api'
 import { resolveSupabaseClientConfig } from '@/lib/supabase-config'
 import { fetchAllSupabaseRows } from '@/lib/supabase-pagination'
+import { MERCHANT_RESOURCES, handleMerchantResourceRequest } from '@/lib/merchant-resources'
 
 const { url: supabaseUrl, publishableKey: supabasePublishableKey } =
   resolveSupabaseClientConfig(import.meta.env)
@@ -235,7 +236,53 @@ async function handleAndroidTransfers() {
   }
 }
 
+// Merchant rules, merchant lookup and the notification inbox are not ledger writes: they must
+// never be forwarded to finance-management-write (task 7.5).
+export function merchantResourceOf(parsedUrl) {
+  if (parsedUrl.pathname !== '/api/gastos') return null
+  const resource = parsedUrl.searchParams.get('resource')
+  return MERCHANT_RESOURCES.includes(resource) ? resource : null
+}
+
+async function handleAndroidMerchantResource(resource, parsedUrl, method, init, sourceRequest) {
+  let body = {}
+  if (method !== 'GET') {
+    let bodyValue = init?.body
+    if (bodyValue == null && sourceRequest) bodyValue = await sourceRequest.clone().text()
+    try {
+      body = typeof bodyValue === 'string' ? JSON.parse(bodyValue || '{}') : (bodyValue || {})
+    } catch {
+      return jsonResponse({ error: 'No se pudo leer el formulario. Vuelve a intentarlo.' }, 400)
+    }
+  }
+  try {
+    const { data: authData, error: authError } = await supabase.auth.getUser()
+    if (authError || !authData?.user) return jsonResponse({ error: 'Tu sesión ha caducado. Inicia sesión de nuevo.' }, 401)
+    const result = await handleMerchantResourceRequest({
+      resource,
+      method,
+      body,
+      supabase,
+      userId: authData.user.id,
+    })
+    return new Response(JSON.stringify(result.body ?? {}), {
+      status: result.status,
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store',
+        ...(result.headers || {}),
+      },
+    })
+  } catch (error) {
+    console.error('No se pudo completar la operación de comercios en Android:', error?.message || error)
+    return jsonResponse({ error: error?.message || 'No se pudo completar la operación.' }, error?.statusCode || 502)
+  }
+}
+
 async function fetchAndroidApi(parsedUrl, method, input, init, sourceRequest) {
+  const merchantResource = merchantResourceOf(parsedUrl)
+  if (merchantResource) return handleAndroidMerchantResource(merchantResource, parsedUrl, method, init, sourceRequest)
+
   if (parsedUrl.pathname === '/api/cuentas' && parsedUrl.searchParams.get('resource') === 'transfers') {
     if (['POST', 'DELETE'].includes(method)) return forwardManagementWrite(parsedUrl, method, init, sourceRequest)
     if (method === 'GET') return handleAndroidTransfers()
@@ -351,7 +398,9 @@ export async function apiFetch(input, init = {}) {
     return fetchAndroidApi(parsedUrl, method, input, init, sourceRequest)
   }
 
+  // On the web, merchant resources stay on the Vercel API (server/merchant-capture.js).
   if (ANDROID_MANAGEMENT_WRITE_PATHS.has(parsedUrl.pathname) &&
+      !merchantResourceOf(parsedUrl) &&
       !(parsedUrl.pathname === '/api/compromisos' && parsedUrl.searchParams.get('resource') === 'reservations') &&
       ['POST', 'PATCH', 'DELETE'].includes(method)) {
     return forwardManagementWrite(parsedUrl, method, init, sourceRequest)
