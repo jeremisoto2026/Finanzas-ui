@@ -14,10 +14,10 @@ const categoryNames = [
 ]
 const categories = categoryNames.map((name, index) => ({ id: String(index + 1), name }))
 
-test('el corpus de evaluación contiene 60 casos sintéticos y balanceados', () => {
-  assert.equal(corpus.length, 60)
-  assert.equal(corpus.filter((item) => item.expected.direction === 'expense').length, 24)
-  assert.equal(corpus.filter((item) => item.expected.direction === 'income').length, 18)
+test('el corpus de evaluación contiene 64 casos sintéticos y balanceados', () => {
+  assert.equal(corpus.length, 64)
+  assert.equal(corpus.filter((item) => item.expected.direction === 'expense').length, 26)
+  assert.equal(corpus.filter((item) => item.expected.direction === 'income').length, 20)
   assert.equal(corpus.filter((item) => item.expected.ignore).length, 18)
 })
 
@@ -42,4 +42,11 @@ test('las reglas deterministas del servidor clasifican dirección y categoría s
     }
   }
   assert.deepEqual(failures, [])
+})
+
+test('el corpus incluye movimientos en otras monedas con su moneda esperada', () => {
+  const foreign = corpus.filter((item) => item.expected.currency && item.expected.currency !== 'EUR')
+  assert.deepEqual(foreign.map((item) => `${item.id}:${item.expected.currency}`), [
+    'expense-25:USD', 'expense-26:GBP', 'income-19:USD', 'income-20:GBP',
+  ])
 })

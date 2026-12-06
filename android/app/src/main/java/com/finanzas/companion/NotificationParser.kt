@@ -129,7 +129,7 @@ data class ParsedPayment(
 
 object NotificationParser {
     private val amountPattern = Regex(
-        """(?<![\p{L}\d])([−-])?\s*(?:(€|EUR)\s*)?((?:\d{1,3}(?:[ .\u00A0,]\d{3})+|\d+)(?:[,.]\d{1,2})?)\s*(€|EUR)?(?![\p{L}])""",
+        """(?<![\p{L}\d])([−-])?\s*(?:(${CurrencyDetection.TOKEN})\s*)?((?:\d{1,3}(?:[ .\u00A0,]\d{3})+|\d+)(?:[,.]\d{1,2})?)\s*(${CurrencyDetection.TOKEN})?(?![\p{L}])""",
         RegexOption.IGNORE_CASE
     )
 
@@ -246,7 +246,7 @@ object NotificationParser {
             merchant = merchant,
             merchantKey = merchantKey,
             amountCents = amountCents,
-            currencyCode = "EUR",
+            currencyCode = CurrencyDetection.codeFor(amountMatch.groupValues[2].ifBlank { amountMatch.groupValues[4] }),
             occurredAtMillis = occurredAtMillis,
             accountName = source.label.takeIf { source.isBank },
             categorySuggestion = suggestCategory(merchant),

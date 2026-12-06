@@ -300,11 +300,11 @@ Objetivo: que la detección de ingresos y gastos acierte más, filtre menos dato
 
 ### 7D · Casos que hoy se pierden o se duplican
 
-- [ ] **7.9 Multimoneda.**
+- [x] **7.9 Multimoneda.** _(nivel 1 aprobado por el propietario: sin conversión, importe en euros escrito a mano)_
   - **Problema:** el parser Kotlin exige `€` o `EUR` y fija `currencyCode = "EUR"` (`NotificationParser.kt`, `amountPattern` y `ParsedPayment`); `BankNotificationAiFallback.moneySignal` y `IncomeNotificationClassifier.amountPattern` tienen la misma limitación. Un pago en USD o GBP con Revolut se descarta antes de llegar a la IA.
   - **Qué hacer:** reconoce símbolos (`$`, `£`, `CHF`…) y códigos ISO, conserva la moneda detectada y envíala al servidor (que ya valida tres letras). Si la moneda difiere de la de la cuenta, la revisión debe mostrarlo y pedir el importe en la moneda de la cuenta; **no conviertas ni modifiques saldos automáticamente**. **Propón el diseño del manejo de cambio de divisa y espera mi OK antes de implementarlo.** El comportamiento actual con euros no puede cambiar.
   - **Criterios:** tests Kotlin con `$12.50`, `12,50 USD`, `£8`, `1.234,56 €` y los casos en euros existentes en verde; el corpus de 7.6 incluye casos en otras monedas.
-- [ ] **7.10 Transferencias entre cuentas propias.**
+- [x] **7.10 Transferencias entre cuentas propias.** _(versión mínima aprobada por el propietario: pregunta en la revisión, sin emparejamiento automático)_
   - **Problema:** hay tres políticas contradictorias. `docs/fase4-deteccion-prudente-ingresos.md` dice que se ignoran. El prompt de `classifyBankNotificationWithCloudflare` dice que no se descarten. El código Kotlin las captura.
   - **Qué hacer:** **propón primero el diseño y espera mi OK.** La propuesta base: si sale un importe de la cuenta A y entra el mismo importe en la cuenta B (ambas con `account_notification_sources`) dentro de un margen configurable (por ejemplo 10 minutos), ofrecer **una transferencia** en lugar de un gasto más un ingreso, con confirmación en un toque. Reutiliza la lógica de emparejamiento existente (`pair_key` y la comparación por origen, importe y marca de tiempo que hace `index.ts` entre capturas y candidatos de ingreso) y las RPC de transferencias. Si hay ambigüedad (dos movimientos idénticos), no emparejes: pregunta.
   - **Criterios:** tests de emparejamiento (coincidencia, fuera de margen, ambigüedad, cuentas no vinculadas); la documentación refleja la política final.
@@ -340,7 +340,18 @@ Revisión del 6 de diciembre de 2026. Las fases 1 a 6 en `main` pasan `npm test`
 - 7.11 hecha:
   - Un único constructor del envío (`NotificationSyncPayload.kt`) para el worker y la interfaz.
   - El servidor completa filas `needs_review` sin análisis (`ai_analyzed_at`) y nunca toca filas revisadas.
-- 7.9 y 7.10 esperan tu OK sobre `docs/PROPUESTA-7D-MONEDAS-Y-TRANSFERENCIAS.md`.
+- 7.9, nivel 1, según tu decisión:
+  - El móvil detecta USD, GBP y otras monedas comunes y conserva la moneda.
+  - El servidor la respeta y no compara importes en monedas distintas.
+  - La revisión avisa, pide el importe en euros antes de confirmar y guarda "Original: 12,50 USD" como nota.
+  - El corpus tiene 64 casos (4 en otras monedas): dirección 64/64 y categoría 46/46.
+- 7.10, versión mínima, según tu decisión:
+  - Detección determinista de "traspaso" y equivalentes, sin llamar a la IA.
+  - Pregunta "¿Es un traspaso entre tus cuentas?" con *Descartar* y *Abrir Transferencias*.
+  - Migración `own_transfer_hint` sin cambios de RLS.
+  - Una sola política documentada.
+- **Desviación respecto al plan:** 7.10 no empareja transferencias. Lo decidiste tú (decisión C en `docs/PROPUESTA-7D-MONEDAS-Y-TRANSFERENCIAS.md`), así que no hay tests de emparejamiento. A cambio hay tests de la detección.
+- La página lee `own_transfer_hint` con una consulta de respaldo: si la web se publica antes que la migración, la revisión sigue funcionando sin la pregunta.
 
 ---
 
@@ -364,6 +375,8 @@ Condiciones comunes:
 - [ ] **8.7 Devoluciones de préstamos.** Cuando llegue un "te ha devuelto", proponer enlazarlo con la deuda correspondiente (`deudas`) y reducir el saldo pendiente.
 - [ ] **8.8 Previsión de saldo y presupuestos sugeridos.** Proyección a fin de mes y propuestas de presupuesto por categoría a partir del historial (percentiles). La IA solo redacta la explicación.
 - [ ] **8.9 Confirmación en lote opcional.** Permitir confirmar de una vez los pendientes de comercios con regla confirmada varias veces, con botón de deshacer. Debe ser opt-in y no cambia `autoPost = false`.
+- [ ] **8.10 Divisas, nivel 2.** Sugerir el importe en euros con un tipo de cambio del día. Enviaría la moneda y la fecha a un servicio externo de cambio; el usuario sigue confirmando el importe.
+- [ ] **8.11 Divisas, nivel 3.** Cuentas en otras monedas con saldo propio, conversión en transferencias entre monedas y totales del panel en una moneda de referencia. Necesita migraciones y cambios en informes.
 
 ### Informe de la fase 8
 _(rellenar al terminar, por función)_
@@ -390,7 +403,10 @@ Un agente no puede ni debe hacer esto: apúntalos aquí según vayan apareciendo
 - **Fase 7:** aplicar en Preview las migraciones `20261206120000_merchant_rule_learning` y `20261206130000_capture_ai_enrichment`, desplegar `notification-capture-sync` en Preview y probar en la APK Preview: crear, editar y borrar reglas; confirmar dos veces un comercio; sincronizar con la app abierta y cerrada.
 - **Fase 7:** programar la purga de `notification_capture_decisions` con `pg_cron` en cada entorno (ver `docs/notification-ai-evaluation.md`).
 - **Fase 7:** cuando haya cuota de Workers AI, lanzar el workflow "Preview notification AI evaluation" y adjuntar el informe al PR #81 antes de cambiar el modelo por defecto.
-- **Fase 7:** decidir la política de transferencias entre cuentas propias y el tratamiento de divisas (7.9 y 7.10), y probar en el dispositivo real los flujos de captura, revisión y reglas de comercio en la APK.
+- **Fase 7:** la migración `20261206140000_own_transfer_hint` ya está aplicada en Preview. Falta desplegar `notification-capture-sync` en Preview; Producción, solo después de validar Preview.
+- **Fase 7:** probar en la APK Preview un pago en USD o GBP (por ejemplo con Revolut): debe aparecer el aviso de moneda, el botón Confirmar desactivado hasta escribir el importe en euros y la nota "Original: …" en el movimiento.
+- **Fase 7:** probar un aviso de traspaso entre tus cuentas con el consentimiento de IA activo: debe aparecer la pregunta "¿Es un traspaso entre tus cuentas?" y el botón *Abrir Transferencias* debe abrir esa sección.
+- **Fase 7:** probar en el dispositivo real los flujos de captura, revisión y reglas de comercio en la APK.
 
 ## Entregable final
 

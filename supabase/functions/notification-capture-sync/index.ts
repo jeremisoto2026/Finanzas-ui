@@ -3,6 +3,8 @@ import { corsHeaders as sharedCorsHeaders, handleCors } from "../_shared/cors.ts
 import { hasAiProcessingConsent } from "../_shared/ai-consent.js"
 import { redactNotificationText } from "./notification-redactor.js"
 import { resolveAmount } from "./amount-resolution.js"
+import { accountCurrencyMatches, parseCaptureCurrency } from "./capture-currency.js"
+import { looksLikeOwnAccountTransfer } from "./own-transfer.js"
 import { runWithConcurrencyBudget, shouldRequestMerchantSuggestion } from "./ai-classification-scheduler.js"
 import { merchantKeyFromName as normalizeMerchantKey } from "../_shared/merchant-normalizer.js"
 import { classifyExpenseMerchant, classifyIncomeNotice, classifyExplicitBankNotificationDirection } from "./finance-intelligence.js"
@@ -89,7 +91,7 @@ type ValidCapture = {
   id: string
   merchant: string
   amountCents: number
-  currencyCode: "EUR"
+  currencyCode: string
   occurredAt: string
   accountLabel: string | null
   categorySuggestion: string | null
@@ -103,10 +105,10 @@ type ValidCapture = {
  * Wallet-only is automatically routed only when the user has exactly one
  * active bank source linked. Multiple linked banks require manual review.
  */
-function isEligibleBankAccount(account: AccountRow, currencyCode: string) {
+function isEligibleBankAccount(account: AccountRow, currencyCode: string | null) {
   const accountType = String(account.account_type || "bank").toLowerCase()
   return account.is_active === true &&
-    String(account.currency_code || "EUR").trim().toUpperCase() === currencyCode &&
+    (currencyCode === null || accountCurrencyMatches(account, currencyCode)) &&
     ["bank", "debit_card", "credit_card", "digital_wallet", "savings"].includes(accountType)
 }
 
@@ -127,7 +129,7 @@ function resolveMappedAccount(
 
     if (savedMapping?.is_active) {
       return accounts.find((item) =>
-        item.id === savedMapping.account_id && isEligibleBankAccount(item, capture.currencyCode)
+        item.id === savedMapping.account_id && isEligibleBankAccount(item, null)
       ) || null
     }
 
@@ -155,7 +157,7 @@ function resolveMappedAccount(
   if (activeMappings.length !== 1) return null
   return accounts.find((item) =>
     item.id === activeMappings[0].account_id &&
-    isEligibleBankAccount(item, capture.currencyCode)
+    isEligibleBankAccount(item, null)
   ) || null
 }
 
@@ -238,6 +240,7 @@ type ValidIncomeCandidate = {
   packageName: string
   sourceLabel: string
   amountCents: number | null
+  currencyCode: string
   occurredAt: string
   reason: string
   suggestedCategory: string | null
@@ -269,9 +272,7 @@ function validateIncomeCandidate(value: unknown, redactPeople = true): ValidInco
     (!Number.isSafeInteger(amountCents) || amountCents <= 0 || amountCents > 100_000_000)) {
     throw new Error("El importe del posible ingreso no es válido.")
   }
-  if (String(item.currencyCode || "EUR").trim().toUpperCase() !== "EUR") {
-    throw new Error("Por ahora solo se admiten posibles ingresos en EUR.")
-  }
+  const currencyCode = parseCaptureCurrency(item.currencyCode)
   const occurredAtMillis = Number(item.occurredAtMillis)
   if (!Number.isFinite(occurredAtMillis) || occurredAtMillis < 1_500_000_000_000 ||
     occurredAtMillis > Date.now() + 10 * 60 * 1000) {
@@ -291,6 +292,7 @@ function validateIncomeCandidate(value: unknown, redactPeople = true): ValidInco
     packageName,
     sourceLabel,
     amountCents,
+    currencyCode,
     occurredAt: new Date(occurredAtMillis).toISOString(),
     reason,
     suggestedCategory,
@@ -320,10 +322,7 @@ function validateCapture(value: unknown, redactPeople = true): ValidCapture {
     throw new Error("Una captura no contiene un importe válido.")
   }
 
-  const currencyCode = String(item.currencyCode || "EUR").trim().toUpperCase()
-  if (currencyCode !== "EUR") {
-    throw new Error("Por ahora solo se admiten pagos en EUR.")
-  }
+  const currencyCode = parseCaptureCurrency(item.currencyCode)
 
   const occurredAtMillis = Number(item.occurredAtMillis)
   if (!Number.isFinite(occurredAtMillis) || occurredAtMillis < 1_500_000_000_000 ||
@@ -383,7 +382,7 @@ function validateCapture(value: unknown, redactPeople = true): ValidCapture {
     id,
     merchant,
     amountCents,
-    currencyCode: "EUR",
+    currencyCode,
     occurredAt: new Date(occurredAtMillis).toISOString(),
     accountLabel,
     categorySuggestion,
@@ -551,10 +550,19 @@ Deno.serve(async (req: Request) => {
     const MAX_AI_CLASSIFICATIONS_PER_SYNC = 20
     const analyzedAt = new Date().toISOString()
     const aiDeadlineAt = Date.now() + 20_000
+    // Own-account transfers are flagged deterministically and never sent to the AI.
+    const ownTransferIds = new Set([
+      ...captures
+        .filter((capture) => looksLikeOwnAccountTransfer(capture.notificationText + " " + capture.merchant))
+        .map((capture) => capture.id),
+      ...incomeCandidates
+        .filter((candidate) => looksLikeOwnAccountTransfer(candidate.notificationText))
+        .map((candidate) => candidate.id),
+    ])
     const aiDirectionTasks = [
       ...captures.map((capture) => ({ id: capture.id, notificationText: capture.notificationText })),
       ...incomeCandidates.map((candidate) => ({ id: candidate.id, notificationText: candidate.notificationText })),
-    ].filter((item) => aiProcessingConsent && Boolean(item.notificationText))
+    ].filter((item) => aiProcessingConsent && Boolean(item.notificationText) && !ownTransferIds.has(item.id))
     const directionBatch = await runWithConcurrencyBudget(
       aiDirectionTasks.slice(0, MAX_AI_CLASSIFICATIONS_PER_SYNC),
       async (item) => {
@@ -600,6 +608,7 @@ Deno.serve(async (req: Request) => {
 
     const scheduledMerchantKeys = new Set<string>()
     const merchantTasks = captures.flatMap((capture) => {
+      if (ownTransferIds.has(capture.id)) return []
       const analysis = directionById.get(capture.id)
       const direction = classifyExplicitBankNotificationDirection(capture.notificationText) || analysis?.direction || null
       const merchantKey = normalizeMerchantKey(analysis?.description || capture.merchant)
@@ -672,7 +681,12 @@ Deno.serve(async (req: Request) => {
     for (const capture of captures) {
       const pairKey = await sha256(userId + "|" + capture.id)
       const notificationAnalysis = directionById.get(capture.id) || null
-      const amountResolution = resolveAmount({ parserCents: capture.amountCents, aiAmount: notificationAnalysis?.amount })
+      const amountResolution = resolveAmount({
+        parserCents: capture.amountCents,
+        aiAmount: notificationAnalysis?.amount,
+        parserCurrency: capture.currencyCode,
+        aiCurrency: notificationAnalysis?.currency,
+      })
       const explicitDirection = classifyExplicitBankNotificationDirection(capture.notificationText)
       const resolvedDirection = explicitDirection || notificationAnalysis?.direction || null
       if (resolvedDirection === "income") {
@@ -710,7 +724,7 @@ Deno.serve(async (req: Request) => {
               suggested_amount: amountResolution.suggestedAmountCents === null ? null : amountResolution.suggestedAmountCents / 100,
               amount_source: amountResolution.source,
               amount_mismatch: amountResolution.mismatch,
-              currency_code: notificationAnalysis?.currency || capture.currencyCode,
+              currency_code: capture.currencyCode,
               occurred_at: capture.occurredAt,
               reason: (notificationAnalysis?.description || "Entrada de dinero detectada; confirma el origen antes de registrarla") + (amountResolution.mismatch ? " La IA sugirió un importe distinto; prevalece el importe extraído por el banco y requiere revisión." : ""),
               suggested_category: notificationAnalysis?.category || localIncomeSuggestion.categoryName,
@@ -720,6 +734,7 @@ Deno.serve(async (req: Request) => {
                 : "cloudflare-workers-ai-direction",
               status: "needs_review",
               ai_analyzed_at: notificationAnalysis ? analyzedAt : null,
+              own_transfer_hint: ownTransferIds.has(capture.id),
             })
             reclassifiedIncomeCaptures.push(capture)
           }
@@ -891,11 +906,12 @@ Deno.serve(async (req: Request) => {
             ? "IA: " + notificationAnalysis.direction + " · confianza " + notificationAnalysis.confidence.toFixed(2) + " · "
             : "IA no disponible; revisar dirección · ") +
             (notificationAnalysis?.counterparty ? notificationAnalysis.counterparty + " · " : "") +
-            (notificationAnalysis?.description || ("Pago detectado: " + amountLabel + " EUR")) +
+            (notificationAnalysis?.description || ("Pago detectado: " + amountLabel + " " + capture.currencyCode)) +
             " · " + source.label + " · Cuenta " + (accountLabel || "sin identificar"),
           occurred_at: capture.occurredAt,
           status: autoPost ? "posted" : "needs_review",
           ai_analyzed_at: notificationAnalysis ? analyzedAt : null,
+          own_transfer_hint: ownTransferIds.has(capture.id),
           pair_key: pairKey,
           parsed_merchant: notificationAnalysis?.description || capture.merchant,
           parsed_amount: capture.amountCents / 100,
@@ -950,6 +966,8 @@ Deno.serve(async (req: Request) => {
         const candidateAmountResolution = resolveAmount({
           parserCents: candidate.amountCents,
           aiAmount: notificationAnalysis?.amount,
+          parserCurrency: candidate.amountCents === null ? null : candidate.currencyCode,
+          aiCurrency: notificationAnalysis?.currency,
         })
         if (resolvedDirection !== "expense" && candidate.amountCents !== null) {
           const occurredAtMillis = new Date(candidate.occurredAt).getTime()
@@ -1010,6 +1028,7 @@ Deno.serve(async (req: Request) => {
             occurred_at: candidate.occurredAt,
             status: "needs_review",
             ai_analyzed_at: notificationAnalysis ? analyzedAt : null,
+            own_transfer_hint: ownTransferIds.has(candidate.id),
             pair_key: expensePairKey,
             parsed_merchant: notificationAnalysis?.description || "Movimiento bancario",
             parsed_amount: candidateAmountResolution.amountCents === null
@@ -1020,7 +1039,9 @@ Deno.serve(async (req: Request) => {
               : candidateAmountResolution.suggestedAmountCents / 100,
             amount_source: candidateAmountResolution.source,
             amount_mismatch: candidateAmountResolution.mismatch,
-            currency_code: notificationAnalysis?.currency || "EUR",
+            currency_code: candidate.amountCents === null
+              ? (notificationAnalysis?.currency || candidate.currencyCode)
+              : candidate.currencyCode,
             category_id: expenseCategoryId,
             category_suggestion: notificationAnalysis?.category || null,
             account_label: candidate.sourceLabel,
@@ -1092,7 +1113,9 @@ Deno.serve(async (req: Request) => {
           : candidateAmountResolution.suggestedAmountCents / 100,
         amount_source: candidateAmountResolution.source,
         amount_mismatch: candidateAmountResolution.mismatch,
-        currency_code: "EUR",
+        currency_code: candidate.amountCents === null
+          ? (notificationAnalysis?.currency || candidate.currencyCode)
+          : candidate.currencyCode,
         occurred_at: candidate.occurredAt,
         reason: (!explicitDirection && notificationAnalysis?.direction === "unknown"
           ? "La IA no pudo determinar con seguridad la dirección. " + candidate.reason
@@ -1109,6 +1132,7 @@ Deno.serve(async (req: Request) => {
         classification_source: classificationSource,
         status: "needs_review",
         ai_analyzed_at: notificationAnalysis ? analyzedAt : null,
+        own_transfer_hint: ownTransferIds.has(candidate.id),
       }
       }))].filter(Boolean)
       const { data: savedIncomeRows, error: incomeSaveError } = incomeRows.length > 0

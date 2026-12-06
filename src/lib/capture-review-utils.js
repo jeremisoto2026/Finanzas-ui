@@ -42,6 +42,7 @@ export function groupRemoteEvents(events = []) {
         accountLabel:
           items.find((item) => item.account_label)?.account_label || null,
         paymentChannel: first.payment_channel || null,
+        ownTransferHint: items.some((item) => item.own_transfer_hint === true),
         isPaired:
           sources.length > 1 || items.some((item) => item.status === 'paired'),
       }

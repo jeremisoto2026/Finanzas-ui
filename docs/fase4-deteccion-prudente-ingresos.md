@@ -10,14 +10,14 @@
 - Pantalla de revisión de ingresos separada de compras, con selección de cuenta y categoría de tipo `income` / `both`.
 - Confirmación manual crea una transacción `income` idempotente; descartar solo cambia el estado del candidato.
 - Importe ausente o ambiguo: no se permite registrar el candidato.
-- Las transferencias entre cuentas propias se excluyen también del parser de gastos.
+- Las transferencias entre cuentas propias **no se descartan ni se emparejan solas** (política única desde la tarea 7.10). Si el texto dice "traspaso", "entre tus cuentas", "cuentas propias" o equivalentes, el servidor lo marca sin IA (`own_transfer_hint`) y no llama a la IA para ese aviso. La revisión pregunta "¿Es un traspaso entre tus cuentas?" con dos opciones: *Descartar* o *Abrir Transferencias* para registrarlo allí.
 - La función `notification-capture-sync` está desplegada en Supabase Preview (versión 8).
 
 ## Reglas de prudencia
 
 1. Nómina/abono explícito con importe único: candidato de alta confianza, siempre pendiente de confirmación.
 2. Transferencia recibida genérica: revisión manual.
-3. Transferencia entre cuentas propias: ignorar como ingreso y como gasto.
+3. Transferencia entre cuentas propias: queda pendiente con la pregunta "¿Es un traspaso entre tus cuentas?". Nunca se registra como gasto ni como ingreso sin confirmación. "Transferencia a tu cuenta" a secas no cuenta como traspaso, porque un tercero puede enviarte dinero con esas palabras.
 4. Varios importes o importe ausente: revisión sin cantidad inferida; no se puede contabilizar.
 5. Saldo, límite, OTP, publicidad, aviso informativo u operación fallida: ignorar.
 6. Los ingresos nunca se contabilizan automáticamente en esta fase.

@@ -14,7 +14,7 @@ class NotificationEvaluationCorpusTest {
             .getResourceAsStream("notification-evaluation-corpus.json")
             ?: error("No se encontró el corpus de evaluación de notificaciones.")
         val cases = org.json.JSONArray(fixture.bufferedReader().use { it.readText() })
-        assertEquals(60, cases.length())
+        assertEquals(64, cases.length())
 
         for (index in 0 until cases.length()) {
             val item = cases.getJSONObject(index)
@@ -47,6 +47,7 @@ class NotificationEvaluationCorpusTest {
                     assertTrue("${item.getString("id")}: debe ser candidato de ingreso", classification.decision != IncomeNoticeDecision.IGNORE)
                     assertEquals("${item.getString("id")}: importe", expected.getLong("amountCents"), classification.amountCents)
                     assertEquals("${item.getString("id")}: categoría Android", expected.optString("androidCategory").ifBlank { null }, classification.suggestedCategory)
+                    assertEquals("${item.getString("id")}: moneda", expected.getString("currency"), classification.currencyCode)
                 }
                 else -> {
                     assertEquals("${item.getString("id")}: debe ignorarse", IncomeNoticeDecision.IGNORE, classification.decision)

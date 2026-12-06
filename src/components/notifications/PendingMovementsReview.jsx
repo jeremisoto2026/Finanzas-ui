@@ -1,6 +1,10 @@
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import { getBankSourceLabel } from '@/lib/account-notification-mapping'
 import { Loader2, RefreshCw, ShieldCheck, Smartphone, Link2 } from 'lucide-react'
+import { foreignCurrencyWarning, needsAccountCurrencyAmount, reviewAmountValue } from '@/lib/foreign-currency-review'
+
+const accountCurrencyOf = (accounts, accountId) =>
+  accounts.find((account) => account.id === accountId)?.currency_code || 'EUR'
 
 export default function PendingMovementsReview({
   pendingMovementCount,
@@ -38,6 +42,7 @@ export default function PendingMovementsReview({
   incomeCategories,
   ignorePendingIncome,
   registerPendingIncome,
+  onOpenTransfers = null,
 }) {
   return (
     <section className="mx-auto max-w-4xl space-y-5">
@@ -136,7 +141,11 @@ export default function PendingMovementsReview({
           </div>
         ) : (
           <div className="mt-4 space-y-3">
-            {reviewItems.map((item) => (
+            {reviewItems.map((item) => {
+              const accountCurrency = accountCurrencyOf(accounts, accountSelections[item.id] ?? item.accountId ?? '')
+              const currencyWarning = foreignCurrencyWarning({ kind: 'expense', amount: item.amount, currencyCode: item.currencyCode, accountCurrency })
+              const missingAccountAmount = needsAccountCurrencyAmount({ selection: amountSelections[item.id], currencyCode: item.currencyCode, accountCurrency })
+              return (
               <article key={item.id} className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -161,14 +170,29 @@ export default function PendingMovementsReview({
                       La IA sugiere {formatAmount(item.suggestedAmount, item.currencyCode)}. Escríbelo o corrígelo para confirmar el gasto.
                     </p>
                   )}
+                  {currencyWarning && (
+                    <p role="alert" className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-xs text-amber-200">{currencyWarning}</p>
+                  )}
                 </div>
+                {item.ownTransferHint && (
+                  <div role="note" className="mt-3 rounded-lg border border-violet-500/30 bg-violet-500/10 p-3">
+                    <p className="text-xs font-semibold text-violet-200">¿Es un traspaso entre tus cuentas?</p>
+                    <p className="mt-1 text-[11px] leading-5 text-slate-300">Si solo has movido dinero entre tus cuentas, no es un gasto ni un ingreso. Descártalo o regístralo en Transferencias.</p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <button type="button" onClick={() => ignorePendingPurchase(item)} disabled={savingReviewId === item.id} className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800 disabled:opacity-50">Descartar</button>
+                      {onOpenTransfers && (
+                        <button type="button" onClick={onOpenTransfers} className="rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-500">Abrir Transferencias</button>
+                      )}
+                    </div>
+                  </div>
+                )}
                 <label className="mt-3 block text-xs font-medium text-slate-300">Importe del gasto (€)
                   <input
                     type="text"
                     inputMode="decimal"
                     pattern="[0-9]+([,.][0-9]{1,2})?"
                     required
-                    value={amountSelections[item.id] ?? (item.amount > 0 ? String(item.amount) : '')}
+                    value={reviewAmountValue({ selection: amountSelections[item.id], amount: item.amount, currencyCode: item.currencyCode, accountCurrency })}
                     onChange={(event) => setAmountSelections((current) => ({ ...current, [item.id]: event.target.value }))}
                     placeholder="0,00"
                     className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-white"
@@ -213,10 +237,11 @@ export default function PendingMovementsReview({
                 </div>
                 <div className="mt-4 flex flex-wrap justify-end gap-2">
                   <button type="button" onClick={() => ignorePendingPurchase(item)} disabled={savingReviewId === item.id} className="rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800 disabled:opacity-50">Descartar</button>
-                  <button type="button" onClick={() => registerPendingPurchase(item)} disabled={savingReviewId === item.id || accounts.length === 0 || categories.length === 0} className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-50">{savingReviewId === item.id ? 'Guardando…' : 'Registrar gasto'}</button>
+                  <button type="button" onClick={() => registerPendingPurchase(item)} disabled={savingReviewId === item.id || accounts.length === 0 || categories.length === 0 || missingAccountAmount} className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-50">{savingReviewId === item.id ? 'Guardando…' : 'Registrar gasto'}</button>
                 </div>
               </article>
-            ))}
+              )
+            })}
           </div>
         )}
       </div>
@@ -233,7 +258,11 @@ export default function PendingMovementsReview({
           <p className="py-8 text-center text-sm text-slate-400">No hay ingresos pendientes de revisión.</p>
         ) : (
           <div className="mt-4 space-y-3">
-            {incomeReviewItems.map((item) => (
+            {incomeReviewItems.map((item) => {
+              const accountCurrency = accountCurrencyOf(accounts, incomeAccountSelections[item.id] ?? item.account_id ?? accountMappings.find((mapping) => mapping.source_app === item.source_app)?.account_id ?? '')
+              const currencyWarning = foreignCurrencyWarning({ kind: 'income', amount: item.amount, currencyCode: item.currency_code, accountCurrency })
+              const missingAccountAmount = needsAccountCurrencyAmount({ selection: incomeAmountSelections[item.id], currencyCode: item.currency_code, accountCurrency })
+              return (
               <article key={item.id} className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
@@ -256,7 +285,22 @@ export default function PendingMovementsReview({
                     La IA sugiere {formatAmount(item.suggested_amount, item.currency_code)}. Escríbelo o corrígelo para confirmar el ingreso.
                   </p>
                 )}
+                {currencyWarning && (
+                  <p role="alert" className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-xs text-amber-200">{currencyWarning}</p>
+                )}
                 <p className="mt-2 text-xs text-slate-400">{item.reason}</p>
+                {item.own_transfer_hint === true && (
+                  <div role="note" className="mt-3 rounded-lg border border-violet-500/30 bg-violet-500/10 p-3">
+                    <p className="text-xs font-semibold text-violet-200">¿Es un traspaso entre tus cuentas?</p>
+                    <p className="mt-1 text-[11px] leading-5 text-slate-300">Si solo has movido dinero entre tus cuentas, no es un gasto ni un ingreso. Descártalo o regístralo en Transferencias.</p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <button type="button" onClick={() => ignorePendingIncome(item)} disabled={savingReviewId === item.id} className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800 disabled:opacity-50">Descartar</button>
+                      {onOpenTransfers && (
+                        <button type="button" onClick={onOpenTransfers} className="rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-500">Abrir Transferencias</button>
+                      )}
+                    </div>
+                  </div>
+                )}
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                   <label className="text-xs font-medium text-slate-300">Importe del ingreso (€)
                     <input
@@ -264,7 +308,7 @@ export default function PendingMovementsReview({
                       inputMode="decimal"
                       pattern="[0-9]+([,.][0-9]{1,2})?"
                       required
-                      value={incomeAmountSelections[item.id] ?? (item.amount == null ? '' : String(item.amount))}
+                      value={reviewAmountValue({ selection: incomeAmountSelections[item.id], amount: item.amount, currencyCode: item.currency_code, accountCurrency })}
                       onChange={(event) => setIncomeAmountSelections((current) => ({ ...current, [item.id]: event.target.value }))}
                       placeholder="0,00"
                       className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-white"
@@ -285,10 +329,11 @@ export default function PendingMovementsReview({
                 </div>
                 <div className="mt-4 flex flex-wrap justify-end gap-2">
                   <button type="button" onClick={() => ignorePendingIncome(item)} disabled={savingReviewId === item.id} className="rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800 disabled:opacity-50">Descartar</button>
-                  <button type="button" onClick={() => registerPendingIncome(item)} disabled={savingReviewId === item.id || accounts.length === 0 || incomeCategories.length === 0} className="rounded-lg bg-sky-600 px-3 py-2 text-xs font-semibold text-white hover:bg-sky-500 disabled:opacity-50">{savingReviewId === item.id ? 'Guardando…' : 'Confirmar y registrar ingreso'}</button>
+                  <button type="button" onClick={() => registerPendingIncome(item)} disabled={savingReviewId === item.id || accounts.length === 0 || incomeCategories.length === 0 || missingAccountAmount} className="rounded-lg bg-sky-600 px-3 py-2 text-xs font-semibold text-white hover:bg-sky-500 disabled:opacity-50">{savingReviewId === item.id ? 'Guardando…' : 'Confirmar y registrar ingreso'}</button>
                 </div>
               </article>
-            ))}
+              )
+            })}
           </div>
         )}
       </div>

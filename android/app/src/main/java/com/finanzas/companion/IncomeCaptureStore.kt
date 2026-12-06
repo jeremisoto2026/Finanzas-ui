@@ -48,7 +48,7 @@ class IncomeCaptureStore(context: Context) {
             id = candidateId,
             source = source,
             amountCents = classification.amountCents,
-            currencyCode = "EUR",
+            currencyCode = classification.currencyCode,
             occurredAtMillis = occurredAtMillis,
             reason = classification.reason.take(240),
             notificationKey = notificationKey,

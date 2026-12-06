@@ -10,6 +10,8 @@ import { DEFAULT_INCOME_CATEGORIES } from '@/lib/category-catalog'
 import { findFixedPaymentReconciliation } from '@/lib/fixed-payment-reconciliation'
 import BankAppAuthorizationSetup from '@/components/BankAppAuthorizationSetup'
 import { parsePositiveIncomeAmount } from '@/lib/income-amount'
+import { appendNote, isForeignCurrency, originalAmountNote, reviewAmountValue } from '@/lib/foreign-currency-review'
+import { selectWithOptionalColumns } from '@/lib/optional-columns'
 import { recordNotificationDecisionResolution } from '@/lib/notification-decision-audit'
 import { reinforceMerchantRuleFromConfirmation } from '@/lib/merchant-rule-learning'
 
@@ -31,7 +33,7 @@ const formatDate = (value) => {
   }).format(date)
 }
 
-export default function CapturasAutomaticas({ mode = 'review' } = {}) {
+export default function CapturasAutomaticas({ mode = 'review', onNavigate } = {}) {
   const isNative = isFinanzasAndroid()
   const [remoteEvents, setRemoteEvents] = useState([])
   const [incomeReviewItems, setIncomeReviewItems] = useState([])
@@ -79,18 +81,18 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
       if (!authData?.user) throw new Error('Inicia sesión para consultar las compras pendientes.')
 
       const [eventsResult, incomeResult, accountsResult, categoriesResult, incomeCategoriesResult, mappingsResult] = await Promise.all([
-        supabase
+        selectWithOptionalColumns((columns) => supabase
           .from('notification_capture_events')
-          .select('id, source_app, source_label, pair_key, notification_title, parsed_merchant, parsed_amount, suggested_amount, amount_source, amount_mismatch, currency_code, category_id, category_suggestion, account_label, account_id, payment_channel, occurred_at, status')
+          .select(columns)
           .in('status', ['paired', 'needs_review'])
           .order('occurred_at', { ascending: false })
-          .limit(200),
-        supabase
+          .limit(200), 'id, source_app, source_label, pair_key, notification_title, parsed_merchant, parsed_amount, suggested_amount, amount_source, amount_mismatch, currency_code, category_id, category_suggestion, account_label, account_id, payment_channel, occurred_at, status', ['own_transfer_hint']),
+        selectWithOptionalColumns((columns) => supabase
           .from('notification_income_candidates')
-          .select('id, fingerprint, source_app, source_label, amount, suggested_amount, amount_source, amount_mismatch, currency_code, occurred_at, reason, status, account_id, matched_transaction_id, suggested_category, classification_confidence, classification_source')
+          .select(columns)
           .eq('status', 'needs_review')
           .order('occurred_at', { ascending: false })
-          .limit(100),
+          .limit(100), 'id, fingerprint, source_app, source_label, amount, suggested_amount, amount_source, amount_mismatch, currency_code, occurred_at, reason, status, account_id, matched_transaction_id, suggested_category, classification_confidence, classification_source', ['own_transfer_hint']),
         supabase
           .from('accounts')
           .select('id, name, institution, currency_code, is_active')
@@ -177,10 +179,14 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
 
   const registerPendingPurchase = async (item) => {
     const accountId = accountSelections[item.id] || item.accountId || ''
-    const rawAmount = amountSelections[item.id] ?? item.amount
+    const accountCurrency = accounts.find((account) => account.id === accountId)?.currency_code || 'EUR'
+    const foreignCurrency = isForeignCurrency(item.currencyCode, accountCurrency)
+    const rawAmount = reviewAmountValue({ selection: amountSelections[item.id], amount: item.amount, currencyCode: item.currencyCode, accountCurrency })
     const amount = parsePositiveIncomeAmount(rawAmount)
     if (amount == null) {
-      setError('Introduce un importe mayor que 0 € para registrar este gasto.')
+      setError(foreignCurrency
+        ? `Este pago está en ${item.currencyCode}. Escribe el importe en ${accountCurrency} que te cobró el banco.`
+        : 'Introduce un importe mayor que 0 € para registrar este gasto.')
       return
     }
     const categoryId = categorySelections[item.id] || categories.find((category) =>
@@ -238,6 +244,7 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
             amount,
             occurred_on: occurredOn,
             description: item.merchant,
+            notes: originalAmountNote({ amount: item.amount, currencyCode: item.currencyCode, accountCurrency }),
             payment_method: 'Tarjeta',
             idempotency_key: idempotencyKey,
           })
@@ -311,9 +318,9 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
 
       const accountName = accounts.find((account) => account.id === recordedAccountId)?.name || 'la cuenta seleccionada'
       if (linkedPayment) {
-        setNotice(`Gasto de ${formatAmount(item.amount, item.currencyCode)} registrado en ${accountName} y vinculado a «${linkedPayment.name}». No se ha creado un segundo movimiento.`)
+        setNotice(`Gasto de ${foreignCurrency ? formatAmount(amount, accountCurrency) : formatAmount(item.amount, item.currencyCode)} registrado en ${accountName} y vinculado a «${linkedPayment.name}». No se ha creado un segundo movimiento.`)
       } else {
-        setNotice(`Gasto de ${formatAmount(item.amount, item.currencyCode)} registrado en ${accountName}.`)
+        setNotice(`Gasto de ${foreignCurrency ? formatAmount(amount, accountCurrency) : formatAmount(item.amount, item.currencyCode)} registrado en ${accountName}.`)
         if (suggestions.length > 0) {
           setPendingFixedLink({
             transactionId: transaction.id,
@@ -358,10 +365,14 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
   const registerPendingIncome = async (item) => {
     const accountId = incomeAccountSelections[item.id] || item.account_id || accountMappings.find((mapping) => mapping.source_app === item.source_app)?.account_id || ''
     const categoryName = incomeCategorySelections[item.id] || (incomeCategories.some((category) => category.name === item.suggested_category) ? item.suggested_category : '')
-    const rawAmount = incomeAmountSelections[item.id] ?? item.amount
+    const accountCurrency = accounts.find((account) => account.id === accountId)?.currency_code || 'EUR'
+    const foreignCurrency = isForeignCurrency(item.currency_code, accountCurrency)
+    const rawAmount = reviewAmountValue({ selection: incomeAmountSelections[item.id], amount: item.amount, currencyCode: item.currency_code, accountCurrency })
     const amount = parsePositiveIncomeAmount(rawAmount)
     if (amount == null) {
-      setError('Introduce un importe mayor que 0 € para registrar este ingreso.')
+      setError(foreignCurrency
+        ? `Este ingreso está en ${item.currency_code}. Escribe el importe en ${accountCurrency} que recibiste en el banco.`
+        : 'Introduce un importe mayor que 0 € para registrar este ingreso.')
       return
     }
     if (!accountId || !accounts.some((account) => account.id === accountId)) {
@@ -464,7 +475,7 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
             occurred_on: occurredOn,
             description: 'Ingreso detectado · ' + item.source_label,
             counterparty: item.source_label,
-            notes: item.reason,
+            notes: appendNote(item.reason, originalAmountNote({ amount: item.amount, currencyCode: item.currency_code, accountCurrency })),
             payment_method: 'Transferencia / abono',
             idempotency_key: idempotencyKey,
           })
@@ -486,7 +497,7 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
         direction: 'income',
         category: categoryName,
       })
-      setNotice(`Ingreso de ${formatAmount(amount, item.currency_code)} registrado en ${accounts.find((account) => account.id === accountId)?.name || 'la cuenta seleccionada'}.`)
+      setNotice(`Ingreso de ${formatAmount(amount, foreignCurrency ? accountCurrency : item.currency_code)} registrado en ${accounts.find((account) => account.id === accountId)?.name || 'la cuenta seleccionada'}.`)
       await loadCaptures(false)
     } catch (saveError) {
       setError(saveError?.message || 'No se pudo registrar este ingreso.')
@@ -602,6 +613,7 @@ export default function CapturasAutomaticas({ mode = 'review' } = {}) {
       incomeCategories={incomeCategories}
       ignorePendingIncome={ignorePendingIncome}
       registerPendingIncome={registerPendingIncome}
+      onOpenTransfers={onNavigate ? () => onNavigate('Transferencias') : null}
     />
   )
 }

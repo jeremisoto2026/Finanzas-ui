@@ -1,6 +1,15 @@
 # Propuesta de diseño · Fase 7D (tareas 7.9 y 7.10)
 
-El plan exige el OK del propietario antes de programar estas dos tareas. Este documento solo propone; no hay código de 7.9 ni de 7.10 en ningún PR.
+El plan exige el OK del propietario antes de programar estas dos tareas.
+
+## Decisiones del propietario (6 de diciembre de 2026)
+
+- **A · Monedas: nivel 1.** Las cuentas siguen en euros. Se capturan los pagos en otras monedas y en la revisión se escribe a mano el importe en euros que cobró el banco. Sin tipos de cambio ni servicios externos. Los niveles 2 (sugerir el cambio con un servicio externo) y 3 (cuentas en otras monedas con saldos propios) pasan a la Fase 8 como ideas.
+- **B · Importe original como nota** del movimiento ("Original: 12,50 USD"). Sin migración en `transactions`.
+- **C · Sin emparejamiento automático** de transferencias propias. Gastaría llamadas a la IA en movimientos internos y la app ya tiene la sección Transferencias.
+- **D · Versión mínima de la pregunta.** Detección determinista, sin IA, de la redacción de traspaso. La revisión pregunta "¿Es un traspaso entre tus cuentas?" con *Descartar* y *Abrir Transferencias*.
+
+Lo que se implementó está al final de este documento. Las secciones intermedias son la propuesta original y se conservan como registro.
 
 ---
 
@@ -76,3 +85,20 @@ Ya existen las RPC `create_account_transfer` y `cancel_account_transfer`, el emp
 ### Decisiones que necesito de ti
 - **C.** ¿Te parece bien un margen de 10 minutos por defecto?
 - **D.** Cuando no hay emparejamiento claro, ¿prefieres que te preguntemos ("¿es una transferencia?") o que se revise como hoy sin preguntar? Recomiendo preguntar.
+
+---
+
+## Implementado
+
+### 7.9 · Nivel 1
+- Móvil: `CurrencyDetection.kt` reconoce `€`, `$`, `US$`, `£` y los códigos EUR, USD, GBP, CHF, CAD, AUD, MXN, SEK, NOK, DKK y PLN, con decimales `12,50` o `12.50`. Lo usan el parser de gastos, el clasificador de ingresos y el aviso de respaldo para la IA. Los posibles ingresos guardan la moneda detectada.
+- Servidor: acepta cualquier código ISO de tres letras (`capture-currency.js`) y guarda la moneda real en gastos y posibles ingresos. El importe de la IA solo se compara con el del parser si las dos monedas coinciden (`amount-resolution.js`). Una cuenta vinculada a mano a la app del banco se mantiene aunque su moneda sea distinta; la detección automática de cuenta sigue exigiendo la misma moneda.
+- Revisión (`src/lib/foreign-currency-review.js`): aviso "Pago en USD (12,50 US$). Tu cuenta está en EUR.", el campo del importe no se rellena con la cifra extranjera y el botón de confirmar queda desactivado hasta escribir el importe en euros. El movimiento guarda "Original: 12,50 USD" en `notes`.
+- Pruebas: Kotlin con `$12.50`, `12,50 USD`, `£8` y `1.234,56 €`; corpus con 4 casos en USD y GBP (64 en total); pruebas JS del bloqueo y de la nota.
+
+### 7.10 · Versión mínima
+- `own-transfer.js` detecta "traspaso", "entre tus cuentas", "entre cuentas", "cuentas propias", "a tu cuenta de ahorro" y equivalentes en inglés. "Transferencia a tu cuenta" a secas **no** cuenta, porque también la usa un tercero que te envía dinero.
+- Esos avisos no se envían a la IA (ni de dirección ni de categoría) y la fila se guarda con `own_transfer_hint = true` (migración `20261206140000_own_transfer_hint.sql`, RLS sin cambios).
+- La tarjeta de revisión pregunta "¿Es un traspaso entre tus cuentas?" con *Descartar* y *Abrir Transferencias*. Nada se registra ni se descarta solo; `autoPost` sigue en `false`.
+- La pista solo existe si el texto del aviso llega al servidor, es decir, con el consentimiento de IA activo. Sin consentimiento la revisión es la de siempre.
+- Una sola política en `docs/fase4-deteccion-prudente-ingresos.md` y en el prompt ("no emparejes").
