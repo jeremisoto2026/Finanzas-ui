@@ -136,6 +136,10 @@ export function createSheet(name) {
     charts: [],
     tabColor: null,
     landscape: false,
+    /** Escala de impresión fija (%); si no se indica, se ajusta al ancho. */
+    printScale: null,
+    /** Centra el contenido en la página al imprimir. */
+    printCentered: false,
     /** Filas (base 0) que empiezan página nueva al imprimir. */
     rowBreaks: [],
   }
@@ -156,7 +160,24 @@ export function mergeCells(sheet, row1, col1, row2, col2) {
   sheet.merges.push(`${cellRef(row1, col1)}:${cellRef(row2, col2)}`)
 }
 
-function cellXml(cell) {
+/** Tabla de textos compartidos del libro (el formato que esperan todas las apps). */
+function createSharedStrings() {
+  const list = []
+  const index = new Map()
+  return {
+    list,
+    add(text) {
+      const value = String(text)
+      if (!index.has(value)) {
+        index.set(value, list.length)
+        list.push(value)
+      }
+      return index.get(value)
+    },
+  }
+}
+
+function cellXml(cell, shared) {
   const ref = cellRef(cell.row, cell.col)
   const style = cell.style ? ` s="${cell.style}"` : ''
   if (cell.formula) {
@@ -173,10 +194,10 @@ function cellXml(cell) {
     return `<c r="${ref}"${style}><v>${cell.value}</v></c>`
   if (cell.value === null || cell.value === undefined || cell.value === '')
     return `<c r="${ref}"${style}/>`
-  return `<c r="${ref}"${style} t="inlineStr"><is><t xml:space="preserve">${xmlText(cell.value)}</t></is></c>`
+  return `<c r="${ref}"${style} t="s"><v>${shared.add(cell.value)}</v></c>`
 }
 
-function sheetXml(sheet, index, hasDrawing) {
+function sheetXml(sheet, index, hasDrawing, shared) {
   const byRow = new Map()
   let maxRow = 0
   let maxCol = 0
@@ -195,7 +216,7 @@ function sheetXml(sheet, index, hasDrawing) {
       const cells = (byRow.get(row) || []).sort((a, b) => a.col - b.col)
       const height = sheet.heights.get(row)
       const ht = height ? ` ht="${height}" customHeight="1"` : ''
-      return `<row r="${row + 1}"${ht}>${cells.map(cellXml).join('')}</row>`
+      return `<row r="${row + 1}"${ht}>${cells.map((cell) => cellXml(cell, shared)).join('')}</row>`
     })
     .join('')
 
@@ -209,9 +230,10 @@ function sheetXml(sheet, index, hasDrawing) {
   const pane = sheet.freezeRows
     ? `<pane ySplit="${sheet.freezeRows}" topLeftCell="A${sheet.freezeRows + 1}" activePane="bottomLeft" state="frozen"/>`
     : ''
+  const fit = sheet.printScale ? '' : '<pageSetUpPr fitToPage="1"/>'
   const tab = sheet.tabColor
-    ? `<sheetPr><tabColor rgb="FF${sheet.tabColor}"/><pageSetUpPr fitToPage="1"/></sheetPr>`
-    : '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>'
+    ? `<sheetPr><tabColor rgb="FF${sheet.tabColor}"/>${fit}</sheetPr>`
+    : `<sheetPr>${fit}</sheetPr>`
   const merges = sheet.merges.length
     ? `<mergeCells count="${sheet.merges.length}">${sheet.merges.map((ref) => `<mergeCell ref="${ref}"/>`).join('')}</mergeCells>`
     : ''
@@ -229,8 +251,9 @@ function sheetXml(sheet, index, hasDrawing) {
     `<sheetData>${rowsXml}</sheetData>` +
     filter +
     merges +
+    (sheet.printCentered ? '<printOptions horizontalCentered="1"/>' : '') +
     '<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.7" header="0.3" footer="0.3"/>' +
-    `<pageSetup paperSize="9" orientation="${sheet.landscape ? 'landscape' : 'portrait'}" fitToWidth="1" fitToHeight="0"/>` +
+    `<pageSetup paperSize="9" orientation="${sheet.landscape ? 'landscape' : 'portrait'}"${sheet.printScale ? ` scale="${sheet.printScale}"` : ' fitToWidth="1" fitToHeight="0"'}/>` +
     '<headerFooter><oddFooter>&amp;L&amp;8Finanzas · Informe financiero&amp;R&amp;8Página &amp;P de &amp;N</oddFooter></headerFooter>' +
     (sheet.rowBreaks.length
       ? `<rowBreaks count="${sheet.rowBreaks.length}" manualBreakCount="${sheet.rowBreaks.length}">` +
@@ -382,7 +405,7 @@ function doughnutChartXml(chart) {
     `<c:val>${numRef(chart.valuesRef, chart.values)}</c:val></c:ser>` +
     '<c:firstSliceAng val="0"/><c:holeSize val="55"/></c:doughnutChart>' +
     '<c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr></c:plotArea>'
-  return chartFrame(body, 'r')
+  return chartFrame(body, chart.legend || 'r')
 }
 
 function columnChartXml(chart) {
@@ -434,13 +457,14 @@ export function buildWorkbook({
   let imageCount = 0
   let chartCount = 0
   let drawingCount = 0
+  const shared = createSharedStrings()
 
   sheets.forEach((sheet, index) => {
     const sheetNo = index + 1
     const hasDrawing = sheet.images.length > 0 || sheet.charts.length > 0
     files.push({
       name: `xl/worksheets/sheet${sheetNo}.xml`,
-      data: sheetXml(sheet, index, hasDrawing),
+      data: sheetXml(sheet, index, hasDrawing, shared),
     })
     overrides.push([
       `/xl/worksheets/sheet${sheetNo}.xml`,
@@ -536,9 +560,20 @@ export function buildWorkbook({
         )
         .join('') +
       `<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>` +
+      `<Relationship Id="rId${sheets.length + 2}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/>` +
       '</Relationships>',
   })
   files.push({ name: 'xl/styles.xml', data: styles })
+  files.push({
+    name: 'xl/sharedStrings.xml',
+    data:
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      `<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="${shared.list.length}" uniqueCount="${shared.list.length}">` +
+      shared.list
+        .map((text) => `<si><t xml:space="preserve">${xmlText(text)}</t></si>`)
+        .join('') +
+      '</sst>',
+  })
   files.push({
     name: 'docProps/core.xml',
     data:
@@ -570,6 +605,7 @@ export function buildWorkbook({
     '<Default Extension="png" ContentType="image/png"/>' +
     '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
     '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+    '<Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/>' +
     '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>' +
     '<Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>' +
     overrides

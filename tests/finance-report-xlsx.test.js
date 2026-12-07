@@ -13,6 +13,7 @@ import {
   XLSX_MIME,
   buildFinanceReportXlsx,
   financeReportFileName,
+  pageBreaks,
   reportPeriods,
 } from '../src/lib/finance-report-xlsx.js'
 
@@ -41,6 +42,21 @@ function readZip(bytes) {
   }
   assert.ok(files.size > 0, 'el ZIP tiene archivos')
   return files
+}
+
+/** XML de una hoja con los textos compartidos ya puestos en sus celdas. */
+function sheetText(files, number) {
+  const strings = [
+    ...files
+      .get('xl/sharedStrings.xml')
+      .matchAll(/<si><t xml:space="preserve">(.*?)<\/t><\/si>/g),
+  ].map((match) => match[1])
+  return files
+    .get(`xl/worksheets/sheet${number}.xml`)
+    .replace(
+      / t="s"><v>(\d+)<\/v>/g,
+      (_, index) => ` t="str"><v>${strings[Number(index)]}</v>`,
+    )
 }
 
 // Datos inventados.
@@ -161,6 +177,7 @@ test('el informe de gastos e ingresos tiene resumen con gráficos y hojas de det
     '[Content_Types].xml',
     'xl/workbook.xml',
     'xl/styles.xml',
+    'xl/sharedStrings.xml',
     'xl/worksheets/sheet1.xml',
     'xl/worksheets/sheet2.xml',
     'xl/worksheets/sheet3.xml',
@@ -178,32 +195,53 @@ test('el informe de gastos e ingresos tiene resumen con gráficos y hojas de det
   assert.match(workbook, /name="Ingresos"/)
   assert.match(workbook, /_xlnm\._FilterDatabase/)
 
-  const summary = files.get('xl/worksheets/sheet1.xml')
+  assert.match(files.get('[Content_Types].xml'), /sharedStrings\+xml/)
+  assert.match(files.get('xl/_rels/workbook.xml.rels'), /sharedStrings\.xml/)
+
+  const summary = sheetText(files, 1)
   assert.match(summary, /Informe de gastos e ingresos/)
   assert.match(summary, /Del 1 de marzo de 2026 al 31 de marzo de 2026/)
   assert.match(summary, /Generado el 2 de abril de 2026/)
   assert.match(summary, /SUMPRODUCT/)
-  assert.match(summary, /rowBreaks count="1"/)
-  assert.match(summary, /orientation="landscape"/)
+  // Pensado para el móvil: cuatro columnas estrechas y gráficos debajo.
+  assert.match(summary, /<cols>(<col [^>]*\/>){4}<\/cols>/)
+  assert.match(summary, /<rowBreaks count="\d+"/)
+  assert.match(summary, /orientation="portrait" scale="110"/)
+  assert.match(summary, /horizontalCentered="1"/)
+  // El título ocupa su propia fila a todo el ancho; el logotipo va encima.
+  assert.match(summary, /<mergeCell ref="A2:D2"\/>/)
+  const drawing = files.get('xl/drawings/drawing1.xml')
+  assert.match(
+    drawing,
+    /<xdr:oneCellAnchor><xdr:from><xdr:col>0<\/xdr:col><xdr:colOff>\d+<\/xdr:colOff><xdr:row>0<\/xdr:row>/,
+  )
+  assert.doesNotMatch(drawing, /<xdr:to><xdr:col>(?:[5-9]|1\d)<\/xdr:col>/)
 
-  const gastos = files.get('xl/worksheets/sheet2.xml')
-  assert.match(gastos, /SUBTOTAL\(109/)
+  const gastos = sheetText(files, 2)
+  assert.match(gastos, /SUBTOTAL\(109,C5:C8\)/)
+  // En el detalle, el importe va justo después del concepto.
+  assert.match(
+    gastos,
+    /<c r="A4"[^>]*><v>Fecha<\/v><\/c><c r="B4"[^>]*><v>Concepto<\/v><\/c><c r="C4"[^>]*><v>Importe<\/v>/,
+  )
   assert.match(gastos, /autoFilter/)
   assert.match(gastos, /Sin categoría/)
   assert.doesNotMatch(gastos, /Ignorado/)
-  const ingresos = files.get('xl/worksheets/sheet3.xml')
+  const ingresos = sheetText(files, 3)
   assert.match(ingresos, /Venta &lt;usado&gt; &amp; &quot;otro&quot;/)
 
   const doughnut = files.get('xl/charts/chart1.xml')
   assert.match(doughnut, /doughnutChart/)
   // Las porciones pequeñas (< 4 %) no llevan etiqueta para que no se pisen.
   assert.match(doughnut, /<c:dLbl><c:idx val="\d+"\/><c:delete val="1"\/>/)
-  const columns = files.get('xl/charts/chart2.xml')
+  // Orden: reparto de gastos, reparto de ingresos y evolución.
+  assert.match(files.get('xl/charts/chart2.xml'), /doughnutChart/)
+  const columns = files.get('xl/charts/chart3.xml')
   assert.match(columns, /barChart/)
   assert.match(columns, /<c:min val="0"\/>/)
 })
 
-test('el informe de un solo tipo no incluye la otra hoja ni el salto de página', () => {
+test('el informe de un solo tipo no incluye la otra hoja', () => {
   const files = readZip(
     buildFinanceReportXlsx({
       kind: 'income',
@@ -219,9 +257,9 @@ test('el informe de un solo tipo no incluye la otra hoja ni el salto de página'
   const workbook = files.get('xl/workbook.xml')
   assert.match(workbook, /name="Ingresos"/)
   assert.doesNotMatch(workbook, /name="Gastos"/)
-  const summary = files.get('xl/worksheets/sheet1.xml')
+  const summary = sheetText(files, 1)
   assert.match(summary, /Informe de ingresos/)
-  assert.doesNotMatch(summary, /rowBreaks/)
+  assert.match(summary, /Media por movimiento/)
 
   const expenseOnly = readZip(
     buildFinanceReportXlsx({
@@ -231,7 +269,27 @@ test('el informe de un solo tipo no incluye la otra hoja ni el salto de página'
       today: '2026-04-02',
     }),
   )
-  assert.match(expenseOnly.get('xl/worksheets/sheet1.xml'), /Informe de gastos/)
+  assert.match(sheetText(expenseOnly, 1), /Informe de gastos/)
+})
+
+test('los saltos de página no parten ningún bloque que quepa en una página', () => {
+  const heights = new Map([
+    [0, 300],
+    [1, 200],
+    [2, 200],
+    [3, 100],
+    [4, 700],
+    [5, 50],
+  ])
+  const blocks = [
+    { start: 0, end: 0 },
+    { start: 1, end: 2 },
+    { start: 4, end: 5 },
+  ]
+  // El bloque 1–2 no cabe tras la fila 0 y empieza página. El bloque 4–5 es
+  // más alto que una página: se parte por donde haga falta.
+  assert.deepEqual(pageBreaks(heights, blocks, 5, 600), [1, 4, 5])
+  assert.deepEqual(pageBreaks(new Map(), [], 3, 600), [])
 })
 
 test('nombre y tipo del archivo del informe', () => {

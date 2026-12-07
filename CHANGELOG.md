@@ -4,6 +4,15 @@ Todos los cambios relevantes de Finanzas. Las versiones siguen el número de la 
 (`android/gradle.properties`) y el campo `version` de `package.json`.
 Las versiones marcadas como **Preview** aún no están en producción.
 
+## 1.0.55 · Preview
+
+### Mejorado
+- **Informe de Excel rediseñado para verse bien en el móvil**: el resumen ocupa cuatro columnas estrechas que caben en la pantalla del teléfono, con los gráficos debajo de cada tabla en lugar de a la derecha.
+- Nueva cabecera oscura con el logotipo encima del título; antes el logotipo tapaba la primera letra del título en algunas aplicaciones.
+- En las hojas de detalle el importe va justo después del concepto, para verlo sin desplazarse a la derecha.
+- Los textos se guardan en el formato estándar de Excel, más compatible con las aplicaciones de hojas de cálculo del móvil.
+- Al imprimir, el resumen sale en A4 vertical, centrado y con saltos de página que no parten los gráficos ni las tablas.
+
 ## 1.0.54 · Preview
 
 ### Nuevo

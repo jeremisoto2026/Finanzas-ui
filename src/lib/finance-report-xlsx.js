@@ -54,8 +54,6 @@ const COLORS = {
 
 // Índices de estilo (cellXfs) definidos en STYLES_XML.
 const S = {
-  title: 1,
-  subtitle: 2,
   header: 3,
   headerNum: 4,
   text: 5,
@@ -73,7 +71,6 @@ const S = {
   totalPercent: 17,
   totalInteger: 18,
   section: 19,
-  rule: 20,
   kpiLabel: 21,
   kpiMoney: 22,
   kpiBalance: 23,
@@ -84,8 +81,9 @@ const S = {
   headerCenter: 28,
   balance: 29,
   balanceBand: 30,
-  totalBalance: 31,
-  titleSmall: 32,
+  banner: 33,
+  bannerTitle: 34,
+  bannerSub: 35,
 }
 
 const xf = (numFmt, font, fill, border, align = '') =>
@@ -115,19 +113,21 @@ const STYLES_XML =
   `<numFmt numFmtId="167" formatCode="[Color10]${MONEY};[Red]\\-${MONEY}"/>` +
   '<numFmt numFmtId="168" formatCode="#,##0"/>' +
   '</numFmts>' +
-  '<fonts count="12">' +
+  '<fonts count="14">' +
   font(11, '1E293B') + // 0
-  font(20, '0F172A', '<b/>') + // 1 título
-  font(10, '64748B') + // 2 subtítulo
-  font(10, 'FFFFFF', '<b/>') + // 3 cabecera
+  font(20, '0F172A', '<b/>') + // 1 (sin uso)
+  font(10, '64748B') + // 2 (sin uso)
+  font(10, 'FFFFFF', '<b/>') + // 3 cabecera de tabla
   font(10, '1E293B') + // 4 cuerpo
   font(10, '0F172A', '<b/>') + // 5 total
-  font(9, '64748B', '<b/>') + // 6 etiqueta indicador
+  font(10, '475569', '<b/>') + // 6 etiqueta indicador
   font(14, '0F172A', '<b/>') + // 7 valor indicador
   font(13, '047857', '<b/>') + // 8 sección
   font(9, '94A3B8', '<i/>') + // 9 nota
   font(9, '94A3B8') + // 10
-  font(16, '0F172A', '<b/>') + // 11 título de hoja de detalle
+  font(16, '0F172A', '<b/>') + // 11 (sin uso)
+  font(18, 'FFFFFF', '<b/>') + // 12 título de la cabecera
+  font(10, 'CBD5E1') + // 13 texto de la cabecera
   '</fonts>' +
   '<fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' +
   solid('0F172A') + // 2 cabecera
@@ -135,48 +135,52 @@ const STYLES_XML =
   solid('E2E8F0') + // 4 total
   solid('ECFDF5') + // 5 indicador
   '</fills>' +
-  '<borders count="5">' +
+  '<borders count="6">' +
   border() +
   border({ bottom: ['thin', 'E2E8F0'] }) + // 1 cuerpo
   border({ top: ['thin', '0F172A'], bottom: ['double', '0F172A'] }) + // 2 total
-  border({ bottom: ['medium', '10B981'] }) + // 3 sección / línea
+  border({ bottom: ['medium', '10B981'] }) + // 3 sección
   border({ left: ['thick', '10B981'], bottom: ['thin', 'D1FAE5'] }) + // 4 indicador
+  border({ bottom: ['thin', 'D1FAE5'] }) + // 5 valor del indicador
   '</borders>' +
   '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-  '<cellXfs count="33">' +
+  '<cellXfs count="36">' +
   xf(0, 0, 0, 0) + // 0
-  xf(0, 1, 0, 0, 'vertical="center" indent="6"') + // 1 título
-  xf(0, 2, 0, 0, 'vertical="center" indent="9"') + // 2 subtítulo
+  xf(0, 0, 0, 0) + // 1 (sin uso)
+  xf(0, 0, 0, 0) + // 2 (sin uso)
   xf(0, 3, 2, 0, 'vertical="center" indent="1"') + // 3 cabecera
-  xf(0, 3, 2, 0, 'horizontal="right" vertical="center"') + // 4
+  xf(0, 3, 2, 0, 'horizontal="right" vertical="center" indent="1"') + // 4
   xf(0, 4, 0, 1, 'vertical="center" indent="1"') + // 5 texto
   xf(0, 4, 3, 1, 'vertical="center" indent="1"') + // 6
   xf(166, 4, 0, 1, 'horizontal="center" vertical="center"') + // 7 fecha
   xf(166, 4, 3, 1, 'horizontal="center" vertical="center"') + // 8
-  xf(164, 4, 0, 1, 'vertical="center"') + // 9 importe
-  xf(164, 4, 3, 1, 'vertical="center"') + // 10
-  xf(165, 4, 0, 1, 'horizontal="right" vertical="center"') + // 11 porcentaje
-  xf(165, 4, 3, 1, 'horizontal="right" vertical="center"') + // 12
+  xf(164, 4, 0, 1, 'horizontal="right" vertical="center" indent="1"') + // 9 importe
+  xf(164, 4, 3, 1, 'horizontal="right" vertical="center" indent="1"') + // 10
+  xf(165, 4, 0, 1, 'horizontal="right" vertical="center" indent="1"') + // 11 porcentaje
+  xf(165, 4, 3, 1, 'horizontal="right" vertical="center" indent="1"') + // 12
   xf(168, 4, 0, 1, 'horizontal="center" vertical="center"') + // 13 entero
   xf(168, 4, 3, 1, 'horizontal="center" vertical="center"') + // 14
   xf(0, 5, 4, 2, 'vertical="center" indent="1"') + // 15 total
-  xf(164, 5, 4, 2, 'vertical="center"') + // 16
-  xf(165, 5, 4, 2, 'horizontal="right" vertical="center"') + // 17
+  xf(164, 5, 4, 2, 'horizontal="right" vertical="center" indent="1"') + // 16
+  xf(165, 5, 4, 2, 'horizontal="right" vertical="center" indent="1"') + // 17
   xf(168, 5, 4, 2, 'horizontal="center" vertical="center"') + // 18
   xf(0, 8, 0, 3, 'vertical="bottom"') + // 19 sección
-  xf(0, 0, 0, 3) + // 20 línea
-  xf(0, 6, 5, 4, 'vertical="center" indent="1"') + // 21 etiqueta indicador
-  xf(164, 7, 5, 4, 'horizontal="right" vertical="center" indent="1"') + // 22
-  xf(167, 7, 5, 4, 'horizontal="right" vertical="center" indent="1"') + // 23
-  xf(165, 7, 5, 4, 'horizontal="right" vertical="center" indent="1"') + // 24
-  xf(168, 7, 5, 4, 'horizontal="right" vertical="center" indent="1"') + // 25
-  xf(0, 5, 5, 4, 'horizontal="right" vertical="center" indent="1"') + // 26
+  xf(0, 0, 0, 3) + // 20 (sin uso)
+  xf(0, 6, 5, 4, 'vertical="center" indent="1" wrapText="1"') + // 21 etiqueta indicador
+  xf(164, 7, 5, 5, 'horizontal="right" vertical="center" indent="1"') + // 22
+  xf(167, 7, 5, 5, 'horizontal="right" vertical="center" indent="1"') + // 23
+  xf(165, 7, 5, 5, 'horizontal="right" vertical="center" indent="1"') + // 24
+  xf(168, 7, 5, 5, 'horizontal="right" vertical="center" indent="1"') + // 25
+  xf(0, 5, 5, 5, 'horizontal="right" vertical="center" indent="1"') + // 26
   xf(0, 9, 0, 0, 'vertical="top" wrapText="1"') + // 27 nota
   xf(0, 3, 2, 0, 'horizontal="center" vertical="center"') + // 28
-  xf(167, 4, 0, 1, 'vertical="center"') + // 29 saldo
-  xf(167, 4, 3, 1, 'vertical="center"') + // 30
-  xf(167, 5, 4, 2, 'vertical="center"') + // 31
-  xf(0, 11, 0, 0, 'vertical="center"') + // 32 título pequeño
+  xf(167, 4, 0, 1, 'horizontal="right" vertical="center" indent="1"') + // 29 saldo
+  xf(167, 4, 3, 1, 'horizontal="right" vertical="center" indent="1"') + // 30
+  xf(167, 5, 4, 2, 'horizontal="right" vertical="center" indent="1"') + // 31
+  xf(0, 0, 0, 0) + // 32 (sin uso)
+  xf(0, 0, 2, 0) + // 33 fondo de la cabecera
+  xf(0, 12, 2, 0, 'vertical="center" indent="1"') + // 34 título de la cabecera
+  xf(0, 13, 2, 0, 'vertical="center" indent="1"') + // 35 texto de la cabecera
   '</cellXfs>' +
   '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
   '<dxfs count="0"/><tableStyles count="0"/>' +
@@ -230,9 +234,6 @@ function groupCents(rows, key) {
   )
 }
 
-/** Filas de la primera página del resumen (cabecera, KPI y dos gráficos). */
-const FIRST_PAGE_ROWS = 33
-
 /** Tramos del periodo: semanas si dura hasta dos meses, si no meses. */
 export function reportPeriods(start, end) {
   const periods = []
@@ -261,116 +262,157 @@ export function reportPeriods(start, end) {
   return { unit: 'mes', periods }
 }
 
+// ——— Cabecera común ———
+
+/**
+ * Banda oscura con el título. Cada línea ocupa todo el ancho (celdas unidas),
+ * así se lee igual en Excel, en el móvil y en otras aplicaciones.
+ */
+function banner(sheet, lastCol, lines) {
+  lines.forEach(({ row, height, value, style }) => {
+    sheet.heights.set(row, height)
+    for (let col = 0; col <= lastCol; col += 1)
+      setCell(sheet, row, col, { value: '', style: S.banner })
+    if (value) setCell(sheet, row, 0, { value, style })
+    mergeCells(sheet, row, 0, row, lastCol)
+  })
+}
+
+const movementsLabel = (count) =>
+  `${count} ${count === 1 ? 'movimiento' : 'movimientos'}`
+
 // ——— Hojas de detalle ———
 
 const DETAIL_FIRST_ROW = 4 // fila 5 en Excel
 
+/**
+ * Detalle de movimientos. Fecha, concepto e importe van primero para que en
+ * la pantalla del móvil se vea lo importante sin desplazarse a la derecha.
+ */
 function detailSheet(name, rows, { title, period, amountLabel, color }) {
   const sheet = createSheet(name)
   sheet.tabColor = color
-  sheet.widths = [12, 46, 22, 18, 16, 16]
+  sheet.widths = [11, 30, 13, 18, 14, 13]
   sheet.freezeRows = 4
   sheet.printTitleRows = [4, 4]
-  sheet.heights.set(0, 28)
+  banner(sheet, 5, [
+    { row: 0, height: 30, value: title, style: S.bannerTitle },
+    {
+      row: 1,
+      height: 18,
+      value: `${period} · ${movementsLabel(rows.length)}`,
+      style: S.bannerSub,
+    },
+  ])
+  sheet.heights.set(2, 6)
   sheet.heights.set(3, 22)
-  setCell(sheet, 0, 0, { value: title, style: S.titleSmall })
-  setCell(sheet, 1, 0, {
-    value: `${period} · ${rows.length} ${rows.length === 1 ? 'movimiento' : 'movimientos'}`,
-    style: 0,
-  })
-  const headers = ['Fecha', 'Concepto', 'Categoría', 'Cuenta', 'Método']
-  headers.forEach((header, col) =>
-    setCell(sheet, 3, col, {
-      value: header,
-      style: col === 0 ? S.headerCenter : S.header,
-    }),
+  ;['Fecha', 'Concepto', amountLabel, 'Categoría', 'Cuenta', 'Método'].forEach(
+    (header, col) =>
+      setCell(sheet, 3, col, {
+        value: header,
+        style: col === 0 ? S.headerCenter : col === 2 ? S.headerNum : S.header,
+      }),
   )
-  setCell(sheet, 3, 5, { value: amountLabel, style: S.headerNum })
 
   rows.forEach((row, index) => {
     const r = DETAIL_FIRST_ROW + index
     const band = index % 2 === 1
+    const text = band ? S.textBand : S.text
     setCell(sheet, r, 0, {
       value: excelDate(row.fecha),
       style: band ? S.dateBand : S.date,
     })
-    setCell(sheet, r, 1, {
-      value: row.concepto,
-      style: band ? S.textBand : S.text,
-    })
+    setCell(sheet, r, 1, { value: row.concepto, style: text })
     setCell(sheet, r, 2, {
-      value: row.categoria,
-      style: band ? S.textBand : S.text,
-    })
-    setCell(sheet, r, 3, {
-      value: row.cuenta,
-      style: band ? S.textBand : S.text,
-    })
-    setCell(sheet, r, 4, {
-      value: row.metodo,
-      style: band ? S.textBand : S.text,
-    })
-    setCell(sheet, r, 5, {
       value: fromCents(row.cents),
       style: band ? S.moneyBand : S.money,
     })
+    setCell(sheet, r, 3, { value: row.categoria, style: text })
+    setCell(sheet, r, 4, { value: row.cuenta, style: text })
+    setCell(sheet, r, 5, { value: row.metodo, style: text })
   })
   const lastRow = DETAIL_FIRST_ROW + Math.max(rows.length, 1) - 1
   const totalRow = lastRow + 1
-  sheet.heights.set(totalRow, 20)
+  sheet.heights.set(totalRow, 22)
   setCell(sheet, totalRow, 0, {
-    value: `${rows.length} ${rows.length === 1 ? 'movimiento' : 'movimientos'}`,
+    value: `Total · ${movementsLabel(rows.length)}`,
     style: S.totalLabel,
   })
-  mergeCells(sheet, totalRow, 0, totalRow, 1)
   setCell(sheet, totalRow, 1, { value: '', style: S.totalLabel })
-  for (const col of [2, 3])
-    setCell(sheet, totalRow, col, { value: '', style: S.totalLabel })
-  setCell(sheet, totalRow, 4, { value: 'Total', style: S.totalLabel })
-  setCell(sheet, totalRow, 5, {
-    formula: `SUBTOTAL(109,F${DETAIL_FIRST_ROW + 1}:F${lastRow + 1})`,
+  mergeCells(sheet, totalRow, 0, totalRow, 1)
+  setCell(sheet, totalRow, 2, {
+    formula: `SUBTOTAL(109,C${DETAIL_FIRST_ROW + 1}:C${lastRow + 1})`,
     value: fromCents(rows.reduce((sum, row) => sum + row.cents, 0)),
     style: S.totalMoney,
   })
+  for (const col of [3, 4, 5])
+    setCell(sheet, totalRow, col, { value: '', style: S.totalLabel })
   sheet.autoFilter = `A4:F${lastRow + 1}`
+  const range = (col) =>
+    `'${name}'!$${col}$${DETAIL_FIRST_ROW + 1}:$${col}$${lastRow + 1}`
   return {
     sheet,
     ranges: {
-      date: `'${name}'!$A$${DETAIL_FIRST_ROW + 1}:$A$${lastRow + 1}`,
-      category: `'${name}'!$C$${DETAIL_FIRST_ROW + 1}:$C$${lastRow + 1}`,
-      account: `'${name}'!$D$${DETAIL_FIRST_ROW + 1}:$D$${lastRow + 1}`,
-      amount: `'${name}'!$F$${DETAIL_FIRST_ROW + 1}:$F$${lastRow + 1}`,
+      date: range('A'),
+      amount: range('C'),
+      category: range('D'),
+      account: range('E'),
     },
   }
 }
 
 // ——— Hoja de resumen ———
 
+// Cuatro columnas estrechas (unos 400 px): caben en la pantalla de un móvil
+// sin desplazarse a los lados. Los gráficos van debajo, a todo el ancho.
+const SUMMARY_WIDTHS = [20, 13, 12, 12]
+const SUMMARY_LAST_COL = 3
+const CHART_ROW_PT = 18
+// Al imprimir, el resumen se amplía para llenar el ancho de un A4 vertical.
+const SUMMARY_PRINT_SCALE = 110
+// Alto útil de un A4 vertical con los márgenes del informe, en puntos.
+const PAGE_HEIGHT_PT = 745
+
 function sectionTitle(sheet, row, text) {
-  sheet.heights.set(row, 24)
+  sheet.heights.set(row, 26)
   setCell(sheet, row, 0, { value: text, style: S.section })
-  for (let col = 1; col <= 3; col += 1)
+  for (let col = 1; col <= SUMMARY_LAST_COL; col += 1)
     setCell(sheet, row, col, { value: '', style: S.section })
 }
 
 function kpiRow(sheet, row, label, cell) {
-  sheet.heights.set(row, 24)
+  sheet.heights.set(row, 23)
   setCell(sheet, row, 0, { value: label, style: S.kpiLabel })
   setCell(sheet, row, 1, cell)
-  for (let col = 2; col <= 3; col += 1)
+  for (let col = 2; col <= SUMMARY_LAST_COL; col += 1)
     setCell(sheet, row, col, { value: '', style: cell.style })
-  mergeCells(sheet, row, 1, row, 3)
+  mergeCells(sheet, row, 1, row, SUMMARY_LAST_COL)
+}
+
+/** Reserva filas para un gráfico a todo el ancho y devuelve la fila siguiente. */
+function chartArea(sheet, charts, row, rowsCount, chart) {
+  for (let r = row; r < row + rowsCount; r += 1)
+    sheet.heights.set(r, CHART_ROW_PT)
+  charts.push({
+    ...chart,
+    from: { col: 0, row },
+    to: { col: SUMMARY_LAST_COL + 1, row: row + rowsCount },
+  })
+  return row + rowsCount
+}
+
+function gapRow(sheet, row, height = 10) {
+  sheet.heights.set(row, height)
+  return row + 1
 }
 
 /**
- * Tabla «por categoría»: Categoría · Importe · % · Movimientos.
+ * Tabla «por categoría»: Categoría · Importe · % · Nº de movimientos.
  * Devuelve la fila siguiente y las referencias para el gráfico.
  */
-function categoryTable(sheet, startRow, title, groups, ranges, totalCents) {
-  sectionTitle(sheet, startRow, title)
-  const header = startRow + 1
-  sheet.heights.set(header, 20)
-  ;['Categoría', 'Importe', '% del total', 'Movimientos'].forEach((text, col) =>
+function categoryTable(sheet, header, groups, ranges, totalCents) {
+  sheet.heights.set(header, 22)
+  ;['Categoría', 'Importe', '% total', 'Nº mov.'].forEach((text, col) =>
     setCell(sheet, header, col, {
       value: text,
       style: col === 0 ? S.header : col === 3 ? S.headerCenter : S.headerNum,
@@ -385,6 +427,7 @@ function categoryTable(sheet, startRow, title, groups, ranges, totalCents) {
     const r = first + index
     const band = index % 2 === 1
     const nameRef = absRef(r, 0).replace(/\$/g, '')
+    sheet.heights.set(r, 18)
     setCell(sheet, r, 0, {
       value: group.name,
       style: band ? S.textBand : S.text,
@@ -405,7 +448,7 @@ function categoryTable(sheet, startRow, title, groups, ranges, totalCents) {
       style: band ? S.integerBand : S.integer,
     })
   })
-  sheet.heights.set(total, 20)
+  sheet.heights.set(total, 22)
   setCell(sheet, total, 0, { value: 'Total', style: S.totalLabel })
   setCell(sheet, total, 1, {
     formula: `SUM(B${first + 1}:B${total})`,
@@ -423,12 +466,11 @@ function categoryTable(sheet, startRow, title, groups, ranges, totalCents) {
     style: S.totalInteger,
   })
   return {
-    next: total + 2,
+    last: total,
     labelsRef: `'Resumen'!${absRef(first, 0)}:${absRef(total - 1, 0)}`,
     valuesRef: `'Resumen'!${absRef(first, 1)}:${absRef(total - 1, 1)}`,
     labels: rows.map((group) => group.name),
     values: rows.map((group) => fromCents(group.cents)),
-    totalRef: `B${total + 1}`,
   }
 }
 
@@ -439,6 +481,34 @@ const centsBetween = (rows, from, to) =>
   rows
     .filter((row) => row.fecha >= from && row.fecha <= to)
     .reduce((sum, row) => sum + row.cents, 0)
+
+/**
+ * Saltos de página: un bloque (cabecera, gráfico, tabla) que no cabe en lo
+ * que queda de página empieza en la siguiente, así nada queda partido.
+ */
+export function pageBreaks(heights, blocks, lastRow, pageHeight) {
+  const height = (row) => heights.get(row) ?? 15
+  const starts = new Map(blocks.map((block) => [block.start, block]))
+  const breaks = []
+  let used = 0
+  for (let row = 0; row <= lastRow; row += 1) {
+    const block = starts.get(row)
+    if (block && used > 0) {
+      let blockHeight = 0
+      for (let r = block.start; r <= block.end; r += 1) blockHeight += height(r)
+      if (blockHeight <= pageHeight && used + blockHeight > pageHeight) {
+        breaks.push(row)
+        used = 0
+      }
+    }
+    if (used > 0 && used + height(row) > pageHeight) {
+      breaks.push(row)
+      used = 0
+    }
+    used += height(row)
+  }
+  return breaks
+}
 
 /**
  * Crea el informe .xlsx.
@@ -461,6 +531,7 @@ export function buildFinanceReportXlsx({
 }) {
   const showExpenses = kind !== 'income'
   const showIncomes = kind !== 'expense'
+  const both = showExpenses && showIncomes
   const gastos = showExpenses ? normalizeRows(expenses) : []
   const ingresos = showIncomes ? normalizeRows(incomes) : []
   const allDates = [...gastos, ...ingresos].map((row) => row.fecha).sort()
@@ -483,41 +554,46 @@ export function buildFinanceReportXlsx({
     detail.expense = detailSheet('Gastos', gastos, {
       title: 'Detalle de gastos',
       period,
-      amountLabel: 'Importe pagado',
+      amountLabel: 'Importe',
       color: COLORS.expense,
     })
   if (showIncomes)
     detail.income = detailSheet('Ingresos', ingresos, {
       title: 'Detalle de ingresos',
       period,
-      amountLabel: 'Importe recibido',
+      amountLabel: 'Importe',
       color: COLORS.income,
     })
 
   const sheet = createSheet('Resumen')
   sheet.tabColor = '0F172A'
-  sheet.widths = [34, 17, 13, 14, 3, 10, 10, 10, 10, 10, 10, 10, 10]
-  sheet.heights.set(0, 8)
-  sheet.heights.set(1, 32)
-  sheet.heights.set(2, 18)
-  sheet.heights.set(3, 18)
-  sheet.heights.set(4, 6)
-  setCell(sheet, 1, 0, { value: title, style: S.title })
-  setCell(sheet, 2, 0, { value: period, style: S.subtitle })
-  setCell(sheet, 3, 0, {
-    value: `Generado el ${longDate(today)} con Finanzas · Importes en euros`,
-    style: S.subtitle,
-  })
-  for (let col = 0; col <= 12; col += 1)
-    setCell(sheet, 4, col, { value: '', style: S.rule })
+  sheet.widths = SUMMARY_WIDTHS
+  sheet.printScale = SUMMARY_PRINT_SCALE
+  sheet.printCentered = true
+  const charts = []
+  const blocks = []
+
+  // Cabecera: logotipo en su propia franja, encima del título.
+  banner(sheet, SUMMARY_LAST_COL, [
+    { row: 0, height: 44 },
+    { row: 1, height: 30, value: title, style: S.bannerTitle },
+    { row: 2, height: 17, value: period, style: S.bannerSub },
+    {
+      row: 3,
+      height: 17,
+      value: `Generado el ${longDate(today)} con Finanzas`,
+      style: S.bannerSub,
+    },
+    { row: 4, height: 10 },
+  ])
   if (logoPng)
     sheet.images.push({
       png: logoPng,
       name: 'Logotipo',
       description: 'Logotipo de Finanzas',
-      at: { col: 0, row: 1, colOffPx: 4, rowOffPx: 4 },
-      widthPx: 58,
-      heightPx: 58,
+      at: { col: 0, row: 0, colOffPx: 10, rowOffPx: 10 },
+      widthPx: 40,
+      heightPx: 40,
     })
 
   const expenseCents = gastos.reduce((sum, row) => sum + row.cents, 0)
@@ -526,7 +602,7 @@ export function buildFinanceReportXlsx({
   const incomeGroups = groupCents(ingresos, 'categoria')
 
   // Indicadores
-  let row = 6
+  let row = gapRow(sheet, 5, 12)
   sectionTitle(sheet, row, 'Resumen del periodo')
   row += 1
   const kpiRefs = {}
@@ -546,9 +622,9 @@ export function buildFinanceReportXlsx({
       style: S.kpiMoney,
     })
   }
-  if (showIncomes && showExpenses) {
+  if (both) {
     const balanceRef = `B${row + 1}`
-    kpiRow(sheet, row++, 'Balance (ingresos − gastos)', {
+    kpiRow(sheet, row++, 'Balance', {
       formula: `${kpiRefs.income}-${kpiRefs.expense}`,
       value: fromCents(incomeCents - expenseCents),
       style: S.kpiBalance,
@@ -559,8 +635,8 @@ export function buildFinanceReportXlsx({
       style: S.kpiPercent,
     })
   }
-  const counted = [...gastos, ...ingresos].length
-  kpiRow(sheet, row++, 'Número de movimientos', {
+  const counted = gastos.length + ingresos.length
+  kpiRow(sheet, row++, 'Movimientos', {
     formula: [
       showExpenses ? `COUNT(${detail.expense.ranges.amount})` : null,
       showIncomes ? `COUNT(${detail.income.ranges.amount})` : null,
@@ -573,87 +649,95 @@ export function buildFinanceReportXlsx({
   const mainRef = showExpenses ? kpiRefs.expense : kpiRefs.income
   const mainCents = showExpenses ? expenseCents : incomeCents
   const mainCount = showExpenses ? gastos.length : ingresos.length
-  kpiRow(
-    sheet,
-    row++,
-    showExpenses ? 'Gasto medio diario' : 'Ingreso medio diario',
-    {
-      formula: `${mainRef}/${days}`,
-      value: Math.round(mainCents / days) / 100,
+  const mainRanges = (showExpenses ? detail.expense : detail.income).ranges
+  kpiRow(sheet, row++, showExpenses ? 'Gasto medio al día' : 'Media al día', {
+    formula: `${mainRef}/${days}`,
+    value: Math.round(mainCents / days) / 100,
+    style: S.kpiMoney,
+  })
+  if (!both)
+    kpiRow(sheet, row++, 'Media por movimiento', {
+      formula: `IF(COUNT(${mainRanges.amount})=0,0,${mainRef}/COUNT(${mainRanges.amount}))`,
+      value: mainCount ? Math.round(mainCents / mainCount) / 100 : 0,
       style: S.kpiMoney,
-    },
-  )
-  if (!(showIncomes && showExpenses))
-    kpiRow(
-      sheet,
-      row++,
-      showExpenses
-        ? 'Gasto medio por movimiento'
-        : 'Ingreso medio por movimiento',
-      {
-        formula: `IF(${mainCount ? `COUNT(${(showExpenses ? detail.expense : detail.income).ranges.amount})` : 0}=0,0,${mainRef}/COUNT(${(showExpenses ? detail.expense : detail.income).ranges.amount}))`,
-        value: mainCount ? Math.round(mainCents / mainCount) / 100 : 0,
-        style: S.kpiMoney,
-      },
-    )
+    })
   const topGroup = (showExpenses ? expenseGroups : incomeGroups)[0]
   if (topGroup)
-    kpiRow(
-      sheet,
-      row++,
-      showExpenses ? 'Categoría con más gasto' : 'Principal fuente de ingresos',
-      {
-        value: `${topGroup.name} · ${Math.round((topGroup.cents / (mainCents || 1)) * 100)} %`,
-        style: S.kpiText,
-      },
-    )
-  row += 1
+    kpiRow(sheet, row++, showExpenses ? 'Mayor gasto' : 'Mayor ingreso', {
+      value: `${topGroup.name} · ${Math.round((topGroup.cents / (mainCents || 1)) * 100)} %`,
+      style: S.kpiText,
+    })
+  blocks.push({ start: 0, end: row - 1 })
+  row = gapRow(sheet, row, 14)
 
-  // Tablas por categoría
-  const charts = []
-  let expenseTable = null
-  let incomeTable = null
-  if (showExpenses) {
-    expenseTable = categoryTable(
-      sheet,
-      row,
+  // Reparto por categoría: título, gráfico de anillo y tabla.
+  const categorySection = (label, groups, ranges, totalCents, colors) => {
+    const titleRow = row
+    sectionTitle(sheet, row, label)
+    row = gapRow(sheet, row + 1, 6)
+    let table = null
+    const chartStart = row
+    const chartRows = Math.min(15, 10 + Math.ceil(groups.length / 2))
+    if (groups.length) row = gapRow(sheet, row + chartRows, 8)
+    table = categoryTable(sheet, row, groups, ranges, totalCents)
+    if (groups.length) {
+      chartArea(sheet, charts, chartStart, chartRows, {
+        type: 'doughnut',
+        legend: 'b',
+        title: `Reparto de ${label.split(' ')[0].toLowerCase()} por categoría`,
+        seriesName: label.split(' ')[0],
+        labelsRef: table.labelsRef,
+        valuesRef: table.valuesRef,
+        labels: table.labels,
+        values: table.values,
+        colors,
+      })
+      blocks.push({ start: titleRow, end: chartStart + chartRows - 1 })
+      blocks.push({ start: chartStart + chartRows + 1, end: table.last })
+    } else blocks.push({ start: titleRow, end: table.last })
+    row = gapRow(sheet, table.last + 1, 14)
+  }
+  if (showExpenses)
+    categorySection(
       'Gastos por categoría',
       expenseGroups,
       detail.expense.ranges,
       expenseCents,
+      COLORS.palette,
     )
-    row = expenseTable.next
-  }
-  if (showIncomes) {
-    // Con gastos e ingresos, los ingresos empiezan en la segunda página.
-    if (showExpenses && row < FIRST_PAGE_ROWS) row = FIRST_PAGE_ROWS
-    incomeTable = categoryTable(
-      sheet,
-      row,
+  if (showIncomes)
+    categorySection(
       'Ingresos por categoría',
       incomeGroups,
       detail.income.ranges,
       incomeCents,
+      [
+        ...COLORS.palette.slice(0, 1),
+        ...COLORS.palette.slice(5),
+        ...COLORS.palette.slice(1, 5),
+      ],
     )
-    row = incomeTable.next
-  }
 
-  // Evolución
+  // Evolución: gráfico de columnas y tabla.
   const { unit, periods } = reportPeriods(start, end)
+  const evoTitle = row
   sectionTitle(
     sheet,
     row,
     unit === 'semana' ? 'Evolución por semanas' : 'Evolución por meses',
   )
-  const evoHeader = row + 1
-  sheet.heights.set(evoHeader, 20)
-  const evoColumns = [
+  row = gapRow(sheet, row + 1, 6)
+  const evoChartStart = row
+  const evoChartRows = 12
+  row = gapRow(sheet, row + evoChartRows, 8)
+  const evoHeader = row
+  sheet.heights.set(evoHeader, 22)
+  ;[
     unit === 'semana' ? 'Semana' : 'Mes',
     ...(showIncomes ? ['Ingresos'] : []),
     ...(showExpenses ? ['Gastos'] : []),
-    ...(showIncomes && showExpenses ? ['Balance'] : []),
-  ]
-  evoColumns.forEach((text, col) =>
+    ...(both ? ['Balance'] : []),
+  ].forEach((text, col) =>
     setCell(sheet, evoHeader, col, {
       value: text,
       style: col === 0 ? S.header : S.headerNum,
@@ -663,6 +747,7 @@ export function buildFinanceReportXlsx({
   periods.forEach((p, index) => {
     const r = evoFirst + index
     const band = index % 2 === 1
+    sheet.heights.set(r, 18)
     let col = 0
     setCell(sheet, r, col++, {
       value: p.label,
@@ -682,7 +767,7 @@ export function buildFinanceReportXlsx({
         value: fromCents(centsBetween(gastos, p.from, p.to)),
         style: band ? S.moneyBand : S.money,
       })
-    if (showIncomes && showExpenses)
+    if (both)
       setCell(sheet, r, col++, {
         formula: `${absRef(r, incomeCol).replace(/\$/g, '')}-${absRef(r, expenseCol).replace(/\$/g, '')}`,
         value: fromCents(
@@ -715,19 +800,30 @@ export function buildFinanceReportXlsx({
       values: periods.map((p) => fromCents(centsBetween(gastos, p.from, p.to))),
       color: COLORS.expense,
     })
-  row = evoLast + 2
+  chartArea(sheet, charts, evoChartStart, evoChartRows, {
+    type: 'column',
+    title: both
+      ? `Ingresos y gastos por ${unit}`
+      : `${showExpenses ? 'Gastos' : 'Ingresos'} por ${unit}`,
+    labelsRef: `'Resumen'!${absRef(evoFirst, 0)}:${absRef(evoLast, 0)}`,
+    labels: periods.map((p) => p.label),
+    series: evoSeries,
+  })
+  blocks.push({ start: evoTitle, end: evoChartStart + evoChartRows - 1 })
+  blocks.push({ start: evoHeader, end: evoLast })
+  row = gapRow(sheet, evoLast + 1, 14)
 
   // Por cuenta
+  const accTitle = row
   sectionTitle(sheet, row, 'Por cuenta')
   const accHeader = row + 1
-  sheet.heights.set(accHeader, 20)
-  const accColumns = [
+  sheet.heights.set(accHeader, 22)
+  ;[
     'Cuenta',
     ...(showIncomes ? ['Ingresos'] : []),
     ...(showExpenses ? ['Gastos'] : []),
-    ...(showIncomes && showExpenses ? ['Neto'] : ['% del total']),
-  ]
-  accColumns.forEach((text, col) =>
+    ...(both ? ['Neto'] : ['% total']),
+  ].forEach((text, col) =>
     setCell(sheet, accHeader, col, {
       value: text,
       style: col === 0 ? S.header : S.headerNum,
@@ -748,6 +844,7 @@ export function buildFinanceReportXlsx({
     const outCents = gastos
       .filter((x) => x.cuenta === account)
       .reduce((s, x) => s + x.cents, 0)
+    sheet.heights.set(r, 18)
     let col = 0
     setCell(sheet, r, col++, {
       value: account,
@@ -765,7 +862,7 @@ export function buildFinanceReportXlsx({
         value: fromCents(outCents),
         style: band ? S.moneyBand : S.money,
       })
-    if (showIncomes && showExpenses)
+    if (both)
       setCell(sheet, r, col++, {
         formula: `B${r + 1}-C${r + 1}`,
         value: fromCents(inCents - outCents),
@@ -778,75 +875,25 @@ export function buildFinanceReportXlsx({
         style: band ? S.percentBand : S.percent,
       })
   })
-  row = accFirst + accountList.length + 1
+  const accLast = accFirst + accountList.length - 1
+  blocks.push({ start: accTitle, end: accLast })
+  row = gapRow(sheet, accLast + 1, 12)
 
   setCell(sheet, row, 0, {
     value:
-      'Las cifras del resumen se calculan con fórmulas a partir de las hojas de detalle: si corriges un importe o una categoría allí, este resumen se actualiza solo.',
+      'Las cifras se calculan con fórmulas a partir de las hojas de detalle: si corriges un importe o una categoría allí, este resumen se actualiza solo.',
     style: S.note,
   })
-  mergeCells(sheet, row, 0, row, 3)
-  sheet.heights.set(row, 30)
+  mergeCells(sheet, row, 0, row, SUMMARY_LAST_COL)
+  sheet.heights.set(row, 40)
 
-  // Gráficos a la derecha de las tablas
-  let chartRow = 6
-  const place = (chart, height) => {
-    charts.push({
-      ...chart,
-      from: { col: 5, row: chartRow },
-      to: { col: 13, row: chartRow + height },
-    })
-    chartRow += height + 1
-  }
-  const expenseDoughnut = expenseTable &&
-    expenseGroups.length && {
-      type: 'doughnut',
-      title: 'Reparto de gastos por categoría',
-      seriesName: 'Gastos',
-      labelsRef: expenseTable.labelsRef,
-      valuesRef: expenseTable.valuesRef,
-      labels: expenseTable.labels,
-      values: expenseTable.values,
-      colors: COLORS.palette,
-    }
-  const incomeDoughnut = incomeTable &&
-    incomeGroups.length && {
-      type: 'doughnut',
-      title: 'Reparto de ingresos por categoría',
-      seriesName: 'Ingresos',
-      labelsRef: incomeTable.labelsRef,
-      valuesRef: incomeTable.valuesRef,
-      labels: incomeTable.labels,
-      values: incomeTable.values,
-      colors: [
-        ...COLORS.palette.slice(0, 1),
-        ...COLORS.palette.slice(5),
-        ...COLORS.palette.slice(1, 5),
-      ],
-    }
-  const evolution = periods.length && {
-    type: 'column',
-    title:
-      showIncomes && showExpenses
-        ? `Ingresos y gastos por ${unit}`
-        : `${showExpenses ? 'Gastos' : 'Ingresos'} por ${unit}`,
-    labelsRef: `'Resumen'!${absRef(evoFirst, 0)}:${absRef(evoLast, 0)}`,
-    labels: periods.map((p) => p.label),
-    series: evoSeries,
-  }
-  // Primera página: el reparto principal y la evolución. Si hay un segundo
-  // reparto, empieza página nueva para que ningún gráfico quede partido.
-  const firstDoughnut = expenseDoughnut || incomeDoughnut
-  if (firstDoughnut) place(firstDoughnut, 14)
-  if (evolution) place(evolution, 11)
-  if (expenseDoughnut && incomeDoughnut) {
-    chartRow = Math.max(chartRow, FIRST_PAGE_ROWS)
-    place(incomeDoughnut, 16)
-  }
-  if (showIncomes && showExpenses) sheet.rowBreaks = [FIRST_PAGE_ROWS]
   sheet.charts = charts
-  sheet.printTitleRows = null
-  sheet.landscape = true
+  sheet.rowBreaks = pageBreaks(
+    sheet.heights,
+    blocks,
+    row,
+    PAGE_HEIGHT_PT / (SUMMARY_PRINT_SCALE / 100),
+  )
 
   const sheets = [
     sheet,
