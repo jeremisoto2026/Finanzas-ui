@@ -8,6 +8,17 @@ import { createSourceReader } from './helpers/source-text.js'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const read = createSourceReader(root)
 
+// La pantalla de capturas reparte su lógica entre la página y sus hooks.
+const readCaptureScreen = () =>
+  [
+    'src/pages/CapturasAutomaticas.jsx',
+    'src/hooks/capturas/useCaptureInbox.js',
+    'src/hooks/capturas/usePurchaseReview.js',
+    'src/hooks/capturas/useIncomeReview.js',
+  ]
+    .map((path) => read(path))
+    .join(' ')
+
 test('Android Gradle project links the native LocalNotifications module', () => {
   const settings = read('android/settings.gradle.kts')
   const appGradle = read('android/app/build.gradle.kts')
@@ -87,7 +98,7 @@ test('Android loads account options directly with the authenticated RLS session'
 })
 test('Automatic capture accepts bank-only alerts and rejects Google Wallet at every boundary', () => {
   const sync = read('supabase/functions/notification-capture-sync/index.ts')
-  const review = read('src/pages/CapturasAutomaticas.jsx')
+  const review = readCaptureScreen()
   const reviewUi = read('src/components/notifications/PendingMovementsReview.jsx')
   const migration = read('supabase/migrations/20261119120000_add_account_notification_bindings.sql')
   const removal = read('supabase/migrations/20261119143000_remove_card_suffix_notification_mappings.sql')

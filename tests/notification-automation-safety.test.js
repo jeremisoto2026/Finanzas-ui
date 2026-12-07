@@ -9,6 +9,17 @@ import { classifyIncomeNotice, classifyExplicitBankNotificationDirection } from 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const read = createSourceReader(root)
 
+// La pantalla de capturas reparte su lógica entre la página y sus hooks.
+const readCaptureScreen = () =>
+  [
+    'src/pages/CapturasAutomaticas.jsx',
+    'src/hooks/capturas/useCaptureInbox.js',
+    'src/hooks/capturas/usePurchaseReview.js',
+    'src/hooks/capturas/useIncomeReview.js',
+  ]
+    .map((path) => read(path))
+    .join(' ')
+
 test('una captura local antigua sin sources no bloquea el lote y solo recupera etiquetas BBVA/Revolut', () => {
   const edge = read('supabase/functions/notification-capture-sync/index.ts')
   assert.match(edge, /rawCaptures\.forEach|for \(const rawCapture of rawCaptures\)/)
@@ -35,7 +46,7 @@ test('cada app bancaria se asigna a una cuenta y Google Wallet se rechaza', () =
   assert.doesNotMatch(source, /card_last4|cardLast4/)
 })
 test('la configuración bancaria unificada crea o reutiliza cuentas sin vinculación manual', () => {
-  const screen = read('src/pages/CapturasAutomaticas.jsx')
+  const screen = readCaptureScreen()
   const reviewUi = read('src/components/notifications/PendingMovementsReview.jsx')
   const setup = read('src/components/BankAppAuthorizationSetup.jsx')
   const provisioning = read('src/lib/bank-account-provisioning.js')
@@ -68,7 +79,7 @@ test('la configuración bancaria unificada crea o reutiliza cuentas sin vinculac
 })
 
 test('los ingresos pendientes permiten introducir o corregir el importe antes de confirmar', () => {
-  const screen = read('src/pages/CapturasAutomaticas.jsx')
+  const screen = readCaptureScreen()
   const reviewUi = read('src/components/notifications/PendingMovementsReview.jsx')
   const parser = read('src/lib/income-amount.js')
   assert.match(reviewUi, /Importe del ingreso \(€\)/)
@@ -115,7 +126,7 @@ test('las apps autorizadas registran gastos salientes y mantienen los ingresos e
   const classifier = read('android/app/src/main/java/com/finanzas/companion/IncomeNotificationClassifier.kt')
   const parser = read('android/app/src/main/java/com/finanzas/companion/NotificationParser.kt')
   const service = read('android/app/src/main/java/com/finanzas/companion/NotificationCaptureService.kt')
-  const screen = read('src/pages/CapturasAutomaticas.jsx')
+  const screen = readCaptureScreen()
   const reviewUi = read('src/components/notifications/PendingMovementsReview.jsx')
 
   assert.match(classifier, /private val outgoingSignal = Regex/)
@@ -190,7 +201,7 @@ test('el módulo de capturas no figura como apartado principal y centraliza perm
   const settings = read('src/pages/Ajustes.jsx')
   const layout = read('src/components/layout/Layout.jsx')
   const automation = read('src/pages/Automatizaciones.jsx')
-  const captures = read('src/pages/CapturasAutomaticas.jsx')
+  const captures = readCaptureScreen()
   const review = read('src/components/notifications/PendingMovementsReview.jsx')
   assert.doesNotMatch(settings, /Capturas automáticas/)
   assert.match(layout, /Movimientos pendientes/)
@@ -428,7 +439,7 @@ test('las frases de abono recibidas se clasifican como ingreso y retiran la copi
 })
 
 test('el gasto de una notificación puede conciliarse con un pago fijo sin insertar otro gasto', () => {
-  const screen = read('src/pages/CapturasAutomaticas.jsx')
+  const screen = readCaptureScreen()
   const reviewUi = read('src/components/notifications/PendingMovementsReview.jsx')
   const migration = read('supabase/migrations/20261201203632_link_existing_fixed_payment.sql')
   const repairMigration = read('supabase/migrations/20261201203634_advance_recorded_fixed_payment_periods.sql')
