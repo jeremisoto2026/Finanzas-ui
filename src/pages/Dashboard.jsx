@@ -13,6 +13,7 @@ import ResumenMensual from '@/components/dashboard/ResumenMensual'
 import { getMadridMonth } from '@/lib/dashboard-monthly-summary'
 import ResumenObligaciones from '@/components/dashboard/ResumenObligaciones'
 import GastoPorCategoria from '@/components/dashboard/GastoPorCategoria'
+import AvisosGastos from '@/components/dashboard/AvisosGastos'
 
 const quickActions = [
   { key: 'expense', label: 'Gasto', icon: ArrowUpRight },
@@ -114,6 +115,8 @@ export default function Dashboard({ onNavigate, onAdd, pendingCount = 0 }) {
           </button>
         )}
       </DineroDisponible>
+
+      <AvisosGastos onNavigate={onNavigate} />
 
       <ResumenMensual
         month={selectedMonth}

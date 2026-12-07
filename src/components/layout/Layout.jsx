@@ -18,6 +18,7 @@ import {
   Inbox,
   PieChart,
   LogOut,
+  FileUp,
 } from 'lucide-react'
 import Sidebar from './Sidebar'
 import Navbar from './Navbar'
@@ -42,6 +43,7 @@ const Cuentas = lazy(() => import('@/pages/Cuentas'))
 const Transferencias = lazy(() => import('@/pages/Transferencias'))
 const CalendarioFinanciero = lazy(() => import('@/pages/CalendarioFinanciero'))
 const LaboratorioIA = lazy(() => import('@/pages/LaboratorioIA'))
+const ImportarExtracto = lazy(() => import('@/pages/ImportarExtracto'))
 const showAiLab = import.meta.env.VITE_FINANCE_AI_LAB_ENABLED === 'true'
 
 const primaryItems = [
@@ -98,6 +100,11 @@ const mobileSections = [
     title: 'Automatización',
     items: [
       { name: 'Movimientos pendientes', icon: ArrowDownCircle },
+      {
+        name: 'Importar extracto',
+        description: 'Sube el CSV de tu banco',
+        icon: FileUp,
+      },
       ...(showAiLab
         ? [
             {
@@ -147,6 +154,7 @@ function PageContent({ activePage, onNavigate, attentionCounts, onAdd }) {
   if (activePage === 'Laboratorio de IA' && showAiLab) return <LaboratorioIA />
   if (activePage === 'Deudas y reposiciones') return <DeudasYReposiciones />
   if (activePage === 'Reservas') return <Reservas />
+  if (activePage === 'Importar extracto') return <ImportarExtracto />
   return <Dashboard />
 }
 

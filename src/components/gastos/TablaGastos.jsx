@@ -6,6 +6,7 @@ import {
 } from '@/lib/transaction-queries'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
+import QuickEntryBox from '@/components/gastos/QuickEntryBox'
 import { useState, useMemo, useEffect, useCallback } from 'react'
 import { monthKeyFromDate } from '@/lib/finance-core'
 import {
@@ -708,6 +709,15 @@ export default function TablaGastos() {
                 <X className="h-5 w-5" />
               </button>
             </div>
+            {!editingGastoId && (
+              <QuickEntryBox
+                accounts={cuentasUsuario}
+                categories={categorias}
+                onApply={(fields) =>
+                  setNuevoGasto((current) => ({ ...current, ...fields }))
+                }
+              />
+            )}
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <label className="text-sm font-medium text-slate-300 md:col-span-2">
                 Concepto
