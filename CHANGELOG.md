@@ -4,6 +4,13 @@ Todos los cambios relevantes de Finanzas. Las versiones siguen el número de la 
 (`android/gradle.properties`) y el campo `version` de `package.json`.
 Las versiones marcadas como **Preview** aún no están en producción.
 
+## 1.0.53 · Preview
+
+### Mejorado
+- **Extractos mensuales en PDF de BBVA**: se leen las fechas sin año («02/11»), tomando el año de la cabecera del extracto, y la fecha valor.
+- En los pagos con tarjeta el concepto es el comercio (por ejemplo «MERCADONA BENIMACLET VALENCIA») y ya no se guarda el número de la tarjeta.
+- En ingresos de efectivo y retiradas en cajero se conserva el concepto del banco en lugar del código del cajero.
+
 ## 1.0.52 · Preview
 
 ### Corregido
