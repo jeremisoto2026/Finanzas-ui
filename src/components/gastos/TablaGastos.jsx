@@ -1,4 +1,6 @@
 import { apiFetch, getGastos } from '@/lib/api'
+import { supabase } from '@/lib/supabase'
+import { learnMerchantCategoryFromEdit } from '@/lib/merchant-rule-learning'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   EMPTY_MOVEMENTS,
@@ -266,6 +268,19 @@ export default function TablaGastos() {
       const result = await response.json()
       if (!response.ok)
         throw new Error(result.error || 'No se pudo guardar el gasto.')
+
+      if (editingGastoId) {
+        const previous = (gastosQuery.data || []).find(
+          (item) => item.id === editingGastoId,
+        )
+        // Aprende en segundo plano: no retrasa ni bloquea el guardado.
+        void learnMerchantCategoryFromEdit({
+          supabase,
+          merchant: nuevoGasto.concepto,
+          previousCategory: previous?.categoria,
+          nextCategory: nuevoGasto.categoria,
+        })
+      }
 
       queryClient.setQueryData(transactionQueryKeys.expenses, (current = []) =>
         editingGastoId
