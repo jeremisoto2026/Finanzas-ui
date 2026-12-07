@@ -44,6 +44,10 @@ test('las pantallas financieras auditadas no vuelven a usar texto slate-500/600'
     'src/components/ingresos/TablaIngresos.jsx',
     'src/components/ingresos/IncomeFormDialog.jsx',
     'src/components/gastos/TablaGastos.jsx',
+    'src/components/gastos/ExpenseFormDialog.jsx',
+    'src/components/gastos/ExpensePeriodHeader.jsx',
+    'src/components/gastos/ExpenseCategoryFilters.jsx',
+    'src/components/gastos/ExpenseList.jsx',
     'src/components/notifications/PendingMovementsReview.jsx',
     'src/components/auth/LandingPage.jsx',
   ]

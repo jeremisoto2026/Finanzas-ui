@@ -51,14 +51,15 @@ test('Android landing page respects status-bar and gesture-navigation safe areas
 })
 
 test('Manual expense forms require an account and validate ownership through the API', () => {
-  const form = read('src/components/gastos/TablaGastos.jsx')
+  const page = read('src/components/gastos/TablaGastos.jsx')
+  const form = read('src/components/gastos/ExpenseFormDialog.jsx')
   const api = read('api/gastos.js')
 
-  assert.match(form, /cuentaId:\s*''/)
+  assert.match(page, /cuentaId:\s*''/)
   assert.match(form, /¿De qué cuenta salió el dinero\?/)
   assert.match(form, /<FinanceSelect required value=\{nuevoGasto\.cuentaId\}/)
-  assert.match(form, /const cuentaSeleccionada = cuentasUsuario\.find/)
-  assert.match(form, /!nuevoGasto\.cuentaId \|\| \(!editingGastoId && \(!cuentaSeleccionada \|\| cuentaSeleccionada\.isActive === false\)\)\)/)
+  assert.match(page, /const cuentaSeleccionada = cuentasUsuario\.find/)
+  assert.match(page, /!nuevoGasto\.cuentaId \|\| \(!editingGastoId && \(!cuentaSeleccionada \|\| cuentaSeleccionada\.isActive === false\)\)\)/)
   assert.match(api, /findOwnedAccountId\(supabase, user\.id, validateText\(body\.cuentaId/)
 })
 
@@ -188,13 +189,16 @@ test('Account balance adjustment updates the opening baseline without inserting 
 
 test('Android expense and income history exposes edit and void actions', () => {
   const expenses = read('src/components/gastos/TablaGastos.jsx')
+  const expenseList = read('src/components/gastos/ExpenseList.jsx')
+  const expenseForm = read('src/components/gastos/ExpenseFormDialog.jsx')
   const incomes = read('src/components/ingresos/TablaIngresos.jsx')
   const native = read('src/lib/supabase.js')
   const writer = read('supabase/functions/finance-management-write/index.ts')
 
   assert.doesNotMatch(expenses, /isAndroidApp/)
   assert.doesNotMatch(incomes, /isAndroidApp/)
-  assert.match(expenses, /Editar gasto/)
+  assert.doesNotMatch(expenseList, /isAndroidApp/)
+  assert.match([expenses, expenseList, expenseForm].join(' '), /Editar gasto/)
   assert.match(incomes, /Editar ingreso/)
   assert.match(native, /ANDROID_MANAGEMENT_WRITE_PATHS/)
   assert.match(writer, /async function transactions/)
@@ -264,7 +268,7 @@ test('Preview APK version is incremented and uses a persistent signing identity'
 
 test('All visible edit forms focus the corresponding form after selecting a record', () => {
   const page = read('src/pages/Configuracion.jsx')
-  const expense = read('src/components/gastos/TablaGastos.jsx')
+  const expense = read('src/components/gastos/ExpenseFormDialog.jsx')
   const income = read('src/components/ingresos/IncomeFormDialog.jsx')
 
   assert.match(page, /useScrollToForm\(mostrarFormPagoFijo, editingPagoFijoId\)/)
@@ -313,7 +317,7 @@ test('User account management is available from the main navigation and uses aut
 })
 
 test('Inactive accounts remain in history but cannot receive new movements', () => {
-  const expense = read('src/components/gastos/TablaGastos.jsx')
+  const expense = read('src/components/gastos/ExpenseFormDialog.jsx')
   const income = read('src/components/ingresos/IncomeFormDialog.jsx')
   const api = read('api/cuentas.js')
   const native = read('src/lib/supabase.js')

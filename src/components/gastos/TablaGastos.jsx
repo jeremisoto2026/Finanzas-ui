@@ -4,18 +4,17 @@ import {
   EMPTY_MOVEMENTS,
   transactionQueryKeys,
 } from '@/lib/transaction-queries'
-import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
-import FinanceSelect from '@/components/ui/FinanceSelect'
-import QuickEntryBox from '@/components/gastos/QuickEntryBox'
+import ExpenseFormDialog from '@/components/gastos/ExpenseFormDialog'
+import ExpensePeriodHeader from '@/components/gastos/ExpensePeriodHeader'
+import ExpenseCategoryFilters from '@/components/gastos/ExpenseCategoryFilters'
+import ExpenseList from '@/components/gastos/ExpenseList'
+import { downloadExpensesCsv } from '@/lib/expense-csv-export'
 import { useState, useMemo, useEffect, useCallback } from 'react'
 import { monthKeyFromDate } from '@/lib/finance-core'
 import {
-  PERIOD_TYPES,
   periodRange,
   shiftPeriod,
   inRange,
-  periodLabel,
-  previousPeriodName,
   percentChange,
   groupExpensesByDay,
   categoriesBySpend,
@@ -25,61 +24,7 @@ import { useConfirmationDialog } from '@/components/ui/ConfirmationDialog'
 import { useDialogFocus } from '@/lib/useDialogFocus'
 import { uniqueCategoryNames } from '@/lib/category-utils'
 import { DEFAULT_EXPENSE_CATEGORIES } from '@/lib/category-catalog'
-import {
-  Download,
-  AlertCircle,
-  Receipt,
-  Plus,
-  Save,
-  X,
-  Trash2,
-  Search,
-  ChevronLeft,
-  ChevronRight,
-  ShoppingBag,
-  Fuel,
-  Coffee,
-  Tv,
-  HeartPulse,
-  Shirt,
-  House,
-  Laptop,
-  Smartphone,
-  Utensils,
-  GraduationCap,
-  PawPrint,
-} from 'lucide-react'
-
-const PERIOD_NAMES = { semana: 'Semana', mes: 'Mes', ano: 'Año' }
-
-const euroFormatter = new Intl.NumberFormat('es-ES', {
-  style: 'currency',
-  useGrouping: 'always',
-  currency: 'EUR',
-})
-const formatEuros = (value) => euroFormatter.format(Number(value || 0))
-
-const CATEGORY_ICONS = [
-  [/aliment|supermerc|compra/i, ShoppingBag],
-  [/restaur|comida fuera|bar/i, Utensils],
-  [/transport|gasolin|combust|coche|moto/i, Fuel],
-  [/ocio|caf|entreten/i, Coffee],
-  [/suscrip|stream/i, Tv],
-  [/salud|farmac|higiene/i, HeartPulse],
-  [/ropa|calzado|vestim/i, Shirt],
-  [/hogar|vivienda|alquiler|suministro/i, House],
-  [/tecnolog|electr/i, Laptop],
-  [/telef|m[oó]vil/i, Smartphone],
-  [/educa|formaci/i, GraduationCap],
-  [/mascota/i, PawPrint],
-]
-
-function categoryIcon(name) {
-  const match = CATEGORY_ICONS.find(([pattern]) =>
-    pattern.test(String(name || '')),
-  )
-  return match ? match[1] : Receipt
-}
+import { AlertCircle } from 'lucide-react'
 
 export default function TablaGastos() {
   const confirm = useConfirmationDialog()
@@ -102,7 +47,8 @@ export default function TablaGastos() {
   const error = gastosQuery.error?.message || null
   const [formOpen, setFormOpen] = useState(false)
   const closeExpenseForm = useCallback(() => setFormOpen(false), [])
-  const formDialogRef = useDialogFocus(formOpen, closeExpenseForm)
+  // Escape cierra el formulario (el foco no se gestiona aquí, igual que antes).
+  useDialogFocus(formOpen, closeExpenseForm)
   const [editingGastoId, setEditingGastoId] = useState(null)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
@@ -465,41 +411,7 @@ export default function TablaGastos() {
   }
 
   // Exportar CSV del periodo y los filtros visibles.
-  const exportarCSV = () => {
-    const headers = [
-      'Fecha',
-      'Concepto',
-      'Método',
-      'Categoría',
-      'Cuenta',
-      'Monto',
-      'Origen',
-      'Progreso',
-    ]
-    const filas = gastosFiltrados.map((g) =>
-      [
-        g.fecha,
-        g.concepto,
-        g.metodo,
-        g.categoria,
-        g.cuenta,
-        g.monto,
-        g.origen || 'normal',
-        g.infoProgreso || '',
-      ].join(','),
-    )
-
-    const csv = [headers.join(','), ...filas].join('\n')
-
-    const blob = new Blob([csv], { type: 'text/csv' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `gastos_${range?.start || 'todos'}_${range?.end || ''}.csv`
-    link.click()
-
-    setTimeout(() => URL.revokeObjectURL(url), 100)
-  }
+  const exportarCSV = () => downloadExpensesCsv(gastosFiltrados, range)
 
   // ========== ESTADOS DE CARGA ==========
   if (loading) {
@@ -536,11 +448,10 @@ export default function TablaGastos() {
     )
   }
 
-  const chipClass = (active) =>
-    'min-h-9 shrink-0 whitespace-nowrap rounded-full px-3.5 text-xs transition-colors ' +
-    (active
-      ? 'bg-slate-100 font-semibold text-slate-950'
-      : 'border border-white/10 font-medium text-slate-300 hover:bg-slate-800')
+  const cerrarFormulario = () => {
+    setFormOpen(false)
+    setEditingGastoId(null)
+  }
 
   // ========== RENDER ==========
   return (
@@ -554,542 +465,66 @@ export default function TablaGastos() {
         </p>
       )}
 
-      <div className="flex items-center gap-2">
-        <div
-          role="tablist"
-          aria-label="Periodo"
-          className="grid flex-1 grid-cols-3 rounded-xl bg-slate-900 p-1"
-        >
-          {PERIOD_TYPES.map((type) => (
-            <button
-              key={type}
-              type="button"
-              role="tab"
-              aria-selected={periodType === type}
-              onClick={() => cambiarTipoPeriodo(type)}
-              className={
-                'min-h-10 rounded-[9px] text-[13px] font-semibold transition-colors ' +
-                (periodType === type
-                  ? 'bg-slate-700 text-slate-100'
-                  : 'text-slate-400 hover:text-slate-200')
-              }
-            >
-              {PERIOD_NAMES[type]}
-            </button>
-          ))}
-        </div>
-        <button
-          type="button"
-          onClick={() => setBusquedaAbierta((open) => !open)}
-          aria-expanded={busquedaAbierta}
-          aria-label="Buscar gasto"
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-slate-900 text-slate-300 transition hover:bg-slate-800"
-        >
-          <Search className="h-[18px] w-[18px]" />
-        </button>
-        <button
-          type="button"
-          onClick={abrirNuevoGasto}
-          aria-label="Nuevo gasto"
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-400 text-emerald-950 transition hover:bg-emerald-300"
-        >
-          <Plus className="h-5 w-5" strokeWidth={2.4} />
-        </button>
-      </div>
-
-      {busquedaAbierta && (
-        <label className="relative block">
-          <span className="sr-only">Buscar por concepto</span>
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
-            autoFocus
-            type="search"
-            value={filtroBusqueda}
-            onChange={(event) => setFiltroBusqueda(event.target.value)}
-            placeholder="Buscar por concepto o comercio"
-            className="min-h-11 w-full rounded-xl border border-white/10 bg-slate-950 pl-10 pr-3 text-sm text-slate-100 outline-none placeholder:text-slate-400 focus:border-emerald-400"
-          />
-        </label>
-      )}
-
-      <section aria-label="Resumen del periodo">
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-xs font-medium text-slate-400">
-            Gastado · {periodLabel(periodType, periodAnchor, today)}
-          </p>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() =>
-                setPeriodAnchor(shiftPeriod(periodType, periodAnchor, -1))
-              }
-              aria-label="Periodo anterior"
-              className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-900 hover:text-slate-100"
-            >
-              <ChevronLeft className="h-5 w-5" />
-            </button>
-            <button
-              type="button"
-              disabled={isCurrentPeriod}
-              onClick={() =>
-                setPeriodAnchor(shiftPeriod(periodType, periodAnchor, 1))
-              }
-              aria-label="Periodo siguiente"
-              className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-900 hover:text-slate-100 disabled:opacity-30"
-            >
-              <ChevronRight className="h-5 w-5" />
-            </button>
-          </div>
-        </div>
-        <p className="mt-1 text-[2.25rem] font-bold leading-none tracking-[-0.03em] tabular-nums text-slate-100">
-          {formatEuros(totalPeriodo)}
-        </p>
-        <p className="mt-2 text-[13px] text-slate-400">
-          {variacion === null ? (
-            gastosDelPeriodo.length +
-            (gastosDelPeriodo.length === 1 ? ' movimiento' : ' movimientos')
-          ) : (
-            <>
-              <span
-                className={
-                  variacion <= 0 ? 'text-emerald-400' : 'text-rose-300'
-                }
-              >
-                {variacion <= 0 ? '▼' : '▲'} {Math.abs(variacion)} %
-              </span>{' '}
-              respecto {previousPeriodName(periodType)}
-            </>
-          )}
-        </p>
-      </section>
+      <ExpensePeriodHeader
+        periodType={periodType}
+        periodAnchor={periodAnchor}
+        setPeriodAnchor={setPeriodAnchor}
+        cambiarTipoPeriodo={cambiarTipoPeriodo}
+        today={today}
+        isCurrentPeriod={isCurrentPeriod}
+        busquedaAbierta={busquedaAbierta}
+        setBusquedaAbierta={setBusquedaAbierta}
+        filtroBusqueda={filtroBusqueda}
+        setFiltroBusqueda={setFiltroBusqueda}
+        abrirNuevoGasto={abrirNuevoGasto}
+        totalPeriodo={totalPeriodo}
+        movimientos={gastosDelPeriodo.length}
+        variacion={variacion}
+      />
 
       {formOpen && (
-        <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/80 p-3 backdrop-blur-sm sm:p-6"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !saving) {
-              setFormOpen(false)
-              setEditingGastoId(null)
-            }
+        <ExpenseFormDialog
+          nuevoGasto={nuevoGasto}
+          setNuevoGasto={setNuevoGasto}
+          editingGastoId={editingGastoId}
+          saving={saving}
+          formError={formError}
+          categorias={categorias}
+          cuentasUsuario={cuentasUsuario}
+          cuentasLoading={cuentasLoading}
+          cuentasError={cuentasError}
+          cargarCuentasUsuario={cargarCuentasUsuario}
+          guardarGasto={guardarGasto}
+          onClose={cerrarFormulario}
+          onCancel={() => {
+            cerrarFormulario()
+            setFormError('')
           }}
-        >
-          <form
-            onSubmit={guardarGasto}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="expense-dialog-title"
-            className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl sm:p-6"
-          >
-            <div className="mb-5 flex items-start justify-between gap-4 border-b border-slate-800 pb-4">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-400">
-                  Libro de gastos
-                </p>
-                <h2
-                  id="expense-dialog-title"
-                  className="mt-1 text-xl font-semibold text-white"
-                >
-                  {editingGastoId ? 'Editar gasto' : 'Registrar gasto'}
-                </h2>
-                <p className="mt-1 text-sm text-slate-400">
-                  El movimiento se reflejará en el saldo de la cuenta
-                  seleccionada.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setFormOpen(false)
-                  setEditingGastoId(null)
-                }}
-                className="rounded-xl border border-slate-700 p-2 text-slate-400 transition hover:bg-slate-800 hover:text-white"
-                aria-label="Cerrar formulario"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            {!editingGastoId && (
-              <QuickEntryBox
-                accounts={cuentasUsuario}
-                categories={categorias}
-                onApply={(fields) =>
-                  setNuevoGasto((current) => ({ ...current, ...fields }))
-                }
-              />
-            )}
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <label className="text-sm font-medium text-slate-300 md:col-span-2">
-                Concepto
-                <input
-                  required
-                  value={nuevoGasto.concepto}
-                  onChange={(e) =>
-                    setNuevoGasto({ ...nuevoGasto, concepto: e.target.value })
-                  }
-                  className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-                  placeholder="Ej. Compra de comida"
-                />
-              </label>
-              <label className="text-sm font-medium text-slate-300">
-                Importe (€)
-                <input
-                  required
-                  type="number"
-                  min="0.01"
-                  step="0.01"
-                  value={nuevoGasto.monto}
-                  onChange={(e) =>
-                    setNuevoGasto({ ...nuevoGasto, monto: e.target.value })
-                  }
-                  className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-                />
-              </label>
-              <label className="text-sm font-medium text-slate-300">
-                Fecha
-                <FinanceDatePicker
-                  required
-                  value={nuevoGasto.fecha}
-                  onChange={(e) =>
-                    setNuevoGasto({ ...nuevoGasto, fecha: e.target.value })
-                  }
-                  className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-                  type="date"
-                />
-              </label>
-              <label className="text-sm font-medium text-slate-300">
-                Categoría
-                <FinanceSelect
-                  value={nuevoGasto.categoria}
-                  onChange={(e) =>
-                    setNuevoGasto({ ...nuevoGasto, categoria: e.target.value })
-                  }
-                  className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-                >
-                  {categorias.map((category) => (
-                    <option key={category} value={category}>
-                      {category}
-                    </option>
-                  ))}
-                </FinanceSelect>
-              </label>
-              <label className="text-sm font-medium text-slate-300">
-                ¿De qué cuenta salió el dinero?
-                <FinanceSelect
-                  required
-                  value={nuevoGasto.cuentaId}
-                  onChange={(e) =>
-                    setNuevoGasto({ ...nuevoGasto, cuentaId: e.target.value })
-                  }
-                  disabled={
-                    cuentasLoading ||
-                    (!editingGastoId &&
-                      !cuentasUsuario.some(
-                        (account) => account.isActive !== false,
-                      )) ||
-                    (Boolean(editingGastoId) && cuentasUsuario.length === 0)
-                  }
-                  className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 disabled:opacity-60"
-                >
-                  <option value="">
-                    {cuentasLoading
-                      ? 'Cargando cuentas…'
-                      : cuentasUsuario.length
-                        ? 'Selecciona una cuenta'
-                        : 'No hay cuentas disponibles'}
-                  </option>
-                  {cuentasUsuario
-                    .filter(
-                      (account) =>
-                        account.isActive !== false ||
-                        account.id === nuevoGasto.cuentaId,
-                    )
-                    .map((account) => (
-                      <option
-                        key={account.id}
-                        value={account.id}
-                        disabled={account.isActive === false}
-                      >
-                        {account.name}
-                        {account.isActive === false
-                          ? ' · Desactivada'
-                          : ''} · {account.currencyCode || 'EUR'}
-                      </option>
-                    ))}
-                </FinanceSelect>
-                <span className="mt-1 block text-xs font-normal text-slate-400">
-                  El importe se descontará del saldo de esta cuenta.
-                </span>
-                {cuentasError && (
-                  <span
-                    role="alert"
-                    className="mt-2 flex flex-wrap items-center gap-2 text-xs font-normal text-rose-300"
-                  >
-                    {cuentasError}
-                    <button
-                      type="button"
-                      onClick={() => void cargarCuentasUsuario()}
-                      className="rounded-lg border border-rose-700/60 px-2 py-1 font-semibold text-rose-200 hover:bg-rose-950/40"
-                    >
-                      Volver a cargar
-                    </button>
-                  </span>
-                )}
-              </label>
-              <label className="text-sm font-medium text-slate-300">
-                Método de pago
-                <FinanceSelect
-                  value={nuevoGasto.metodo}
-                  onChange={(e) =>
-                    setNuevoGasto({ ...nuevoGasto, metodo: e.target.value })
-                  }
-                  className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-                >
-                  <option>Tarjeta</option>
-                  <option>Transferencia</option>
-                  <option>Bizum</option>
-                  <option>Efectivo</option>
-                </FinanceSelect>
-              </label>
-            </div>
-            {formError && (
-              <p
-                role="alert"
-                className="mt-4 rounded-xl border border-rose-800/50 bg-rose-950/30 px-3 py-2.5 text-sm text-rose-200"
-              >
-                {formError}
-              </p>
-            )}
-            <div className="mt-6 flex flex-col-reverse gap-2 border-t border-slate-800 pt-4 sm:flex-row sm:justify-end">
-              <button
-                type="button"
-                onClick={() => {
-                  setFormOpen(false)
-                  setEditingGastoId(null)
-                  setFormError('')
-                }}
-                className="rounded-xl border border-slate-700 px-4 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-slate-800"
-              >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                disabled={saving}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <Save className="h-4 w-4" />
-                {saving
-                  ? 'Guardando…'
-                  : editingGastoId
-                    ? 'Guardar cambios'
-                    : 'Registrar gasto'}
-              </button>
-            </div>
-          </form>
-        </div>
+        />
       )}
 
-      {categoriasDelPeriodo.length > 0 && (
-        <div
-          className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0"
-          role="group"
-          aria-label="Filtrar por categoría"
-        >
-          <button
-            type="button"
-            aria-pressed={!filtroCategoria}
-            onClick={() => setFiltroCategoria('')}
-            className={chipClass(!filtroCategoria)}
-          >
-            Todas
-          </button>
-          {categoriasDelPeriodo.map((categoria) => (
-            <button
-              key={categoria}
-              type="button"
-              aria-pressed={filtroCategoria === categoria}
-              onClick={() =>
-                setFiltroCategoria(
-                  filtroCategoria === categoria ? '' : categoria,
-                )
-              }
-              className={chipClass(filtroCategoria === categoria)}
-            >
-              {categoria}
-            </button>
-          ))}
-        </div>
-      )}
+      <ExpenseCategoryFilters
+        categoriasDelPeriodo={categoriasDelPeriodo}
+        filtroCategoria={filtroCategoria}
+        setFiltroCategoria={setFiltroCategoria}
+        resumenCategorias={resumenCategorias}
+        totalPeriodo={totalPeriodo}
+      />
 
-      {!filtroCategoria && resumenCategorias.length > 1 && (
-        <section
-          aria-label="En qué se va tu dinero"
-          className="rounded-2xl border border-white/[0.06] bg-slate-900 p-4"
-        >
-          <h2 className="mb-3 text-sm font-semibold text-slate-100">
-            En qué se va tu dinero
-          </h2>
-          <div className="space-y-3">
-            {resumenCategorias.map((item) => {
-              const porcentaje =
-                totalPeriodo > 0
-                  ? Math.round((item.importe / totalPeriodo) * 100)
-                  : 0
-              return (
-                <div key={item.categoria} className="min-w-0">
-                  <div className="mb-1.5 flex items-center justify-between gap-3 text-xs">
-                    <span className="truncate font-medium text-slate-200">
-                      {item.categoria}
-                    </span>
-                    <span className="shrink-0 tabular-nums text-slate-400">
-                      {formatEuros(item.importe)} · {porcentaje} %
-                    </span>
-                  </div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-slate-800">
-                    <div
-                      className="h-full rounded-full bg-emerald-400"
-                      style={{ width: porcentaje + '%' }}
-                    />
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </section>
-      )}
-
-      {/* HISTORIAL DE GASTOS */}
-      <section aria-label="Todos los gastos" className="min-w-0">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold text-slate-100">Movimientos</h2>
-          <div className="flex items-center gap-1">
-            <label className="relative">
-              <span className="sr-only">Método de pago</span>
-              <FinanceSelect
-                value={filtroMetodo}
-                onChange={(e) => setFiltroMetodo(e.target.value)}
-                className="min-h-9 rounded-lg border border-white/10 bg-slate-900 px-2.5 text-xs text-slate-300 outline-none"
-              >
-                <option value="">Todos los métodos</option>
-                <option value="Tarjeta">Tarjeta</option>
-                <option value="Transferencia">Transferencia</option>
-                <option value="Bizum">Bizum</option>
-                <option value="App">App</option>
-                <option value="Efectivo">Efectivo</option>
-              </FinanceSelect>
-            </label>
-            <button
-              type="button"
-              onClick={exportarCSV}
-              disabled={!gastosFiltrados.length}
-              aria-label="Exportar movimientos"
-              title="Exportar movimientos"
-              className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-900 hover:text-slate-100 disabled:opacity-30"
-            >
-              <Download className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-
-        {gastosFiltrados.length === 0 ? (
-          <div className="mt-3 rounded-2xl border border-white/[0.06] bg-slate-900 px-5 py-12 text-center">
-            <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-800 text-slate-400">
-              <Receipt className="h-5 w-5" />
-            </span>
-            <p className="mt-3 text-sm font-semibold text-slate-200">
-              No hay gastos en este periodo
-            </p>
-            <p className="mt-1 text-xs text-slate-400">
-              Cambia el periodo o los filtros, o registra un nuevo gasto.
-            </p>
-          </div>
-        ) : (
-          <div role="list" aria-label="Movimientos de gastos">
-            {grupos.map((grupo) => (
-              <div key={grupo.key} role="presentation">
-                <p className="mb-0.5 mt-5 flex justify-between text-xs font-semibold text-slate-400">
-                  <span>{grupo.label}</span>
-                  <span className="tabular-nums">
-                    −{formatEuros(grupo.total)}
-                  </span>
-                </p>
-                {grupo.items.map((gasto, index) => {
-                  const cuentaNombre = String(gasto.cuenta || '').trim()
-                  const focused =
-                    focusedExpense &&
-                    String(gasto.concepto || '')
-                      .trim()
-                      .toLocaleLowerCase('es') === focusedExpense.merchant &&
-                    Math.round(Number(gasto.monto || 0) * 100) ===
-                      focusedExpense.amountCents
-                  const CategoryIcon = categoryIcon(gasto.categoria)
-                  return (
-                    <article
-                      role="listitem"
-                      key={gasto.id}
-                      data-finanzas-expense-focus={focused ? 'true' : undefined}
-                      className={`flex min-w-0 items-center gap-3 py-3 ${index > 0 ? 'border-t border-white/[0.06]' : ''} ${focused ? '-mx-2 rounded-xl bg-emerald-500/10 px-2 ring-1 ring-inset ring-emerald-400/50' : ''}`}
-                    >
-                      <button
-                        type="button"
-                        disabled={saving}
-                        onClick={() => editarGasto(gasto)}
-                        className="flex min-w-0 flex-1 items-center gap-3 text-left disabled:opacity-60"
-                        title="Editar gasto"
-                        aria-label={`Editar gasto ${gasto.concepto || ''}`}
-                      >
-                        <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[11px] bg-slate-800 text-slate-300">
-                          <CategoryIcon
-                            className="h-[17px] w-[17px]"
-                            strokeWidth={1.8}
-                          />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-medium text-slate-100">
-                            {gasto.concepto}
-                          </span>
-                          <span className="block truncate text-xs text-slate-400">
-                            {gasto.categoria || 'Sin categoría'} ·{' '}
-                            <span aria-label="Cuenta de salida">
-                              {cuentaNombre || 'Sin cuenta registrada'}
-                            </span>
-                            {gasto.metodo ? ' · ' + gasto.metodo : ''}
-                          </span>
-                        </span>
-                        <strong className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-slate-100">
-                          −{formatEuros(gasto.monto)}
-                        </strong>
-                      </button>
-                      <button
-                        type="button"
-                        disabled={saving}
-                        onClick={() => eliminarGasto(gasto)}
-                        className="flex h-11 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-300 disabled:opacity-40"
-                        title="Anular gasto"
-                        aria-label={`Anular gasto ${gasto.concepto || ''}`}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </article>
-                  )
-                })}
-              </div>
-            ))}
-            {(filtroCategoria || busqueda) && (
-              <p className="mt-4 flex justify-between border-t border-white/[0.06] pt-3 text-xs text-slate-400">
-                <span>Total del listado</span>
-                <span className="font-semibold tabular-nums text-slate-200">
-                  −{formatEuros(totalListado)}
-                </span>
-              </p>
-            )}
-          </div>
-        )}
-        <p className="mt-5 text-[11px] leading-5 text-slate-400">
-          Solo se muestran cargos contabilizados en tus cuentas. Las cuotas y
-          vencimientos pendientes no aparecen como gastos.
-        </p>
-      </section>
+      <ExpenseList
+        filtroMetodo={filtroMetodo}
+        setFiltroMetodo={setFiltroMetodo}
+        exportarCSV={exportarCSV}
+        gastosFiltrados={gastosFiltrados}
+        grupos={grupos}
+        focusedExpense={focusedExpense}
+        saving={saving}
+        editarGasto={editarGasto}
+        eliminarGasto={eliminarGasto}
+        filtroCategoria={filtroCategoria}
+        busqueda={busqueda}
+        totalListado={totalListado}
+      />
     </div>
   )
 }
