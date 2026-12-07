@@ -11,7 +11,6 @@ import {
   Wallet,
   CalendarDays,
   CircleDollarSign,
-  ArrowDownCircle,
   BellRing,
   Settings,
   BrainCircuit,
@@ -61,49 +60,69 @@ const primaryPages = [
   'Calendario',
 ]
 
+// Menú «Más» del móvil. Inicio, Gastos, Revisar y Calendario ya están en la barra
+// inferior, así que aquí solo aparece el resto, agrupado y con una línea de ayuda.
+const ICON_TONES = {
+  emerald: 'bg-emerald-500/15 text-emerald-300',
+  sky: 'bg-sky-500/15 text-sky-300',
+  violet: 'bg-violet-500/15 text-violet-300',
+  amber: 'bg-amber-500/15 text-amber-300',
+  rose: 'bg-rose-500/15 text-rose-300',
+  slate: 'bg-slate-800 text-slate-200',
+}
+
 const mobileSections = [
   {
     title: 'Dinero',
     items: [
-      { name: 'Ingresos', icon: TrendingUp },
+      {
+        name: 'Ingresos',
+        description: 'Nóminas, ventas y cobros',
+        icon: TrendingUp,
+        tone: 'emerald',
+      },
+      {
+        name: 'Cuentas',
+        description: 'Bancos, tarjetas y efectivo',
+        icon: Landmark,
+        tone: 'sky',
+      },
       {
         name: 'Transferencias',
         description: 'Entre tus propias cuentas',
         icon: ArrowLeftRight,
-      },
-      { name: 'Cuentas', icon: Landmark },
-      {
-        name: 'Deudas y reposiciones',
-        label: 'Deudas y préstamos',
-        icon: CircleDollarSign,
+        tone: 'sky',
       },
       {
         name: 'Reservas',
         description: 'Dinero que has apartado',
         icon: Wallet,
+        tone: 'violet',
+      },
+      {
+        name: 'Deudas y reposiciones',
+        label: 'Deudas y préstamos',
+        description: 'Lo que te deben y lo que debes',
+        icon: CircleDollarSign,
+        tone: 'rose',
       },
     ],
   },
   {
-    title: 'Planificación',
+    title: 'Planificación y herramientas',
     items: [
       {
         name: 'Gestión financiera',
         label: 'Presupuestos y pagos fijos',
         description: 'Incluye compras a cuotas',
         icon: PieChart,
+        tone: 'amber',
       },
-      { name: 'Calendario', icon: CalendarDays },
-    ],
-  },
-  {
-    title: 'Automatización',
-    items: [
-      { name: 'Movimientos pendientes', icon: ArrowDownCircle },
       {
         name: 'Importar extracto',
         description: 'Sube el CSV de tu banco',
         icon: FileUp,
+        tone: 'emerald',
       },
       ...(showAiLab
         ? [
@@ -111,6 +130,7 @@ const mobileSections = [
               name: 'Laboratorio de IA',
               description: 'Prueba la clasificación inteligente',
               icon: BrainCircuit,
+              tone: 'violet',
             },
           ]
         : []),
@@ -119,11 +139,18 @@ const mobileSections = [
   {
     title: 'Ajustes',
     items: [
-      { name: 'Recordatorios', icon: BellRing },
+      {
+        name: 'Recordatorios',
+        description: 'Pagos, cuotas y presupuestos',
+        icon: BellRing,
+        tone: 'amber',
+      },
       {
         name: 'Ajustes',
         label: 'Apps del banco, privacidad e IA',
+        description: 'Permisos, datos y bloqueo',
         icon: Settings,
+        tone: 'slate',
       },
     ],
   },
@@ -453,7 +480,12 @@ export default function Layout({ onSignOut }) {
                             (index > 0 ? 'border-t border-white/[0.05]' : '')
                           }
                         >
-                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-slate-800 text-slate-200">
+                          <span
+                            className={
+                              'flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] ' +
+                              (ICON_TONES[item.tone] || ICON_TONES.slate)
+                            }
+                          >
                             <ItemIcon className="h-4 w-4" strokeWidth={1.8} />
                           </span>
                           <span className="min-w-0 flex-1">

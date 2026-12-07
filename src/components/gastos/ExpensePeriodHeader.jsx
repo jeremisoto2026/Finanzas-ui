@@ -115,7 +115,7 @@ export default function ExpensePeriodHeader({
             </button>
           </div>
         </div>
-        <p className="mt-1 text-[2.25rem] font-bold leading-none tracking-[-0.03em] tabular-nums text-slate-100">
+        <p className="mt-1 text-[2.25rem] font-bold leading-none tracking-[-0.03em] tabular-nums text-rose-400">
           {formatEuros(totalPeriodo)}
         </p>
         <p className="mt-2 text-[13px] text-slate-400">
