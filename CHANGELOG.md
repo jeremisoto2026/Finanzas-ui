@@ -4,6 +4,14 @@ Todos los cambios relevantes de Finanzas. Las versiones siguen el número de la 
 (`android/gradle.properties`) y el campo `version` de `package.json`.
 Las versiones marcadas como **Preview** aún no están en producción.
 
+## 1.0.56 · Preview
+
+### Mejorado
+- **Logotipo revisado**: la «F» del emblema queda centrada a la vista dentro del anillo; antes se veía desplazada a la izquierda.
+- El icono de iPhone (pantalla de inicio) ocupa todo el cuadrado; antes aparecía con un marco negro alrededor.
+- La pantalla de bloqueo con huella de Android usa el mismo emblema que el icono de la app (anillo en tres tramos y la «F» a su tamaño); antes la «F» casi tocaba el borde.
+- Los archivos del logotipo son más ligeros: se han quitado degradados que no se usaban.
+
 ## 1.0.55 · Preview
 
 ### Mejorado
