@@ -23,7 +23,7 @@ test('dashboard and client-side month filters receive complete arrays, never a p
   const [context, summary, charts, helper] = await Promise.all([
     read('../src/contexts/GastosContext.jsx'),
     read('../src/components/dashboard/ResumenMensual.jsx'),
-    read('../src/components/dashboard/GraficoDistribucion.jsx'),
+    read('../src/components/dashboard/GastoPorCategoria.jsx'),
     read('../src/lib/supabase-pagination.js'),
   ])
   assert.match(context, /useQuery\(/)
@@ -31,7 +31,6 @@ test('dashboard and client-side month filters receive complete arrays, never a p
   assert.match(summary, /getGastos\(\{ signal \}\)/)
   assert.match(summary, /getIngresos\(\{ signal \}\)/)
   assert.match(charts, /useQuery\(/)
-  assert.match(charts, /getIngresos\(\{ signal \}\)/)
   assert.match(charts, /getGastos\(\{ signal \}\)/)
   assert.match(helper, /if \(pageRows\.length < pageSize\) return rows/)
 })
