@@ -1,0 +1,34 @@
+# Registro de cambios
+
+Todos los cambios relevantes de Finanzas. Las versiones siguen el número de la APK
+(`android/gradle.properties`) y el campo `version` de `package.json`.
+Las versiones marcadas como **Preview** aún no están en producción.
+
+## 1.0.43 · Preview
+
+### Mejorado
+- Las cifras muestran siempre el separador de miles (2.166,85 € en lugar de 2166,85 €).
+- La web carga en paquetes separados (React, Supabase, React Query, iconos) para aprovechar mejor la caché.
+- Cabeceras de seguridad nuevas en la web: Content-Security-Policy y HSTS.
+- Políticas de acceso de `fcm_push_tokens` más eficientes (misma regla de acceso).
+- Formato de código unificado con Prettier en todo `src`, comprobado en CI.
+- Vite 6: elimina el aviso de seguridad de `esbuild` en el servidor de desarrollo.
+
+### Eliminado
+- Componentes y utilidades que ya no se usaban, y la librería de gráficos Recharts.
+
+## 1.0.42 · Preview
+- Inicio: las deudas sin fecha de vencimiento se muestran aparte («Debes / Te deben») y no cambian la previsión.
+
+## 1.0.41 · Preview
+- Inicio: la tarjeta del mes muestra «Debes este mes» (se resta del estimado a fin de mes), «Te deben este mes» (solo informativo) y un aviso de deudas vencidas.
+
+## 1.0.40 · Preview
+- Inicio y menú Más rediseñados según la maqueta: cabecera propia, dinero disponible, cuentas, tarjeta del mes, próximos pagos y gasto por categoría.
+
+## 1.0.37 – 1.0.39 · Preview
+- Rediseño «oscuro refinado» de todas las pantallas: Gastos e Ingresos por periodo, Revisar, Cuentas, Calendario, Transferencias, Deudas, Reservas, Ajustes, Recordatorios y Gestión financiera.
+
+## Fases anteriores
+- **Fase 7 (A–D):** IA de detección de notificaciones bancarias con privacidad reforzada, evaluación medible, aprendizaje de reglas de comercio, pagos en moneda extranjera y detección de traspasos entre cuentas propias. Los movimientos capturados siempre quedan pendientes de confirmación.
+- **Fases 1–6:** higiene del repositorio, endurecimiento del backend y RLS, frontend, pruebas, Android (R8, firma, configuración sin literales) y privacidad (exportación y borrado de datos).

@@ -407,6 +407,12 @@ Un agente no puede ni debe hacer esto: apúntalos aquí según vayan apareciendo
 - **Fase 7:** probar en la APK Preview un pago en USD o GBP (por ejemplo con Revolut): debe aparecer el aviso de moneda, el botón Confirmar desactivado hasta escribir el importe en euros y la nota "Original: …" en el movimiento.
 - **Fase 7:** probar un aviso de traspaso entre tus cuentas con el consentimiento de IA activo: debe aparecer la pregunta "¿Es un traspaso entre tus cuentas?" y el botón *Abrir Transferencias* debe abrir esa sección.
 - **Fase 7:** probar en el dispositivo real los flujos de captura, revisión y reglas de comercio en la APK.
+- **Limpieza profesional (rama `mejoras/limpieza-profesional`):** activar en Supabase (Authentication → Policies/Settings) la **protección de contraseñas filtradas** en Preview y en Producción. No se puede activar por código.
+- **Limpieza profesional:** la migración `20261207100000_fcm_tokens_rls_initplan` ya está aplicada en Preview. Aplicarla en Producción solo cuando se fusione en `main`.
+- **Limpieza profesional:** tras el primer despliegue en Vercel con la nueva `Content-Security-Policy`, abrir la web, iniciar sesión con Google y comprobar en la consola del navegador que no aparece ningún aviso «Refused to…». Si aparece, añadir ese dominio a la CSP de `vercel.json`.
+- **Limpieza profesional:** queda un aviso de seguridad de `tar` (solo desarrollo, vía `@capacitor/cli` 8). Se resuelve actualizando a Capacitor 9 en una fase propia con pruebas en el dispositivo (push, captura de notificaciones, bloqueo biométrico, Google Sign-In).
+- **Limpieza profesional:** para recibir avisos de errores de la app en producción hace falta elegir un servicio (por ejemplo Sentry) y crear una cuenta. Su clave (DSN) no es secreta, pero la cuenta y el plan los decide el propietario.
+- **Limpieza profesional:** fusionar en `main` publica en producción (Vercel y la APK de producción). Requiere el OK expreso del propietario.
 
 ## Entregable final
 
