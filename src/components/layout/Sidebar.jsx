@@ -10,6 +10,7 @@ import {
   Receipt,
   Settings,
   Wallet,
+  FileUp,
 } from 'lucide-react'
 
 const showAiLab = import.meta.env.VITE_FINANCE_AI_LAB_ENABLED === 'true'
@@ -102,6 +103,12 @@ const groups = [
         label: 'Movimientos pendientes',
         description: 'Revisa y confirma ingresos y gastos detectados',
         icon: ArrowLeftRight,
+      },
+      {
+        name: 'Importar extracto',
+        label: 'Importar extracto',
+        description: 'Sube el CSV de tu banco',
+        icon: FileUp,
       },
     ],
   },

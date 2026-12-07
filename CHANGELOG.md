@@ -4,6 +4,14 @@ Todos los cambios relevantes de Finanzas. Las versiones siguen el número de la 
 (`android/gradle.properties`) y el campo `version` de `package.json`.
 Las versiones marcadas como **Preview** aún no están en producción.
 
+## 1.0.44 · Preview
+
+### Nuevo
+- **Posibles pagos fijos**: en Gestión financiera aparecen los cargos que se repiten (Netflix, Spotify, gimnasio…) y aún no son pago fijo. «Añadir» abre el formulario ya relleno; nada se guarda sin confirmar.
+- **Revisa estos gastos** en Inicio: avisa de posibles cargos duplicados (mismo comercio e importe en uno o dos días) y de gastos muy por encima de lo habitual en su categoría. «Está bien» oculta el aviso en ese dispositivo.
+- **Alta rápida con una frase** en el formulario de gasto: «15 € café ayer en Revolut» rellena importe, concepto, fecha, cuenta y categoría. Se interpreta en el móvil, sin enviar el texto a ningún servicio.
+- **Importar extracto CSV** (menú Más): lee el CSV del banco (separador `;` o `,`, importes y fechas en formato español, Revolut), muestra los movimientos para revisarlos, desmarca los que ya parecen registrados y los importa tras confirmar. Reimportar el mismo archivo en la misma cuenta no duplica movimientos.
+
 ## 1.0.43 · Preview
 
 ### Mejorado

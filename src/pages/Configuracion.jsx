@@ -4,6 +4,7 @@ import PagosFijosSection from '@/components/configuracion/PagosFijosSection'
 import PresupuestosSection from '@/components/configuracion/PresupuestosSection'
 import ComprasCuotasSection from '@/components/configuracion/ComprasCuotasSection'
 import PagoFijoForm from '@/components/configuracion/PagoFijoForm'
+import SuscripcionesDetectadas from '@/components/configuracion/SuscripcionesDetectadas'
 import CompraCuotasForm from '@/components/configuracion/CompraCuotasForm'
 import PlanPaymentDialogs from '@/components/configuracion/PlanPaymentDialogs'
 import { useDialogFocus } from '@/lib/useDialogFocus'
@@ -256,6 +257,25 @@ export default function Configuracion() {
       fechaInicio: localDateInputValue(),
       notificacion: true,
       notas: '',
+    })
+    setMostrarFormPagoFijo(true)
+  }
+
+  const crearPagoFijoDesdeDeteccion = (candidate) => {
+    const preferred = [candidate.categoria, 'Suscripciones', 'Otros gastos']
+    setEditingPagoFijoId(null)
+    setPagoFijo({
+      nombre: candidate.nombre,
+      monto: String(candidate.monto),
+      metodo: candidate.metodo || 'Tarjeta',
+      categoria:
+        preferred.find(
+          (name) => name && categoriasConfiguracion.includes(name),
+        ) || 'Otros gastos',
+      frecuencia: candidate.frecuencia,
+      fechaInicio: candidate.proximaFecha,
+      notificacion: true,
+      notas: 'Detectado a partir de tus gastos repetidos.',
     })
     setMostrarFormPagoFijo(true)
   }
@@ -1234,6 +1254,13 @@ export default function Configuracion() {
           </button>
         </div>
       </section>
+
+      <SuscripcionesDetectadas
+        gastos={gastosRegistrados}
+        pagosFijos={pagosFijos}
+        comprasCuotas={comprasCuotas}
+        onCreate={crearPagoFijoDesdeDeteccion}
+      />
 
       <PagoFijoForm
         mostrarFormPagoFijo={mostrarFormPagoFijo}

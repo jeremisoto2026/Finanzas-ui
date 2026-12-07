@@ -65,6 +65,11 @@ const pageMeta = {
     section: 'MOVIMIENTOS',
     description: 'Revisa y confirma ingresos y gastos detectados.',
   },
+  'Importar extracto': {
+    title: 'Importar extracto',
+    section: 'MOVIMIENTOS',
+    description: 'Añade movimientos desde el CSV de tu banco.',
+  },
   'Gestión financiera': {
     title: 'Pagos y presupuestos',
     section: 'PLANIFICACIÓN',
