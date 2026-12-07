@@ -1,8 +1,11 @@
+import { useState } from 'react'
 import FinanceSelect from '@/components/ui/FinanceSelect'
+import { resolveDetectedAccountId } from '@/lib/capture-review-utils'
 import { getBankSourceLabel } from '@/lib/account-notification-mapping'
 import {
   AlertCircle,
   Check,
+  Landmark,
   Link2,
   Loader2,
   RefreshCw,
@@ -25,6 +28,55 @@ const ghostButton =
 const primaryButton =
   'min-h-11 rounded-[10px] px-4 text-[13px] font-semibold transition-colors disabled:bg-slate-800 disabled:text-slate-400'
 const cardClass = 'rounded-2xl border border-white/[0.06] bg-slate-900 p-4'
+
+// Si la detección ya sabe la cuenta, se muestra resumida con «Cambiar» en lugar
+// de pedirla otra vez. Sin cuenta conocida se muestra el selector de siempre.
+function AccountField({ label, accounts, selection, detectedId, onChange }) {
+  const [editing, setEditing] = useState(false)
+  const detected = accounts.find((account) => account.id === detectedId)
+  if (detected && selection === undefined && !editing) {
+    return (
+      <div className={labelClass}>
+        {label}
+        <div className="mt-1.5 flex min-h-11 items-center gap-2.5 rounded-[10px] border border-emerald-500/20 bg-emerald-500/[0.06] px-3">
+          <Landmark className="h-4 w-4 shrink-0 text-emerald-300" />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm text-slate-100">
+              {detected.name}
+            </span>
+            <span className="block text-[10px] text-emerald-300/80">
+              Detectada automáticamente
+            </span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            className="shrink-0 rounded-md px-2 py-1 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/10"
+          >
+            Cambiar
+          </button>
+        </div>
+      </div>
+    )
+  }
+  return (
+    <label className={labelClass}>
+      {label}
+      <FinanceSelect
+        value={selection || detectedId || ''}
+        onChange={(event) => onChange(event.target.value)}
+        className={fieldClass}
+      >
+        <option value="">Selecciona una cuenta</option>
+        {accounts.map((account) => (
+          <option key={account.id} value={account.id}>
+            {account.name}
+          </option>
+        ))}
+      </FinanceSelect>
+    </label>
+  )
+}
 
 function GroupHeading({ title, count }) {
   return (
@@ -272,9 +324,15 @@ export default function PendingMovementsReview({
         <div className="space-y-3">
           <GroupHeading title="Gastos pendientes" count={reviewItems.length} />
           {reviewItems.map((item) => {
+            const detectedAccountId = resolveDetectedAccountId({
+              detectedAccountId: item.accountId,
+              sources: item.sources,
+              accountMappings,
+              accounts,
+            })
             const accountCurrency = accountCurrencyOf(
               accounts,
-              accountSelections[item.id] ?? item.accountId ?? '',
+              accountSelections[item.id] || detectedAccountId,
             )
             const currencyWarning = foreignCurrencyWarning({
               kind: 'expense',
@@ -384,26 +442,18 @@ export default function PendingMovementsReview({
                       className={fieldClass + ' tabular-nums'}
                     />
                   </label>
-                  <label className={labelClass}>
-                    Cuenta del cargo
-                    <FinanceSelect
-                      value={accountSelections[item.id] ?? item.accountId ?? ''}
-                      onChange={(event) =>
-                        setAccountSelections((current) => ({
-                          ...current,
-                          [item.id]: event.target.value,
-                        }))
-                      }
-                      className={fieldClass}
-                    >
-                      <option value="">Selecciona una cuenta</option>
-                      {accounts.map((account) => (
-                        <option key={account.id} value={account.id}>
-                          {account.name}
-                        </option>
-                      ))}
-                    </FinanceSelect>
-                  </label>
+                  <AccountField
+                    label="Cuenta del cargo"
+                    accounts={accounts}
+                    selection={accountSelections[item.id]}
+                    detectedId={detectedAccountId}
+                    onChange={(value) =>
+                      setAccountSelections((current) => ({
+                        ...current,
+                        [item.id]: value,
+                      }))
+                    }
+                  />
                   <label className={labelClass}>
                     Categoría del gasto
                     <FinanceSelect
@@ -478,14 +528,15 @@ export default function PendingMovementsReview({
             count={incomeReviewItems.length}
           />
           {incomeReviewItems.map((item) => {
+            const detectedAccountId = resolveDetectedAccountId({
+              detectedAccountId: item.account_id,
+              sources: [item.source_app],
+              accountMappings,
+              accounts,
+            })
             const accountCurrency = accountCurrencyOf(
               accounts,
-              incomeAccountSelections[item.id] ??
-                item.account_id ??
-                accountMappings.find(
-                  (mapping) => mapping.source_app === item.source_app,
-                )?.account_id ??
-                '',
+              incomeAccountSelections[item.id] || detectedAccountId,
             )
             const currencyWarning = foreignCurrencyWarning({
               kind: 'income',
@@ -581,33 +632,18 @@ export default function PendingMovementsReview({
                       className={fieldClass + ' tabular-nums'}
                     />
                   </label>
-                  <label className={labelClass}>
-                    Cuenta donde recibiste el dinero
-                    <FinanceSelect
-                      value={
-                        incomeAccountSelections[item.id] ??
-                        item.account_id ??
-                        accountMappings.find(
-                          (mapping) => mapping.source_app === item.source_app,
-                        )?.account_id ??
-                        ''
-                      }
-                      onChange={(event) =>
-                        setIncomeAccountSelections((current) => ({
-                          ...current,
-                          [item.id]: event.target.value,
-                        }))
-                      }
-                      className={fieldClass}
-                    >
-                      <option value="">Selecciona una cuenta</option>
-                      {accounts.map((account) => (
-                        <option key={account.id} value={account.id}>
-                          {account.name}
-                        </option>
-                      ))}
-                    </FinanceSelect>
-                  </label>
+                  <AccountField
+                    label="Cuenta donde recibiste el dinero"
+                    accounts={accounts}
+                    selection={incomeAccountSelections[item.id]}
+                    detectedId={detectedAccountId}
+                    onChange={(value) =>
+                      setIncomeAccountSelections((current) => ({
+                        ...current,
+                        [item.id]: value,
+                      }))
+                    }
+                  />
                   <label className={labelClass}>
                     Categoría del ingreso
                     <FinanceSelect

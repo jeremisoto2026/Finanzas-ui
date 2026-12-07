@@ -4,6 +4,19 @@ Todos los cambios relevantes de Finanzas. Las versiones siguen el número de la 
 (`android/gradle.properties`) y el campo `version` de `package.json`.
 Las versiones marcadas como **Preview** aún no están en producción.
 
+## 1.0.49 · Preview
+
+### Nuevo
+- **Primeros pasos**: al entrar por primera vez, la app pregunta si das consentimiento para el procesamiento externo con IA, cuánto dinero tienes en efectivo (la cuenta Efectivo queda activada) y si quieres importar un extracto.
+- **Extractos en PDF**: Importar extracto lee también PDF además de CSV. El PDF se lee en el móvil y no se envía a ningún servidor; las filas con tipo dudoso se marcan para revisarlas.
+- **Cuenta detectada**: al revisar un gasto o ingreso detectado, si la app ya sabe de qué cuenta es (por el aviso o por la app del banco vinculada), se muestra como «Detectada automáticamente» con un botón «Cambiar» en lugar de preguntarla.
+
+### Mejorado
+- **Ajustes** es ahora un menú corto (Categorías, Apps del banco, Inteligencia artificial, Bloqueo y Tus datos) en lugar de una página muy larga.
+- **Más**: un solo acceso «Perfil y ajustes»; Recordatorios pasa a Planificación.
+- **Categorías**: cabecera y filtros en menos espacio; se muestran 6 y el resto con «Ver las restantes».
+- **Recordatorios (Android)**: rediseño por grupos (Cuándo avisarte, Pagos y cuotas, Alertas inteligentes) con el estado de los avisos arriba.
+
 ## 1.0.48 · Preview
 
 ### Nuevo

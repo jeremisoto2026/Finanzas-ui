@@ -1,4 +1,5 @@
 import { formatAmount } from '@/lib/capture-format'
+import { resolveDetectedAccountId } from '@/lib/capture-review-utils'
 import { supabase } from '@/lib/supabase'
 import { findFixedPaymentReconciliation } from '@/lib/fixed-payment-reconciliation'
 import { parsePositiveIncomeAmount } from '@/lib/income-amount'
@@ -14,6 +15,7 @@ import { reinforceMerchantRuleFromConfirmation } from '@/lib/merchant-rule-learn
 export function usePurchaseReview(inbox) {
   const {
     accounts,
+    accountMappings = [],
     categories,
     accountSelections,
     categorySelections,
@@ -28,7 +30,14 @@ export function usePurchaseReview(inbox) {
   } = inbox
 
   const registerPendingPurchase = async (item) => {
-    const accountId = accountSelections[item.id] || item.accountId || ''
+    const accountId =
+      accountSelections[item.id] ||
+      resolveDetectedAccountId({
+        detectedAccountId: item.accountId,
+        sources: item.sources,
+        accountMappings,
+        accounts,
+      })
     const accountCurrency =
       accounts.find((account) => account.id === accountId)?.currency_code ||
       'EUR'
