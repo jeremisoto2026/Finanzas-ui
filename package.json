@@ -14,7 +14,7 @@
     "lint": "eslint src",
     "format:check": "prettier --check eslint.config.js .prettierrc.json \"src/**/*.{js,jsx}\"",
     "typecheck": "tsc --project jsconfig.json",
-    "test:coverage": "node --experimental-test-coverage --test-coverage-include=src/lib/finance-core.js --test-coverage-include=src/lib/movements-csv-export.js --test-coverage-include=src/lib/error-reporting.js --test-coverage-include=src/lib/notification-parser.js --test-coverage-include=src/lib/merchant-classifier.js --test-coverage-include=src/lib/planning-summary.js --test-coverage-include=src/lib/reminder-schedule.js --test-coverage-include=src/lib/expense-analytics.js --test-coverage-include=src/lib/recurring-detection.js --test-coverage-include=src/lib/spending-anomalies.js --test-coverage-include=src/lib/quick-entry-parser.js --test-coverage-include=src/lib/csv-import.js --test-coverage-include=src/lib/text-normalize.js --test-coverage-include=server/validation.js --test-coverage-include=server/supabase-pagination.js --test-coverage-include=server/supabase.js --test-coverage-include=server/finance.js --test-coverage-lines=90 --test-coverage-functions=90 --test-coverage-branches=68 --test",
+    "test:coverage": "node --experimental-test-coverage --test-coverage-include=src/lib/finance-core.js --test-coverage-include=src/lib/movements-csv-export.js --test-coverage-include=src/lib/error-reporting.js --test-coverage-include=src/lib/notification-parser.js --test-coverage-include=src/lib/merchant-classifier.js --test-coverage-include=src/lib/planning-summary.js --test-coverage-include=src/lib/reminder-schedule.js --test-coverage-include=src/lib/expense-analytics.js --test-coverage-include=src/lib/recurring-detection.js --test-coverage-include=src/lib/spending-anomalies.js --test-coverage-include=src/lib/quick-entry-parser.js --test-coverage-include=src/lib/csv-import.js --test-coverage-include=src/lib/pdf-statement.js --test-coverage-include=src/lib/text-normalize.js --test-coverage-include=server/validation.js --test-coverage-include=server/supabase-pagination.js --test-coverage-include=server/supabase.js --test-coverage-include=server/finance.js --test-coverage-lines=90 --test-coverage-functions=90 --test-coverage-branches=68 --test",
     "eval:notifications": "node scripts/evaluate-notification-corpus.js",
     "eval:ai": "node scripts/evaluate-notification-ai.js",
     "format": "prettier --write \"src/**/*.{js,jsx}\""
@@ -29,6 +29,7 @@
     "@supabase/supabase-js": "2.120.0",
     "@tanstack/react-query": "^5.90.11",
     "lucide-react": "^1.86.0",
+    "pdfjs-dist": "6.5.438",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },

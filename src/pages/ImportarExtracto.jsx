@@ -17,8 +17,11 @@ import { useConfirmationDialog } from '@/components/ui/ConfirmationDialog'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import { uniqueCategoryNames } from '@/lib/category-utils'
 
-const MAX_FILE_BYTES = 2 * 1024 * 1024
-const PAYMENT_METHOD = 'Extracto CSV'
+const MAX_CSV_BYTES = 2 * 1024 * 1024
+const MAX_PDF_BYTES = 15 * 1024 * 1024
+
+const isPdfFile = (file) =>
+  file.type === 'application/pdf' || /.pdf$/i.test(file.name || '')
 // El servidor admite 60 escrituras por minuto; dejamos margen.
 const SLOW_IMPORT_THRESHOLD = 50
 const SLOW_IMPORT_DELAY_MS = 1100
@@ -94,6 +97,7 @@ export default function ImportarExtracto() {
   const [error, setError] = useState('')
   const [progress, setProgress] = useState(null)
   const [summary, setSummary] = useState(null)
+  const [reading, setReading] = useState(false)
 
   const expensesQuery = useQuery({
     queryKey: transactionQueryKeys.expenses,
@@ -193,13 +197,24 @@ export default function ImportarExtracto() {
     setSummary(null)
     setError('')
     if (!file) return
-    if (file.size > MAX_FILE_BYTES) {
-      setError('El archivo es demasiado grande (máximo 2 MB).')
+    const pdf = isPdfFile(file)
+    if (file.size > (pdf ? MAX_PDF_BYTES : MAX_CSV_BYTES)) {
+      setError(
+        pdf
+          ? 'El PDF es demasiado grande (máximo 15 MB).'
+          : 'El archivo es demasiado grande (máximo 2 MB).',
+      )
       return
     }
+    setReading(true)
     try {
-      const text = await readFileText(file)
-      const result = readBankStatement(text)
+      let result
+      if (pdf) {
+        const { readPdfStatement } = await import('@/lib/pdf-statement-reader')
+        result = await readPdfStatement(await file.arrayBuffer())
+      } else {
+        result = readBankStatement(await readFileText(file))
+      }
       setFileName(file.name)
       if (!result.ok) {
         setStatement(null)
@@ -214,8 +229,23 @@ export default function ImportarExtracto() {
       setStatement(result)
     } catch {
       setStatement(null)
-      setError('No se pudo leer el archivo. Comprueba que es un CSV.')
+      setError('No se pudo leer el archivo. Comprueba que es un PDF o un CSV.')
+    } finally {
+      setReading(false)
     }
+  }
+
+  const switchType = (row) => {
+    const tipo = row.tipo === 'gasto' ? 'ingreso' : 'gasto'
+    updateRow(row.fingerprint, {
+      tipo,
+      tipoRevisado: true,
+      categoria: defaultCategory(
+        { ...row, tipo },
+        expenseCategories,
+        incomeCategories,
+      ),
+    })
   }
 
   const updateRow = (fingerprint, patch) =>
@@ -245,7 +275,7 @@ export default function ImportarExtracto() {
           fecha: row.fecha,
           categoria: row.categoria,
           cuentaId: accountId,
-          metodo: PAYMENT_METHOD,
+          metodo: statement?.format === 'pdf' ? 'Extracto PDF' : 'Extracto CSV',
           idempotencyKey: importIdempotencyKey(row, accountId),
         }),
       })
@@ -306,9 +336,9 @@ export default function ImportarExtracto() {
   return (
     <section className="mx-auto w-full max-w-3xl space-y-5 pb-8">
       <p className="max-w-xl text-[13px] leading-6 text-slate-400">
-        Descarga el extracto de tu banco en formato CSV y súbelo aquí. Revisa
-        los movimientos antes de importarlos: no se guarda nada hasta que
-        confirmes. El archivo se lee en tu dispositivo.
+        Descarga el extracto de tu banco en PDF o CSV y súbelo aquí. Revisa los
+        movimientos antes de importarlos: no se guarda nada hasta que confirmes.
+        El archivo se lee en tu dispositivo y no se envía a ningún servidor.
       </p>
 
       <div className="space-y-4 rounded-2xl border border-white/[0.06] bg-slate-900 p-4">
@@ -332,24 +362,39 @@ export default function ImportarExtracto() {
         <input
           ref={fileInputRef}
           type="file"
-          accept=".csv,text/csv,text/plain"
+          accept=".pdf,application/pdf,.csv,text/csv,text/plain"
           onChange={handleFile}
           className="hidden"
         />
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          disabled={importing}
+          disabled={importing || reading}
           className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-white/15 px-4 py-5 text-sm font-medium text-slate-200 transition hover:border-emerald-400/40 hover:bg-white/[0.02] disabled:opacity-50"
         >
-          <FileUp className="h-5 w-5 text-emerald-300" aria-hidden="true" />
-          {fileName ? `Cambiar archivo (${fileName})` : 'Elegir archivo CSV'}
+          {reading ? (
+            <Loader2
+              className="h-5 w-5 animate-spin text-emerald-300"
+              aria-hidden="true"
+            />
+          ) : (
+            <FileUp className="h-5 w-5 text-emerald-300" aria-hidden="true" />
+          )}
+          {reading
+            ? 'Leyendo el extracto…'
+            : fileName
+              ? `Cambiar archivo (${fileName})`
+              : 'Elegir extracto (PDF o CSV)'}
         </button>
         {error && (
           <p role="alert" className="text-sm text-rose-300">
             {error}
           </p>
         )}
+        <p className="text-xs leading-5 text-slate-400">
+          El PDF debe ser el extracto digital que descargas del banco. Los PDF
+          escaneados o protegidos con contraseña no se pueden leer.
+        </p>
       </div>
 
       {summary && (
@@ -386,6 +431,9 @@ export default function ImportarExtracto() {
                 ? statement.skipped === 1
                   ? ' · 1 fila ignorada'
                   : ` · ${statement.skipped} filas ignoradas`
+                : ''}
+              {statement?.dudosos
+                ? ` · revisa el tipo de ${statement.dudosos === 1 ? '1 movimiento' : statement.dudosos + ' movimientos'}`
                 : ''}
             </p>
             <div className="flex gap-1">
@@ -452,6 +500,18 @@ export default function ImportarExtracto() {
                       {row.otherCurrency &&
                         ` · En ${row.moneda}, distinta de la cuenta`}
                     </p>
+                    {!row.imported && (row.tipoDudoso || row.tipoRevisado) && (
+                      <button
+                        type="button"
+                        disabled={importing}
+                        onClick={() => switchType(row)}
+                        className={`mt-1.5 inline-flex min-h-8 items-center rounded-lg px-2.5 text-xs font-medium ${row.tipoRevisado ? 'bg-slate-800 text-slate-300' : 'bg-amber-400/15 text-amber-200'}`}
+                      >
+                        {row.tipoRevisado
+                          ? `Marcado como ${row.tipo}. Cambiar`
+                          : `¿Es un ${row.tipo === 'gasto' ? 'ingreso' : 'gasto'}? Cambiar`}
+                      </button>
+                    )}
                     {!row.imported && !row.otherCurrency && (
                       <select
                         value={row.categoria}
