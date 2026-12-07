@@ -40,7 +40,9 @@ export function parseAccountBalance(value) {
   if (!/^-?\d+(?:\.\d{1,2})?$/.test(normalized)) return null
   const amount = Number(normalized)
   if (!Number.isFinite(amount) || Math.abs(amount) > 999999999999) return null
-  return Math.round((amount + Math.sign(amount || 1) * Number.EPSILON) * 100) / 100
+  return (
+    Math.round((amount + Math.sign(amount || 1) * Number.EPSILON) * 100) / 100
+  )
 }
 
 export function formatAccountBalanceInput(value) {
@@ -57,5 +59,8 @@ export function accountBalanceNeedsUpdate(currentBalance, desiredBalance) {
   const current = Number(currentBalance)
   const desired = Number(desiredBalance)
   if (!Number.isFinite(current) || !Number.isFinite(desired)) return true
-  return Math.round((current + Number.EPSILON) * 100) !== Math.round((desired + Number.EPSILON) * 100)
+  return (
+    Math.round((current + Number.EPSILON) * 100) !==
+    Math.round((desired + Number.EPSILON) * 100)
+  )
 }

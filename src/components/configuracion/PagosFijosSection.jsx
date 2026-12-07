@@ -10,9 +10,11 @@ import {
 } from 'lucide-react'
 
 const formatEuro = (value) =>
-  new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always', currency: 'EUR' }).format(
-    Number(value || 0),
-  )
+  new Intl.NumberFormat('es-ES', {
+    style: 'currency',
+    useGrouping: 'always',
+    currency: 'EUR',
+  }).format(Number(value || 0))
 
 export default function PagosFijosSection({
   pagosFijos,

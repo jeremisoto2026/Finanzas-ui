@@ -14,7 +14,10 @@ export default function DeudasYReposiciones() {
     window.addEventListener('finanzas:show-replenishments', showReplenishments)
     return () => {
       window.removeEventListener('finanzas:show-debts', showDebts)
-      window.removeEventListener('finanzas:show-replenishments', showReplenishments)
+      window.removeEventListener(
+        'finanzas:show-replenishments',
+        showReplenishments,
+      )
     }
   }, [])
 
@@ -25,7 +28,11 @@ export default function DeudasYReposiciones() {
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-4 pb-8">
-      <div role="tablist" aria-label="Deudas y dinero por reponer" className="grid grid-cols-2 rounded-xl bg-slate-900 p-1">
+      <div
+        role="tablist"
+        aria-label="Deudas y dinero por reponer"
+        className="grid grid-cols-2 rounded-xl bg-slate-900 p-1"
+      >
         {tabs.map((tab) => {
           const Icon = tab.icon
           return (
@@ -37,7 +44,12 @@ export default function DeudasYReposiciones() {
               aria-selected={activeTab === tab.id}
               aria-controls="panel-deudas-reposiciones"
               onClick={() => setActiveTab(tab.id)}
-              className={'inline-flex min-h-10 items-center justify-center gap-2 rounded-[9px] px-2 text-[13px] font-semibold transition-colors ' + (activeTab === tab.id ? 'bg-slate-700 text-slate-100' : 'text-slate-400 hover:text-slate-200')}
+              className={
+                'inline-flex min-h-10 items-center justify-center gap-2 rounded-[9px] px-2 text-[13px] font-semibold transition-colors ' +
+                (activeTab === tab.id
+                  ? 'bg-slate-700 text-slate-100'
+                  : 'text-slate-400 hover:text-slate-200')
+              }
             >
               <Icon className="h-4 w-4 shrink-0" />
               <span className="truncate">{tab.label}</span>
@@ -52,7 +64,16 @@ export default function DeudasYReposiciones() {
         aria-labelledby={'tab-' + activeTab}
         className="min-w-0"
       >
-        <Suspense fallback={<div role="status" className="rounded-2xl border border-white/[0.06] bg-slate-900 p-6 text-sm text-slate-400">Cargando información…</div>}>
+        <Suspense
+          fallback={
+            <div
+              role="status"
+              className="rounded-2xl border border-white/[0.06] bg-slate-900 p-6 text-sm text-slate-400"
+            >
+              Cargando información…
+            </div>
+          }
+        >
           {activeTab === 'deudas' ? <Deudas /> : <Reposiciones />}
         </Suspense>
       </section>

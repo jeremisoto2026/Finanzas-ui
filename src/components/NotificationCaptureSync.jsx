@@ -30,20 +30,26 @@ export default function NotificationCaptureSync() {
       do {
         rerun.current = false
         const state = await getLocalCaptureState()
-        if (!state?.permissionEnabled || !Array.isArray(state.captures) || state.captures.length === 0) {
+        if (
+          !state?.permissionEnabled ||
+          !Array.isArray(state.captures) ||
+          state.captures.length === 0
+        ) {
           lastSyncedSignature.current = ''
           continue
         }
 
         const captures = state.captures
         const signature = captures
-          .map((item) => [
-            item.id,
-            item.amountCents,
-            item.occurredAtMillis,
-            (item.sources || []).slice().sort().join(','),
-            item.isPaired ? 'paired' : 'single',
-          ].join(':'))
+          .map((item) =>
+            [
+              item.id,
+              item.amountCents,
+              item.occurredAtMillis,
+              (item.sources || []).slice().sort().join(','),
+              item.isPaired ? 'paired' : 'single',
+            ].join(':'),
+          )
           .sort()
           .join('|')
 
@@ -55,7 +61,10 @@ export default function NotificationCaptureSync() {
     } catch (error) {
       // Keep the encrypted local queue untouched. The next foreground or
       // notification event retries synchronization with the signed-in session.
-      console.warn('Sincronización de capturas pendiente:', error?.message || error)
+      console.warn(
+        'Sincronización de capturas pendiente:',
+        error?.message || error,
+      )
     } finally {
       running.current = false
     }
@@ -71,7 +80,10 @@ export default function NotificationCaptureSync() {
         if (session) await updateNativeAuthSession(session)
         else await clearNativeAuthSession()
       } catch (error) {
-        console.warn('No se pudo mantener la sesión nativa cifrada:', error?.message || error)
+        console.warn(
+          'No se pudo mantener la sesión nativa cifrada:',
+          error?.message || error,
+        )
       }
     }
     const refresh = () => {
@@ -81,16 +93,24 @@ export default function NotificationCaptureSync() {
       if (document.visibilityState === 'visible') refresh()
     }
 
-    supabase.auth.getSession().then(({ data, error }) => {
-      if (error) throw error
-      if (active) void syncNativeSession(data?.session || null)
-    }).catch((error) => {
-      console.warn('No se pudo recuperar la sesión para la sincronización en segundo plano:', error?.message || error)
-    })
-    const { data: authState } = supabase.auth.onAuthStateChange((_event, session) => {
-      void syncNativeSession(session || null)
-      if (session) refresh()
-    })
+    supabase.auth
+      .getSession()
+      .then(({ data, error }) => {
+        if (error) throw error
+        if (active) void syncNativeSession(data?.session || null)
+      })
+      .catch((error) => {
+        console.warn(
+          'No se pudo recuperar la sesión para la sincronización en segundo plano:',
+          error?.message || error,
+        )
+      })
+    const { data: authState } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        void syncNativeSession(session || null)
+        if (session) refresh()
+      },
+    )
 
     refresh()
     listenForCaptureChanges(refresh)

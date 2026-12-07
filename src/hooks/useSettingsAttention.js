@@ -1,7 +1,18 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 
-const ACTION_STATES = new Set(['pending', 'failed', 'incomplete', 'requires_action', 'overdue', 'pendiente', 'fallido', 'incompleto', 'requiere_accion', 'vencido'])
+const ACTION_STATES = new Set([
+  'pending',
+  'failed',
+  'incomplete',
+  'requires_action',
+  'overdue',
+  'pendiente',
+  'fallido',
+  'incompleto',
+  'requiere_accion',
+  'vencido',
+])
 const STORAGE_PREFIX = 'finanzas:settings-attention-reviewed:v1:'
 
 async function readJson(url) {
@@ -12,20 +23,32 @@ async function readJson(url) {
 
 function rowsWithActionState(rows) {
   return (Array.isArray(rows) ? rows : []).filter((row) => {
-    const status = String(row.status || row.estado || '').toLowerCase().replace(/[á]/g, 'a')
+    const status = String(row.status || row.estado || '')
+      .toLowerCase()
+      .replace(/[á]/g, 'a')
     return ACTION_STATES.has(status)
   }).length
 }
 
 function attentionRows(rows, today, includeOverdue = false) {
   return (Array.isArray(rows) ? rows : []).filter((row) => {
-    const status = String(row.status || row.estado || '').toLowerCase().replace(/[á]/g, 'a')
+    const status = String(row.status || row.estado || '')
+      .toLowerCase()
+      .replace(/[á]/g, 'a')
     if (ACTION_STATES.has(status)) return true
     if (!includeOverdue) return false
     const dueOn = String(row.dueOn || row.due_on || '').slice(0, 10)
-    const outstanding = Number(row.outstandingAmount ?? row.outstanding_amount ?? 0)
-    return dueOn && dueOn <= today && outstanding > 0 &&
-      !['settled', 'written_off', 'cancelled', 'paid', 'completed'].includes(status)
+    const outstanding = Number(
+      row.outstandingAmount ?? row.outstanding_amount ?? 0,
+    )
+    return (
+      dueOn &&
+      dueOn <= today &&
+      outstanding > 0 &&
+      !['settled', 'written_off', 'cancelled', 'paid', 'completed'].includes(
+        status,
+      )
+    )
   }).length
 }
 
@@ -33,14 +56,22 @@ function readReviewed(userId) {
   try {
     const raw = window.localStorage.getItem(STORAGE_PREFIX + userId)
     const parsed = raw ? JSON.parse(raw) : {}
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed))
+      return {}
     const reviewed = { ...parsed }
-    if (!Object.prototype.hasOwnProperty.call(reviewed, 'Movimientos pendientes') &&
-        Object.prototype.hasOwnProperty.call(reviewed, 'Compras pendientes')) {
+    if (
+      !Object.prototype.hasOwnProperty.call(
+        reviewed,
+        'Movimientos pendientes',
+      ) &&
+      Object.prototype.hasOwnProperty.call(reviewed, 'Compras pendientes')
+    ) {
       reviewed['Movimientos pendientes'] = reviewed['Compras pendientes']
     }
-    if (!Object.prototype.hasOwnProperty.call(reviewed, 'Ajustes') &&
-        Object.prototype.hasOwnProperty.call(reviewed, 'Automatizaciones')) {
+    if (
+      !Object.prototype.hasOwnProperty.call(reviewed, 'Ajustes') &&
+      Object.prototype.hasOwnProperty.call(reviewed, 'Automatizaciones')
+    ) {
       reviewed.Ajustes = reviewed.Automatizaciones
     }
     delete reviewed['Compras pendientes']
@@ -66,11 +97,26 @@ export function useSettingsAttention() {
   const [ready, setReady] = useState(false)
 
   const refresh = useCallback(async () => {
-    const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' })
-    const [authResult, captureData, incomeResult, debtRows, commitmentRows, paymentRows, installmentRows, budgetRows, rulesData] = await Promise.all([
+    const today = new Date().toLocaleDateString('sv-SE', {
+      timeZone: 'Europe/Madrid',
+    })
+    const [
+      authResult,
+      captureData,
+      incomeResult,
+      debtRows,
+      commitmentRows,
+      paymentRows,
+      installmentRows,
+      budgetRows,
+      rulesData,
+    ] = await Promise.all([
       supabase.auth.getUser(),
       readJson('/api/gastos?resource=notification-captures').catch(() => null),
-      supabase.from('notification_income_candidates').select('id', { count: 'exact', head: true }).eq('status', 'needs_review'),
+      supabase
+        .from('notification_income_candidates')
+        .select('id', { count: 'exact', head: true })
+        .eq('status', 'needs_review'),
       readJson('/api/deudas').catch(() => null),
       readJson('/api/compromisos').catch(() => null),
       readJson('/api/pagos-fijos').catch(() => null),
@@ -81,16 +127,23 @@ export function useSettingsAttention() {
 
     const nextUserId = authResult?.data?.user?.id || 'local'
     const events = Array.isArray(captureData?.events) ? captureData.events : []
-    const purchaseKeys = new Set(events
-      .filter((event) => ['needs_review', 'paired'].includes(String(event.status || '').toLowerCase()))
-      .map((event) => event.pairKey || event.pair_key || event.id)
-      .filter(Boolean))
+    const purchaseKeys = new Set(
+      events
+        .filter((event) =>
+          ['needs_review', 'paired'].includes(
+            String(event.status || '').toLowerCase(),
+          ),
+        )
+        .map((event) => event.pairKey || event.pair_key || event.id)
+        .filter(Boolean),
+    )
     const pendingIncome = Number(incomeResult?.count || 0)
 
     const rules = Array.isArray(rulesData?.rules) ? rulesData.rules : []
-    const incompleteRules = rules.filter((rule) =>
-      !String(rule.merchantName || rule.merchant_name || '').trim() ||
-      !String(rule.category || '').trim()
+    const incompleteRules = rules.filter(
+      (rule) =>
+        !String(rule.merchantName || rule.merchant_name || '').trim() ||
+        !String(rule.category || '').trim(),
     ).length
 
     const fixedPaymentActions = rowsWithActionState(paymentRows)
@@ -100,11 +153,14 @@ export function useSettingsAttention() {
     const nextCounts = {
       'Movimientos pendientes': purchaseKeys.size + pendingIncome,
       Ajustes: incompleteRules,
-      'Deudas y reposiciones': attentionRows(debtRows, today, true) + attentionRows(commitmentRows, today, true),
-      'Gestión financiera': fixedPaymentActions + installmentActions + budgetActions,
+      'Deudas y reposiciones':
+        attentionRows(debtRows, today, true) +
+        attentionRows(commitmentRows, today, true),
+      'Gestión financiera':
+        fixedPaymentActions + installmentActions + budgetActions,
     }
 
-    setUserId((current) => current === nextUserId ? current : nextUserId)
+    setUserId((current) => (current === nextUserId ? current : nextUserId))
     setReviewedCounts((current) => {
       const base = userId === nextUserId ? current : readReviewed(nextUserId)
       const adjusted = { ...base }
@@ -122,22 +178,34 @@ export function useSettingsAttention() {
     setReady(true)
   }, [userId])
 
-  const markViewed = useCallback((page) => {
-    if (!ready || !userId || !Object.prototype.hasOwnProperty.call(counts, page)) return
-    setReviewedCounts((current) => {
-      const next = { ...current, [page]: Number(counts[page] || 0) }
-      saveReviewed(userId, next)
-      return next
-    })
-  }, [counts, ready, userId])
+  const markViewed = useCallback(
+    (page) => {
+      if (
+        !ready ||
+        !userId ||
+        !Object.prototype.hasOwnProperty.call(counts, page)
+      )
+        return
+      setReviewedCounts((current) => {
+        const next = { ...current, [page]: Number(counts[page] || 0) }
+        saveReviewed(userId, next)
+        return next
+      })
+    },
+    [counts, ready, userId],
+  )
 
   useEffect(() => {
     let active = true
-    const run = () => { if (active) void refresh() }
+    const run = () => {
+      if (active) void refresh()
+    }
     run()
     window.addEventListener('focus', run)
     window.addEventListener('finanzas:attention-refresh', run)
-    const onVisibility = () => { if (document.visibilityState === 'visible') run() }
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') run()
+    }
     document.addEventListener('visibilitychange', onVisibility)
     return () => {
       active = false
@@ -147,10 +215,15 @@ export function useSettingsAttention() {
     }
   }, [refresh])
 
-  const visibleCounts = Object.fromEntries(Object.entries(counts).map(([page, count]) => [
-    page,
-    Math.max(0, Number(count || 0) - Number(reviewedCounts[page] || 0)),
-  ]))
-  const total = Object.values(visibleCounts).reduce((sum, value) => sum + Number(value || 0), 0)
+  const visibleCounts = Object.fromEntries(
+    Object.entries(counts).map(([page, count]) => [
+      page,
+      Math.max(0, Number(count || 0) - Number(reviewedCounts[page] || 0)),
+    ]),
+  )
+  const total = Object.values(visibleCounts).reduce(
+    (sum, value) => sum + Number(value || 0),
+    0,
+  )
   return { counts: visibleCounts, total, refresh, markViewed, ready }
 }

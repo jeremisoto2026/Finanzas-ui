@@ -1,8 +1,9 @@
-const normalizeLabel = (value) => String(value || '')
-  .normalize('NFKC')
-  .trim()
-  .replace(/\s+/g, ' ')
-  .toLocaleLowerCase('es-ES')
+const normalizeLabel = (value) =>
+  String(value || '')
+    .normalize('NFKC')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLocaleLowerCase('es-ES')
 
 /**
  * Exact normalized account-name match for automatic linking.
@@ -44,7 +45,9 @@ export function getAccountOptionLabel(account, sourceLabel = '') {
 
   if (
     normalizedName === normalizedInstitution ||
-    (normalizedSource && (normalizedName === normalizedSource || normalizedInstitution === normalizedSource))
+    (normalizedSource &&
+      (normalizedName === normalizedSource ||
+        normalizedInstitution === normalizedSource))
   ) {
     return name
   }
@@ -61,15 +64,23 @@ export function getAccountOptionLabel(account, sourceLabel = '') {
  * 3. Select the only available active account.
  * 4. Otherwise require an explicit choice; never guess between accounts.
  */
-export function getAccountMappingSuggestion(accounts = [], mappings = [], sourceApp = '', sourceLabel = '') {
+export function getAccountMappingSuggestion(
+  accounts = [],
+  mappings = [],
+  sourceApp = '',
+  sourceLabel = '',
+) {
   const availableAccounts = Array.isArray(accounts) ? accounts : []
   const availableMappings = Array.isArray(mappings) ? mappings : []
 
-  const savedMapping = availableMappings.find((mapping) =>
-    mapping?.source_app === sourceApp && mapping?.is_active !== false
+  const savedMapping = availableMappings.find(
+    (mapping) =>
+      mapping?.source_app === sourceApp && mapping?.is_active !== false,
   )
   const savedAccount = savedMapping
-    ? availableAccounts.find((account) => account?.id === savedMapping.account_id)
+    ? availableAccounts.find(
+        (account) => account?.id === savedMapping.account_id,
+      )
     : null
 
   if (savedAccount) {
@@ -78,11 +89,17 @@ export function getAccountMappingSuggestion(accounts = [], mappings = [], source
 
   const sourceKey = normalizeLabel(sourceLabel || sourceApp)
   const nameMatches = sourceKey
-    ? availableAccounts.filter((account) => normalizeLabel(account?.name) === sourceKey)
+    ? availableAccounts.filter(
+        (account) => normalizeLabel(account?.name) === sourceKey,
+      )
     : []
 
   if (nameMatches.length === 1) {
-    return { accountId: nameMatches[0].id, reason: 'matching', matchType: 'name' }
+    return {
+      accountId: nameMatches[0].id,
+      reason: 'matching',
+      matchType: 'name',
+    }
   }
 
   if (nameMatches.length > 1) {
@@ -90,11 +107,17 @@ export function getAccountMappingSuggestion(accounts = [], mappings = [], source
   }
 
   const institutionMatches = sourceKey
-    ? availableAccounts.filter((account) => normalizeLabel(account?.institution) === sourceKey)
+    ? availableAccounts.filter(
+        (account) => normalizeLabel(account?.institution) === sourceKey,
+      )
     : []
 
   if (institutionMatches.length === 1) {
-    return { accountId: institutionMatches[0].id, reason: 'matching', matchType: 'institution' }
+    return {
+      accountId: institutionMatches[0].id,
+      reason: 'matching',
+      matchType: 'institution',
+    }
   }
 
   if (institutionMatches.length > 1) {

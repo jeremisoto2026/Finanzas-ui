@@ -8,11 +8,21 @@ export const PERIOD_TYPES = ['semana', 'mes', 'ano']
 function parts(value) {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value || ''))
   if (!match) return null
-  return { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) }
+  return {
+    year: Number(match[1]),
+    month: Number(match[2]),
+    day: Number(match[3]),
+  }
 }
 
 function toKey(date) {
-  return date.getUTCFullYear() + '-' + String(date.getUTCMonth() + 1).padStart(2, '0') + '-' + String(date.getUTCDate()).padStart(2, '0')
+  return (
+    date.getUTCFullYear() +
+    '-' +
+    String(date.getUTCMonth() + 1).padStart(2, '0') +
+    '-' +
+    String(date.getUTCDate()).padStart(2, '0')
+  )
 }
 
 function utcDate(value) {
@@ -37,7 +47,9 @@ export function periodRange(type, anchor) {
     return { start: year + '-01-01', end: year + '-12-31' }
   }
   const start = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1))
-  const end = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0))
+  const end = new Date(
+    Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0),
+  )
   return { start: toKey(start), end: toKey(end) }
 }
 
@@ -54,7 +66,12 @@ export function shiftPeriod(type, anchor, step) {
 
 export function inRange(value, range) {
   const key = String(value || '').slice(0, 10)
-  return Boolean(range && /^\d{4}-\d{2}-\d{2}$/.test(key) && key >= range.start && key <= range.end)
+  return Boolean(
+    range &&
+    /^\d{4}-\d{2}-\d{2}$/.test(key) &&
+    key >= range.start &&
+    key <= range.end,
+  )
 }
 
 export function periodLabel(type, anchor, today) {
@@ -66,11 +83,20 @@ export function periodLabel(type, anchor, today) {
     if (isCurrent) return 'Esta semana'
     const start = utcDate(range.start)
     const end = utcDate(range.end)
-    const fmt = (d) => d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+    const fmt = (d) =>
+      d.toLocaleDateString('es-ES', {
+        day: 'numeric',
+        month: 'short',
+        timeZone: 'UTC',
+      })
     return fmt(start) + ' – ' + fmt(end)
   }
   if (type === 'ano') return range.start.slice(0, 4)
-  const label = utcDate(range.start).toLocaleDateString('es-ES', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+  const label = utcDate(range.start).toLocaleDateString('es-ES', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  })
   return label.charAt(0).toUpperCase() + label.slice(1)
 }
 
@@ -95,7 +121,12 @@ function dayLabel(key, today) {
   if (yesterday && key === toKey(yesterday)) return 'Ayer'
   const date = utcDate(key)
   const sameYear = key.slice(0, 4) === String(today || '').slice(0, 4)
-  return date.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', ...(sameYear ? {} : { year: 'numeric' }), timeZone: 'UTC' })
+  return date.toLocaleDateString('es-ES', {
+    day: 'numeric',
+    month: 'long',
+    ...(sameYear ? {} : { year: 'numeric' }),
+    timeZone: 'UTC',
+  })
 }
 
 /** Groups expenses by day, newest first, with the day total summed in integer cents. */
@@ -122,7 +153,12 @@ export function categoriesBySpend(expenses) {
   const totals = new Map()
   for (const expense of expenses || []) {
     const name = String(expense?.categoria || '').trim() || 'Sin categoría'
-    totals.set(name, (totals.get(name) || 0) + Math.round(Number(expense?.monto || 0) * 100))
+    totals.set(
+      name,
+      (totals.get(name) || 0) + Math.round(Number(expense?.monto || 0) * 100),
+    )
   }
-  return [...totals.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es')).map(([name]) => name)
+  return [...totals.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es'))
+    .map(([name]) => name)
 }

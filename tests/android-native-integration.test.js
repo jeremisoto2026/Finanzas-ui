@@ -3,9 +3,10 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
+import { createSourceReader } from './helpers/source-text.js'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const read = (path) => readFileSync(resolve(root, path), 'utf8')
+const read = createSourceReader(root)
 
 test('Android Gradle project links the native LocalNotifications module', () => {
   const settings = read('android/settings.gradle.kts')

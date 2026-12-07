@@ -1,7 +1,12 @@
 import { useEffect } from 'react'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { supabase } from '@/lib/supabase'
-import { cancelNativeReminders, getNativeReminderData, isFinanzasAndroid, syncNativeReminders } from '@/lib/native-reminders'
+import {
+  cancelNativeReminders,
+  getNativeReminderData,
+  isFinanzasAndroid,
+  syncNativeReminders,
+} from '@/lib/native-reminders'
 
 /** Refreshes pending native reminders when the signed-in app becomes active. */
 export default function NativeReminderSync() {
@@ -16,13 +21,19 @@ export default function NativeReminderSync() {
       try {
         const permission = await LocalNotifications.checkPermissions()
         if (!active || permission.display !== 'granted') return
-        const { data: { user }, error } = await supabase.auth.getUser()
+        const {
+          data: { user },
+          error,
+        } = await supabase.auth.getUser()
         if (error) throw error
         if (!user || !active) return
         const data = await getNativeReminderData(supabase, user.id)
         if (active) await syncNativeReminders(data)
       } catch (error) {
-        console.warn('No se pudieron actualizar los recordatorios locales:', error?.message || error)
+        console.warn(
+          'No se pudieron actualizar los recordatorios locales:',
+          error?.message || error,
+        )
       } finally {
         running = false
       }
@@ -32,7 +43,10 @@ export default function NativeReminderSync() {
     const { data: authListener } = supabase.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_OUT') {
         void cancelNativeReminders().catch((error) => {
-          console.warn('No se pudieron cancelar los avisos al cerrar sesión:', error?.message || error)
+          console.warn(
+            'No se pudieron cancelar los avisos al cerrar sesión:',
+            error?.message || error,
+          )
         })
       }
     })

@@ -1,10 +1,32 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
-import { Home, Receipt, TrendingUp, Landmark, MoreHorizontal, X, ChevronRight, ArrowLeftRight, Wallet, CalendarDays, CircleDollarSign, ArrowDownCircle, BellRing, Settings, BrainCircuit, Inbox, PieChart, LogOut } from 'lucide-react'
+import {
+  Home,
+  Receipt,
+  TrendingUp,
+  Landmark,
+  MoreHorizontal,
+  X,
+  ChevronRight,
+  ArrowLeftRight,
+  Wallet,
+  CalendarDays,
+  CircleDollarSign,
+  ArrowDownCircle,
+  BellRing,
+  Settings,
+  BrainCircuit,
+  Inbox,
+  PieChart,
+  LogOut,
+} from 'lucide-react'
 import Sidebar from './Sidebar'
 import Navbar from './Navbar'
 import { useSettingsAttention } from '@/hooks/useSettingsAttention'
 import { useDisplayName } from '@/hooks/useDisplayName'
-import { consumePendingNotificationNavigation, isFinanzasAndroid } from '@/lib/native-captures'
+import {
+  consumePendingNotificationNavigation,
+  isFinanzasAndroid,
+} from '@/lib/native-captures'
 
 const Dashboard = lazy(() => import('@/pages/Dashboard'))
 const Gastos = lazy(() => import('@/pages/Gastos'))
@@ -30,23 +52,45 @@ const primaryItems = [
   { name: 'Mas', label: 'Más', icon: MoreHorizontal },
 ]
 
-const primaryPages = ['Dashboard', 'Gastos', 'Movimientos pendientes', 'Calendario']
+const primaryPages = [
+  'Dashboard',
+  'Gastos',
+  'Movimientos pendientes',
+  'Calendario',
+]
 
 const mobileSections = [
   {
     title: 'Dinero',
     items: [
       { name: 'Ingresos', icon: TrendingUp },
-      { name: 'Transferencias', description: 'Entre tus propias cuentas', icon: ArrowLeftRight },
+      {
+        name: 'Transferencias',
+        description: 'Entre tus propias cuentas',
+        icon: ArrowLeftRight,
+      },
       { name: 'Cuentas', icon: Landmark },
-      { name: 'Deudas y reposiciones', label: 'Deudas y préstamos', icon: CircleDollarSign },
-      { name: 'Reservas', description: 'Dinero que has apartado', icon: Wallet },
+      {
+        name: 'Deudas y reposiciones',
+        label: 'Deudas y préstamos',
+        icon: CircleDollarSign,
+      },
+      {
+        name: 'Reservas',
+        description: 'Dinero que has apartado',
+        icon: Wallet,
+      },
     ],
   },
   {
     title: 'Planificación',
     items: [
-      { name: 'Gestión financiera', label: 'Presupuestos y pagos fijos', description: 'Incluye compras a cuotas', icon: PieChart },
+      {
+        name: 'Gestión financiera',
+        label: 'Presupuestos y pagos fijos',
+        description: 'Incluye compras a cuotas',
+        icon: PieChart,
+      },
       { name: 'Calendario', icon: CalendarDays },
     ],
   },
@@ -54,26 +98,48 @@ const mobileSections = [
     title: 'Automatización',
     items: [
       { name: 'Movimientos pendientes', icon: ArrowDownCircle },
-      ...(showAiLab ? [{ name: 'Laboratorio de IA', description: 'Prueba la clasificación inteligente', icon: BrainCircuit }] : []),
+      ...(showAiLab
+        ? [
+            {
+              name: 'Laboratorio de IA',
+              description: 'Prueba la clasificación inteligente',
+              icon: BrainCircuit,
+            },
+          ]
+        : []),
     ],
   },
   {
     title: 'Ajustes',
     items: [
       { name: 'Recordatorios', icon: BellRing },
-      { name: 'Ajustes', label: 'Apps del banco, privacidad e IA', icon: Settings },
+      {
+        name: 'Ajustes',
+        label: 'Apps del banco, privacidad e IA',
+        icon: Settings,
+      },
     ],
   },
 ]
 
 function PageContent({ activePage, onNavigate, attentionCounts, onAdd }) {
-  if (activePage === 'Dashboard') return <Dashboard onNavigate={onNavigate} onAdd={onAdd} pendingCount={Number(attentionCounts['Movimientos pendientes'] || 0)} />
+  if (activePage === 'Dashboard')
+    return (
+      <Dashboard
+        onNavigate={onNavigate}
+        onAdd={onAdd}
+        pendingCount={Number(attentionCounts['Movimientos pendientes'] || 0)}
+      />
+    )
   if (activePage === 'Gastos') return <Gastos />
   if (activePage === 'Ingresos') return <Ingresos />
-  if (activePage === 'Ajustes') return <Ajustes onNavigate={onNavigate} attentionCounts={attentionCounts} />
+  if (activePage === 'Ajustes')
+    return <Ajustes onNavigate={onNavigate} attentionCounts={attentionCounts} />
   if (activePage === 'Recordatorios') return <Recordatorios />
-  if (activePage === 'Automatizaciones') return <Automatizaciones onNavigate={onNavigate} />
-  if (activePage === 'Movimientos pendientes') return <CapturasAutomaticas onNavigate={onNavigate} />
+  if (activePage === 'Automatizaciones')
+    return <Automatizaciones onNavigate={onNavigate} />
+  if (activePage === 'Movimientos pendientes')
+    return <CapturasAutomaticas onNavigate={onNavigate} />
   if (activePage === 'Gestión financiera') return <Configuracion />
   if (activePage === 'Cuentas') return <Cuentas />
   if (activePage === 'Transferencias') return <Transferencias />
@@ -86,7 +152,10 @@ function PageContent({ activePage, onNavigate, attentionCounts, onAdd }) {
 
 function LoadingView() {
   return (
-    <div role="status" className="mx-auto flex min-h-64 max-w-7xl items-center justify-center">
+    <div
+      role="status"
+      className="mx-auto flex min-h-64 max-w-7xl items-center justify-center"
+    >
       <div className="w-full max-w-md animate-pulse space-y-3">
         <div className="h-5 w-40 rounded-lg bg-slate-800" />
         <div className="h-3 w-64 max-w-full rounded-lg bg-slate-800/80" />
@@ -102,7 +171,12 @@ function LoadingView() {
 export default function Layout({ onSignOut }) {
   const [activePage, setActivePage] = useState('Dashboard')
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false)
-  const { counts: attentionCounts, total: attentionTotal, markViewed, ready: attentionReady } = useSettingsAttention()
+  const {
+    counts: attentionCounts,
+    total: attentionTotal,
+    markViewed,
+    ready: attentionReady,
+  } = useSettingsAttention()
   const displayName = useDisplayName()
 
   useEffect(() => {
@@ -146,27 +220,37 @@ export default function Layout({ onSignOut }) {
     }
   }, [mobileMoreOpen, cerrarMenuMas])
 
-  const cambiarPagina = useCallback((page) => {
-    if (page === 'Mas') {
-      if (mobileMoreOpen) cerrarMenuMas()
-      else abrirMenuMas()
-      return
-    }
-    cerrarMenuMas()
-    const legacyDebtRoute = page === 'Deudas'
-    const legacyReplenishmentRoute = page === 'Compromisos'
-    const targetPage = legacyDebtRoute || legacyReplenishmentRoute ? 'Deudas y reposiciones' : page
+  const cambiarPagina = useCallback(
+    (page) => {
+      if (page === 'Mas') {
+        if (mobileMoreOpen) cerrarMenuMas()
+        else abrirMenuMas()
+        return
+      }
+      cerrarMenuMas()
+      const legacyDebtRoute = page === 'Deudas'
+      const legacyReplenishmentRoute = page === 'Compromisos'
+      const targetPage =
+        legacyDebtRoute || legacyReplenishmentRoute
+          ? 'Deudas y reposiciones'
+          : page
 
-    setActivePage(targetPage)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+      setActivePage(targetPage)
+      window.scrollTo({ top: 0, behavior: 'smooth' })
 
-    if (legacyDebtRoute || legacyReplenishmentRoute) {
-      const eventName = legacyReplenishmentRoute ? 'finanzas:show-replenishments' : 'finanzas:show-debts'
-      window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
-        window.dispatchEvent(new Event(eventName))
-      }))
-    }
-  }, [mobileMoreOpen, abrirMenuMas, cerrarMenuMas])
+      if (legacyDebtRoute || legacyReplenishmentRoute) {
+        const eventName = legacyReplenishmentRoute
+          ? 'finanzas:show-replenishments'
+          : 'finanzas:show-debts'
+        window.requestAnimationFrame(() =>
+          window.requestAnimationFrame(() => {
+            window.dispatchEvent(new Event(eventName))
+          }),
+        )
+      }
+    },
+    [mobileMoreOpen, abrirMenuMas, cerrarMenuMas],
+  )
   useEffect(() => {
     if (!isFinanzasAndroid()) return undefined
     let active = true
@@ -186,9 +270,11 @@ export default function Layout({ onSignOut }) {
           cambiarPagina('Ingresos')
         } else if (payload.route === 'commitments') {
           cambiarPagina('Deudas y reposiciones')
-          window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
-            window.dispatchEvent(new Event('finanzas:show-replenishments'))
-          }))
+          window.requestAnimationFrame(() =>
+            window.requestAnimationFrame(() => {
+              window.dispatchEvent(new Event('finanzas:show-replenishments'))
+            }),
+          )
         } else if (payload.route === 'accounts') {
           cambiarPagina('Cuentas')
         } else if (payload.route === 'reminders') {
@@ -196,13 +282,20 @@ export default function Layout({ onSignOut }) {
         } else if (payload.route === 'expenses') {
           cambiarPagina('Gastos')
           window.__finanzasPendingExpenseFocus = payload
-          window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
-            window.dispatchEvent(new CustomEvent('finanzas:focus-expense', { detail: payload }))
-          }))
+          window.requestAnimationFrame(() =>
+            window.requestAnimationFrame(() => {
+              window.dispatchEvent(
+                new CustomEvent('finanzas:focus-expense', { detail: payload }),
+              )
+            }),
+          )
         }
         window.dispatchEvent(new Event('finanzas:attention-refresh'))
       } catch (error) {
-        console.warn('No se pudo abrir el destino de la notificación:', error?.message || error)
+        console.warn(
+          'No se pudo abrir el destino de la notificación:',
+          error?.message || error,
+        )
       } finally {
         reading = false
       }
@@ -221,11 +314,12 @@ export default function Layout({ onSignOut }) {
     }
   }, [cambiarPagina])
 
-
   const abrirNuevoMovimiento = async (tipo = 'expense') => {
     const esIngreso = tipo === 'income'
     const pagina = esIngreso ? 'Ingresos' : 'Gastos'
-    const evento = esIngreso ? 'finanzas:open-new-income' : 'finanzas:open-new-expense'
+    const evento = esIngreso
+      ? 'finanzas:open-new-income'
+      : 'finanzas:open-new-expense'
 
     if (esIngreso) {
       await import('@/pages/Ingresos')
@@ -234,33 +328,49 @@ export default function Layout({ onSignOut }) {
     }
 
     cambiarPagina(pagina)
-    window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
-      window.dispatchEvent(new Event(evento))
-    }))
+    window.requestAnimationFrame(() =>
+      window.requestAnimationFrame(() => {
+        window.dispatchEvent(new Event(evento))
+      }),
+    )
   }
 
   return (
     <div className="app-shell min-h-screen text-slate-100 lg:flex">
-      <Sidebar activePage={activePage} setActivePage={cambiarPagina} attentionCount={attentionCounts.Ajustes || 0} />
+      <Sidebar
+        activePage={activePage}
+        setActivePage={cambiarPagina}
+        attentionCount={attentionCounts.Ajustes || 0}
+      />
 
       <div className="min-w-0 flex-1">
         {/* En móvil, Inicio lleva su propia cabecera (saludo, avisos y botón de añadir). */}
-        <div className={activePage === 'Dashboard' ? 'hidden lg:contents' : 'contents'}>
-          <Navbar activePage={activePage} onAdd={abrirNuevoMovimiento} onSignOut={onSignOut} />
+        <div
+          className={
+            activePage === 'Dashboard' ? 'hidden lg:contents' : 'contents'
+          }
+        >
+          <Navbar
+            activePage={activePage}
+            onAdd={abrirNuevoMovimiento}
+            onSignOut={onSignOut}
+          />
         </div>
 
         <main className="app-main mx-auto min-w-0 w-full max-w-[1760px] px-3 pb-28 pt-5 sm:px-5 md:px-7 md:pt-7 lg:px-8 lg:pb-10 2xl:px-10">
           <Suspense fallback={<LoadingView />}>
-            <PageContent activePage={activePage} onNavigate={cambiarPagina} attentionCounts={attentionCounts} onAdd={abrirNuevoMovimiento} />
+            <PageContent
+              activePage={activePage}
+              onNavigate={cambiarPagina}
+              attentionCounts={attentionCounts}
+              onAdd={abrirNuevoMovimiento}
+            />
           </Suspense>
         </main>
       </div>
 
       {mobileMoreOpen && (
-        <div
-          className="mobile-more-backdrop lg:hidden"
-          onClick={cerrarMenuMas}
-        >
+        <div className="mobile-more-backdrop lg:hidden" onClick={cerrarMenuMas}>
           <section
             role="dialog"
             aria-modal="true"
@@ -269,8 +379,18 @@ export default function Layout({ onSignOut }) {
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-3">
-              <h2 id="mobile-more-title" className="text-[22px] font-bold tracking-tight text-slate-100">Más</h2>
-              <button type="button" onClick={cerrarMenuMas} aria-label="Cerrar menú" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-slate-900 text-slate-300">
+              <h2
+                id="mobile-more-title"
+                className="text-[22px] font-bold tracking-tight text-slate-100"
+              >
+                Más
+              </h2>
+              <button
+                type="button"
+                onClick={cerrarMenuMas}
+                aria-label="Cerrar menú"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-slate-900 text-slate-300"
+              >
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -279,41 +399,73 @@ export default function Layout({ onSignOut }) {
               onClick={() => cambiarPagina('Ajustes')}
               className="mt-4 flex min-h-[4.25rem] w-full items-center gap-3 rounded-2xl border border-white/[0.06] bg-slate-900 px-3.5 py-3 text-left transition-colors hover:bg-slate-800/60"
             >
-              <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-700 text-base font-semibold text-slate-100">{(displayName || 'F').charAt(0).toUpperCase()}</span>
+              <span
+                aria-hidden="true"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-700 text-base font-semibold text-slate-100"
+              >
+                {(displayName || 'F').charAt(0).toUpperCase()}
+              </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[15px] font-semibold text-slate-100">{displayName || 'Tu perfil'}</span>
-                <span className="block truncate text-xs text-slate-500">Perfil, privacidad y datos</span>
+                <span className="block truncate text-[15px] font-semibold text-slate-100">
+                  {displayName || 'Tu perfil'}
+                </span>
+                <span className="block truncate text-xs text-slate-500">
+                  Perfil, privacidad y datos
+                </span>
               </span>
               <ChevronRight className="h-4 w-4 shrink-0 text-slate-500" />
             </button>
             {mobileSections.map((section) => {
               // No mostrar en el menú el destino que ya está abierto: evita un acceso redundante.
-              const visibleItems = section.items.filter((item) => item.name !== activePage)
+              const visibleItems = section.items.filter(
+                (item) => item.name !== activePage,
+              )
               if (visibleItems.length === 0) return null
               return (
                 <div key={section.title}>
-                  <h3 className="mb-1.5 mt-[22px] px-1 text-xs font-semibold text-slate-500">{section.title}</h3>
-                  <nav aria-label={section.title} className="overflow-hidden rounded-2xl border border-white/[0.06] bg-slate-900">
+                  <h3 className="mb-1.5 mt-[22px] px-1 text-xs font-semibold text-slate-500">
+                    {section.title}
+                  </h3>
+                  <nav
+                    aria-label={section.title}
+                    className="overflow-hidden rounded-2xl border border-white/[0.06] bg-slate-900"
+                  >
                     {visibleItems.map((item, index) => {
                       const ItemIcon = item.icon
-                      const itemAttention = Number(attentionCounts[item.name] || 0)
+                      const itemAttention = Number(
+                        attentionCounts[item.name] || 0,
+                      )
                       return (
                         <button
                           key={item.name}
                           type="button"
                           onClick={() => cambiarPagina(item.name)}
-                          className={'group flex min-h-14 w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-slate-800/60 ' + (index > 0 ? 'border-t border-white/[0.05]' : '')}
+                          className={
+                            'group flex min-h-14 w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-slate-800/60 ' +
+                            (index > 0 ? 'border-t border-white/[0.05]' : '')
+                          }
                         >
                           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-slate-800 text-slate-200">
                             <ItemIcon className="h-4 w-4" strokeWidth={1.8} />
                           </span>
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm text-slate-100">{item.label || item.name}</span>
-                            {item.description && <span className="block truncate text-xs text-slate-500">{item.description}</span>}
+                            <span className="block truncate text-sm text-slate-100">
+                              {item.label || item.name}
+                            </span>
+                            {item.description && (
+                              <span className="block truncate text-xs text-slate-500">
+                                {item.description}
+                              </span>
+                            )}
                           </span>
                           {itemAttention > 0 && (
                             <span
-                              aria-label={itemAttention + (itemAttention === 1 ? ' pendiente sin revisar' : ' pendientes sin revisar')}
+                              aria-label={
+                                itemAttention +
+                                (itemAttention === 1
+                                  ? ' pendiente sin revisar'
+                                  : ' pendientes sin revisar')
+                              }
                               className="inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-amber-400/15 px-2 text-xs font-semibold tabular-nums text-amber-300"
                             >
                               {itemAttention > 99 ? '99+' : itemAttention}
@@ -329,7 +481,10 @@ export default function Layout({ onSignOut }) {
             })}
             <button
               type="button"
-              onClick={() => { cerrarMenuMas(); onSignOut?.() }}
+              onClick={() => {
+                cerrarMenuMas()
+                onSignOut?.()
+              }}
               className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-rose-400/25 bg-transparent text-sm font-semibold text-rose-300 transition-colors hover:bg-rose-500/10"
             >
               <LogOut className="h-4 w-4" />
@@ -342,26 +497,50 @@ export default function Layout({ onSignOut }) {
       <nav aria-label="Navegación móvil" className="app-bottom-nav lg:hidden">
         {primaryItems.map((item) => {
           const Icon = item.icon
-          const active = item.name === 'Mas'
-            ? mobileMoreOpen || !primaryPages.includes(activePage)
-            : activePage === item.name && !mobileMoreOpen
-          const reviewCount = Number(attentionCounts['Movimientos pendientes'] || 0)
-          const badge = item.name === 'Movimientos pendientes'
-            ? reviewCount
-            : item.name === 'Mas' ? Math.max(0, attentionTotal - reviewCount) : 0
+          const active =
+            item.name === 'Mas'
+              ? mobileMoreOpen || !primaryPages.includes(activePage)
+              : activePage === item.name && !mobileMoreOpen
+          const reviewCount = Number(
+            attentionCounts['Movimientos pendientes'] || 0,
+          )
+          const badge =
+            item.name === 'Movimientos pendientes'
+              ? reviewCount
+              : item.name === 'Mas'
+                ? Math.max(0, attentionTotal - reviewCount)
+                : 0
           return (
             <button
               key={item.name}
               type="button"
               aria-current={active ? 'page' : undefined}
               aria-expanded={item.name === 'Mas' ? mobileMoreOpen : undefined}
-              aria-label={badge > 0 ? item.label + ', ' + badge + ' por revisar' : undefined}
+              aria-label={
+                badge > 0
+                  ? item.label + ', ' + badge + ' por revisar'
+                  : undefined
+              }
               onClick={() => cambiarPagina(item.name)}
               className={'mobile-nav-item ' + (active ? 'is-active' : '')}
             >
               <span className="relative inline-flex">
-                <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.1 : 1.8} />
-                {badge > 0 && <span className={'absolute -right-1.5 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold leading-none ' + (item.name === 'Mas' ? 'bg-rose-500 text-white' : 'bg-amber-400 text-slate-950')}>{badge > 99 ? '99+' : badge}</span>}
+                <Icon
+                  className="h-[22px] w-[22px]"
+                  strokeWidth={active ? 2.1 : 1.8}
+                />
+                {badge > 0 && (
+                  <span
+                    className={
+                      'absolute -right-1.5 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold leading-none ' +
+                      (item.name === 'Mas'
+                        ? 'bg-rose-500 text-white'
+                        : 'bg-amber-400 text-slate-950')
+                    }
+                  >
+                    {badge > 99 ? '99+' : badge}
+                  </span>
+                )}
               </span>
               <span>{item.label}</span>
             </button>

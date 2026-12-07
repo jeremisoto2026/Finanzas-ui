@@ -19,9 +19,12 @@ export async function recordNotificationDecisionResolution({
     throw new TypeError('El descarte debe coincidir con una decisión ignorada.')
   }
 
-  const safeCategory = direction === 'ignored'
-    ? null
-    : (typeof category === 'string' ? category.trim().slice(0, 120) || null : null)
+  const safeCategory =
+    direction === 'ignored'
+      ? null
+      : typeof category === 'string'
+        ? category.trim().slice(0, 120) || null
+        : null
 
   const { data, error } = await supabase
     .from('notification_capture_decisions')

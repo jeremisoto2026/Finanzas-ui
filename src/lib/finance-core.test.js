@@ -26,7 +26,13 @@ test('converts euro amounts to integer cents without float drift', () => {
 })
 
 test('sums money using cents', () => {
-  assert.equal(sumMoney([{ amount: 0.1 }, { amount: 0.2 }, { amount: 0.7 }], (item) => item.amount), 1)
+  assert.equal(
+    sumMoney(
+      [{ amount: 0.1 }, { amount: 0.2 }, { amount: 0.7 }],
+      (item) => item.amount,
+    ),
+    1,
+  )
 })
 
 test('reconciles the confirmed Revolut movements to 0.83 euros', () => {
@@ -38,7 +44,12 @@ test('reconciles the confirmed Revolut movements to 0.83 euros', () => {
       { accountId: 'revolut', type: 'expense', amount: 785, status: 'posted' },
       { accountId: 'revolut', type: 'expense', amount: 9.5, status: 'posted' },
       { accountId: 'revolut', type: 'expense', amount: 200, status: 'posted' },
-      { accountId: 'revolut', type: 'expense', amount: 26.91, status: 'posted' },
+      {
+        accountId: 'revolut',
+        type: 'expense',
+        amount: 26.91,
+        status: 'posted',
+      },
       { accountId: 'revolut', type: 'expense', amount: 1.76, status: 'posted' },
       { accountId: 'bbva', type: 'expense', amount: 50, status: 'posted' },
     ],
@@ -62,18 +73,23 @@ test('pending and void transactions do not affect account balances', () => {
 })
 
 test('available balance subtracts only active reservations', () => {
-  assert.equal(calculateAvailableBalance(100, [
-    { amount: 20, status: 'active' },
-    { amount: 15, status: 'released' },
-    { amount: 5, status: 'consumed' },
-  ]), 80)
+  assert.equal(
+    calculateAvailableBalance(100, [
+      { amount: 20, status: 'active' },
+      { amount: 15, status: 'released' },
+      { amount: 5, status: 'consumed' },
+    ]),
+    80,
+  )
 })
 
 test('rejects unknown transaction types and invalid amounts', () => {
-  assert.throws(() => transactionDeltaCents({ type: 'unknown', amount: 10 }), /Tipo de movimiento/)
+  assert.throws(
+    () => transactionDeltaCents({ type: 'unknown', amount: 10 }),
+    /Tipo de movimiento/,
+  )
   assert.throws(() => toCents('no es un importe'), /número válido/)
 })
-
 
 test('normaliza pagos recurrentes a su equivalente mensual', () => {
   assert.equal(monthlyEquivalentAmount(120, 'monthly'), 120)
@@ -85,14 +101,16 @@ test('normaliza pagos recurrentes a su equivalente mensual', () => {
 })
 
 test('suma importes recurrentes sin mezclar frecuencias', () => {
-  assert.equal(sumMonthlyEquivalent([
-    { amount: 385, frequency: 'mensual' },
-    { amount: 300, frequency: 'monthly' },
-    { amount: 120, frequency: 'yearly' },
-    { amount: 60, frequency: 'biweekly' },
-  ]), 825)
+  assert.equal(
+    sumMonthlyEquivalent([
+      { amount: 385, frequency: 'mensual' },
+      { amount: 300, frequency: 'monthly' },
+      { amount: 120, frequency: 'yearly' },
+      { amount: 60, frequency: 'biweekly' },
+    ]),
+    825,
+  )
 })
-
 
 test('adds months without overflowing the end of short months', () => {
   assert.equal(addMonthsClamped('2027-01-31', 1), '2027-02-28')
@@ -103,16 +121,21 @@ test('adds months without overflowing the end of short months', () => {
 })
 
 test('groups category totals without floating-point drift', () => {
-  assert.deepEqual(sumMoneyBy([
-    { category: 'Comida', amount: 0.1 },
-    { category: 'Comida', amount: 0.2 },
-    { category: 'Transporte', amount: 0.7 },
-  ], (item) => item.category), {
-    Comida: 0.3,
-    Transporte: 0.7,
-  })
+  assert.deepEqual(
+    sumMoneyBy(
+      [
+        { category: 'Comida', amount: 0.1 },
+        { category: 'Comida', amount: 0.2 },
+        { category: 'Transporte', amount: 0.7 },
+      ],
+      (item) => item.category,
+    ),
+    {
+      Comida: 0.3,
+      Transporte: 0.7,
+    },
+  )
 })
-
 
 test('calculates weekly, fortnightly and quarterly installment dates', () => {
   assert.equal(addInstallmentDate('2026-11-16', 'semanal', 2), '2026-11-30')
@@ -120,7 +143,10 @@ test('calculates weekly, fortnightly and quarterly installment dates', () => {
   assert.equal(addInstallmentDate('2026-11-16', 'trimestral', 2), '2027-05-16')
   assert.equal(addInstallmentDate('2026-01-31', 'mensual', 1), '2026-02-28')
   assert.equal(addDaysClamped('2026-12-31', 1), '2027-01-01')
-  assert.throws(() => addInstallmentDate('2026-11-16', 'personalizado', 1), /frecuencia/)
+  assert.throws(
+    () => addInstallmentDate('2026-11-16', 'personalizado', 1),
+    /frecuencia/,
+  )
 })
 
 test('distributes installment totals exactly in cents', () => {
@@ -135,10 +161,15 @@ test('distributes installment totals exactly in cents', () => {
 
 test('rejects installment schedules that cannot reconcile to the total', () => {
   assert.throws(() => distributeInstallmentAmounts(100, 2, 70, 40), /superan/)
-  assert.throws(() => distributeInstallmentAmounts(100, 2, 40, 40), /no coincide/)
-  assert.throws(() => distributeInstallmentAmounts(0.01, 2), /demasiado pequeño/)
+  assert.throws(
+    () => distributeInstallmentAmounts(100, 2, 40, 40),
+    /no coincide/,
+  )
+  assert.throws(
+    () => distributeInstallmentAmounts(0.01, 2),
+    /demasiado pequeño/,
+  )
 })
-
 
 test('keeps date-only month keys independent of the machine timezone', () => {
   assert.equal(monthKeyFromDate('2026-11-01'), '2026-11')

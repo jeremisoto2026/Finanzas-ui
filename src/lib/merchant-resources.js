@@ -7,33 +7,52 @@ import {
   merchantKeyFromName,
   normalizeOsmResult,
 } from './merchant-classifier.js'
-import { canPairPaymentNotifications, parsePaymentNotification } from './notification-parser.js'
+import {
+  canPairPaymentNotifications,
+  parsePaymentNotification,
+} from './notification-parser.js'
 
-export const MERCHANT_RESOURCES = Object.freeze(['merchant-lookup', 'merchant-rules', 'notification-captures'])
+export const MERCHANT_RESOURCES = Object.freeze([
+  'merchant-lookup',
+  'merchant-rules',
+  'notification-captures',
+])
 
 const CACHE_DAYS = 30
 let lastNominatimRequestAt = 0
 
-const reply = (status, body, headers) => (headers ? { status, body, headers } : { status, body })
+const reply = (status, body, headers) =>
+  headers ? { status, body, headers } : { status, body }
 
 function isMissingTable(error) {
   const code = String(error?.code || '')
   const message = String(error?.message || '').toLowerCase()
-  return code === '42P01' || code === 'PGRST205' ||
+  return (
+    code === '42P01' ||
+    code === 'PGRST205' ||
     message.includes('could not find the table') ||
-    message.includes('relation') && message.includes('does not exist')
+    (message.includes('relation') && message.includes('does not exist'))
+  )
 }
 
 async function sha256Hex(value) {
-  const digest = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
-  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('')
+  const digest = await globalThis.crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(value),
+  )
+  return [...new Uint8Array(digest)]
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('')
 }
 
 function cleanMerchantSearchTerm(value) {
   return String(value || '')
     .normalize('NFKC')
     .trim()
-    .replace(/\b(?:COMPRA|TARJETA|PAGO|PAGADO|PAYMENT|CONTACTLESS|TPV|POS|REVOLUT|GOOGLE\s+WALLET)\b/gi, ' ')
+    .replace(
+      /\b(?:COMPRA|TARJETA|PAGO|PAGADO|PAYMENT|CONTACTLESS|TPV|POS|REVOLUT|GOOGLE\s+WALLET)\b/gi,
+      ' ',
+    )
     .replace(/\b\d{2,}\b/g, ' ')
     .replace(/[\s-]+/g, ' ')
     .trim()
@@ -49,7 +68,11 @@ async function getExpenseCategories(supabase, userId) {
     .in('direction', ['expense', 'both'])
     .order('name', { ascending: true })
   if (error) throw error
-  return [...new Set((data || []).map((row) => String(row.name || '').trim()).filter(Boolean))]
+  return [
+    ...new Set(
+      (data || []).map((row) => String(row.name || '').trim()).filter(Boolean),
+    ),
+  ]
 }
 
 async function waitForNominatimSlot() {
@@ -73,8 +96,9 @@ async function searchOpenStreetMap(query, fetchImpl) {
 
   const response = await fetchImpl(url, {
     headers: {
-      'User-Agent': 'Finanzas-ui/1.0 (merchant category lookup; https://finanzas-ui-seven.vercel.app)',
-      'Accept': 'application/json',
+      'User-Agent':
+        'Finanzas-ui/1.0 (merchant category lookup; https://finanzas-ui-seven.vercel.app)',
+      Accept: 'application/json',
       'Accept-Language': 'es-ES,es;q=0.9',
     },
     signal: AbortSignal.timeout(7000),
@@ -84,7 +108,7 @@ async function searchOpenStreetMap(query, fetchImpl) {
     const error = new Error(
       response.status === 429
         ? 'OpenStreetMap ha limitado temporalmente las búsquedas. Prueba más tarde.'
-        : 'No se pudo consultar OpenStreetMap en este momento.'
+        : 'No se pudo consultar OpenStreetMap en este momento.',
     )
     error.statusCode = response.status === 429 ? 429 : 502
     throw error
@@ -97,7 +121,9 @@ async function searchOpenStreetMap(query, fetchImpl) {
 async function readMerchantRule(supabase, userId, merchantKey) {
   const { data, error } = await supabase
     .from('merchant_category_rules')
-    .select('id, merchant_name, merchant_key, confidence, source, categories(name)')
+    .select(
+      'id, merchant_name, merchant_key, confidence, source, categories(name)',
+    )
     .eq('user_id', userId)
     .eq('merchant_key', merchantKey)
     .maybeSingle()
@@ -109,14 +135,16 @@ async function readMerchantRule(supabase, userId, merchantKey) {
 
   return {
     available: true,
-    rule: data ? {
-      id: data.id,
-      merchantName: data.merchant_name,
-      merchantKey: data.merchant_key,
-      category: data.categories?.name || '',
-      confidence: Number(data.confidence || 1),
-      source: data.source,
-    } : null,
+    rule: data
+      ? {
+          id: data.id,
+          merchantName: data.merchant_name,
+          merchantKey: data.merchant_key,
+          category: data.categories?.name || '',
+          confidence: Number(data.confidence || 1),
+          source: data.source,
+        }
+      : null,
   }
 }
 
@@ -134,13 +162,21 @@ async function readLookupCache(supabase, userId, merchantKey) {
     throw error
   }
 
-  return { available: true, results: Array.isArray(data?.results) ? data.results : null }
+  return {
+    available: true,
+    results: Array.isArray(data?.results) ? data.results : null,
+  }
 }
 
-async function saveLookupCache(supabase, userId, merchantKey, queryName, results) {
-  const { error } = await supabase
-    .from('merchant_lookup_cache')
-    .upsert({
+async function saveLookupCache(
+  supabase,
+  userId,
+  merchantKey,
+  queryName,
+  results,
+) {
+  const { error } = await supabase.from('merchant_lookup_cache').upsert(
+    {
       user_id: userId,
       merchant_key: merchantKey,
       query_name: queryName,
@@ -148,7 +184,9 @@ async function saveLookupCache(supabase, userId, merchantKey, queryName, results
       provider: 'openstreetmap-nominatim',
       cached_at: new Date().toISOString(),
       expires_at: new Date(Date.now() + CACHE_DAYS * 86400000).toISOString(),
-    }, { onConflict: 'user_id,merchant_key' })
+    },
+    { onConflict: 'user_id,merchant_key' },
+  )
 
   if (error && !isMissingTable(error)) throw error
   return !error
@@ -156,7 +194,11 @@ async function saveLookupCache(supabase, userId, merchantKey, queryName, results
 
 async function lookupMerchant({ method, body, supabase, userId, fetchImpl }) {
   if (method !== 'POST') {
-    return reply(405, { error: 'Utiliza POST para buscar un establecimiento.' }, { Allow: 'POST' })
+    return reply(
+      405,
+      { error: 'Utiliza POST para buscar un establecimiento.' },
+      { Allow: 'POST' },
+    )
   }
 
   const merchantName = String(body?.merchant || '').trim()
@@ -176,7 +218,8 @@ async function lookupMerchant({ method, body, supabase, userId, fetchImpl }) {
         category: ruleState.rule.category,
         confidence: 1,
         requiresConfirmation: false,
-        reason: 'Este comercio ya tiene una categoría que confirmaste anteriormente.',
+        reason:
+          'Este comercio ya tiene una categoría que confirmaste anteriormente.',
       },
       results: [],
       cached: true,
@@ -196,14 +239,21 @@ async function lookupMerchant({ method, body, supabase, userId, fetchImpl }) {
       await saveLookupCache(supabase, userId, merchantKey, queryName, results)
     } catch (error) {
       if (error?.statusCode) throw error
-      lookupWarning = 'La búsqueda web no está disponible ahora. Se ha intentado una clasificación local como alternativa.'
+      lookupWarning =
+        'La búsqueda web no está disponible ahora. Se ha intentado una clasificación local como alternativa.'
       results = []
     }
   }
 
-  let suggestion = results.find((item) => item.category && item.category !== 'Otros') || results[0] || null
+  let suggestion =
+    results.find((item) => item.category && item.category !== 'Otros') ||
+    results[0] ||
+    null
 
-  if ((!suggestion || suggestion.category === 'Otros') && results.length === 0) {
+  if (
+    (!suggestion || suggestion.category === 'Otros') &&
+    results.length === 0
+  ) {
     const known = classifyKnownMerchant(queryName, categories)
     if (known) {
       suggestion = {
@@ -223,7 +273,10 @@ async function lookupMerchant({ method, body, supabase, userId, fetchImpl }) {
 
   return reply(200, {
     merchantName,
-    source: suggestion?.matchedBy === 'known-merchant' ? 'known-merchant' : 'openstreetmap',
+    source:
+      suggestion?.matchedBy === 'known-merchant'
+        ? 'known-merchant'
+        : 'openstreetmap',
     suggestion,
     results: results.slice(0, 5),
     cached,
@@ -251,15 +304,21 @@ async function merchantRules({ method, body, supabase, userId }) {
   if (method === 'GET') {
     const { data, error } = await supabase
       .from('merchant_category_rules')
-      .select('id, merchant_name, merchant_key, confidence, source, created_at, categories(name)')
+      .select(
+        'id, merchant_name, merchant_key, confidence, source, created_at, categories(name)',
+      )
       .eq('user_id', userId)
       .order('merchant_name', { ascending: true })
 
     if (error) {
-      if (isMissingTable(error)) return reply(200, { available: false, rules: [] })
+      if (isMissingTable(error))
+        return reply(200, { available: false, rules: [] })
       throw error
     }
-    return reply(200, { available: true, rules: (data || []).map((row) => mapRule(row)) })
+    return reply(200, {
+      available: true,
+      rules: (data || []).map((row) => mapRule(row)),
+    })
   }
 
   if (method === 'POST') {
@@ -268,7 +327,9 @@ async function merchantRules({ method, body, supabase, userId }) {
     const merchantKey = merchantKeyFromName(merchantName)
 
     if (merchantName.length < 2 || merchantName.length > 160 || !merchantKey) {
-      return reply(400, { error: 'El nombre del establecimiento no es válido.' })
+      return reply(400, {
+        error: 'El nombre del establecimiento no es válido.',
+      })
     }
     if (!categoryName) return reply(400, { error: 'Selecciona una categoría.' })
 
@@ -282,24 +343,36 @@ async function merchantRules({ method, body, supabase, userId }) {
       .maybeSingle()
 
     if (categoryError) throw categoryError
-    if (!category) return reply(400, { error: 'La categoría elegida no existe en tu lista.' })
+    if (!category)
+      return reply(400, {
+        error: 'La categoría elegida no existe en tu lista.',
+      })
 
     const { data, error } = await supabase
       .from('merchant_category_rules')
-      .upsert({
-        user_id: userId,
-        merchant_key: merchantKey,
-        merchant_name: merchantName,
-        category_id: category.id,
-        source: 'user',
-        confidence: 1,
-      }, { onConflict: 'user_id,merchant_key' })
-      .select('id, merchant_name, merchant_key, confidence, source, created_at, categories(name)')
+      .upsert(
+        {
+          user_id: userId,
+          merchant_key: merchantKey,
+          merchant_name: merchantName,
+          category_id: category.id,
+          source: 'user',
+          confidence: 1,
+        },
+        { onConflict: 'user_id,merchant_key' },
+      )
+      .select(
+        'id, merchant_name, merchant_key, confidence, source, created_at, categories(name)',
+      )
       .single()
 
     if (error) {
       if (isMissingTable(error)) {
-        return reply(503, { available: false, error: 'La tabla de reglas estará disponible al activar la migración de Preview.' })
+        return reply(503, {
+          available: false,
+          error:
+            'La tabla de reglas estará disponible al activar la migración de Preview.',
+        })
       }
       throw error
     }
@@ -309,31 +382,44 @@ async function merchantRules({ method, body, supabase, userId }) {
   if (method === 'DELETE') {
     const id = String(body?.id || '')
     if (!id) return reply(400, { error: 'Falta el identificador de la regla.' })
-    const { error } = await supabase.from('merchant_category_rules')
-      .delete().eq('id', id).eq('user_id', userId)
+    const { error } = await supabase
+      .from('merchant_category_rules')
+      .delete()
+      .eq('id', id)
+      .eq('user_id', userId)
     if (error) {
       if (isMissingTable(error)) {
-        return reply(503, { available: false, error: 'La tabla de reglas todavía no está activada.' })
+        return reply(503, {
+          available: false,
+          error: 'La tabla de reglas todavía no está activada.',
+        })
       }
       throw error
     }
     return reply(200, { available: true, success: true })
   }
 
-  return reply(405, { error: 'Método no permitido.' }, { Allow: 'GET, POST, DELETE' })
+  return reply(
+    405,
+    { error: 'Método no permitido.' },
+    { Allow: 'GET, POST, DELETE' },
+  )
 }
 
 async function notificationCaptures({ method, body, supabase, userId }) {
   if (method === 'GET') {
     const { data, error } = await supabase
       .from('notification_capture_events')
-      .select('id, source_app, notification_title, notification_text, occurred_at, status, created_at, parsed_merchant, parsed_amount, currency_code, account_label, payment_channel, pair_key, categories(name)')
+      .select(
+        'id, source_app, notification_title, notification_text, occurred_at, status, created_at, parsed_merchant, parsed_amount, currency_code, account_label, payment_channel, pair_key, categories(name)',
+      )
       .eq('user_id', userId)
       .order('occurred_at', { ascending: false })
       .limit(20)
 
     if (error) {
-      if (isMissingTable(error)) return reply(200, { available: false, events: [] })
+      if (isMissingTable(error))
+        return reply(200, { available: false, events: [] })
       throw error
     }
 
@@ -358,22 +444,42 @@ async function notificationCaptures({ method, body, supabase, userId }) {
   }
 
   if (method === 'POST') {
-    const sourceApp = String(body?.sourceApp || '').trim().toLowerCase()
+    const sourceApp = String(body?.sourceApp || '')
+      .trim()
+      .toLowerCase()
     const packageName = String(body?.packageName || '').trim()
-    const title = String(body?.title || '').trim().slice(0, 500)
-    const text = String(body?.text || '').trim().slice(0, 2000)
+    const title = String(body?.title || '')
+      .trim()
+      .slice(0, 500)
+    const text = String(body?.text || '')
+      .trim()
+      .slice(0, 2000)
     const occurredDate = new Date(body?.occurredAt || '')
 
     if (!['revolut', 'bbva', 'google_wallet'].includes(sourceApp)) {
-      return reply(400, { error: 'Solo se admiten notificaciones de Revolut, BBVA y Google Wallet.' })
+      return reply(400, {
+        error:
+          'Solo se admiten notificaciones de Revolut, BBVA y Google Wallet.',
+      })
     }
-    if (packageName.length < 3 || packageName.length > 180 || !title || !text || !Number.isFinite(occurredDate.getTime())) {
-      return reply(400, { error: 'La notificación no contiene los datos mínimos necesarios.' })
+    if (
+      packageName.length < 3 ||
+      packageName.length > 180 ||
+      !title ||
+      !text ||
+      !Number.isFinite(occurredDate.getTime())
+    ) {
+      return reply(400, {
+        error: 'La notificación no contiene los datos mínimos necesarios.',
+      })
     }
     const occurredAt = occurredDate.toISOString()
 
     const categories = await getExpenseCategories(supabase, userId)
-    const parsed = parsePaymentNotification({ sourceApp, title, text, occurredAt }, categories)
+    const parsed = parsePaymentNotification(
+      { sourceApp, title, text, occurredAt },
+      categories,
+    )
     let categoryId = null
 
     if (parsed.categorySuggestion) {
@@ -389,7 +495,9 @@ async function notificationCaptures({ method, body, supabase, userId }) {
       categoryId = category?.id || null
     }
 
-    const fingerprint = await sha256Hex([sourceApp, packageName, title, text, occurredAt].join('|'))
+    const fingerprint = await sha256Hex(
+      [sourceApp, packageName, title, text, occurredAt].join('|'),
+    )
 
     const { data, error } = await supabase
       .from('notification_capture_events')
@@ -411,14 +519,21 @@ async function notificationCaptures({ method, body, supabase, userId }) {
         account_label: parsed.isPayment ? parsed.accountLabel : null,
         payment_channel: parsed.isPayment ? parsed.paymentChannel : null,
       })
-      .select('id, source_app, parsed_merchant, parsed_amount, currency_code, occurred_at, status, account_label, payment_channel')
+      .select(
+        'id, source_app, parsed_merchant, parsed_amount, currency_code, occurred_at, status, account_label, payment_channel',
+      )
       .single()
 
     if (error) {
       if (isMissingTable(error)) {
-        return reply(503, { available: false, error: 'El buzón de notificaciones estará disponible al activar la migración de Preview.' })
+        return reply(503, {
+          available: false,
+          error:
+            'El buzón de notificaciones estará disponible al activar la migración de Preview.',
+        })
       }
-      if (error.code === '23505') return reply(200, { available: true, duplicate: true })
+      if (error.code === '23505')
+        return reply(200, { available: true, duplicate: true })
       throw error
     }
 
@@ -429,34 +544,46 @@ async function notificationCaptures({ method, body, supabase, userId }) {
       const windowMs = 3 * 60 * 1000
       const { data: candidates, error: candidateError } = await supabase
         .from('notification_capture_events')
-        .select('id, source_app, parsed_merchant, parsed_amount, currency_code, occurred_at, status')
+        .select(
+          'id, source_app, parsed_merchant, parsed_amount, currency_code, occurred_at, status',
+        )
         .eq('user_id', userId)
         .neq('id', data.id)
         .neq('source_app', sourceApp)
         .eq('parsed_amount', parsed.amount)
         .eq('currency_code', parsed.currencyCode)
         .eq('status', 'needs_review')
-        .gte('occurred_at', new Date(occurredDate.getTime() - windowMs).toISOString())
-        .lte('occurred_at', new Date(occurredDate.getTime() + windowMs).toISOString())
+        .gte(
+          'occurred_at',
+          new Date(occurredDate.getTime() - windowMs).toISOString(),
+        )
+        .lte(
+          'occurred_at',
+          new Date(occurredDate.getTime() + windowMs).toISOString(),
+        )
         .order('occurred_at', { ascending: false })
         .limit(30)
 
       if (candidateError) throw candidateError
 
-      const match = (candidates || []).find((candidate) => canPairPaymentNotifications(
-        {
-          source_app: data.source_app,
-          parsed_merchant: data.parsed_merchant,
-          parsed_amount: data.parsed_amount,
-          currency_code: data.currency_code,
-          occurred_at: data.occurred_at,
-        },
-        candidate,
-        windowMs
-      ))
+      const match = (candidates || []).find((candidate) =>
+        canPairPaymentNotifications(
+          {
+            source_app: data.source_app,
+            parsed_merchant: data.parsed_merchant,
+            parsed_amount: data.parsed_amount,
+            currency_code: data.currency_code,
+            occurred_at: data.occurred_at,
+          },
+          candidate,
+          windowMs,
+        ),
+      )
 
       if (match) {
-        const pairKey = await sha256Hex([userId, ...[data.id, match.id].sort()].join('|'))
+        const pairKey = await sha256Hex(
+          [userId, ...[data.id, match.id].sort()].join('|'),
+        )
 
         const { error: pairError } = await supabase
           .from('notification_capture_events')
@@ -479,7 +606,8 @@ async function notificationCaptures({ method, body, supabase, userId }) {
         id: event.id,
         status: event.status,
         merchant: event.parsed_merchant || '',
-        amount: event.parsed_amount == null ? null : Number(event.parsed_amount),
+        amount:
+          event.parsed_amount == null ? null : Number(event.parsed_amount),
         currencyCode: event.currency_code || 'EUR',
         account: event.account_label || '',
         paymentChannel: event.payment_channel || '',
@@ -509,7 +637,13 @@ export async function handleMerchantResourceRequest({
   fetchImpl = globalThis.fetch,
 }) {
   const normalizedMethod = String(method || 'GET').toUpperCase()
-  const context = { method: normalizedMethod, body: body || {}, supabase, userId, fetchImpl }
+  const context = {
+    method: normalizedMethod,
+    body: body || {},
+    supabase,
+    userId,
+    fetchImpl,
+  }
   if (resource === 'merchant-lookup') return lookupMerchant(context)
   if (resource === 'merchant-rules') return merchantRules(context)
   if (resource === 'notification-captures') return notificationCaptures(context)
