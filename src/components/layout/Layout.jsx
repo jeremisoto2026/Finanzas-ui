@@ -286,6 +286,15 @@ export default function Layout({ onSignOut }) {
     },
     [mobileMoreOpen, abrirMenuMas, cerrarMenuMas],
   )
+
+  // Otras partes de la app (por ejemplo, Primeros pasos) pueden abrir una pantalla.
+  useEffect(() => {
+    const openPage = (event) => {
+      if (typeof event.detail === 'string') cambiarPagina(event.detail)
+    }
+    window.addEventListener('finanzas:open-page', openPage)
+    return () => window.removeEventListener('finanzas:open-page', openPage)
+  }, [cambiarPagina])
   useEffect(() => {
     if (!isFinanzasAndroid()) return undefined
     let active = true

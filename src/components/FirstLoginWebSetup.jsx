@@ -69,6 +69,7 @@ export default function FirstLoginWebSetup({ userId }) {
     (result) => {
       saveHandled(storageKey, result)
       setVisible(false)
+      window.dispatchEvent(new Event('finanzas:first-login-step-done'))
     },
     [storageKey],
   )
@@ -201,10 +202,10 @@ export default function FirstLoginWebSetup({ userId }) {
           <div className="mt-4 rounded-xl border border-slate-700/80 bg-slate-950/50 p-3.5">
             <p className="text-xs leading-5 text-slate-300">
               <strong className="text-white">Importante:</strong> las capturas
-              automáticas de avisos de Revolut, BBVA y Google Wallet siguen
-              siendo una función de Android. Desde el ordenador puedes consultar
-              y gestionar Finanzas, pero no leer las notificaciones privadas del
-              móvil.
+              automáticas de avisos de tus bancos (por ejemplo, Revolut o BBVA)
+              siguen siendo una función de Android. Desde el ordenador puedes
+              consultar y gestionar Finanzas, pero no leer las notificaciones
+              privadas del móvil.
             </p>
           </div>
 

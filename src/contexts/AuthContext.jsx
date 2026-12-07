@@ -10,6 +10,7 @@ import NativeReminderSync from '@/components/NativeReminderSync'
 import FcmPushSync from '@/components/FcmPushSync'
 import FirstLoginPermissions from '@/components/FirstLoginPermissions'
 import FirstLoginWebSetup from '@/components/FirstLoginWebSetup'
+import FirstStepsSetup from '@/components/FirstStepsSetup'
 
 const AuthContext = createContext(null)
 const LocalCaptures = registerPlugin('LocalCaptures')
@@ -183,6 +184,7 @@ function AuthenticatedFinanceApp() {
       <FcmPushSync userId={user.id} />
       <FirstLoginPermissions userId={user.id} />
       <FirstLoginWebSetup userId={user.id} />
+      <FirstStepsSetup userId={user.id} />
       <div className="relative">
         <Layout onSignOut={() => signOut()} />
       </div>
