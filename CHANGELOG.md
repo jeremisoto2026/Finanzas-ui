@@ -4,6 +4,15 @@ Todos los cambios relevantes de Finanzas. Las versiones siguen el número de la 
 (`android/gradle.properties`) y el campo `version` de `package.json`.
 Las versiones marcadas como **Preview** aún no están en producción.
 
+## 1.0.54 · Preview
+
+### Nuevo
+- **Informe de Excel al descargar gastos o ingresos**: el botón de descarga abre un menú con «Informe de gastos» (o de ingresos), «Informe de gastos e ingresos» y «Datos en CSV».
+- El informe tiene una hoja de resumen con el logotipo, el periodo, los totales, el balance, la tasa de ahorro, el gasto medio diario, el reparto por categoría con porcentajes, la evolución por semanas o meses y el reparto por cuenta, con gráficos de anillo y de columnas.
+- Las hojas «Gastos» e «Ingresos» llevan el detalle con filtros, la cabecera fija y el total; el resumen se calcula con fórmulas, así que se actualiza si corriges algo en el detalle.
+- Está preparado para imprimir en A4 apaisado sin que los gráficos queden partidos entre páginas.
+- En Android se guarda en Descargas/Finanzas y se abre con Excel u otra aplicación de hojas de cálculo.
+
 ## 1.0.53 · Preview
 
 ### Mejorado

@@ -427,8 +427,8 @@ export default function TablaGastos() {
     setPeriodAnchor(today)
   }
 
-  // Exportar CSV del periodo y los filtros visibles.
-  const exportarCSV = () => exportMovements(gastosFiltrados, range)
+  // Exportar el periodo y los filtros visibles (informe de Excel o CSV).
+  const exportar = (format) => exportMovements(gastosFiltrados, range, format)
 
   // ========== ESTADOS DE CARGA ==========
   if (loading) {
@@ -531,7 +531,7 @@ export default function TablaGastos() {
       <ExpenseList
         filtroMetodo={filtroMetodo}
         setFiltroMetodo={setFiltroMetodo}
-        exportarCSV={exportarCSV}
+        exportar={exportar}
         exporting={exporting}
         exportStatus={exportStatus}
         clearExportStatus={clearExportStatus}
