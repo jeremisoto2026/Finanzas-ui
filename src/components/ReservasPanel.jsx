@@ -5,6 +5,12 @@ import { Plus, SquarePen, LockOpen, Trash2, X, RefreshCw } from 'lucide-react'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import { sumMoneyBy } from '@/lib/finance-core'
 import { useConfirmationDialog } from '@/components/ui/ConfirmationDialog'
+import {
+  reservationGoalProgress,
+  saveReservationGoal,
+} from '@/lib/reservation-goals'
+import { supabase } from '@/lib/supabase'
+import { fromCents } from '@/lib/finance-core'
 
 const today = () => {
   const date = new Date()
@@ -24,6 +30,65 @@ const emptyForm = {
   accountId: '',
   reservedOn: today(),
   notes: '',
+  goalAmount: '',
+  goalDate: '',
+}
+
+function GoalProgress({ item }) {
+  const goal = reservationGoalProgress({
+    amount: item.amount,
+    goalAmount: item.goalAmount,
+    goalDate: item.goalDate,
+    today: today(),
+  })
+  if (!goal) return null
+  const currency = item.currencyCode
+  return (
+    <div className="mt-2.5 max-w-sm">
+      <div className="flex items-center justify-between gap-2 text-xs">
+        <span className="text-slate-400">
+          Meta {money(fromCents(goal.goalCents), currency)}
+        </span>
+        <span
+          className={
+            'font-semibold tabular-nums ' +
+            (goal.reached ? 'text-emerald-300' : 'text-slate-200')
+          }
+        >
+          {goal.percent} %
+        </span>
+      </div>
+      <div
+        role="progressbar"
+        aria-label={'Progreso de la meta ' + item.name}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={goal.percent}
+        className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-800"
+      >
+        <div
+          className="h-full rounded-full bg-emerald-400"
+          style={{ width: goal.percent + '%' }}
+        />
+      </div>
+      <p className="mt-1 text-[11px] text-slate-400">
+        {goal.reached
+          ? '¡Meta conseguida!'
+          : 'Faltan ' +
+            money(fromCents(goal.remainingCents), currency) +
+            (goal.monthlyCents
+              ? ' · ahorra ' +
+                money(fromCents(goal.monthlyCents), currency) +
+                ' al mes para llegar el ' +
+                new Date(item.goalDate + 'T00:00:00').toLocaleDateString(
+                  'es-ES',
+                )
+              : goal.overdue
+                ? ' · la fecha de la meta ya pasó'
+                : '')}
+      </p>
+    </div>
+  )
 }
 
 export default function ReservasPanel() {
@@ -108,6 +173,8 @@ export default function ReservasPanel() {
       accountId: item.accountId,
       reservedOn: item.reservedOn || today(),
       notes: item.notes || '',
+      goalAmount: item.goalAmount ? String(item.goalAmount) : '',
+      goalDate: item.goalDate || '',
     })
     setError('')
     setNotice('')
@@ -126,6 +193,14 @@ export default function ReservasPanel() {
       setError('Indica un concepto, una cuenta y un importe mayor que cero.')
       return
     }
+    const goalAmount = form.goalAmount === '' ? null : Number(form.goalAmount)
+    if (
+      goalAmount !== null &&
+      (!Number.isFinite(goalAmount) || goalAmount <= 0)
+    ) {
+      setError('La meta de ahorro debe ser mayor que cero.')
+      return
+    }
     try {
       setSaving(true)
       setError('')
@@ -136,7 +211,10 @@ export default function ReservasPanel() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             ...(editingId ? { id: editingId } : {}),
-            ...form,
+            name: form.name,
+            accountId: form.accountId,
+            reservedOn: form.reservedOn,
+            notes: form.notes,
             amount,
           }),
         },
@@ -144,6 +222,24 @@ export default function ReservasPanel() {
       const result = await response.json()
       if (!response.ok)
         throw new Error(result.error || 'No se pudo guardar la reserva.')
+      const previousGoal = reservations.find((item) => item.id === result.id)
+      const goalDate = form.goalDate || null
+      if (
+        (previousGoal?.goalAmount ?? null) !== goalAmount ||
+        (previousGoal?.goalDate ?? null) !== goalDate
+      ) {
+        Object.assign(
+          result,
+          await saveReservationGoal(supabase, {
+            id: result.id,
+            goalAmount,
+            goalDate,
+          }),
+        )
+      } else if (previousGoal) {
+        result.goalAmount = previousGoal.goalAmount ?? null
+        result.goalDate = previousGoal.goalDate ?? null
+      }
       setReservations((current) =>
         editingId
           ? current.map((item) => (item.id === editingId ? result : item))
@@ -175,7 +271,11 @@ export default function ReservasPanel() {
       if (!response.ok)
         throw new Error(result.error || 'No se pudo actualizar la reserva.')
       setReservations((current) =>
-        current.map((row) => (row.id === item.id ? result : row)),
+        current.map((row) =>
+          row.id === item.id
+            ? { goalAmount: row.goalAmount, goalDate: row.goalDate, ...result }
+            : row,
+        ),
       )
       setNotice(
         status === 'released'
@@ -400,6 +500,37 @@ export default function ReservasPanel() {
                 className="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2.5 text-white"
               />
             </label>
+            <label className="text-sm text-slate-300">
+              Meta de ahorro (opcional)
+              <input
+                type="number"
+                min="0.01"
+                step="0.01"
+                placeholder="Ej. 1500"
+                value={form.goalAmount}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    goalAmount: event.target.value,
+                  }))
+                }
+                className="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2.5 text-white"
+              />
+            </label>
+            <label className="text-sm text-slate-300">
+              Fecha de la meta (opcional)
+              <FinanceDatePicker
+                value={form.goalDate}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    goalDate: event.target.value,
+                  }))
+                }
+                className="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2.5 text-white"
+                type="date"
+              />
+            </label>
           </div>
           <div className="flex justify-end gap-2">
             <button
@@ -466,6 +597,7 @@ export default function ReservasPanel() {
                 {item.notes && (
                   <p className="mt-1 text-sm text-slate-400">{item.notes}</p>
                 )}
+                <GoalProgress item={item} />
               </div>
               <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
                 <p className="text-lg font-semibold tabular-nums text-white">
