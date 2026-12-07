@@ -420,6 +420,14 @@ Un agente no puede ni debe hacer esto: apúntalos aquí según vayan apareciendo
 - **Google Play (rama `mejoras/google-play`):** seguir `docs/GOOGLE-PLAY.md`: cuenta de desarrollador, política de privacidad publicada en una URL, página pública de borrado de cuenta, capturas, prueba cerrada de 12 personas durante 14 días (cuentas personales nuevas) y generar el App Bundle (.aab) en una fase propia.
 - **Capacitor 9 (rama `mejoras/capacitor-9`, APK 1.0.48):** probar en el móvil antes de producción: notificación push, recordatorio con la app cerrada, captura de un aviso del banco, bloqueo con huella, inicio de sesión con Google y exportar CSV. Si algo falla, no fusionar esa rama y avisar.
 - **Laboratorio de IA (revisado):** es una herramienta de pruebas, no una función para usuarios. Mantenerlo **desactivado en producción**: no definir `VITE_FINANCE_AI_LAB_ENABLED=true` en Vercel Production (compruébalo en Settings → Environment Variables) ni en `android-production.yml` (allí no está). La función `finance-ai-lab` exige sesión, consentimiento (bloquea si no puede verificarlo), límite de uso y 180 caracteres. Mejora pendiente opcional: enviar la clave de Gemini en la cabecera `x-goog-api-key` en lugar de en la URL; requiere desplegar la función.
+- **Revisión del 7 de diciembre de 2026 (hecha):**
+  - Laboratorio de IA: `VITE_FINANCE_AI_LAB_ENABLED=false` en Vercel Production. Correcto.
+  - Supabase Producción está en el plan gratuito. La protección de contraseñas filtradas no está disponible en ese plan (el inicio de sesión es con Google). No hay copias descargables: el propietario exporta su JSON antes de publicar.
+  - Cerrados los PR #4 (logo no usado), #79 y #91 (contenido ya incluido en `mejoras/ideas`) y #82 (nota interna).
+- **Para el paso a producción (lo hace el agente tras la orden «pasa a producción»):**
+  - Añadir `CORS_ALLOWED_ORIGINS` y `FINANCE_AI_PROVIDER` en Vercel Production; hoy solo existen en Preview.
+  - Comparar el esquema de Producción con las migraciones del repositorio. Varias tienen otro nombre en Producción porque se aplicaron por separado. Aplicar solo las que falten, entre ellas las de privacidad e IA de la fase 7, reglas de comercio, índices, `fcm_tokens_rls_initplan` y las dos de metas de ahorro.
+  - Desplegar las Edge Functions modificadas y revisar la consola de la web tras publicar.
 
 ## Entregable final
 
