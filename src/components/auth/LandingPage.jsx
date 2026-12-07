@@ -115,8 +115,8 @@ export default function LandingPage({ signIn, signUp, signInWithGoogle }) {
   }
 
   return (
-    <main className="landing-page relative bg-[#080F1C] text-slate-100">
-      <header className="landing-header sticky top-0 z-40 border-b border-slate-700/60 bg-[#080F1C]/95 shadow-[0_8px_30px_rgba(0,0,0,0.18)] backdrop-blur-2xl">
+    <main className="landing-page relative bg-[#0b0e12] text-slate-100">
+      <header className="landing-header sticky top-0 z-40 border-b border-slate-700/60 bg-[#0b0e12]/95 shadow-[0_8px_30px_rgba(0,0,0,0.18)] backdrop-blur-2xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
           <a href="#inicio" className="flex shrink-0 items-center" aria-label="Finanzas, inicio">
             <img
@@ -203,7 +203,7 @@ export default function LandingPage({ signIn, signUp, signInWithGoogle }) {
           </div>
 
           <div className="grid gap-5 lg:pt-1">
-            <div className="finance-panel relative overflow-hidden rounded-[28px] border border-slate-700/80 bg-[#0c1626] p-4 shadow-[0_30px_85px_rgba(0,0,0,0.42)] ring-1 ring-white/[0.035] sm:p-5">
+            <div className="finance-panel relative overflow-hidden rounded-[28px] border border-slate-700/80 bg-[#12161c] p-4 shadow-[0_30px_85px_rgba(0,0,0,0.42)] ring-1 ring-white/[0.035] sm:p-5">
               <div className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-slate-400/40 to-transparent" />
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
                 <div>
@@ -284,7 +284,7 @@ export default function LandingPage({ signIn, signUp, signInWithGoogle }) {
 
 
 
-            <div id="acceso" className="relative w-full overflow-hidden rounded-[26px] border border-emerald-500/20 bg-[#0d1727] p-5 shadow-[0_28px_80px_rgba(0,0,0,0.42)] ring-1 ring-white/[0.035] sm:p-7">
+            <div id="acceso" className="relative w-full overflow-hidden rounded-[26px] border border-emerald-500/20 bg-[#12161c] p-5 shadow-[0_28px_80px_rgba(0,0,0,0.42)] ring-1 ring-white/[0.035] sm:p-7">
               <div className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-emerald-300/60 to-transparent" />
               <div className="mb-5 flex items-center gap-3">
                 <img
@@ -451,7 +451,7 @@ export default function LandingPage({ signIn, signUp, signInWithGoogle }) {
       </section>
 
       <section className="px-4 pb-16 sm:px-6 sm:pb-20 lg:px-8">
-        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 rounded-[28px] border border-emerald-500/20 bg-[radial-gradient(ellipse_at_top_left,rgba(16,185,129,0.16),transparent_55%),linear-gradient(135deg,#0d2a27,#101b2d_58%,#111827)] p-7 shadow-[0_24px_70px_rgba(0,0,0,0.28)] sm:p-10 lg:flex-row lg:items-center">
+        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 rounded-[28px] border border-emerald-500/20 bg-[radial-gradient(ellipse_at_top_left,rgba(16,185,129,0.16),transparent_55%),linear-gradient(135deg,#0d2a27,#12161c_58%,#111827)] p-7 shadow-[0_24px_70px_rgba(0,0,0,0.28)] sm:p-10 lg:flex-row lg:items-center">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-300">Empieza cuando quieras</p>
             <h2 className="mt-3 text-2xl font-semibold tracking-tight text-white sm:text-3xl">Pon tus cuentas en orden con Finanzas.</h2>
@@ -468,7 +468,7 @@ export default function LandingPage({ signIn, signUp, signInWithGoogle }) {
         </div>
       </section>
 
-      <footer className="landing-footer border-t border-slate-800/80 bg-[#070d17]">
+      <footer className="landing-footer border-t border-slate-800/80 bg-[#0b0e12]">
         <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
           <img
             src="/finanzas-logo-horizontal-dark.svg"

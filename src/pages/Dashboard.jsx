@@ -1,80 +1,96 @@
-import { lazy, Suspense, useState } from 'react'
-import { CalendarDays, ChevronRight, CircleDollarSign, BarChart3, Wallet } from 'lucide-react'
+import { useState } from 'react'
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Bell, ChevronRight, Plus } from 'lucide-react'
+import { useDisplayName } from '@/hooks/useDisplayName'
 import DineroDisponible from '@/components/dashboard/DineroDisponible'
 import ResumenMensual from '@/components/dashboard/ResumenMensual'
 import { getMadridMonth } from '@/lib/dashboard-monthly-summary'
 import ResumenObligaciones from '@/components/dashboard/ResumenObligaciones'
+import GastoPorCategoria from '@/components/dashboard/GastoPorCategoria'
 
-const GraficoGastos = lazy(() => import('@/components/dashboard/GraficoGastos'))
-const GraficoIngresos = lazy(() => import('@/components/dashboard/GraficoIngresos'))
+const quickActions = [
+  { key: 'expense', label: 'Gasto', icon: ArrowUpRight },
+  { key: 'income', label: 'Ingreso', icon: ArrowDownLeft },
+  { key: 'transfer', label: 'Traspaso', icon: ArrowLeftRight },
+]
 
-function SectionHeading({ icon: Icon, eyebrow, title, description, trailing }) {
-  return (
-    <div className="flex flex-col gap-3 border-b border-slate-800/80 pb-3 sm:flex-row sm:items-end sm:justify-between">
-      <div className="flex min-w-0 items-start gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-400/15 bg-emerald-400/[0.08] text-emerald-300"><Icon className="h-[18px] w-[18px]" strokeWidth={1.9} /></span>
-        <div className="min-w-0">
-          <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-emerald-400/85">{eyebrow}</p>
-          <h2 className="mt-1 text-lg font-semibold tracking-tight text-white sm:text-xl">{title}</h2>
-          {description && <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-400 sm:text-sm">{description}</p>}
-        </div>
-      </div>
-      {trailing && <div className="sm:ml-auto">{trailing}</div>}
-    </div>
-  )
-}
-
-function ChartLoading() {
-  return <div role="status" className="min-h-72 animate-pulse rounded-2xl border border-slate-800 bg-slate-900/60" />
-}
-
-export default function Dashboard({ onNavigate }) {
+export default function Dashboard({ onNavigate, onAdd, pendingCount = 0 }) {
+  const displayName = useDisplayName()
   const [selectedMonth, setSelectedMonth] = useState(getMadridMonth)
-  const today = new Date()
-  const dateLabel = today.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  const dateLabel = new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
 
   return (
-    <div className="mx-auto w-full max-w-[1500px] space-y-7 pb-8 md:space-y-9">
-      <header className="relative isolate overflow-hidden rounded-2xl border border-slate-800/90 bg-[#0f1a2a] shadow-xl shadow-black/15">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,rgba(16,185,129,0.12),transparent_54%)]" />
-        <div className="p-4 sm:p-6 lg:p-7">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-            <div className="min-w-0 max-w-2xl">
-              <p className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-300"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />Resumen financiero</p>
-              <h1 className="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">Inicio</h1>
-              <p className="mt-1.5 max-w-xl text-sm leading-6 text-slate-400">Tu dinero, tus pagos y tus movimientos en un solo vistazo.</p>
-            </div>
-            <div className="flex w-fit items-center gap-3 rounded-xl border border-slate-700/80 bg-slate-950/45 px-3.5 py-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-400/10 text-emerald-300"><CalendarDays className="h-[17px] w-[17px]" /></span>
-              <span><span className="block text-[9px] font-bold uppercase tracking-[0.15em] text-slate-500">Hoy</span><span className="mt-0.5 block text-xs font-semibold capitalize text-slate-100">{dateLabel}</span></span>
-            </div>
-          </div>
+    <div className="mx-auto w-full max-w-xl space-y-7 pb-8">
+      <header className="flex items-center gap-3" style={{ paddingTop: 'var(--finance-safe-area-top)' }}>
+        <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-800 text-sm font-semibold text-slate-200">{(displayName || 'F').charAt(0).toUpperCase()}</span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-xs text-slate-400 first-letter:uppercase">{dateLabel}</p>
+          <h1 className="truncate text-base font-semibold text-slate-100">{displayName ? 'Hola, ' + displayName : 'Hola'}</h1>
         </div>
+        <button
+          type="button"
+          onClick={() => onNavigate?.('Recordatorios')}
+          aria-label="Avisos y recordatorios"
+          title="Avisos y recordatorios"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-slate-900 text-slate-300 transition-colors hover:bg-slate-800"
+        >
+          <Bell className="h-[18px] w-[18px]" strokeWidth={1.8} />
+        </button>
+        <button
+          type="button"
+          onClick={() => onAdd?.('expense')}
+          aria-label="Registrar gasto"
+          title="Registrar gasto"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-400 text-emerald-950 transition-colors hover:bg-emerald-300"
+        >
+          <Plus className="h-5 w-5" strokeWidth={2.4} />
+        </button>
       </header>
 
-      <section aria-label="Dinero disponible" className="space-y-4">
-        <SectionHeading icon={CircleDollarSign} eyebrow="01 · TU DINERO" title="Tu dinero disponible" description="La cantidad que puedes utilizar ahora, después de descontar tus reservas activas." />
-        <DineroDisponible selectedMonth={selectedMonth} />
-        <ResumenMensual month={selectedMonth} onMonthChange={setSelectedMonth} />
-      </section>
+      <DineroDisponible onNavigate={onNavigate}>
+        <div className="!mt-4 flex gap-2">
+          {quickActions.map((action) => {
+            const Icon = action.icon
+            return (
+              <button
+                key={action.key}
+                type="button"
+                onClick={() => action.key === 'transfer' ? onNavigate?.('Transferencias') : onAdd?.(action.key)}
+                className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-slate-800 text-[13px] font-semibold text-slate-100 transition-colors hover:bg-slate-700"
+              >
+                <Icon className="h-4 w-4" strokeWidth={2} />
+                {action.label}
+              </button>
+            )
+          })}
+        </div>
 
-      <section aria-label="Próximos compromisos" className="space-y-4">
-        <SectionHeading icon={CalendarDays} eyebrow="02 · LO QUE VIENE" title="Pagos y compromisos" description="Ten a la vista las cuotas, pagos fijos y cantidades pendientes." trailing={<button type="button" onClick={() => onNavigate?.('Calendario')} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900/60 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:border-emerald-500/35 hover:text-emerald-300">Abrir calendario <ChevronRight className="h-3.5 w-3.5" /></button>} />
+        {pendingCount > 0 && (
+          <button
+            type="button"
+            onClick={() => onNavigate?.('Movimientos pendientes')}
+            className="!mt-4 flex w-full items-center gap-3 rounded-[14px] border border-amber-400/20 bg-amber-400/[0.06] px-3.5 py-3 text-left transition-colors hover:bg-amber-400/[0.1]"
+          >
+            <span className="flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full bg-amber-400 px-1.5 text-xs font-bold tabular-nums text-amber-950">{pendingCount > 99 ? '99+' : pendingCount}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold text-slate-100">{pendingCount === 1 ? 'Movimiento por revisar' : 'Movimientos por revisar'}</span>
+              <span className="block text-xs text-slate-400">Detectados en tus avisos del banco</span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-amber-300" />
+          </button>
+        )}
+      </DineroDisponible>
+
+      <ResumenMensual month={selectedMonth} onMonthChange={setSelectedMonth} onNavigate={onNavigate} />
+
+      <section aria-labelledby="inicio-proximos">
+        <div className="mb-0.5 flex items-center justify-between gap-3">
+          <h2 id="inicio-proximos" className="text-[15px] font-semibold text-slate-100">Próximos pagos</h2>
+          <button type="button" onClick={() => onNavigate?.('Calendario')} className="inline-flex min-h-11 items-center text-[13px] font-medium text-emerald-400 hover:text-emerald-300">Calendario</button>
+        </div>
         <ResumenObligaciones />
       </section>
 
-      <section aria-label="Evolución financiera" className="space-y-4">
-        <SectionHeading icon={BarChart3} eyebrow="03 · TU EVOLUCIÓN" title="Ingresos y gastos" description="Compara tus entradas y salidas contabilizadas del mismo mes. Cambia el periodo desde el resumen mensual." trailing={<span className="inline-flex w-fit items-center gap-2 rounded-lg border border-slate-700/80 bg-slate-900/60 px-3 py-2 text-[10px] font-medium text-slate-400"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />Datos registrados</span>} />
-        <div className="grid min-w-0 grid-cols-1 items-start gap-4 2xl:grid-cols-2">
-          <div className="min-w-0"><Suspense fallback={<ChartLoading />}><GraficoIngresos month={selectedMonth} /></Suspense></div>
-          <div className="min-w-0"><Suspense fallback={<ChartLoading />}><GraficoGastos month={selectedMonth} /></Suspense></div>
-        </div>
-      </section>
-
-      <div className="flex items-start gap-2 rounded-xl border border-slate-800/80 bg-slate-900/35 px-3.5 py-3 text-[11px] leading-5 text-slate-500">
-        <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-        <p>El resumen reúne información de tus cuentas y movimientos. Los presupuestos orientan tus gastos y las reservas representan dinero apartado; no son cargos bancarios.</p>
-      </div>
+      <GastoPorCategoria month={selectedMonth} onNavigate={onNavigate} />
     </div>
   )
 }

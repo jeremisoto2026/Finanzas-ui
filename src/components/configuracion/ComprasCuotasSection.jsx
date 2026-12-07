@@ -2,6 +2,8 @@ import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import { sumMoney } from '@/lib/finance-core'
 import { Calculator, ChevronDown, ChevronRight, Receipt, Pencil, Check, Eye, EyeOff, Trash2 } from 'lucide-react'
 
+const formatEuro = (value) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(value || 0))
+
 export default function ComprasCuotasSection({
   comprasCuotas,
   setAcordeonesAbiertos,
@@ -24,7 +26,7 @@ export default function ComprasCuotasSection({
   eliminarCompraCuotas,
 }) {
   return (
-      <section id="compras-cuotas" className="mb-8 scroll-mt-24 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/50 shadow-sm">
+      <section id="compras-cuotas" className="mb-8 scroll-mt-24 overflow-hidden rounded-2xl border border-white/[0.06] bg-slate-900 shadow-sm">
         <div className="px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Calculator className="h-5 w-5 text-purple-400" />
@@ -48,7 +50,7 @@ export default function ComprasCuotasSection({
         </div>
 
         {acordeonesAbiertos.comprasCuotas && (
-          <div className="px-6 py-4 border-t border-slate-800">
+          <div className="px-6 py-4 border-t border-white/[0.06]">
             {/* ESTADÍSTICAS DE CUOTAS */}
             <div className="mb-6 p-4 bg-slate-800/30 rounded-lg">
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -62,11 +64,11 @@ export default function ComprasCuotasSection({
                 </div>
                 <div className="text-center">
                   <div className="text-xs text-slate-400 mb-1">Pendiente total</div>
-                  <div className="text-xl font-bold text-rose-400">€{totalCuotasPendientes.toFixed(2)}</div>
+                  <div className="text-xl font-bold text-rose-400">{formatEuro(totalCuotasPendientes)}</div>
                 </div>
                 <div className="text-center">
                   <div className="text-xs text-slate-400 mb-1">Pendiente en {mesProximoTexto}</div>
-                  <div className="text-xl font-bold text-amber-400">€{totalCuotasProximoMes.toFixed(2)}</div>
+                  <div className="text-xl font-bold text-amber-400">{formatEuro(totalCuotasProximoMes)}</div>
                 </div>
               </div>
               <div className="mt-3">
@@ -97,7 +99,7 @@ export default function ComprasCuotasSection({
                   const proximaCuota = compra.historialCuotas?.find(cuota => !cuota.pagada)
                   
                   return (
-                    <div key={compra.id} className="p-4 bg-slate-800/30 rounded-lg border border-slate-700">
+                    <div key={compra.id} className="p-4 bg-slate-800/30 rounded-lg border border-white/10">
                       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <div className="flex-1">
                           <div className="flex items-center gap-3 mb-3">
@@ -124,7 +126,7 @@ export default function ComprasCuotasSection({
                               </span>
                               {proximaCuota && (
                                 <span className="text-slate-300 font-medium">
-                                  Próxima: €{proximaCuota.monto.toFixed(2)}
+                                  Próxima: {formatEuro(proximaCuota.monto)}
                                 </span>
                               )}
                             </div>
@@ -136,17 +138,17 @@ export default function ComprasCuotasSection({
                             </div>
                             <div className="flex items-center justify-between text-xs mt-1">
                               <span className="text-slate-400">
-                                Total: €{compra.montoTotal.toFixed(2)}
+                                Total: {formatEuro(compra.montoTotal)}
                               </span>
                               <span className="text-slate-400">
-                                Restan: {cuotasRestantes} cuotas · €{sumMoney((compra.historialCuotas || []).filter((cuota) => !cuota.pagada), (cuota) => cuota.monto || 0).toFixed(2)}
+                                Restan: {cuotasRestantes} cuotas · {formatEuro(sumMoney((compra.historialCuotas || []).filter((cuota) => !cuota.pagada), (cuota) => cuota.monto || 0))}
                               </span>
                             </div>
-                            <div className="mt-4 rounded-lg border border-slate-700/70 bg-slate-950/40 p-3">
+                            <div className="mt-4 rounded-lg border border-white/10 bg-slate-950/40 p-3">
                               <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Historial completo de cuotas</div>
                               <div className="space-y-2">
                                 {(compra.historialCuotas || []).map((cuota) => (
-                                  <div key={cuota.numero} className="grid grid-cols-1 items-center gap-2 border-b border-slate-800/60 py-2 last:border-0 sm:grid-cols-[minmax(0,1fr)_auto]">
+                                  <div key={cuota.numero} className="grid grid-cols-1 items-center gap-2 border-b border-white/[0.06] py-2 last:border-0 sm:grid-cols-[minmax(0,1fr)_auto]">
                                     <div className="min-w-0">
                                       <div className="flex flex-wrap items-center gap-2">
                                         <span className="text-slate-200">Cuota {cuota.numero} de {compra.cuotasTotales}</span>
@@ -160,7 +162,7 @@ export default function ComprasCuotasSection({
                                             value={historialEditable.find((item) => item.numero === cuota.numero)?.fecha || cuota.fecha || ''}
                                             disabled={Boolean(cuota.pagada || cuota.transactionId)}
                                             onChange={(e) => actualizarCuotaEditable(cuota.numero, 'fecha', e.target.value)}
-                                            className="mt-1 w-full rounded-md border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-white disabled:opacity-50"
+                                            className="mt-1 w-full rounded-md border border-white/10 bg-slate-900 px-2 py-1.5 text-xs text-white disabled:opacity-50"
                                            type="date" />
                                         </label>
                                       )}
@@ -176,19 +178,19 @@ export default function ComprasCuotasSection({
                                             value={historialEditable.find((item) => item.numero === cuota.numero)?.monto ?? cuota.monto}
                                             disabled={Boolean(cuota.pagada || cuota.transactionId)}
                                             onChange={(e) => actualizarCuotaEditable(cuota.numero, 'monto', e.target.value)}
-                                            className="mt-1 w-28 rounded-md border border-slate-700 bg-slate-900 px-2 py-1.5 text-right text-xs font-semibold text-white disabled:opacity-50"
+                                            className="mt-1 w-28 rounded-md border border-white/10 bg-slate-900 px-2 py-1.5 text-right text-xs font-semibold text-white disabled:opacity-50"
                                           />
                                         </label>
                                       ) : (
-                                        <span className="font-semibold text-white">€{Number(cuota.monto || 0).toFixed(2)}</span>
+                                        <span className="font-semibold text-white">{formatEuro(Number(cuota.monto || 0))}</span>
                                       )}
                                     </div>
                                   </div>
                                 ))}
                               </div>
                               {editingCalendarioId === compra.id ? (
-                                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-700 pt-3">
-                                  <span className="text-xs text-slate-400">Los importes deben sumar €{Number(compra.montoTotal).toFixed(2)}. Los pagos vinculados están bloqueados.</span>
+                                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
+                                  <span className="text-xs text-slate-400">Los importes deben sumar {formatEuro(Number(compra.montoTotal))}. Los pagos vinculados están bloqueados.</span>
                                   <div className="flex gap-2">
                                     <button type="button" onClick={() => { setEditingCalendarioId(null); setHistorialEditable([]); }} className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs text-slate-300">Cancelar</button>
                                     <button type="button" onClick={() => guardarCalendarioCuotas(compra)} className="rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-sky-500">Guardar calendario</button>

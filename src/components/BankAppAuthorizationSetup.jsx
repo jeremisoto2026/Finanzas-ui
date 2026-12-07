@@ -203,19 +203,18 @@ export default function BankAppAuthorizationSetup({ onComplete, compact = false 
     <section className={compact ? 'space-y-4' : 'space-y-5'}>
       {!compact && (
         <header>
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-300">APLICACIONES AUTORIZADAS</p>
-          <h2 className="mt-1 text-xl font-bold tracking-tight text-white">Tus aplicaciones bancarias</h2>
-          <p className="mt-2 text-sm leading-6 text-slate-400">Selecciona las aplicaciones que pueden generar movimientos pendientes y revisa el saldo real de cada cuenta antes de guardar.</p>
+          <h3 className="text-sm font-semibold text-slate-100">Tus aplicaciones bancarias</h3>
+          <p className="mt-1 text-xs leading-5 text-slate-400">Selecciona las aplicaciones que pueden generar movimientos pendientes y revisa el saldo real de cada cuenta antes de guardar.</p>
         </header>
       )}
 
       {!isNative ? (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+        <div className="rounded-2xl border border-white/[0.06] bg-slate-900 p-4">
           <p className="text-sm font-semibold text-white">Configuración desde Finanzas Preview</p>
           <p className="mt-1 text-xs leading-5 text-slate-400">La selección de aplicaciones instaladas y sus autorizaciones solo está disponible en la APK Android.</p>
         </div>
       ) : (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-5">
+        <div className="rounded-2xl border border-white/[0.06] bg-slate-900 p-4 sm:p-5">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <Smartphone className="h-5 w-5 text-sky-300" />
@@ -223,17 +222,17 @@ export default function BankAppAuthorizationSetup({ onComplete, compact = false 
             </div>
             <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">{selectedPackages.length} seleccionadas</span>
           </div>
-          <label className="mt-3 flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5">
-            <Search className="h-4 w-4 text-slate-500" />
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar banco o aplicación…" className="w-full bg-transparent text-sm text-white outline-none placeholder:text-slate-500" />
+          <label className="mt-3 flex items-center gap-2 rounded-xl border border-white/10 bg-slate-950 px-3 py-2.5">
+            <Search className="h-4 w-4 text-slate-400" />
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar banco o aplicación…" className="w-full bg-transparent text-sm text-white outline-none placeholder:text-slate-400" />
           </label>
           {loading ? (
             <div className="flex items-center justify-center gap-2 py-10 text-sm text-slate-400"><Loader2 className="h-5 w-5 animate-spin" /> Buscando aplicaciones y saldos…</div>
           ) : visibleApps.length === 0 ? (
             <div className="py-8 text-center">
-              <Smartphone className="mx-auto h-7 w-7 text-slate-600" />
+              <Smartphone className="mx-auto h-7 w-7 text-slate-400" />
               <p className="mt-2 text-sm text-slate-300">No se han encontrado aplicaciones bancarias reconocidas.</p>
-              <p className="mt-1 text-xs text-slate-500">Puedes volver a esta configuración cuando instales o actualices una app financiera.</p>
+              <p className="mt-1 text-xs text-slate-400">Puedes volver a esta configuración cuando instales o actualices una app financiera.</p>
             </div>
           ) : (
             <div className="mt-3 max-h-72 space-y-2 overflow-y-auto">
@@ -241,12 +240,12 @@ export default function BankAppAuthorizationSetup({ onComplete, compact = false 
                 const descriptor = app.descriptor || getBankAppDescriptor(app)
                 const checked = selectedPackages.includes(app.packageName)
                 return (
-                  <label key={app.packageName} className={'flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-3 py-3 ' + (checked ? 'border-emerald-700/60 bg-emerald-950/20' : 'border-slate-800 bg-slate-950/60')}>
+                  <label key={app.packageName} className={'flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-3 py-3 ' + (checked ? 'border-emerald-700/60 bg-emerald-950/20' : 'border-white/[0.06] bg-slate-950/60')}>
                     <span className="flex min-w-0 items-center gap-3">
                       {app.iconDataUrl ? <img src={app.iconDataUrl} alt="" loading="lazy" className="h-10 w-10 shrink-0 rounded-xl bg-slate-800 object-contain p-0.5" /> : <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-800 text-slate-400"><Smartphone className="h-5 w-5" /></span>}
                       <span className="min-w-0">
                         <span className="block truncate text-sm font-medium text-white">{descriptor?.sourceLabel || app.label}</span>
-                        <span className="block truncate text-[10px] text-slate-500">{app.packageName}</span>
+                        <span className="block truncate text-[10px] text-slate-400">{app.packageName}</span>
                         {descriptor ? <span className="mt-1 inline-flex rounded-full bg-sky-500/10 px-2 py-0.5 text-[10px] font-medium text-sky-200">{descriptor.type}</span> : <span className="mt-1 inline-flex rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-200">Autorizada · aplicación no instalada</span>}
                       </span>
                     </span>
@@ -266,7 +265,7 @@ export default function BankAppAuthorizationSetup({ onComplete, compact = false 
       )}
 
       {isNative && !loading && accountSetupPlan.length > 0 && (
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-5">
+        <section className="rounded-2xl border border-white/[0.06] bg-slate-900 p-4 sm:p-5">
           <div>
             <h3 className="text-sm font-semibold text-white">Saldo de cada cuenta</h3>
             <p className="mt-1 text-xs leading-5 text-slate-400">Comprueba el saldo que aparece en tu banco. Finanzas lo utilizará como saldo inicial o actual sin registrar un ingreso artificial.</p>
@@ -277,7 +276,7 @@ export default function BankAppAuthorizationSetup({ onComplete, compact = false 
               const currencyCode = entry.account?.currencyCode || entry.account?.currency_code || 'EUR'
               const currentValue = balanceInputs[entry.packageName] ?? formatAccountBalanceInput(entry.account?.balance ?? 0)
               return (
-                <article key={entry.packageName} className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+                <article key={entry.packageName} className="rounded-xl border border-white/[0.06] bg-slate-950/70 p-3">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
                       <h4 className="truncate text-sm font-semibold text-white">{entry.sourceLabel}</h4>
@@ -293,7 +292,7 @@ export default function BankAppAuthorizationSetup({ onComplete, compact = false 
                   </div>
                   <label className="mt-3 block text-xs font-medium text-slate-300">
                     {existingAccount ? `Saldo actual (${currencyCode})` : `Saldo inicial (${currencyCode})`}
-                    <span className="mt-1.5 flex items-center rounded-xl border border-slate-700 bg-slate-900 px-3 focus-within:border-emerald-500">
+                    <span className="mt-1.5 flex items-center rounded-xl border border-white/10 bg-slate-900 px-3 focus-within:border-emerald-500">
                       <input
                         type="text"
                         inputMode="decimal"
@@ -304,10 +303,10 @@ export default function BankAppAuthorizationSetup({ onComplete, compact = false 
                         className="min-w-0 flex-1 bg-transparent py-2.5 text-base font-semibold tabular-nums text-white outline-none"
                         placeholder="0,00"
                       />
-                      <span className="ml-2 text-xs text-slate-500">{currencyCode}</span>
+                      <span className="ml-2 text-xs text-slate-400">{currencyCode}</span>
                     </span>
                   </label>
-                  <p className="mt-1.5 text-[11px] leading-5 text-slate-500">
+                  <p className="mt-1.5 text-[11px] leading-5 text-slate-400">
                     {existingAccount
                       ? 'Se muestra el saldo actual calculado. Si lo corriges, se ajustará sin crear movimientos nuevos.'
                       : 'Introduce cuánto dinero tienes en esta cuenta ahora. Este importe será su saldo inicial.'}
@@ -324,11 +323,11 @@ export default function BankAppAuthorizationSetup({ onComplete, compact = false 
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         {onComplete && (
-          <button type="button" onClick={() => onComplete(null)} disabled={saving} className="rounded-xl border border-slate-700 px-4 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800 disabled:opacity-50">
+          <button type="button" onClick={() => onComplete(null)} disabled={saving} className="rounded-xl border border-white/10 px-4 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800 disabled:opacity-50">
             Configurar más tarde
           </button>
         )}
-        <button type="button" onClick={saveSelection} disabled={!isNative || loading || saving} className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-50">
+        <button type="button" onClick={saveSelection} disabled={!isNative || loading || saving} className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-emerald-950 hover:bg-emerald-300 disabled:opacity-50">
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
           {saving ? 'Guardando cuentas…' : 'Guardar y crear cuentas'}
         </button>

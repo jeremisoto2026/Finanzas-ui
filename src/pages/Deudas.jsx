@@ -2,7 +2,7 @@ import { apiFetch } from '@/lib/api'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import { useEffect, useMemo, useState } from 'react'
-import { Banknote, Plus, CircleCheck, RefreshCw, SquarePen, Trash2, X } from 'lucide-react'
+import { Plus, CircleCheck, RefreshCw, SquarePen, Trash2, X } from 'lucide-react'
 import { sumMoney } from '@/lib/finance-core'
 import { useConfirmationDialog } from '@/components/ui/ConfirmationDialog'
 
@@ -226,7 +226,7 @@ export default function Deudas() {
     <div className="mx-auto w-full max-w-7xl space-y-6 text-slate-100">
       {settlement && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4">
-          <form onSubmit={submitSettlement} className="w-full max-w-lg space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl">
+          <form onSubmit={submitSettlement} className="w-full max-w-lg space-y-4 rounded-2xl border border-white/10 bg-slate-900 p-5 ">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-emerald-400">Registrar movimiento bancario</p>
@@ -236,28 +236,28 @@ export default function Deudas() {
               <button type="button" onClick={() => setSettlement(null)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-800" aria-label="Cerrar"><X className="h-5 w-5" /></button>
             </div>
             <label className="block text-sm text-slate-300">{settlement.debt.direction === 'receivable' ? 'Cuenta donde recibiste el dinero' : 'Cuenta desde la que realizaste el pago'}
-              <FinanceSelect required value={settlement.accountId} onChange={(event) => setSettlement((current) => ({ ...current, accountId: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-white">
+              <FinanceSelect required value={settlement.accountId} onChange={(event) => setSettlement((current) => ({ ...current, accountId: event.target.value }))} className="mt-1 w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2.5 text-white">
                 <option value="">Seleccionar cuenta</option>
                 {accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
               </FinanceSelect>
             </label>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="block text-sm text-slate-300">Importe de este movimiento (€)
-                <input required type="number" min="0.01" max={settlement.debt.outstandingAmount} step="0.01" value={settlement.amount} onChange={(event) => setSettlement((current) => ({ ...current, amount: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-white" />
+                <input required type="number" min="0.01" max={settlement.debt.outstandingAmount} step="0.01" value={settlement.amount} onChange={(event) => setSettlement((current) => ({ ...current, amount: event.target.value }))} className="mt-1 w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2.5 text-white" />
               </label>
               <label className="block text-sm text-slate-300">Fecha
-                <FinanceDatePicker required value={settlement.occurredOn} onChange={(event) => setSettlement((current) => ({ ...current, occurredOn: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-white"  type="date" />
+                <FinanceDatePicker required value={settlement.occurredOn} onChange={(event) => setSettlement((current) => ({ ...current, occurredOn: event.target.value }))} className="mt-1 w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2.5 text-white" type="date" />
               </label>
             </div>
-            <p className="rounded-lg border border-slate-700 bg-slate-950/50 p-3 text-xs leading-5 text-slate-400">
+            <p className="rounded-lg border border-white/10 bg-slate-950/50 p-3 text-xs leading-5 text-slate-400">
               {settlement.debt.direction === 'receivable'
                 ? 'El importe se añadirá al saldo de la cuenta como ingreso y reducirá lo que te deben.'
                 : 'El importe se descontará del saldo de la cuenta como gasto y reducirá lo que debes.'}
               {' '}Puedes registrar pagos parciales.
             </p>
-            <div className="flex justify-end gap-2 border-t border-slate-800 pt-4">
+            <div className="flex justify-end gap-2 border-t border-white/[0.06] pt-4">
               <button type="button" onClick={() => setSettlement(null)} className="rounded-lg bg-slate-800 px-4 py-2 text-sm text-slate-300">Cancelar</button>
-              <button type="submit" disabled={settling || accounts.length === 0} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-50">
+              <button type="submit" disabled={settling || accounts.length === 0} className="rounded-lg bg-emerald-400 px-4 py-2 text-sm font-semibold text-emerald-950 hover:bg-emerald-300 disabled:opacity-50">
                 {settling ? 'Registrando…' : settlement.debt.direction === 'receivable' ? 'Registrar cobro' : 'Registrar pago'}
               </button>
             </div>
@@ -267,25 +267,22 @@ export default function Deudas() {
 
       <header className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
-          <div className="mb-2 flex items-center gap-3">
-            <Banknote className="h-7 w-7 text-emerald-400" />
-            <h1 className="text-2xl font-bold text-white">Préstamos y deudas</h1>
-          </div>
-          <p className="text-sm text-slate-400">Al registrar un cobro o pago, elige la cuenta. El movimiento actualiza el saldo bancario y el pendiente de la deuda, sin duplicarlo.</p>
+          <h1 className="sr-only">Préstamos y deudas</h1>
+          <p className="text-[13px] leading-6 text-slate-400">Al registrar un cobro o pago, elige la cuenta. El movimiento actualiza el saldo bancario y el pendiente de la deuda, sin duplicarlo.</p>
         </div>
-        <button onClick={openNew} className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500">
+        <button onClick={openNew} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emerald-400 px-4 text-sm font-semibold text-emerald-950 hover:bg-emerald-300">
           <Plus className="h-4 w-4" /> Registrar deuda
         </button>
       </header>
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        <div className="rounded-xl border border-emerald-800/50 bg-emerald-950/20 p-4">
-          <p className="text-sm text-emerald-200">Te deben</p>
-          <p className="mt-1 text-2xl font-bold text-white">{euro(totals.receivable)}</p>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="rounded-2xl border border-white/[0.06] bg-slate-900 p-4">
+          <p className="text-xs font-medium text-slate-400">Te deben</p>
+          <p className="mt-1 text-xl font-bold tabular-nums text-emerald-400">{euro(totals.receivable)}</p>
         </div>
-        <div className="rounded-xl border border-rose-800/50 bg-rose-950/20 p-4">
-          <p className="text-sm text-rose-200">Debes</p>
-          <p className="mt-1 text-2xl font-bold text-white">{euro(totals.payable)}</p>
+        <div className="rounded-2xl border border-white/[0.06] bg-slate-900 p-4">
+          <p className="text-xs font-medium text-slate-400">Debes</p>
+          <p className="mt-1 text-xl font-bold tabular-nums text-rose-300">{euro(totals.payable)}</p>
         </div>
       </div>
 
@@ -293,42 +290,42 @@ export default function Deudas() {
       {notice && <div role="status" className="rounded-lg border border-emerald-800 bg-emerald-950/30 p-3 text-sm text-emerald-200">{notice}</div>}
 
       {formOpen && (
-        <form onSubmit={submit} className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/70 p-5">
+        <form onSubmit={submit} className="space-y-4 rounded-xl border border-white/[0.06] bg-slate-900 p-5">
           <div className="flex items-center justify-between">
             <h2 className="font-semibold text-white">{editingId ? 'Editar deuda o préstamo' : 'Nueva deuda o préstamo'}</h2>
             <button type="button" onClick={() => { setFormOpen(false); setEditingId(null); }} className="rounded-lg px-3 py-1.5 text-sm text-slate-400 hover:bg-slate-800">Cerrar</button>
           </div>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <label className="text-sm text-slate-300">Persona
-              <input value={form.personName} onChange={(event) => setForm({ ...form, personName: event.target.value })} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white" required />
+              <input value={form.personName} onChange={(event) => setForm({ ...form, personName: event.target.value })} className="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white" required />
             </label>
             <label className="text-sm text-slate-300">Tipo
               <FinanceSelect value={form.direction} onChange={(event) => {
                 const direction = event.target.value
                 const defaultAccount = accounts.find((account) => account.name === 'Revolut') || accounts[0]
                 setForm({ ...form, direction, accountId: direction === 'payable' ? '' : (form.accountId || defaultAccount?.id || '') })
-              }} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white">
+              }} className="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white">
                 <option value="receivable">Me deben</option>
                 <option value="payable">Yo debo</option>
               </FinanceSelect>
             </label>
             <label className="text-sm text-slate-300">Importe original (€)
-              <input type="number" min="0.01" step="0.01" value={form.amount} onChange={(event) => setForm({ ...form, amount: event.target.value, outstandingAmount: form.outstandingAmount === '' ? event.target.value : form.outstandingAmount })} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white" required />
+              <input type="number" min="0.01" step="0.01" value={form.amount} onChange={(event) => setForm({ ...form, amount: event.target.value, outstandingAmount: form.outstandingAmount === '' ? event.target.value : form.outstandingAmount })} className="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white" required />
             </label>
             <label className="text-sm text-slate-300">Saldo pendiente (€)
-              <input type="number" min="0" step="0.01" value={form.outstandingAmount} onChange={(event) => setForm({ ...form, outstandingAmount: event.target.value })} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white" placeholder="Igual al importe original" />
+              <input type="number" min="0" step="0.01" value={form.outstandingAmount} onChange={(event) => setForm({ ...form, outstandingAmount: event.target.value })} className="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white" placeholder="Igual al importe original" />
             </label>
             <label className="text-sm text-slate-300">Fecha prevista (opcional)
-              <FinanceDatePicker value={form.dueOn} onChange={(event) => setForm({ ...form, dueOn: event.target.value })} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white"  type="date" />
+              <FinanceDatePicker value={form.dueOn} onChange={(event) => setForm({ ...form, dueOn: event.target.value })} className="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white" type="date" />
             </label>
             {!editingId && (
               <label className="text-sm text-slate-300">
                 {form.direction === 'receivable' ? 'Cuenta desde la que prestaste el dinero' : 'Cuenta donde recibiste el dinero'}
-                <FinanceSelect required value={form.accountId} onChange={(event) => setForm({ ...form, accountId: event.target.value })} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white">
+                <FinanceSelect required value={form.accountId} onChange={(event) => setForm({ ...form, accountId: event.target.value })} className="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white">
                   <option value="">Seleccionar cuenta</option>
                   {accounts.map((account) => <option key={account.id} value={account.id}>{account.name} · {euro(account.balance)}</option>)}
                 </FinanceSelect>
-                <span className="mt-1 block text-xs text-slate-500">
+                <span className="mt-1 block text-xs text-slate-400">
                   {form.direction === 'receivable'
                     ? 'Al guardar, se registrará un gasto por el importe original y se descontará de esta cuenta.'
                     : 'Al guardar, se registrará un ingreso por el importe original y aumentará el saldo de esta cuenta.'}
@@ -336,12 +333,12 @@ export default function Deudas() {
               </label>
             )}
             <label className="text-sm text-slate-300 md:col-span-2">Descripción
-              <input value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white" />
+              <input value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} className="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white" />
             </label>
           </div>
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => { setFormOpen(false); setEditingId(null); }} className="rounded-lg bg-slate-800 px-4 py-2 text-sm text-slate-300">Cancelar</button>
-            <button type="submit" disabled={saving} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{saving ? 'Guardando…' : editingId ? 'Guardar cambios' : 'Guardar deuda'}</button>
+            <button type="submit" disabled={saving} className="rounded-lg bg-emerald-400 px-4 py-2 text-sm font-semibold text-emerald-950 disabled:opacity-50">{saving ? 'Guardando…' : editingId ? 'Guardar cambios' : 'Guardar deuda'}</button>
           </div>
         </form>
       )}
@@ -349,25 +346,25 @@ export default function Deudas() {
       {loading ? (
         <div className="flex items-center gap-2 py-10 text-slate-400"><RefreshCw className="h-5 w-5 animate-spin" /> Cargando deudas…</div>
       ) : debts.length === 0 ? (
-        <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-8 text-center text-slate-400">Todavía no tienes préstamos o deudas registrados.</div>
+        <div className="rounded-xl border border-white/[0.06] bg-slate-900 p-8 text-center text-slate-400">Todavía no tienes préstamos o deudas registrados.</div>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900/50">
-          <div className="divide-y divide-slate-800">
+        <div className="overflow-hidden rounded-xl border border-white/[0.06] bg-slate-900">
+          <div className="divide-y divide-white/[0.06]">
             {debts.map((debt) => (
               <div key={debt.id} className="flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold text-white">{debt.personName}</span>
                     <span className={`rounded-full px-2 py-0.5 text-xs ${debt.direction === 'receivable' ? 'bg-emerald-900/40 text-emerald-300' : 'bg-rose-900/40 text-rose-300'}`}>{debt.direction === 'receivable' ? 'Te deben' : 'Debes'}</span>
-                    {debt.status === 'settled' && <span className="text-xs text-slate-500">Saldada</span>}
+                    {debt.status === 'settled' && <span className="text-xs text-slate-400">Saldada</span>}
                   </div>
                   {debt.description && <p className="mt-1 max-w-2xl text-sm text-slate-400">{debt.description}</p>}
-                  {debt.dueOn && <p className="mt-1 text-xs text-slate-500">Fecha prevista: {new Date(`${debt.dueOn}T00:00:00`).toLocaleDateString('es-ES')}</p>}
+                  {debt.dueOn && <p className="mt-1 text-xs text-slate-400">Fecha prevista: {new Date(`${debt.dueOn}T00:00:00`).toLocaleDateString('es-ES')}</p>}
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-3 md:justify-end">
                   <div className="text-right">
                     <p className="font-bold text-white">{euro(debt.outstandingAmount)}</p>
-                    <p className="text-xs text-slate-500">Pendiente de {euro(debt.originalAmount)}</p>
+                    <p className="text-xs text-slate-400">Pendiente de {euro(debt.originalAmount)}</p>
                   </div>
                   <button onClick={() => openEdit(debt)} className="inline-flex items-center gap-1 rounded-lg bg-slate-800 px-3 py-2 text-xs text-slate-200 hover:bg-slate-700"><SquarePen className="h-4 w-4" /> Editar</button>
                   {!['settled', 'written_off'].includes(debt.status) && <button onClick={() => openSettlement(debt)} className="inline-flex items-center gap-1 rounded-lg bg-emerald-900/30 px-3 py-2 text-xs text-emerald-300 hover:bg-emerald-900/50"><CircleCheck className="h-4 w-4" /> {debt.direction === 'receivable' ? 'Registrar cobro' : 'Registrar pago'}</button>}

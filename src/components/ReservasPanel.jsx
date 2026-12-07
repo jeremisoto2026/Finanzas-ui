@@ -1,7 +1,7 @@
 import { apiFetch } from '@/lib/api'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import { useEffect, useMemo, useState } from 'react'
-import { Banknote, Plus, SquarePen, LockOpen, Trash2, X, RefreshCw } from 'lucide-react'
+import { Plus, SquarePen, LockOpen, Trash2, X, RefreshCw } from 'lucide-react'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import { sumMoneyBy } from '@/lib/finance-core'
 import { useConfirmationDialog } from '@/components/ui/ConfirmationDialog'
@@ -159,16 +159,15 @@ export default function ReservasPanel() {
   }
 
   return (
-    <section className="space-y-4 rounded-2xl border border-emerald-800/40 bg-slate-900/65 p-4 sm:p-5">
+    <section className="space-y-4">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3">
-          <span className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-2.5"><Banknote className="h-5 w-5 text-emerald-300" /></span>
           <div>
-            <h2 className="text-lg font-semibold text-white">Reservas de dinero</h2>
-            <p className="mt-1 max-w-2xl text-sm text-slate-400">Separa dinero por concepto y cuenta. La reserva reduce tu dinero libre, pero no crea un gasto ni cambia el saldo bancario.</p>
+            <h2 className="sr-only">Reservas de dinero</h2>
+            <p className="max-w-2xl text-[13px] leading-6 text-slate-400">Separa dinero por concepto y cuenta. La reserva reduce tu dinero libre, pero no crea un gasto ni cambia el saldo bancario.</p>
           </div>
         </div>
-        <button type="button" onClick={openNew} disabled={!accounts.length || saving} className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50">
+        <button type="button" onClick={openNew} disabled={!accounts.length || saving} className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-emerald-950 hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-50">
           <Plus className="h-4 w-4" /> Nueva reserva
         </button>
       </header>
@@ -181,7 +180,7 @@ export default function ReservasPanel() {
           )) : <p className="mt-1 text-2xl font-bold tabular-nums text-white">{money(0)}</p>}
           <p className="mt-1 text-xs text-emerald-200/60">{activeReservations.length} reservas activas · importes separados por moneda</p>
         </div>
-        <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-4">
+        <div className="rounded-xl border border-white/[0.06] bg-slate-950/40 p-4">
           <p className="text-sm text-slate-300">Cómo funciona</p>
           <p className="mt-1 text-sm leading-5 text-slate-400">Al liberar una reserva recuperas ese importe como dinero libre. Después registra el gasto real para que el saldo bancario refleje el pago.</p>
         </div>
@@ -191,34 +190,34 @@ export default function ReservasPanel() {
       {notice && <p role="status" className="rounded-lg border border-emerald-800/50 bg-emerald-950/20 p-3 text-sm text-emerald-200">{notice}</p>}
 
       {formOpen && (
-        <form onSubmit={save} className="space-y-3 rounded-xl border border-slate-700 bg-slate-950/50 p-4">
+        <form onSubmit={save} className="space-y-3 rounded-xl border border-white/10 bg-slate-950/50 p-4">
           <div className="flex items-center justify-between gap-3">
             <h3 className="font-semibold text-white">{editingId ? 'Editar reserva' : 'Crear reserva'}</h3>
             <button type="button" onClick={() => setFormOpen(false)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-800" aria-label="Cerrar"><X className="h-5 w-5" /></button>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="text-sm text-slate-300">Concepto
-              <input required maxLength={100} value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} placeholder="Alquiler, abogado, comida…" className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-white" />
+              <input required maxLength={100} value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} placeholder="Alquiler, abogado, comida…" className="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2.5 text-white" />
             </label>
             <label className="text-sm text-slate-300">Cuenta de donde apartarás el dinero
-              <FinanceSelect required value={form.accountId} onChange={(event) => setForm((current) => ({ ...current, accountId: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-white">
+              <FinanceSelect required value={form.accountId} onChange={(event) => setForm((current) => ({ ...current, accountId: event.target.value }))} className="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2.5 text-white">
                 <option value="">Seleccionar cuenta</option>
                 {accounts.map((account) => <option key={account.id} value={account.id}>{account.name} · {account.currencyCode}</option>)}
               </FinanceSelect>
             </label>
             <label className="text-sm text-slate-300">Importe ({accounts.find((account) => account.id === form.accountId)?.currencyCode || 'EUR'})
-              <input required type="number" min="0.01" step="0.01" value={form.amount} onChange={(event) => setForm((current) => ({ ...current, amount: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-white" />
+              <input required type="number" min="0.01" step="0.01" value={form.amount} onChange={(event) => setForm((current) => ({ ...current, amount: event.target.value }))} className="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2.5 text-white" />
             </label>
             <label className="text-sm text-slate-300">Fecha
-              <FinanceDatePicker required value={form.reservedOn} onChange={(event) => setForm((current) => ({ ...current, reservedOn: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-white"  type="date" />
+              <FinanceDatePicker required value={form.reservedOn} onChange={(event) => setForm((current) => ({ ...current, reservedOn: event.target.value }))} className="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2.5 text-white" type="date" />
             </label>
             <label className="text-sm text-slate-300 sm:col-span-2">Notas (opcional)
-              <textarea rows={2} maxLength={500} value={form.notes} onChange={(event) => setForm((current) => ({ ...current, notes: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-white" />
+              <textarea rows={2} maxLength={500} value={form.notes} onChange={(event) => setForm((current) => ({ ...current, notes: event.target.value }))} className="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2.5 text-white" />
             </label>
           </div>
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setFormOpen(false)} className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-300">Cancelar</button>
-            <button type="submit" disabled={saving} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{saving ? 'Guardando…' : 'Guardar reserva'}</button>
+            <button type="button" onClick={() => setFormOpen(false)} className="rounded-lg border border-white/10 px-4 py-2 text-sm text-slate-300">Cancelar</button>
+            <button type="submit" disabled={saving} className="rounded-lg bg-emerald-400 px-4 py-2 text-sm font-semibold text-emerald-950 disabled:opacity-50">{saving ? 'Guardando…' : 'Guardar reserva'}</button>
           </div>
         </form>
       )}
@@ -226,9 +225,9 @@ export default function ReservasPanel() {
       {loading ? (
         <div className="flex items-center gap-2 py-6 text-sm text-slate-400"><RefreshCw className="h-4 w-4 animate-spin" /> Cargando reservas…</div>
       ) : reservations.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-700 px-4 py-8 text-center text-sm text-slate-400">Todavía no tienes reservas. Puedes crear la primera con «Nueva reserva».</div>
+        <div className="rounded-xl border border-dashed border-white/10 px-4 py-8 text-center text-sm text-slate-400">Todavía no tienes reservas. Puedes crear la primera con «Nueva reserva».</div>
       ) : (
-        <div className="divide-y divide-slate-800 rounded-xl border border-slate-800">
+        <div className="divide-y divide-white/[0.06] rounded-xl border border-white/[0.06]">
           {reservations.map((item) => (
             <article key={item.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
@@ -236,7 +235,7 @@ export default function ReservasPanel() {
                   <h3 className="font-medium text-white">{item.name}</h3>
                   <span className={item.status === 'active' ? 'rounded-full bg-emerald-900/40 px-2 py-0.5 text-xs text-emerald-300' : item.status === 'consumed' ? 'rounded-full bg-sky-900/40 px-2 py-0.5 text-xs text-sky-300' : 'rounded-full bg-slate-800 px-2 py-0.5 text-xs text-slate-400'}>{item.status === 'active' ? 'Activa' : item.status === 'consumed' ? 'Utilizada' : 'Liberada'}</span>
                 </div>
-                <p className="mt-1 text-xs text-slate-500">{item.accountName} · {item.reservedOn ? new Date(item.reservedOn + 'T00:00:00').toLocaleDateString('es-ES') : 'Fecha no indicada'}</p>
+                <p className="mt-1 text-xs text-slate-400">{item.accountName} · {item.reservedOn ? new Date(item.reservedOn + 'T00:00:00').toLocaleDateString('es-ES') : 'Fecha no indicada'}</p>
                 {item.notes && <p className="mt-1 text-sm text-slate-400">{item.notes}</p>}
               </div>
               <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
@@ -253,7 +252,7 @@ export default function ReservasPanel() {
                   {item.status !== 'consumed' ? (
                     <button type="button" onClick={() => remove(item)} disabled={saving} className="rounded-lg p-2 text-rose-300 hover:bg-slate-800 disabled:opacity-50" aria-label={`Eliminar reserva ${item.name}`}><Trash2 className="h-4 w-4" /></button>
                   ) : (
-                    <span className="px-2 text-xs text-slate-500">Historial protegido</span>
+                    <span className="px-2 text-xs text-slate-400">Historial protegido</span>
                   )}
                 </div>
               </div>

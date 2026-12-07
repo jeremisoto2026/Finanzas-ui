@@ -1,226 +1,116 @@
 import { apiFetch } from '@/lib/api'
 import { useEffect, useMemo, useState } from 'react'
-import { Banknote, CalendarDays, CreditCard, Scale } from 'lucide-react'
-import { sumMoney, sumMonthlyEquivalent } from '@/lib/finance-core'
+import { CalendarCheck } from 'lucide-react'
+import { buildCalendarEvents } from '@/lib/calendar-events'
 
 const euro = (value) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(value || 0))
 
-function dateKeyToday() {
+const MAX_ROWS = 4
+
+function startOfToday() {
   const now = new Date()
-  return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-')
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate())
 }
 
-function monthLabel(value) {
-  if (!value) return 'sin vencimientos'
-  const [year, month] = value.split('-').map(Number)
-  return new Date(year, month - 1, 1).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })
+function dateKey(date) {
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-')
 }
 
+function shortMonth(value) {
+  const date = new Date(value + 'T00:00:00')
+  return date.toLocaleDateString('es-ES', { month: 'short' }).replace('.', '').toUpperCase()
+}
+
+// Próximos pagos fijos y cuotas pendientes. Incluye los vencidos de las últimas
+// semanas para que no se queden olvidados.
 export default function ResumenObligaciones() {
-  const [data, setData] = useState({ installments: [], fixed: [], debts: [], replenishments: [], loading: true, error: '' })
+  const [data, setData] = useState({ installments: [], fixed: [], loading: true, error: '' })
 
   useEffect(() => {
     let active = true
     const load = async () => {
       try {
-        const [installmentsResponse, fixedResponse, debtsResponse, replenishmentsResponse] = await Promise.all([
+        const responses = await Promise.all([
           apiFetch('/api/compras-cuotas', { cache: 'no-store' }),
           apiFetch('/api/pagos-fijos', { cache: 'no-store' }),
-          apiFetch('/api/deudas', { cache: 'no-store' }),
-          apiFetch('/api/compromisos', { cache: 'no-store' }),
         ])
-        const responses = [installmentsResponse, fixedResponse, debtsResponse, replenishmentsResponse]
-        if (responses.some((response) => !response.ok)) throw new Error('No se pudo actualizar el resumen de obligaciones.')
-        const [installments, fixed, debts, replenishments] = await Promise.all(responses.map((response) => response.json()))
+        if (responses.some((response) => !response.ok)) throw new Error('No se pudieron cargar los próximos pagos.')
+        const [installments, fixed] = await Promise.all(responses.map((response) => response.json()))
         if (!active) return
         setData({
           installments: Array.isArray(installments) ? installments : [],
           fixed: Array.isArray(fixed) ? fixed : [],
-          debts: Array.isArray(debts) ? debts : [],
-          replenishments: Array.isArray(replenishments) ? replenishments : [],
           loading: false,
           error: '',
         })
       } catch (error) {
         if (!active) return
-        setData((current) => ({ ...current, loading: false, error: error.message || 'Error al cargar las obligaciones.' }))
+        setData((current) => ({ ...current, loading: false, error: error.message || 'Error al cargar los próximos pagos.' }))
       }
     }
     load()
     return () => { active = false }
   }, [])
 
-  const summary = useMemo(() => {
-    const todayKey = dateKeyToday()
-    const currentMonth = todayKey.slice(0, 7)
-    const plans = data.installments.filter((plan) => plan.activo !== false)
-    const allInstallments = plans.flatMap((plan) => (plan.historialCuotas || []).map((installment) => ({
-      ...installment,
-      planName: plan.concepto,
-      month: String(installment.fecha || '').slice(0, 7),
-    })))
-    const pendingAll = allInstallments
-      .filter((installment) => !installment.pagada && /^\d{4}-\d{2}$/.test(installment.month))
-      .sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)))
-
-    // Focus on one month only: overdue month first, current month if it has pending items,
-    // otherwise the nearest future month. This prevents the dashboard from accumulating
-    // every future installment into one misleading figure.
-    const overdueFirst = pendingAll.find((item) => item.fecha < todayKey)
-    const currentMonthPending = pendingAll.filter((item) => item.month === currentMonth)
-    const focusMonth = overdueFirst?.month || (currentMonthPending.length ? currentMonth : pendingAll[0]?.month || currentMonth)
-    const pendingInstallments = pendingAll.filter((item) => item.month === focusMonth)
-    const unlinkedPaid = allInstallments.filter((item) => item.month === focusMonth && item.pagada && !item.transactionId)
-    const activeFixed = data.fixed.filter((item) => item.activo !== false)
-    const activeDebts = data.debts.filter((item) => !['settled', 'written_off'].includes(item.status))
-    const replenishments = data.replenishments.filter((item) => Number(item.outstandingAmount || 0) > 0)
-    const upcoming = pendingInstallments
-      .filter((item) => item.fecha && item.fecha >= todayKey)
-      .slice(0, 3)
-    const overdue = pendingInstallments.filter((item) => item.fecha && item.fecha < todayKey)
-
-    return {
-      focusMonth,
-      pendingInstallments,
-      pendingInstallmentAmount: sumMoney(pendingInstallments, (item) => item.monto || 0),
-      unlinkedPaid,
-      activeFixed,
-      fixedMonthly: sumMonthlyEquivalent(activeFixed, (item) => item.monto, (item) => item.frecuencia || 'mensual'),
-      receivable: sumMoney(activeDebts.filter((item) => item.direction === 'receivable'), (item) => item.outstandingAmount || 0),
-      payable: sumMoney(activeDebts.filter((item) => item.direction === 'payable'), (item) => item.outstandingAmount || 0),
-      replenishments,
-      replenishmentTotal: sumMoney(replenishments, (item) => item.outstandingAmount || 0),
-      upcoming,
-      overdue,
-    }
+  const upcoming = useMemo(() => {
+    const today = startOfToday()
+    const from = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 45)
+    const to = new Date(today.getFullYear(), today.getMonth() + 2, today.getDate())
+    const totals = new Map(data.installments.map((plan) => [plan.id, Number(plan.cuotasTotales || plan.cuotas || 0)]))
+    const todayKey = dateKey(today)
+    return buildCalendarEvents(data.fixed, data.installments, [], from, to)
+      .filter((event) => event.status === 'planned' && (event.type === 'fixed' || event.type === 'installment'))
+      .map((event) => {
+        const isInstallment = event.type === 'installment'
+        const total = isInstallment ? totals.get(event.planId) : 0
+        return {
+          ...event,
+          name: isInstallment ? event.title.replace(/ · cuota \d+$/, '') : event.title,
+          subtitle: isInstallment
+            ? 'Cuota ' + event.installmentNumber + (total ? ' de ' + total : '')
+            : 'Pago fijo',
+          overdue: event.date < todayKey,
+        }
+      })
+      .slice(0, MAX_ROWS)
   }, [data])
 
-  const cards = [
-    {
-      title: 'Cuotas · ' + monthLabel(summary.focusMonth),
-      value: euro(summary.pendingInstallmentAmount),
-      detail: summary.pendingInstallments.length
-        ? summary.pendingInstallments.length + ' cuotas pendientes en ese mes'
-        : 'Sin cuotas pendientes en ese mes',
-      icon: CreditCard,
-      tone: 'violet',
-      secondary: summary.unlinkedPaid.length > 0
-        ? summary.unlinkedPaid.length + ' pagadas sin gasto vinculado'
-        : 'Solo se muestra el mes prioritario',
-    },
-    {
-      title: 'Pagos fijos',
-      value: euro(summary.fixedMonthly) + ' / mes',
-      detail: summary.activeFixed.length + ' compromisos activos',
-      icon: CalendarDays,
-      tone: 'sky',
-      secondary: 'Coste mensual equivalente previsto',
-    },
-    {
-      title: 'Deudas y préstamos',
-      splitValues: [
-        { label: 'Te deben', value: euro(summary.receivable), amountClass: 'text-emerald-300', panelClass: 'border-emerald-500/25 bg-emerald-500/[0.07]' },
-        { label: 'Debes', value: euro(summary.payable), amountClass: 'text-rose-300', panelClass: 'border-rose-500/25 bg-rose-500/[0.07]' },
-      ],
-      icon: Scale,
-      tone: 'emerald',
-      secondary: 'Importes pendientes por cobrar y por pagar',
-    },
-    {
-      title: 'Dinero por reponer',
-      value: euro(summary.replenishmentTotal),
-      detail: summary.replenishments.length + ' reposiciones abiertas',
-      icon: Banknote,
-      tone: 'amber',
-      secondary: 'No se suma al saldo hasta registrar el ingreso',
-    },
-  ]
-
   if (data.loading) {
-    return <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">{[1, 2, 3, 4].map((item) => <div key={item} className="h-32 animate-pulse rounded-2xl border border-slate-800 bg-slate-900/60" />)}</div>
+    return (
+      <div className="space-y-2" role="status" aria-label="Cargando próximos pagos">
+        {[1, 2, 3].map((item) => <div key={item} className="h-12 animate-pulse rounded-xl bg-slate-900" />)}
+      </div>
+    )
   }
 
   if (data.error) {
-    return <div role="alert" className="rounded-xl border border-amber-800/50 bg-amber-950/20 p-4 text-sm text-amber-200">{data.error}</div>
+    return <p role="alert" className="rounded-xl border border-amber-400/20 bg-amber-400/[0.06] px-4 py-3 text-sm text-amber-200">{data.error}</p>
+  }
+
+  if (upcoming.length === 0) {
+    return (
+      <p className="flex items-center gap-2.5 py-3 text-sm text-slate-400">
+        <CalendarCheck className="h-4 w-4 shrink-0 text-emerald-400" />
+        No tienes pagos fijos ni cuotas pendientes en las próximas semanas.
+      </p>
+    )
   }
 
   return (
-    <section aria-label="Resumen de cuotas, pagos fijos, deudas y reposiciones" className="space-y-4">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {cards.map((card) => {
-          const Icon = card.icon
-          const toneClasses = {
-            violet: 'bg-violet-500/10 text-violet-300',
-            sky: 'bg-sky-500/10 text-sky-300',
-            emerald: 'bg-emerald-500/10 text-emerald-300',
-            amber: 'bg-amber-500/10 text-amber-300',
-          }
-          return (
-            <article key={card.title} className="group relative isolate overflow-hidden rounded-[1.35rem] border border-slate-700/80 bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 p-5 shadow-xl shadow-black/15 transition-all duration-200 hover:-translate-y-1 hover:border-emerald-500/30 hover:shadow-emerald-950/20">
-              <div className="relative z-10 flex items-center justify-between gap-2">
-                <p className="text-sm font-medium capitalize text-slate-300">{card.title}</p>
-                <span className={'rounded-lg p-2 ' + toneClasses[card.tone]}>
-                  <Icon className="h-4 w-4" />
-                </span>
-              </div>
-              {card.splitValues ? (
-                <div className="mt-4 grid grid-cols-2 gap-2">
-                  {card.splitValues.map((item) => (
-                    <div key={item.label} className={'min-w-0 rounded-xl border p-3 ' + item.panelClass}>
-                      <p className="text-[11px] font-semibold text-slate-300">{item.label}</p>
-                      <p className={'mt-2 break-words text-base font-bold tracking-tight tabular-nums sm:text-lg ' + item.amountClass}>{item.value}</p>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <>
-                  <p className="mt-5 text-2xl font-bold tracking-tight tabular-nums text-white sm:text-[1.7rem]">{card.value}</p>
-                  <p className="mt-1 text-xs text-slate-400">{card.detail}</p>
-                </>
-              )}
-              <p className="mt-4 border-t border-slate-800/90 pt-3 text-[11px] leading-5 text-slate-400">{card.secondary}</p>
-            </article>
-          )
-        })}
-      </div>
-
-      <div className="overflow-hidden rounded-[1.5rem] border border-slate-700/80 bg-gradient-to-br from-slate-900/95 to-slate-950/90 p-4 shadow-xl shadow-black/10 sm:p-6">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/90 pb-4">
-          <div className="flex items-center gap-2">
-            <CalendarDays className="h-4 w-4 text-emerald-400" />
-            <h3 className="text-sm font-semibold capitalize text-white">Cuotas de {monthLabel(summary.focusMonth)}</h3>
-          </div>
-          <span className="text-xs text-slate-500">Un mes prioritario cada vez</span>
-        </div>
-
-        {summary.pendingInstallments.length === 0 ? (
-          <p className="py-2 text-sm text-slate-500">No hay cuotas pendientes en {monthLabel(summary.focusMonth)}.</p>
-        ) : (
-          <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
-            {summary.upcoming.map((item) => (
-              <div key={item.installmentId || item.planName + item.numero} className="flex items-center justify-between gap-3 rounded-2xl border border-slate-700/70 bg-slate-950/70 px-4 py-4 shadow-sm transition-colors hover:border-slate-600">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-slate-200">{item.planName} · Cuota {item.numero}</p>
-                  <p className="mt-1 text-xs text-slate-500">{new Date(item.fecha + 'T00:00:00').toLocaleDateString('es-ES')}</p>
-                </div>
-                <span className="shrink-0 text-sm font-semibold tabular-nums text-white">{euro(item.monto)}</span>
-              </div>
-            ))}
-            {summary.upcoming.length === 0 && <p className="py-2 text-sm text-slate-500">Quedan cuotas vencidas pendientes de revisar.</p>}
-          </div>
-        )}
-
-        {summary.overdue.length > 0 && (
-          <p className="mt-3 rounded-lg border border-amber-800/40 bg-amber-950/20 px-3 py-2 text-xs leading-5 text-amber-200">
-            Hay {summary.overdue.length} cuota(s) vencida(s) pendientes de registrar como pagadas.
-          </p>
-        )}
-        {summary.unlinkedPaid.length > 0 && (
-          <p className="mt-3 rounded-lg border border-amber-800/40 bg-amber-950/20 px-3 py-2 text-xs leading-5 text-amber-200">
-            {summary.unlinkedPaid.length} cuota(s) figuran como pagadas, pero no tienen un gasto real vinculado. No se han descontado del saldo bancario.
-          </p>
-        )}
-      </div>
-    </section>
+    <ul aria-label="Próximos pagos fijos y cuotas">
+      {upcoming.map((item, index) => (
+        <li key={item.id} className={'flex min-w-0 items-center gap-3 py-3.5 ' + (index > 0 ? 'border-t border-white/[0.06]' : '')}>
+          <span className="w-9 shrink-0 text-center">
+            <span className={'block text-[10px] font-semibold ' + (item.overdue ? 'text-amber-300' : 'text-slate-500')}>{shortMonth(item.date)}</span>
+            <span className={'block text-base font-bold leading-tight tabular-nums ' + (item.overdue ? 'text-amber-300' : 'text-slate-100')}>{Number(item.date.slice(8, 10))}</span>
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm text-slate-100">{item.name}</span>
+            <span className={'block truncate text-xs ' + (item.overdue ? 'text-amber-300' : 'text-slate-500')}>{item.overdue ? 'Vencido · ' + item.subtitle : item.subtitle}</span>
+          </span>
+          <span className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-slate-100">{euro(item.amount)}</span>
+        </li>
+      ))}
+    </ul>
   )
 }

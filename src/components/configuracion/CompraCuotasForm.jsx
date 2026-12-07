@@ -17,7 +17,7 @@ export default function CompraCuotasForm({
   return (
     <>
 {mostrarFormCuotas && (
-        <div ref={cuotasFormRef} className="mb-6 scroll-mt-24 bg-slate-900/80 border border-slate-800 rounded-xl p-6">
+        <div ref={cuotasFormRef} className="mb-6 scroll-mt-24 bg-slate-900 border border-white/[0.06] rounded-xl p-6">
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-xl font-bold text-white">{editingCompraCuotasId ? 'Editar compra a cuotas' : 'Nueva compra a cuotas'}</h2>
             <button
@@ -52,7 +52,7 @@ export default function CompraCuotasForm({
                   type="text"
                   value={compraCuotas.concepto}
                   onChange={(e) => setCompraCuotas({...compraCuotas, concepto: e.target.value})}
-                  className="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition"
+                  className="w-full px-4 py-3 bg-slate-800 border border-white/10 rounded-lg text-white placeholder-slate-500 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition"
                   placeholder="Ej: iPhone, Sofá, Curso online..."
                 />
               </div>
@@ -71,7 +71,7 @@ export default function CompraCuotasForm({
                     value={compraCuotas.montoTotal}
                     onChange={(e) => setCompraCuotas({...compraCuotas, montoTotal: e.target.value})}
                     step="0.01"
-                    className="w-full pl-10 pr-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition"
+                    className="w-full pl-10 pr-4 py-3 bg-slate-800 border border-white/10 rounded-lg text-white placeholder-slate-500 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition"
                     placeholder="0.00"
                   />
                 </div>
@@ -85,7 +85,7 @@ export default function CompraCuotasForm({
                 <FinanceSelect
                   value={compraCuotas.cuotasTotales}
                   onChange={(e) => setCompraCuotas({...compraCuotas, cuotasTotales: e.target.value})}
-                  className="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition"
+                  className="w-full px-4 py-3 bg-slate-800 border border-white/10 rounded-lg text-white focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition"
                 >
                   {[1,2,3,4,5,6,7,8,9,10,11,12,18,24,36].map(num => (
                     <option key={num} value={num}>{num} cuota{num !== 1 ? 's' : ''}</option>
@@ -103,7 +103,7 @@ export default function CompraCuotasForm({
                   onChange={(e) => setCompraCuotas({...compraCuotas, cuotasPagadas: e.target.value})}
                   min="0"
                   max={compraCuotas.cuotasTotales}
-                  className="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition"
+                  className="w-full px-4 py-3 bg-slate-800 border border-white/10 rounded-lg text-white placeholder-slate-500 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition"
                   placeholder="0"
                 />
                 <p className="mt-1 text-xs leading-relaxed text-slate-400">
@@ -124,7 +124,7 @@ export default function CompraCuotasForm({
                     value={compraCuotas.montoPrimeraCuota}
                     onChange={(e) => setCompraCuotas({...compraCuotas, montoPrimeraCuota: e.target.value})}
                     step="0.01"
-                    className="w-full pl-10 pr-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition"
+                    className="w-full pl-10 pr-4 py-3 bg-slate-800 border border-white/10 rounded-lg text-white placeholder-slate-500 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition"
                     placeholder="Dejar vacío para distribución equitativa"
                   />
                 </div>
@@ -143,7 +143,7 @@ export default function CompraCuotasForm({
                     value={compraCuotas.montoUltimaCuota}
                     onChange={(e) => setCompraCuotas({...compraCuotas, montoUltimaCuota: e.target.value})}
                     step="0.01"
-                    className="w-full pl-10 pr-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition"
+                    className="w-full pl-10 pr-4 py-3 bg-slate-800 border border-white/10 rounded-lg text-white placeholder-slate-500 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition"
                     placeholder="Dejar vacío para distribución equitativa"
                   />
                 </div>
@@ -156,7 +156,7 @@ export default function CompraCuotasForm({
                 <FinanceSelect
                   value={compraCuotas.categoria}
                   onChange={(e) => setCompraCuotas({...compraCuotas, categoria: e.target.value})}
-                  className="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition"
+                  className="w-full px-4 py-3 bg-slate-800 border border-white/10 rounded-lg text-white focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition"
                 >
                   {categoriasConfiguracion.map((category) => <option key={category} value={category}>{category}</option>)}
                 </FinanceSelect>
@@ -169,7 +169,7 @@ export default function CompraCuotasForm({
                 <FinanceSelect
                   value={compraCuotas.metodo}
                   onChange={(e) => setCompraCuotas({...compraCuotas, metodo: e.target.value})}
-                  className="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition"
+                  className="w-full px-4 py-3 bg-slate-800 border border-white/10 rounded-lg text-white focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition"
                 >
                   <option value="Tarjeta">Tarjeta</option>
                   <option value="Transferencia">Transferencia</option>
@@ -187,7 +187,7 @@ export default function CompraCuotasForm({
                 <FinanceDatePicker
                   value={compraCuotas.fechaInicio}
                   onChange={(e) => setCompraCuotas({...compraCuotas, fechaInicio: e.target.value})}
-                  className="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition"
+                  className="w-full px-4 py-3 bg-slate-800 border border-white/10 rounded-lg text-white focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition"
                  type="date" />
               </div>
 
@@ -198,7 +198,7 @@ export default function CompraCuotasForm({
                 <FinanceSelect
                   value={compraCuotas.frecuenciaPago}
                   onChange={(e) => setCompraCuotas({...compraCuotas, frecuenciaPago: e.target.value})}
-                  className="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition"
+                  className="w-full px-4 py-3 bg-slate-800 border border-white/10 rounded-lg text-white focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition"
                 >
                   <option value="mensual">Mensual</option>
                   <option value="quincenal">Quincenal</option>
@@ -208,11 +208,11 @@ export default function CompraCuotasForm({
               </div>
               <div className="md:col-span-2">
                 <label className="block text-sm font-medium text-slate-300 mb-2">Notas (opcional)</label>
-                <textarea rows={2} value={compraCuotas.notas || ''} onChange={(e) => setCompraCuotas({ ...compraCuotas, notas: e.target.value })} className="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white" />
+                <textarea rows={2} value={compraCuotas.notas || ''} onChange={(e) => setCompraCuotas({ ...compraCuotas, notas: e.target.value })} className="w-full px-4 py-3 bg-slate-800 border border-white/10 rounded-lg text-white" />
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
+            <div className="flex items-center justify-end gap-3 pt-4 border-t border-white/[0.06]">
               <button
                 type="button"
                 onClick={() => { setMostrarFormCuotas(false); setEditingCompraCuotasId(null); }}
@@ -225,7 +225,7 @@ export default function CompraCuotasForm({
                 onClick={guardarCompraCuotas}
                 disabled={guardandoCompraCuotas}
                 aria-busy={guardandoCompraCuotas}
-                className="flex items-center gap-2 px-5 py-2.5 bg-purple-600 hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-purple-600 text-white rounded-lg font-medium transition"
+                className="flex items-center gap-2 px-5 py-2.5 bg-emerald-400 hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-emerald-400 text-emerald-950 rounded-xl font-semibold transition"
               >
                 <Save className="h-4 w-4" />
                 {guardandoCompraCuotas ? 'Guardando...' : editingCompraCuotasId ? 'Guardar cambios' : 'Crear compra a cuotas'}

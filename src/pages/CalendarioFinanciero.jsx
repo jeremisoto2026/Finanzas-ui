@@ -9,7 +9,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Clock3,
+  
   CreditCard,
   Info,
   Receipt,
@@ -229,26 +229,27 @@ export default function CalendarioFinanciero() {
   const availableForSelectedDate = selectedEvents.length > 0
 
   return (
-    <section className="space-y-5 pb-8">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <div className="mb-2 flex items-center gap-2 text-emerald-300">
-            <CalendarDays className="h-5 w-5" />
-            <span className="text-[10px] font-bold uppercase tracking-[0.18em]">Planificación financiera</span>
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">Calendario financiero</h1>
-          <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-400">
-            Consulta tus vencimientos y registra los pagos desde el mismo calendario.
+    <section className="mx-auto w-full max-w-5xl space-y-5 pb-8">
+      <header className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="sr-only">Calendario financiero</h1>
+          <p className="text-xs font-medium text-slate-400">Pendiente este mes</p>
+          <p className="mt-1 text-[2.25rem] font-bold leading-none tracking-[-0.03em] tabular-nums text-slate-100">{money(pendingTotal)}</p>
+          <p className="mt-2 text-[13px] text-slate-400">
+            <span className="text-amber-300">{pendingEvents.length} {pendingEvents.length === 1 ? 'vencimiento' : 'vencimientos'}</span>
+            {' · '}<span className="text-emerald-400">{paidEvents.length} {paidEvents.length === 1 ? 'pagado' : 'pagados'}</span>
+            {' · '}{events.filter((event) => event.type === 'expense').length} gastos sueltos
           </p>
         </div>
         <button
           type="button"
           onClick={() => void load()}
           disabled={loading}
-          className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900/70 px-4 py-2.5 text-sm font-medium text-slate-200 transition hover:border-slate-600 hover:bg-slate-800 disabled:opacity-60"
+          aria-label="Actualizar"
+          title="Actualizar"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-slate-900 text-slate-300 transition hover:bg-slate-800 disabled:opacity-60"
         >
           <RefreshCw className={'h-4 w-4 ' + (loading ? 'animate-spin' : '')} />
-          Actualizar
         </button>
       </header>
 
@@ -265,35 +266,8 @@ export default function CalendarioFinanciero() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <article className="rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/[0.09] to-slate-900/70 p-4">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-medium text-amber-200/80">Pendiente este mes</p>
-            <Clock3 className="h-4 w-4 text-amber-300" />
-          </div>
-          <p className="mt-2 text-2xl font-bold tabular-nums text-white">{money(pendingTotal)}</p>
-          <p className="mt-1 text-[11px] text-slate-400">{pendingEvents.length} vencimiento(s) por pagar o previstos</p>
-        </article>
-        <article className="rounded-2xl border border-emerald-500/20 bg-gradient-to-br from-emerald-500/[0.08] to-slate-900/70 p-4">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-medium text-emerald-200/80">Pagado este mes</p>
-            <CheckCircle2 className="h-4 w-4 text-emerald-300" />
-          </div>
-          <p className="mt-2 text-2xl font-bold tabular-nums text-white">{paidEvents.length}</p>
-          <p className="mt-1 text-[11px] text-slate-400">Pagos fijos y cuotas completados</p>
-        </article>
-        <article className="rounded-2xl border border-slate-700/80 bg-slate-900/60 p-4">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-medium text-slate-300">Movimientos registrados</p>
-            <Receipt className="h-4 w-4 text-sky-300" />
-          </div>
-          <p className="mt-2 text-2xl font-bold tabular-nums text-white">{events.filter((event) => event.type === 'expense').length}</p>
-          <p className="mt-1 text-[11px] text-slate-500">Gastos que no pertenecen a pagos vinculados</p>
-        </article>
-      </div>
-
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(19rem,0.85fr)]">
-        <div className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/65 p-3 shadow-lg shadow-black/10 sm:p-5">
+        <div className="min-w-0 rounded-2xl border border-white/[0.06] bg-slate-900 p-3 sm:p-5">
           <div className="mb-5 flex items-center justify-between gap-3">
             <button
               type="button"
@@ -303,13 +277,12 @@ export default function CalendarioFinanciero() {
                 setMonth(next)
                 setSelectedDate(dateKey(next))
               }}
-              className="rounded-xl border border-slate-700 p-2 text-slate-300 transition hover:bg-slate-800"
+              className="rounded-xl border border-white/10 p-2 text-slate-300 transition hover:bg-slate-800"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
             <div className="text-center">
-              <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-slate-500">Vista mensual</p>
-              <h2 className="mt-0.5 text-lg font-bold capitalize text-white">{monthName}</h2>
+              <h2 className="text-lg font-bold text-white first-letter:uppercase">{monthName}</h2>
             </div>
             <button
               type="button"
@@ -319,13 +292,13 @@ export default function CalendarioFinanciero() {
                 setMonth(next)
                 setSelectedDate(dateKey(next))
               }}
-              className="rounded-xl border border-slate-700 p-2 text-slate-300 transition hover:bg-slate-800"
+              className="rounded-xl border border-white/10 p-2 text-slate-300 transition hover:bg-slate-800"
             >
               <ChevronRight className="h-5 w-5" />
             </button>
           </div>
 
-          <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-bold uppercase tracking-wide text-slate-500 sm:gap-1.5">
+          <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-bold uppercase tracking-wide text-slate-400 sm:gap-1.5">
             {['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map((day) => <div key={day} className="py-2">{day}</div>)}
           </div>
           {loading ? (
@@ -350,8 +323,8 @@ export default function CalendarioFinanciero() {
                     className={
                       'min-h-20 rounded-xl border p-1.5 text-left transition sm:min-h-24 sm:p-2 ' +
                       (active
-                        ? 'border-emerald-400/80 bg-emerald-500/[0.10] shadow-[inset_0_0_0_1px_rgba(16,185,129,0.12)]'
-                        : 'border-slate-800 bg-slate-950/35 hover:border-slate-600 hover:bg-slate-800/60')
+                        ? 'border-emerald-400/80 bg-emerald-500/[0.10] '
+                        : 'border-white/[0.06] bg-slate-950/35 hover:border-slate-600 hover:bg-slate-800/60')
                     }
                   >
                     <span className={
@@ -379,7 +352,7 @@ export default function CalendarioFinanciero() {
                       ))}
                       {dayEvents.length > 4 && <span className="text-[9px] text-slate-400">+{dayEvents.length - 4}</span>}
                     </span>
-                    <span className="mt-1 hidden truncate text-[9px] text-slate-500 sm:block">
+                    <span className="mt-1 hidden truncate text-[9px] text-slate-400 sm:block">
                       {dayEvents.length ? dayEvents.length + ' evento(s)' : ''}
                     </span>
                     {hasPending && <span className="mt-1 hidden text-[9px] font-semibold text-amber-300 sm:block">Pendiente</span>}
@@ -390,7 +363,7 @@ export default function CalendarioFinanciero() {
             </div>
           )}
 
-          <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 border-t border-slate-800 pt-4 text-[10px] text-slate-400">
+          <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 border-t border-white/[0.06] pt-4 text-[10px] text-slate-400">
             <span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-amber-400" />Pago fijo</span>
             <span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-violet-400" />Cuota</span>
             <span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-sky-400" />Gasto</span>
@@ -399,26 +372,26 @@ export default function CalendarioFinanciero() {
         </div>
 
         <aside className="space-y-4">
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/65 p-4 shadow-lg shadow-black/10">
+          <div className="rounded-2xl border border-white/[0.06] bg-slate-900 p-4 ">
             <div className="mb-4 flex items-start justify-between gap-3">
               <div>
-                <p className="text-[9px] font-bold uppercase tracking-[0.17em] text-emerald-400">Agenda del día</p>
-                <h3 className="mt-1 text-base font-semibold capitalize text-white">
+                <p className="text-xs font-medium text-slate-400">Agenda del día</p>
+                <h3 className="mt-0.5 text-base font-semibold text-white first-letter:uppercase">
                   {formatDate(selectedDate, { weekday: 'long', day: 'numeric', month: 'long' }) || 'Eventos del día'}
                 </h3>
               </div>
-              <span className="rounded-lg border border-slate-700 bg-slate-950/50 px-2.5 py-1 text-[10px] font-semibold text-slate-400">
+              <span className="rounded-lg border border-white/10 bg-slate-950/50 px-2.5 py-1 text-[10px] font-semibold text-slate-400">
                 {selectedEvents.length} {selectedEvents.length === 1 ? 'evento' : 'eventos'}
               </span>
             </div>
 
             {loading ? (
-              <p className="py-5 text-sm text-slate-500">Cargando eventos…</p>
+              <p className="py-5 text-sm text-slate-400">Cargando eventos…</p>
             ) : !availableForSelectedDate ? (
-              <div className="rounded-xl border border-dashed border-slate-700 bg-slate-950/25 px-4 py-7 text-center">
-                <CalendarDays className="mx-auto h-7 w-7 text-slate-600" />
+              <div className="rounded-xl border border-dashed border-white/10 bg-slate-950/25 px-4 py-7 text-center">
+                <CalendarDays className="mx-auto h-7 w-7 text-slate-400" />
                 <p className="mt-2 text-sm font-medium text-slate-300">Día libre</p>
-                <p className="mt-1 text-xs text-slate-500">No hay vencimientos ni movimientos para esta fecha.</p>
+                <p className="mt-1 text-xs text-slate-400">No hay vencimientos ni movimientos para esta fecha.</p>
               </div>
             ) : (
               <div className="space-y-2.5">
@@ -454,24 +427,24 @@ export default function CalendarioFinanciero() {
                             }>
                               {statusLabel}
                             </span>
-                            <span className="text-slate-500">{event.type === 'fixed' ? 'Pago fijo' : event.type === 'installment' ? 'Cuota' : 'Gasto'}</span>
+                            <span className="text-slate-400">{event.type === 'fixed' ? 'Pago fijo' : event.type === 'installment' ? 'Cuota' : 'Gasto'}</span>
                           </div>
                           <p className="mt-1.5 text-[11px] leading-5 text-slate-400">{event.detail}</p>
-                          {event.account && <p className="text-[10px] text-slate-500">Cuenta: {event.account}</p>}
+                          {event.account && <p className="text-[10px] text-slate-400">Cuenta: {event.account}</p>}
                         </div>
                       </div>
                       {isPayment && event.canPay && (
                         <button
                           type="button"
                           onClick={() => abrirPago(event)}
-                          className="mt-3 inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-500"
+                          className="mt-3 inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-lg bg-emerald-400 px-3 py-2 text-xs font-semibold text-emerald-950 shadow-sm transition hover:bg-emerald-300"
                         >
                           <Check className="h-4 w-4" />
                           {event.needsLinking ? 'Completar registro del pago' : 'Marcar como pagado'}
                         </button>
                       )}
                       {isPayment && event.status === 'planned' && !event.canPay && (
-                        <p className="mt-2 text-[10px] text-slate-500">Este vencimiento es una previsión. Se habilitará cuando corresponda.</p>
+                        <p className="mt-2 text-[10px] text-slate-400">Este vencimiento es una previsión. Se habilitará cuando corresponda.</p>
                       )}
                     </article>
                   )
@@ -480,13 +453,13 @@ export default function CalendarioFinanciero() {
             )}
           </div>
 
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/65 p-4">
+          <div className="rounded-2xl border border-white/[0.06] bg-slate-900 p-4">
             <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-white">
               <Wallet className="h-4 w-4 text-sky-300" />
               Presupuestos de {month.toLocaleDateString('es-ES', { month: 'long' })}
             </h3>
             {budgetRows.length === 0 ? (
-              <p className="text-xs text-slate-500">No hay presupuestos para este mes.</p>
+              <p className="text-xs text-slate-400">No hay presupuestos para este mes.</p>
             ) : (
               <div className="space-y-4">
                 {budgetRows.map((budget) => (
@@ -498,7 +471,7 @@ export default function CalendarioFinanciero() {
                     <div className="h-2 overflow-hidden rounded-full bg-slate-800">
                       <div className={'h-full rounded-full ' + (budget.percent >= 100 ? 'bg-rose-500' : budget.percent >= 80 ? 'bg-amber-400' : 'bg-emerald-500')} style={{ width: budget.percent + '%' }} />
                     </div>
-                    <div className="mt-1 text-right text-[10px] text-slate-500">{(budget.limit > 0 ? budget.spent / budget.limit * 100 : 0).toFixed(0)} % consumido</div>
+                    <div className="mt-1 text-right text-[10px] text-slate-400">{(budget.limit > 0 ? budget.spent / budget.limit * 100 : 0).toFixed(0)} % consumido</div>
                   </div>
                 ))}
               </div>
@@ -507,7 +480,7 @@ export default function CalendarioFinanciero() {
         </aside>
       </div>
 
-      <p className="flex items-start gap-2 rounded-xl border border-slate-800/80 bg-slate-900/35 px-3.5 py-3 text-[11px] leading-5 text-slate-500">
+      <p className="flex items-start gap-2 rounded-xl border border-white/[0.06] bg-slate-900 px-3.5 py-3 text-[11px] leading-5 text-slate-400">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
         Al confirmar un pago se registra el gasto real y se actualiza el saldo. Las previsiones futuras no descuentan dinero hasta que confirmes el pago.
       </p>
@@ -519,7 +492,7 @@ export default function CalendarioFinanciero() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="calendar-payment-title"
-            className="max-h-[92dvh] w-full max-w-lg space-y-4 overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 p-4 shadow-2xl sm:p-5"
+            className="max-h-[92dvh] w-full max-w-lg space-y-4 overflow-y-auto rounded-2xl border border-white/10 bg-slate-900 p-4 sm:p-5"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
@@ -551,7 +524,7 @@ export default function CalendarioFinanciero() {
                 <FinanceSelect
                   value={paymentDialog.mode}
                   onChange={(event) => setPaymentDialog((current) => ({ ...current, mode: event.target.value, existingTransactionId: '' }))}
-                  className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
+                  className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
                 >
                   <option value="nuevo">Crear un gasto nuevo</option>
                   <option value="existente">Vincular un gasto ya registrado</option>
@@ -567,7 +540,7 @@ export default function CalendarioFinanciero() {
                     required
                     value={paymentDialog.accountId}
                     onChange={(event) => setPaymentDialog((current) => ({ ...current, accountId: event.target.value }))}
-                    className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
+                    className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
                   >
                     <option value="">Seleccionar cuenta</option>
                     {data.accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
@@ -579,7 +552,7 @@ export default function CalendarioFinanciero() {
                     required
                     value={paymentDialog.paidOn}
                     onChange={(event) => setPaymentDialog((current) => ({ ...current, paidOn: event.target.value }))}
-                    className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
+                    className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
                    type="date" />
                 </label>
                 {data.accounts.length === 0 && (
@@ -587,7 +560,7 @@ export default function CalendarioFinanciero() {
                     No tienes una cuenta activa en euros disponible. Activa o crea una cuenta en Cuentas para poder registrar el pago.
                   </p>
                 )}
-                <p className="text-[11px] leading-5 text-slate-500">
+                <p className="text-[11px] leading-5 text-slate-400">
                   Se creará un gasto real por el importe exacto y se actualizará el saldo de la cuenta seleccionada.
                 </p>
               </>
@@ -598,7 +571,7 @@ export default function CalendarioFinanciero() {
                   required
                   value={paymentDialog.existingTransactionId}
                   onChange={(event) => setPaymentDialog((current) => ({ ...current, existingTransactionId: event.target.value }))}
-                  className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
+                  className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
                 >
                   <option value="">Seleccionar gasto existente</option>
                   {availableExistingExpenses.map((expense) => (
@@ -612,7 +585,7 @@ export default function CalendarioFinanciero() {
                     No hay gastos libres por este importe. Cambia a «Crear un gasto nuevo» solo si todavía no lo registraste.
                   </span>
                 )}
-                <span className="mt-1.5 block text-[11px] leading-5 text-slate-500">
+                <span className="mt-1.5 block text-[11px] leading-5 text-slate-400">
                   El gasto quedará vinculado a esta cuota sin crear otro cargo ni descontar otra vez el saldo.
                 </span>
               </label>
@@ -624,7 +597,7 @@ export default function CalendarioFinanciero() {
               </div>
             )}
 
-            <div className="flex flex-col-reverse gap-2 border-t border-slate-800 pt-4 sm:flex-row sm:justify-end">
+            <div className="flex flex-col-reverse gap-2 border-t border-white/[0.06] pt-4 sm:flex-row sm:justify-end">
               <button
                 type="button"
                 onClick={() => { setPaymentDialog(null); setPaymentError('') }}
@@ -635,7 +608,7 @@ export default function CalendarioFinanciero() {
               <button
                 type="submit"
                 disabled={savingPayment || (paymentDialog.mode === 'nuevo' && data.accounts.length === 0) || (paymentDialog.mode === 'existente' && availableExistingExpenses.length === 0)}
-                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-emerald-400 px-4 py-2 text-sm font-semibold text-emerald-950 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {savingPayment ? <RefreshCw className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
                 {savingPayment ? 'Registrando…' : 'Confirmar pago'}

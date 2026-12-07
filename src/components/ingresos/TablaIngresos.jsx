@@ -1,30 +1,52 @@
 import { apiFetch, getIngresos } from '@/lib/api'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { EMPTY_MOVEMENTS, transactionQueryKeys } from '@/lib/transaction-queries'
-import IncomeFilters from '@/components/ingresos/IncomeFilters'
 import IncomeFormDialog from '@/components/ingresos/IncomeFormDialog'
+import FinanceSelect from '@/components/ui/FinanceSelect'
 import { DEFAULT_INCOME_CATEGORIES } from '@/lib/category-catalog'
-import { calculateIncomeAnalytics } from '@/lib/income-analytics'
 import { uniqueCategoryNames } from '@/lib/category-utils'
 import { useState, useMemo, useEffect, useCallback } from 'react';
-import { localDateInputValue, monthKeyFromDate } from '@/lib/finance-core';
+import { localDateInputValue, sumMoney, sumMoneyBy } from '@/lib/finance-core';
+import { PERIOD_TYPES, periodRange, shiftPeriod, inRange, periodLabel, previousPeriodName, percentChange, groupExpensesByDay, categoriesBySpend } from '@/lib/expense-periods';
 import { useConfirmationDialog } from '@/components/ui/ConfirmationDialog';
 import { useDialogFocus } from '@/lib/useDialogFocus';
-
-// ICONOS LUCIDE REACT para ingresos (paleta verde unificada)
 import {
   Download,
-  TrendingUp,
-  TrendingDown,
-  Wallet,
   AlertCircle,
-  RefreshCw,
-  Shield,
-  PieChart,
+  Wallet,
   Plus,
-  Pencil,
   Trash2,
+  Search,
+  ChevronLeft,
+  ChevronRight,
+  Briefcase,
+  Smartphone,
+  Store,
+  TrendingUp,
+  RotateCcw,
+  Gift,
+  House,
 } from 'lucide-react';
+
+const PERIOD_NAMES = { semana: 'Semana', mes: 'Mes', ano: 'Año' }
+
+const euroFormatter = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' })
+const formatEuros = (value) => euroFormatter.format(Number(value || 0))
+
+const CATEGORY_ICONS = [
+  [/n[oó]mina|salario|sueldo|pensi/i, Briefcase],
+  [/bizum/i, Smartphone],
+  [/venta|negocio|freelance|aut[oó]nom/i, Store],
+  [/inversi|inter[eé]s|dividend/i, TrendingUp],
+  [/reembols|devoluci/i, RotateCcw],
+  [/regalo/i, Gift],
+  [/alquiler/i, House],
+]
+
+function categoryIcon(name) {
+  const match = CATEGORY_ICONS.find(([pattern]) => pattern.test(String(name || '')))
+  return match ? match[1] : Wallet
+}
 
 export default function TablaIngresos() {
   const confirm = useConfirmationDialog();
@@ -54,9 +76,11 @@ export default function TablaIngresos() {
   });
 
   // Estados de filtros
-  const [filtroMes, setFiltroMes] = useState('');
+  const [periodType, setPeriodType] = useState('mes');
+  const [periodAnchor, setPeriodAnchor] = useState(() => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' }));
+  const [filtroBusqueda, setFiltroBusqueda] = useState('');
+  const [busquedaAbierta, setBusquedaAbierta] = useState(false);
   const [filtroMetodo, setFiltroMetodo] = useState('');
-  const [filtroCuenta, setFiltroCuenta] = useState('');
   const [filtroCategoria, setFiltroCategoria] = useState('');
 
   // La consulta compartida evita duplicar peticiones entre la tabla y el dashboard.
@@ -159,7 +183,8 @@ export default function TablaIngresos() {
       queryClient.setQueryData(transactionQueryKeys.incomes, (current = []) => editingIngresoId
         ? current.map((item) => item.id === editingIngresoId ? result : item)
         : [result, ...current])
-      setFiltroMes(result.fecha.slice(0, 7))
+      setPeriodType('mes')
+      setPeriodAnchor(String(result.fecha || '').slice(0, 10) || localDateInputValue())
       setNuevoIngreso({
         concepto: '', monto: '', fecha: localDateInputValue(),
         categoria: 'Nómina', cuentaId: '', metodo: 'Transferencia',
@@ -201,245 +226,164 @@ export default function TablaIngresos() {
     }
   }
 
-  // ========== FUNCIONES PARA DATOS DINÁMICOS ==========
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' })
+  const range = useMemo(() => periodRange(periodType, periodAnchor), [periodType, periodAnchor])
+  const previousRange = useMemo(() => periodRange(periodType, shiftPeriod(periodType, periodAnchor, -1)), [periodType, periodAnchor])
+  const isCurrentPeriod = range?.start === periodRange(periodType, today)?.start
+  const busqueda = filtroBusqueda.trim().toLocaleLowerCase('es')
 
-  // 1. Obtener meses únicos de los datos
-  const obtenerMesesDisponibles = useMemo(() => {
-    const mesesSet = new Set();
-    
-    ingresosMensuales.forEach(ingreso => {
-      if (ingreso.fecha) {
-        try {
-          const monthKey = monthKeyFromDate(ingreso.fecha);
-          if (monthKey) mesesSet.add(monthKey);
-        } catch (error) {
-          console.error('Error procesando fecha:', ingreso.fecha, error);
-        }
-      }
-    });
-    
-    // Convertir a array y ordenar descendente (más reciente primero)
-    const mesesArray = Array.from(mesesSet);
-    return mesesArray.sort((a, b) => b.localeCompare(a));
-  }, [ingresosMensuales]);
-
-  // 2. Obtener métodos de recepción únicos
-  const metodosRecepcionDisponibles = useMemo(() => {
-    const metodosSet = new Set();
-    ingresosMensuales.forEach(ingreso => {
-      if (ingreso.metodo) metodosSet.add(ingreso.metodo);
-    });
-    return Array.from(metodosSet).sort();
-  }, [ingresosMensuales]);
-
-  // 3. Obtener cuentas únicas
-  const cuentasDisponibles = useMemo(() => {
-    const cuentasSet = new Set();
-    ingresosMensuales.forEach(ingreso => {
-      if (ingreso.cuenta) cuentasSet.add(ingreso.cuenta);
-    });
-    return Array.from(cuentasSet).sort();
-  }, [ingresosMensuales]);
-
-  // El formulario y el filtro comparten el catálogo del usuario y conservan categorías históricas.
+  // El formulario comparte el catálogo del usuario y conserva categorías históricas.
   const categoriasDisponibles = useMemo(() => uniqueCategoryNames([
     ...categoriasCatalogo,
     ...ingresosMensuales.map((ingreso) => ingreso.categoria),
   ]), [categoriasCatalogo, ingresosMensuales]);
 
-  // 5. Función para formatear mes a texto
-  const formatearMesTexto = (mesFormato) => {
-    if (!mesFormato) return '';
-    const [año, mes] = mesFormato.split('-');
-    const fecha = new Date(año, parseInt(mes) - 1);
-    return fecha.toLocaleDateString('es-ES', { 
-      month: 'long', 
-      year: 'numeric' 
-    });
-  };
+  const metodosDisponibles = useMemo(() => Array.from(new Set(
+    ingresosMensuales.map((ingreso) => ingreso.metodo).filter(Boolean),
+  )).sort(), [ingresosMensuales]);
 
-  // 6. Obtener mes actual en formato YYYY-MM
-  const mesActual = useMemo(() => {
-    const ahora = new Date();
-    return `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}`;
-  }, []);
+  // Solo ingresos contabilizados en el libro mayor; las previsiones no alteran saldos.
+  const ingresosDelPeriodo = useMemo(() => ingresosMensuales.filter((ingreso) =>
+    inRange(ingreso.fecha, range) && (!filtroMetodo || ingreso.metodo === filtroMetodo),
+  ), [ingresosMensuales, range, filtroMetodo])
 
-  // ========== FILTRADO DE DATOS ==========
-  const ingresosFiltrados = useMemo(() => {
-    return ingresosMensuales.filter(ingreso => {
-      if (ingreso.fecha) {
-        const mesIngreso = monthKeyFromDate(ingreso.fecha);
-        if (!mesIngreso) return false;
-        
-        const cumpleMes = !filtroMes || mesIngreso === filtroMes;
-        const cumpleMetodo = !filtroMetodo || ingreso.metodo === filtroMetodo;
-        const cumpleCuenta = !filtroCuenta || ingreso.cuenta === filtroCuenta;
-        const cumpleCategoria = !filtroCategoria || ingreso.categoria === filtroCategoria;
-        
-        return cumpleMes && cumpleMetodo && cumpleCuenta && cumpleCategoria;
-      }
-      return false;
-    });
-  }, [ingresosMensuales, filtroMes, filtroMetodo, filtroCuenta, filtroCategoria]);
+  const ingresosPeriodoAnterior = useMemo(() => ingresosMensuales.filter((ingreso) =>
+    inRange(ingreso.fecha, previousRange) && (!filtroMetodo || ingreso.metodo === filtroMetodo),
+  ), [ingresosMensuales, previousRange, filtroMetodo])
 
-  // Los cálculos de análisis se mantienen fuera del componente para facilitar sus pruebas.
-  const incomeAnalytics = useMemo(() => calculateIncomeAnalytics({
-    filteredIncomes: ingresosFiltrados,
-    allIncomes: ingresosMensuales,
-    currentMonth: mesActual,
-    selectedMonth: filtroMes,
-    availableMonths: obtenerMesesDisponibles,
-    formatMonth: (monthKey) => {
-      const [year, month] = monthKey.split('-')
-      return new Date(Number(year), Number(month) - 1).toLocaleDateString('es-ES', {
-        month: 'long',
-        year: 'numeric',
-      })
-    },
-  }), [ingresosFiltrados, ingresosMensuales, mesActual, filtroMes, obtenerMesesDisponibles])
+  const categoriasDelPeriodo = useMemo(() => categoriesBySpend(ingresosDelPeriodo), [ingresosDelPeriodo])
 
-  const {
-    total,
-    estadisticasCategorias,
-    resumenCategorias,
-    analisisTiposIngresos,
-    categoriaPrincipal,
-    cuentaMasUsada,
-    metodoMasComun,
-    analisisFrecuencia,
-    alertasIngresos,
-    sugerenciaCrecimiento,
-    metaIngresos,
-    proximosIngresos,
-    tendenciaMensual,
-  } = incomeAnalytics
+  const ingresosFiltrados = useMemo(() => ingresosDelPeriodo.filter((ingreso) => {
+    const categoria = String(ingreso.categoria || '').trim() || 'Sin categoría'
+    if (filtroCategoria && categoria !== filtroCategoria) return false
+    if (busqueda && !String(ingreso.concepto || '').toLocaleLowerCase('es').includes(busqueda)) return false
+    return true
+  }), [ingresosDelPeriodo, filtroCategoria, busqueda])
 
-  const filtrosActivos = [filtroMes, filtroMetodo, filtroCuenta, filtroCategoria].filter(Boolean).length
+  const totalPeriodo = useMemo(() => sumMoney(ingresosDelPeriodo, (ingreso) => ingreso.monto || 0), [ingresosDelPeriodo])
+  const totalAnterior = useMemo(() => sumMoney(ingresosPeriodoAnterior, (ingreso) => ingreso.monto || 0), [ingresosPeriodoAnterior])
+  const variacion = percentChange(totalPeriodo, totalAnterior)
+  const grupos = useMemo(() => groupExpensesByDay(ingresosFiltrados, today), [ingresosFiltrados, today])
 
-  // 13. Exportar CSV mejorado (igual que TablaGastos)
+  const resumenCategorias = useMemo(() => {
+    const totals = sumMoneyBy(
+      ingresosDelPeriodo,
+      (ingreso) => String(ingreso.categoria || '').trim() || 'Sin categoría',
+      (ingreso) => ingreso.monto || 0,
+    )
+    return Object.entries(totals)
+      .map(([categoria, importe]) => ({ categoria, importe }))
+      .sort((a, b) => b.importe - a.importe)
+      .slice(0, 4)
+  }, [ingresosDelPeriodo])
+
+  const cambiarTipoPeriodo = (type) => {
+    setPeriodType(type)
+    setPeriodAnchor(today)
+  }
+
+  // Exportar CSV del periodo y los filtros visibles.
   const exportarCSV = () => {
-    const headers = ['Fecha', 'Concepto', 'Método', 'Categoría', 'Tipo', 'Cuenta', 'Monto'];
-    const filas = ingresosFiltrados.map(i => {
-      const tipo = estadisticasCategorias[i.categoria]?.tipo || 'variable';
-      return [i.fecha, i.concepto, i.metodo, i.categoria, tipo, i.cuenta, i.monto].join(',');
-    });
-    
+    const headers = ['Fecha', 'Concepto', 'Método', 'Categoría', 'Cuenta', 'Monto'];
+    const filas = ingresosFiltrados.map(i => [i.fecha, i.concepto, i.metodo, i.categoria, i.cuenta, i.monto].join(','));
     const csv = [headers.join(','), ...filas].join('\n');
-    
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `ingresos_${filtroMes || 'todos'}_${new Date().toISOString().slice(0,10)}.csv`;
+    link.download = `ingresos_${range?.start || 'todos'}_${range?.end || ''}.csv`;
     link.click();
-    
     setTimeout(() => URL.revokeObjectURL(url), 100);
   };
 
   // ========== ESTADOS DE CARGA Y ERROR ==========
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center">
-        <div className="text-center">
-          <RefreshCw className="h-12 w-12 text-emerald-400 animate-spin mx-auto mb-4" />
-          <p className="text-slate-400 text-lg">Cargando ingresos desde Supabase...</p>
-          <p className="text-slate-400 text-sm mt-2">Conectando con tu base de datos</p>
-        </div>
+      <div role="status" className="mx-auto w-full max-w-3xl animate-pulse space-y-4 pt-2">
+        <div className="h-11 rounded-xl bg-slate-900" />
+        <div className="h-24 rounded-2xl bg-slate-900" />
+        <div className="h-64 rounded-2xl bg-slate-900" />
+        <span className="sr-only">Cargando tus ingresos…</span>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="min-h-screen bg-slate-950 p-6">
-        <div className="max-w-2xl mx-auto mt-20">
-          <div className="bg-red-900/20 border border-red-800/30 rounded-xl p-6">
-            <div className="flex items-center gap-3 mb-4">
-              <AlertCircle className="h-8 w-8 text-red-400" />
-              <h2 className="text-xl font-bold text-white">Error al cargar ingresos</h2>
-            </div>
-            <p className="text-slate-300 mb-4">{error}</p>
-            <p className="text-slate-400 text-sm mb-6">
-              No se muestran importes hasta recuperar los datos reales. Comprueba la conexión y vuelve a intentarlo.
-            </p>
-            <button
-              onClick={() => window.location.reload()}
-              className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium transition"
-            >
-              Reintentar
-            </button>
-          </div>
+      <div className="mx-auto mt-10 max-w-2xl rounded-2xl border border-rose-400/20 bg-rose-500/[0.06] p-6">
+        <div className="mb-3 flex items-center gap-3">
+          <AlertCircle className="h-6 w-6 text-rose-300" />
+          <h2 className="text-lg font-semibold text-slate-100">No se pudieron cargar tus ingresos</h2>
         </div>
+        <p className="mb-2 text-sm text-slate-300">{error}</p>
+        <p className="mb-4 text-sm text-slate-400">No se muestran importes hasta recuperar los datos reales. Comprueba la conexión y vuelve a intentarlo.</p>
+        <button
+          onClick={() => window.location.reload()}
+          className="min-h-11 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-950"
+        >
+          Reintentar
+        </button>
       </div>
     );
   }
 
+  const chipClass = (active) => 'min-h-9 shrink-0 whitespace-nowrap rounded-full px-3.5 text-xs transition-colors ' +
+    (active ? 'bg-slate-100 font-semibold text-slate-950' : 'border border-white/10 font-medium text-slate-300 hover:bg-slate-800')
+
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6 px-1 pb-10 sm:px-0">
+    <div className="mx-auto w-full max-w-3xl space-y-5 pb-10">
       {formError && !formOpen && (
         <p role="alert" className="rounded-xl border border-rose-800/50 bg-rose-950/30 px-4 py-3 text-sm text-rose-200">{formError}</p>
       )}
 
-      {/* CABECERA PRINCIPAL, CON LA MISMA JERARQUÍA VISUAL QUE GASTOS */}
-      <section className="relative isolate overflow-hidden rounded-[26px] border border-slate-800/90 bg-gradient-to-br from-[#101b2d] via-slate-900 to-[#142b2a] p-5 shadow-2xl shadow-black/20 sm:p-7">
-        <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-emerald-500/10 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 left-1/3 h-48 w-48 rounded-full bg-cyan-500/5 blur-3xl" />
-        <div className="relative flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
-          <div className="min-w-0 flex-1">
-            <div className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-emerald-300">
-              <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.8)]" />
-              Control de entradas
-            </div>
-            <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">Ingresos</h1>
-            <p className="mt-1.5 max-w-xl text-sm text-slate-400">Una visión clara de cada entrada de dinero y de cómo se compone.</p>
-            <div className="mt-6 flex flex-wrap items-end gap-x-8 gap-y-4">
-              <div>
-                <p className="mb-1 text-xs font-medium uppercase tracking-wider text-slate-400">{filtroMes ? formatearMesTexto(filtroMes) : 'Total histórico filtrado'}</p>
-                <p className="text-4xl font-bold tracking-tight tabular-nums text-emerald-300 sm:text-5xl">+€{total.toFixed(2)}</p>
-              </div>
-              <div className="hidden h-12 w-px bg-slate-700 sm:block" />
-              <div className="pb-1">
-                <p className="text-xs font-medium uppercase tracking-wider text-slate-400">Movimientos</p>
-                <p className="mt-1 text-2xl font-semibold tabular-nums text-white">{ingresosFiltrados.length}</p>
-              </div>
-              <div className="pb-1">
-                <p className="text-xs font-medium uppercase tracking-wider text-slate-400">Promedio por ingreso</p>
-                <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-200">€{(ingresosFiltrados.length ? total / ingresosFiltrados.length : 0).toFixed(2)}</p>
-              </div>
-            </div>
-            {tendenciaMensual.cambio !== 0 && (
-              <div className={`mt-4 inline-flex max-w-full items-center gap-2 rounded-full border border-slate-700/80 bg-slate-950/40 px-3 py-1.5 text-xs ${tendenciaMensual.tendencia === 'subiendo' ? 'text-emerald-300' : tendenciaMensual.tendencia === 'bajando' ? 'text-rose-300' : 'text-slate-400'}`}>
-                {tendenciaMensual.tendencia === 'subiendo' ? <TrendingUp className="h-3.5 w-3.5 shrink-0" /> : <TrendingDown className="h-3.5 w-3.5 shrink-0" />}
-                <span className="truncate">{tendenciaMensual.mensaje}</span>
-              </div>
-            )}
-          </div>
-          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row xl:min-w-[250px] xl:flex-col">
-            <button onClick={abrirNuevoIngreso} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 text-sm font-semibold text-white shadow-lg shadow-emerald-950/30 transition hover:-translate-y-0.5 hover:bg-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-400/50">
-              <Plus className="h-4 w-4" />Nuevo ingreso
+      <div className="flex items-center gap-2">
+        <div role="tablist" aria-label="Periodo" className="grid flex-1 grid-cols-3 rounded-xl bg-slate-900 p-1">
+          {PERIOD_TYPES.map((type) => (
+            <button
+              key={type}
+              type="button"
+              role="tab"
+              aria-selected={periodType === type}
+              onClick={() => cambiarTipoPeriodo(type)}
+              className={'min-h-10 rounded-[9px] text-[13px] font-semibold transition-colors ' + (periodType === type ? 'bg-slate-700 text-slate-100' : 'text-slate-400 hover:text-slate-200')}
+            >
+              {PERIOD_NAMES[type]}
             </button>
-            <button onClick={exportarCSV} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-700/80 bg-slate-950/40 px-5 py-3.5 text-sm font-semibold text-slate-200 transition hover:border-emerald-400/40 hover:bg-slate-800">
-              <Download className="h-4 w-4" />Exportar movimientos
-            </button>
-          </div>
+          ))}
         </div>
+        <button type="button" onClick={() => setBusquedaAbierta((open) => !open)} aria-expanded={busquedaAbierta} aria-label="Buscar ingreso" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-slate-900 text-slate-300 transition hover:bg-slate-800"><Search className="h-[18px] w-[18px]" /></button>
+        <button type="button" onClick={abrirNuevoIngreso} aria-label="Nuevo ingreso" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-400 text-emerald-950 transition hover:bg-emerald-300"><Plus className="h-5 w-5" strokeWidth={2.4} /></button>
+      </div>
 
-        <div className="relative mt-6 grid grid-cols-1 gap-4 border-t border-slate-700/70 pt-4 lg:grid-cols-[minmax(0,1fr)_minmax(260px,0.8fr)] lg:items-center">
-          <div className="min-w-0">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="font-semibold text-slate-300">Objetivo mensual · €{metaIngresos.meta.toFixed(2)}</span>
-              <span className="font-semibold tabular-nums text-emerald-300">{metaIngresos.progreso.toFixed(1)}%</span>
-            </div>
-            <div className="h-2 overflow-hidden rounded-full bg-slate-800">
-              <div className={`h-full rounded-full transition-all duration-700 ${metaIngresos.alcanzada ? 'bg-emerald-300' : 'bg-gradient-to-r from-emerald-600 to-emerald-400'}`} style={{ width: `${Math.min(metaIngresos.progreso, 100)}%` }} />
-            </div>
-            <p className="mt-2 text-xs text-slate-400">{metaIngresos.alcanzada ? 'Objetivo mensual alcanzado' : `Faltan €${Math.max(0, metaIngresos.meta - total).toFixed(2)} para alcanzar el objetivo`}</p>
-          </div>
-          <div className="flex flex-col gap-2 text-xs leading-relaxed text-slate-400 lg:border-l lg:border-slate-700/70 lg:pl-5">
-            <span className="inline-flex items-center gap-2 font-semibold text-slate-300"><Shield className="h-3.5 w-3.5 text-emerald-400" />Datos contabilizados</span>
-            <span>Solo se muestran ingresos reales registrados en tus cuentas; las previsiones no alteran tus saldos.</span>
+      {busquedaAbierta && (
+        <label className="relative block">
+          <span className="sr-only">Buscar por concepto</span>
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            autoFocus
+            type="search"
+            value={filtroBusqueda}
+            onChange={(event) => setFiltroBusqueda(event.target.value)}
+            placeholder="Buscar por concepto o pagador"
+            className="min-h-11 w-full rounded-xl border border-white/10 bg-slate-950 pl-10 pr-3 text-sm text-slate-100 outline-none placeholder:text-slate-400 focus:border-emerald-400"
+          />
+        </label>
+      )}
+
+      <section aria-label="Resumen del periodo">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-xs font-medium text-slate-400">Recibido · {periodLabel(periodType, periodAnchor, today)}</p>
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={() => setPeriodAnchor(shiftPeriod(periodType, periodAnchor, -1))} aria-label="Periodo anterior" className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-900 hover:text-slate-100"><ChevronLeft className="h-5 w-5" /></button>
+            <button type="button" disabled={isCurrentPeriod} onClick={() => setPeriodAnchor(shiftPeriod(periodType, periodAnchor, 1))} aria-label="Periodo siguiente" className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-900 hover:text-slate-100 disabled:opacity-30"><ChevronRight className="h-5 w-5" /></button>
           </div>
         </div>
+        <p className="mt-1 text-[2.25rem] font-bold leading-none tracking-[-0.03em] tabular-nums text-emerald-400">+{formatEuros(totalPeriodo)}</p>
+        <p className="mt-2 text-[13px] text-slate-400">
+          {variacion === null
+            ? ingresosDelPeriodo.length + (ingresosDelPeriodo.length === 1 ? ' ingreso' : ' ingresos')
+            : <><span className={variacion >= 0 ? 'text-emerald-400' : 'text-rose-300'}>{variacion >= 0 ? '▲' : '▼'} {Math.abs(variacion)} %</span> respecto {previousPeriodName(periodType)}</>}
+        </p>
       </section>
 
       <IncomeFormDialog
@@ -461,140 +405,111 @@ export default function TablaIngresos() {
         setFormError={setFormError}
       />
 
-      <IncomeFilters
-        filtrosActivos={filtrosActivos}
-        filtroMes={filtroMes}
-        setFiltroMes={setFiltroMes}
-        filtroMetodo={filtroMetodo}
-        setFiltroMetodo={setFiltroMetodo}
-        filtroCuenta={filtroCuenta}
-        setFiltroCuenta={setFiltroCuenta}
-        filtroCategoria={filtroCategoria}
-        setFiltroCategoria={setFiltroCategoria}
-        obtenerMesesDisponibles={obtenerMesesDisponibles}
-        formatearMesTexto={formatearMesTexto}
-        metodosRecepcionDisponibles={metodosRecepcionDisponibles}
-        cuentasDisponibles={cuentasDisponibles}
-        categoriasDisponibles={categoriasDisponibles}
-      />
+      {categoriasDelPeriodo.length > 0 && (
+        <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0" role="group" aria-label="Filtrar por categoría">
+          <button type="button" aria-pressed={!filtroCategoria} onClick={() => setFiltroCategoria('')} className={chipClass(!filtroCategoria)}>Todas</button>
+          {categoriasDelPeriodo.map((categoria) => (
+            <button key={categoria} type="button" aria-pressed={filtroCategoria === categoria} onClick={() => setFiltroCategoria(filtroCategoria === categoria ? '' : categoria)} className={chipClass(filtroCategoria === categoria)}>{categoria}</button>
+          ))}
+        </div>
+      )}
 
-      {resumenCategorias.length > 0 && (
-        <section className="rounded-2xl border border-slate-800/90 bg-[#0f1a2a] p-4 shadow-lg shadow-black/10 sm:p-5">
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <div>
-              <h2 className="text-sm font-semibold text-white">De dónde vienen tus ingresos</h2>
-              <p className="mt-1 text-xs text-slate-400">Fuentes principales del periodo seleccionado</p>
-            </div>
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-300"><PieChart className="h-4 w-4" /></span>
-          </div>
-          <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
-            {resumenCategorias.map((item) => (
-              <div key={item.categoria} className="min-w-0">
-                <div className="mb-2 flex items-center justify-between gap-3 text-xs">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span className="truncate font-semibold text-slate-200">{item.categoria}</span>
-                    <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-medium ${item.tipo === 'fijo' ? 'bg-emerald-500/10 text-emerald-200' : 'bg-amber-500/10 text-amber-200'}`}>{item.tipo === 'fijo' ? 'Fijo' : 'Variable'}</span>
+      {!filtroCategoria && resumenCategorias.length > 1 && (
+        <section aria-label="De dónde viene tu dinero" className="rounded-2xl border border-white/[0.06] bg-slate-900 p-4">
+          <h2 className="mb-3 text-sm font-semibold text-slate-100">De dónde viene tu dinero</h2>
+          <div className="space-y-3">
+            {resumenCategorias.map((item) => {
+              const porcentaje = totalPeriodo > 0 ? Math.round((item.importe / totalPeriodo) * 100) : 0;
+              return (
+                <div key={item.categoria} className="min-w-0">
+                  <div className="mb-1.5 flex items-center justify-between gap-3 text-xs">
+                    <span className="truncate font-medium text-slate-200">{item.categoria}</span>
+                    <span className="shrink-0 tabular-nums text-slate-400">{formatEuros(item.importe)} · {porcentaje} %</span>
                   </div>
-                  <span className="shrink-0 tabular-nums text-slate-400">€{item.total.toFixed(2)} <span className="text-slate-400">· {item.porcentaje.toFixed(0)}%</span></span>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-slate-800">
+                    <div className="h-full rounded-full bg-emerald-400" style={{ width: porcentaje + '%' }} />
+                  </div>
                 </div>
-                <div className="h-2 overflow-hidden rounded-full bg-slate-800">
-                  <div className={`h-full rounded-full transition-all duration-300 ${item.tipo === 'fijo' ? 'bg-gradient-to-r from-emerald-500 to-emerald-300' : 'bg-gradient-to-r from-amber-500 to-orange-400'}`} style={{ width: `${Math.min(item.porcentaje, 100)}%` }} />
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-800/80 pt-3 text-[11px] text-slate-400">
-            <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-emerald-400" />Ingresos fijos · €{analisisTiposIngresos.fijos.toFixed(2)}</span>
-            <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-amber-400" />Ingresos variables · €{analisisTiposIngresos.variables.toFixed(2)}</span>
+              );
+            })}
           </div>
         </section>
       )}
 
-<section aria-label="Todos los ingresos" className="min-w-0 overflow-hidden rounded-2xl border border-slate-800/90 bg-[#0f1a2a] shadow-xl shadow-black/10">
-            <div className="flex flex-col gap-3 border-b border-slate-800/80 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-base font-semibold text-white">
-                    {filtroMes ? 'Ingresos de ' + formatearMesTexto(filtroMes) : 'Todos los ingresos'}
-                  </h2>
-                  <span className="rounded-full border border-slate-700 bg-slate-900 px-2.5 py-1 text-[10px] font-semibold tabular-nums text-slate-300">
-                    {ingresosFiltrados.length} {ingresosFiltrados.length === 1 ? 'movimiento' : 'movimientos'}
-                  </span>
-                </div>
-                <p className="mt-1 text-xs text-slate-400">Un listado claro de tus entradas registradas</p>
-              </div>
-              <div className="flex items-center justify-between gap-3 sm:justify-end">
-                <span className="text-xs text-slate-400">Total del listado</span>
-                <strong className="text-sm font-bold tabular-nums text-emerald-300">+€{total.toFixed(2)}</strong>
-              </div>
-            </div>
+      <section aria-label="Todos los ingresos" className="min-w-0">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold text-slate-100">Movimientos</h2>
+          <div className="flex items-center gap-1">
+            <label className="relative">
+              <span className="sr-only">Método de recepción</span>
+              <FinanceSelect value={filtroMetodo} onChange={(e) => setFiltroMetodo(e.target.value)} className="min-h-9 rounded-lg border border-white/10 bg-slate-900 px-2.5 text-xs text-slate-300 outline-none">
+                <option value="">Todos los métodos</option>
+                {metodosDisponibles.map((metodo) => <option key={metodo} value={metodo}>{metodo}</option>)}
+              </FinanceSelect>
+            </label>
+            <button type="button" onClick={exportarCSV} disabled={!ingresosFiltrados.length} aria-label="Exportar movimientos" title="Exportar movimientos" className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-900 hover:text-slate-100 disabled:opacity-30"><Download className="h-4 w-4" /></button>
+          </div>
+        </div>
 
-            {ingresosFiltrados.length === 0 ? (
-              <div className="px-5 py-12 text-center">
-                <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-800 text-slate-400">
-                  <Wallet className="h-5 w-5" />
-                </span>
-                <p className="mt-3 text-sm font-semibold text-slate-200">No hay ingresos para mostrar</p>
-                <p className="mt-1 text-xs text-slate-400">Prueba a cambiar los filtros o registra un nuevo ingreso.</p>
-              </div>
-            ) : (
-              <div role="list" aria-label="Movimientos de ingresos" className="divide-y divide-slate-800/80">
-                {ingresosFiltrados.map((ingreso) => {
+        {ingresosFiltrados.length === 0 ? (
+          <div className="mt-3 rounded-2xl border border-white/[0.06] bg-slate-900 px-5 py-12 text-center">
+            <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-800 text-slate-400">
+              <Wallet className="h-5 w-5" />
+            </span>
+            <p className="mt-3 text-sm font-semibold text-slate-200">No hay ingresos en este periodo</p>
+            <p className="mt-1 text-xs text-slate-400">Cambia el periodo o los filtros, o registra un nuevo ingreso.</p>
+          </div>
+        ) : (
+          <div role="list" aria-label="Movimientos de ingresos">
+            {grupos.map((grupo) => (
+              <div key={grupo.key} role="presentation">
+                <p className="mb-0.5 mt-5 flex justify-between text-xs font-semibold text-slate-400">
+                  <span>{grupo.label}</span>
+                  <span className="tabular-nums">+{formatEuros(grupo.total)}</span>
+                </p>
+                {grupo.items.map((ingreso, index) => {
                   const cuentaNombre = String(ingreso.cuenta || '').trim();
-                  const tipo = estadisticasCategorias[ingreso.categoria]?.tipo || 'variable';
+                  const CategoryIcon = categoryIcon(ingreso.categoria)
                   return (
-                    <article role="listitem" key={ingreso.id} className="flex min-w-0 items-center gap-3 px-4 py-3.5 transition-colors hover:bg-slate-800/30 sm:px-5">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-400/15 bg-emerald-500/10 text-emerald-300">
-                        <Wallet className="h-[18px] w-[18px]" />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex min-w-0 flex-wrap items-center gap-2">
-                          <p className="max-w-full truncate text-sm font-semibold text-slate-100">{ingreso.concepto}</p>
-                          <span className="max-w-full truncate rounded-md bg-slate-800 px-2 py-0.5 text-[10px] font-medium text-slate-300">{ingreso.categoria || 'Sin categoría'}</span>
-                          <span className={`rounded-md px-2 py-0.5 text-[10px] font-medium ${tipo === 'fijo' ? 'bg-emerald-500/10 text-emerald-200' : 'bg-amber-500/10 text-amber-200'}`}>{tipo === 'fijo' ? 'Fijo' : 'Variable'}</span>
-                        </div>
-                        <p className="mt-1 truncate text-[11px] text-slate-400">
-                          <span>{String(ingreso.fecha || '').slice(0, 10)}</span>
-                          <span className="px-1.5 text-slate-700">·</span>
-                          <span aria-label="Cuenta de entrada">{cuentaNombre || 'Sin cuenta registrada'}</span>
-                          <span className="px-1.5 text-slate-700">·</span>
-                          <span>{ingreso.metodo || 'Sin método'}</span>
-                        </p>
-                      </div>
-                      <div className="flex shrink-0 flex-col items-end gap-2 sm:flex-row sm:items-center">
-                        <strong className="whitespace-nowrap text-sm font-bold tabular-nums text-emerald-300">+€{Number(ingreso.monto || 0).toFixed(2)}</strong>
-                        <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            disabled={saving}
-                            onClick={() => editarIngreso(ingreso)}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700 text-slate-400 transition hover:border-sky-500/40 hover:bg-sky-500/10 hover:text-sky-300 disabled:opacity-40"
-                            title="Editar ingreso"
-                            aria-label={`Editar ingreso ${ingreso.concepto || ''}`}
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            disabled={saving}
-                            onClick={() => eliminarIngreso(ingreso)}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700 text-slate-400 transition hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-300 disabled:opacity-40"
-                            title="Anular ingreso"
-                            aria-label={`Anular ingreso ${ingreso.concepto || ''}`}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      </div>
+                    <article role="listitem" key={ingreso.id} className={`flex min-w-0 items-center gap-3 py-3 ${index > 0 ? 'border-t border-white/[0.06]' : ''}`}>
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => editarIngreso(ingreso)}
+                        className="flex min-w-0 flex-1 items-center gap-3 text-left disabled:opacity-60"
+                        title="Editar ingreso"
+                        aria-label={`Editar ingreso ${ingreso.concepto || ''}`}
+                      >
+                        <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[11px] bg-emerald-400/10 text-emerald-300">
+                          <CategoryIcon className="h-[17px] w-[17px]" strokeWidth={1.8} />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium text-slate-100">{ingreso.concepto}</span>
+                          <span className="block truncate text-xs text-slate-400">
+                            {ingreso.categoria || 'Sin categoría'} · <span aria-label="Cuenta de entrada">{cuentaNombre || 'Sin cuenta registrada'}</span>{ingreso.metodo ? ' · ' + ingreso.metodo : ''}
+                          </span>
+                        </span>
+                        <strong className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-emerald-400">+{formatEuros(ingreso.monto)}</strong>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => eliminarIngreso(ingreso)}
+                        className="flex h-11 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-300 disabled:opacity-40"
+                        title="Anular ingreso"
+                        aria-label={`Anular ingreso ${ingreso.concepto || ''}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
                     </article>
                   );
                 })}
               </div>
-            )}
-            <div className="border-t border-slate-800/80 bg-slate-950/30 px-4 py-2.5 sm:px-5">
-              <p className="text-[11px] text-slate-400">Solo se muestran ingresos contabilizados en tus cuentas.</p>
-            </div>
-          </section>
+            ))}
+          </div>
+        )}
+        <p className="mt-4 text-[11px] text-slate-400">Solo se muestran ingresos contabilizados en tus cuentas; las previsiones no alteran tus saldos.</p>
+      </section>
     </div>
   );
 }

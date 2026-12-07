@@ -16,7 +16,7 @@ export default function PagoFijoForm({
   return (
     <>
 {mostrarFormPagoFijo && (
-        <div ref={pagoFijoFormRef} className="mb-6 scroll-mt-24 bg-slate-900/80 border border-slate-800 rounded-xl p-6">
+        <div ref={pagoFijoFormRef} className="mb-6 scroll-mt-24 bg-slate-900 border border-white/[0.06] rounded-xl p-6">
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-xl font-bold text-white">{editingPagoFijoId ? 'Editar pago fijo' : 'Nuevo pago fijo'}</h2>
             <button
@@ -38,7 +38,7 @@ export default function PagoFijoForm({
                   type="text"
                   value={pagoFijo.nombre}
                   onChange={(e) => setPagoFijo({...pagoFijo, nombre: e.target.value})}
-                  className="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition"
+                  className="w-full px-4 py-3 bg-slate-800 border border-white/10 rounded-lg text-white placeholder-slate-500 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition"
                   placeholder="Ej: Netflix, Alquiler..."
                 />
               </div>
@@ -57,7 +57,7 @@ export default function PagoFijoForm({
                     value={pagoFijo.monto}
                     onChange={(e) => setPagoFijo({...pagoFijo, monto: e.target.value})}
                     step="0.01"
-                    className="w-full pl-10 pr-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition"
+                    className="w-full pl-10 pr-4 py-3 bg-slate-800 border border-white/10 rounded-lg text-white placeholder-slate-500 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition"
                     placeholder="0.00"
                   />
                 </div>
@@ -70,7 +70,7 @@ export default function PagoFijoForm({
                 <FinanceSelect
                   value={pagoFijo.categoria}
                   onChange={(e) => setPagoFijo({...pagoFijo, categoria: e.target.value})}
-                  className="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition"
+                  className="w-full px-4 py-3 bg-slate-800 border border-white/10 rounded-lg text-white focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition"
                 >
                   {categoriasConfiguracion.map((category) => <option key={category} value={category}>{category}</option>)}
                 </FinanceSelect>
@@ -83,7 +83,7 @@ export default function PagoFijoForm({
                 <FinanceSelect
                   value={pagoFijo.metodo}
                   onChange={(e) => setPagoFijo({...pagoFijo, metodo: e.target.value})}
-                  className="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition"
+                  className="w-full px-4 py-3 bg-slate-800 border border-white/10 rounded-lg text-white focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition"
                 >
                   <option value="Tarjeta">Tarjeta</option>
                   <option value="Transferencia">Transferencia</option>
@@ -100,7 +100,7 @@ export default function PagoFijoForm({
                 <FinanceSelect
                   value={pagoFijo.frecuencia}
                   onChange={(e) => setPagoFijo({...pagoFijo, frecuencia: e.target.value})}
-                  className="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition"
+                  className="w-full px-4 py-3 bg-slate-800 border border-white/10 rounded-lg text-white focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition"
                 >
                   <option value="semanal">Semanal</option>
                   <option value="quincenal">Quincenal</option>
@@ -118,11 +118,11 @@ export default function PagoFijoForm({
                 <FinanceDatePicker
                   value={pagoFijo.fechaInicio}
                   onChange={(e) => setPagoFijo({...pagoFijo, fechaInicio: e.target.value})}
-                  className="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition"
+                  className="w-full px-4 py-3 bg-slate-800 border border-white/10 rounded-lg text-white focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition"
                  type="date" />
               </div>
 
-              <div className="md:col-span-2 flex items-center gap-3 rounded-lg border border-slate-700 bg-slate-800/50 p-3">
+              <div className="md:col-span-2 flex items-center gap-3 rounded-lg border border-white/10 bg-slate-800/50 p-3">
                 <input
                   id="pago-fijo-notificacion"
                   type="checkbox"
@@ -138,11 +138,11 @@ export default function PagoFijoForm({
 
               <div className="md:col-span-2">
                 <label className="block text-sm font-medium text-slate-300 mb-2">Notas (opcional)</label>
-                <textarea rows={2} value={pagoFijo.notas || ''} onChange={(e) => setPagoFijo({ ...pagoFijo, notas: e.target.value })} className="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white" />
+                <textarea rows={2} value={pagoFijo.notas || ''} onChange={(e) => setPagoFijo({ ...pagoFijo, notas: e.target.value })} className="w-full px-4 py-3 bg-slate-800 border border-white/10 rounded-lg text-white" />
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
+            <div className="flex items-center justify-end gap-3 pt-4 border-t border-white/[0.06]">
               <button
                 type="button"
                 onClick={() => { setMostrarFormPagoFijo(false); setEditingPagoFijoId(null); }}

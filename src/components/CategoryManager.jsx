@@ -165,7 +165,7 @@ export default function CategoryManager() {
             <h2 className="text-sm font-semibold text-slate-100">Mis categorías</h2>
             <span className="rounded-full bg-slate-800 px-2 py-0.5 text-[10px] tabular-nums text-slate-300">{items.filter((item) => item.is_active).length}</span>
           </div>
-          <p className="mt-0.5 text-[10px] text-slate-500">Organiza tus categorías personales y universales</p>
+          <p className="mt-0.5 text-[10px] text-slate-400">Organiza tus categorías personales y universales</p>
         </div>
         <button type="button" onClick={openNew} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-emerald-500 px-3 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400">
           <Plus className="h-3.5 w-3.5" /> Añadir
@@ -182,17 +182,17 @@ export default function CategoryManager() {
           {filter === 'active' ? 'Archivadas' : 'Volver a activas'}
         </button>
       </div>
-      <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar categoría…" aria-label="Buscar categoría" className="h-9 w-full rounded-lg border border-slate-800 bg-slate-950/60 px-3 text-xs text-slate-100 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none" />
+      <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar categoría…" aria-label="Buscar categoría" className="h-9 w-full rounded-lg border border-white/[0.06] bg-slate-950/60 px-3 text-xs text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none" />
       {error && <p role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">{error}</p>}
       {notice && <p role="status" className="rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">{notice}</p>}
       {showForm && (
-        <form onSubmit={save} className="space-y-3 rounded-2xl border border-slate-700 bg-slate-950/60 p-4">
+        <form onSubmit={save} className="space-y-3 rounded-2xl border border-white/10 bg-slate-950/60 p-4">
           <div className="flex items-center justify-between gap-3">
             <h3 className="text-sm font-semibold text-white">{editingId ? 'Editar categoría' : 'Crear categoría'}</h3>
             <button type="button" onClick={() => setShowForm(false)} aria-label="Cerrar formulario" className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white"><X className="h-4 w-4" /></button>
           </div>
           <label className="block text-xs font-medium text-slate-300">Nombre
-            <input autoFocus maxLength={60} required value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} placeholder="Ej. Bicicleta, Mascotas, Ahorro…" className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-400" />
+            <input autoFocus maxLength={60} required value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} placeholder="Ej. Bicicleta, Mascotas, Ahorro…" className="mt-1.5 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-400" />
           </label>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block text-xs font-medium text-slate-300">Tipo
@@ -226,22 +226,22 @@ export default function CategoryManager() {
       {loading ? (
         <div className="flex items-center gap-2 py-6 text-sm text-slate-400"><Loader2 className="h-4 w-4 animate-spin" /> Cargando categorías…</div>
       ) : visibleItems.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-slate-700 px-4 py-6 text-center text-xs text-slate-500">
+        <p className="rounded-xl border border-dashed border-white/10 px-4 py-6 text-center text-xs text-slate-400">
           {filter === 'archived' ? 'No tienes categorías archivadas.' : 'No hay categorías activas.'}
         </p>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-slate-800/80 divide-y divide-slate-800/70">
+        <div className="overflow-hidden rounded-xl border border-white/[0.06] divide-y divide-white/[0.06]">
           {visibleItems.map((item) => (
             <article key={item.id} className="flex min-h-11 min-w-0 items-center gap-2 bg-slate-950/25 px-2.5 py-1.5">
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-800/80"><CategoryIcon name={item.icon_key} color={item.color_hex} size={15} /></span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-xs font-medium text-slate-100">{item.name}</p>
-                <p className="truncate text-[9px] text-slate-500">{item.direction === 'income' ? 'Ingreso' : item.direction === 'both' ? 'Gasto e ingreso' : 'Gasto'} · {item.is_default ? 'Universal' : 'Personalizada'}</p>
+                <p className="truncate text-[9px] text-slate-400">{item.direction === 'income' ? 'Ingreso' : item.direction === 'both' ? 'Gasto e ingreso' : 'Gasto'} · {item.is_default ? 'Universal' : 'Personalizada'}</p>
               </div>
               {filter === 'active' ? (
                 <>
-                  <button type="button" onClick={() => openEdit(item)} aria-label={`Editar ${item.name}`} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-800 hover:text-white"><Pencil className="h-3.5 w-3.5" /></button>
-                  <button type="button" onClick={() => setActive(item, false)} aria-label={`Archivar ${item.name}`} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-800 hover:text-rose-300"><Archive className="h-3.5 w-3.5" /></button>
+                  <button type="button" onClick={() => openEdit(item)} aria-label={`Editar ${item.name}`} className="rounded-md p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"><Pencil className="h-3.5 w-3.5" /></button>
+                  <button type="button" onClick={() => setActive(item, false)} aria-label={`Archivar ${item.name}`} className="rounded-md p-1.5 text-slate-400 hover:bg-slate-800 hover:text-rose-300"><Archive className="h-3.5 w-3.5" /></button>
                 </>
               ) : (
                 <button type="button" onClick={() => setActive(item, true)} aria-label={`Restaurar ${item.name}`} className="rounded-md p-1.5 text-emerald-300 hover:bg-slate-800"><RefreshCw className="h-3.5 w-3.5" /></button>
@@ -250,7 +250,7 @@ export default function CategoryManager() {
           ))}
         </div>
       )}
-      <p className="text-[10px] leading-5 text-slate-500">
+      <p className="text-[10px] leading-5 text-slate-400">
         Archivar no borra movimientos ni presupuestos. Al renombrar una categoría, el nuevo nombre también se mostrará en sus movimientos históricos, pero sus importes y registros no cambian.
       </p>
     </div>

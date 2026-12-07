@@ -233,7 +233,7 @@ function WebPushNotificationSettings() {
   const unreadCount = notifications.filter((item) => !item.read_at).length
 
   return (
-    <section className="mt-8 space-y-4 rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
+    <section className="mt-8 space-y-4 rounded-2xl border border-white/[0.06] bg-slate-900 p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 className="flex items-center gap-2 text-base font-semibold text-white">
@@ -252,7 +252,7 @@ function WebPushNotificationSettings() {
       {error && <p role="alert" className="rounded-lg border border-rose-800/60 bg-rose-950/30 p-3 text-sm text-rose-200">{error}</p>}
       {notice && <p role="status" className="rounded-lg border border-emerald-800/60 bg-emerald-950/30 p-3 text-sm text-emerald-200">{notice}</p>}
 
-      <div className="rounded-xl border border-slate-700 bg-slate-950/60 p-4">
+      <div className="rounded-xl border border-white/10 bg-slate-950/60 p-4">
         <div className="flex items-start gap-3">
           <div className="rounded-xl bg-emerald-500/10 p-2.5 text-emerald-300">
             {isSubscribed ? <BellRing className="h-5 w-5" /> : <Smartphone className="h-5 w-5" />}
@@ -270,7 +270,7 @@ function WebPushNotificationSettings() {
               type="button"
               disabled={busyPush || loading || permission === 'denied' || (!publicKey && !isSubscribed)}
               onClick={isSubscribed ? deactivatePush : activatePush}
-              className={'mt-3 inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ' + (isSubscribed ? 'border border-slate-600 text-slate-200 hover:bg-slate-800' : 'bg-emerald-600 text-white hover:bg-emerald-500')}
+              className={'mt-3 inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ' + (isSubscribed ? 'border border-slate-600 text-slate-200 hover:bg-slate-800' : 'bg-emerald-400 text-emerald-950 hover:bg-emerald-300')}
             >
               {busyPush ? <Loader2 className="h-4 w-4 animate-spin" /> : isSubscribed ? <Trash2 className="h-4 w-4" /> : <BellRing className="h-4 w-4" />}
               {busyPush ? 'Actualizando…' : isSubscribed ? 'Desactivar en este dispositivo' : 'Activar notificaciones push'}
@@ -308,7 +308,7 @@ function WebPushNotificationSettings() {
             ['balance_alerts_enabled', 'Saldo libre insuficiente', 'Comparar tu saldo en euros, menos reservas, con los pagos próximos.'],
             ['commitment_summary_enabled', 'Resumen de compromisos', 'Recibir un resumen diario de pagos próximos.'],
           ].map(([key, title, description]) => (
-            <div key={key} className="flex items-center justify-between gap-4 rounded-lg bg-slate-900/60 p-3">
+            <div key={key} className="flex items-center justify-between gap-4 rounded-lg bg-slate-900 p-3">
               <div className="min-w-0">
                 <div className="text-sm font-medium text-slate-100">{title}</div>
                 <div className="mt-1 text-xs text-slate-400">{description}</div>
@@ -318,7 +318,7 @@ function WebPushNotificationSettings() {
           ))}
           <label className="block text-xs text-slate-400">
             Antelación del resumen
-            <FinanceSelect value={preferences.commitment_summary_days || 7} disabled={loading || Boolean(saving)} onChange={(event) => savePreferences({ commitment_summary_days: Number(event.target.value) }, 'summary-days')} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white">
+            <FinanceSelect value={preferences.commitment_summary_days || 7} disabled={loading || Boolean(saving)} onChange={(event) => savePreferences({ commitment_summary_days: Number(event.target.value) }, 'summary-days')} className="mt-2 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2 text-sm text-white">
               {[3, 7, 14, 30].map((days) => <option key={days} value={days}>{days} días</option>)}
             </FinanceSelect>
           </label>
@@ -332,7 +332,7 @@ function WebPushNotificationSettings() {
               value={preferences.reminder_days_before}
               disabled={loading || Boolean(saving)}
               onChange={(event) => savePreferences({ reminder_days_before: Number(event.target.value) }, 'days')}
-              className="mt-3 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white"
+              className="mt-3 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2 text-sm text-white"
             >
               {[1, 2, 3, 5, 7].map((days) => <option key={days} value={days}>{days} {days === 1 ? 'día' : 'días'} antes</option>)}
             </FinanceSelect>
@@ -345,7 +345,7 @@ function WebPushNotificationSettings() {
               value={preferences.reminder_hour}
               disabled={loading || Boolean(saving)}
               onChange={(event) => savePreferences({ reminder_hour: Number(event.target.value) }, 'hour')}
-              className="mt-3 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white"
+              className="mt-3 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2 text-sm text-white"
             >
               {[7, 8, 9, 10, 11, 12, 18, 19, 20].map((hour) => <option key={hour} value={hour}>{String(hour).padStart(2, '0')}:00</option>)}
             </FinanceSelect>
@@ -361,13 +361,13 @@ function WebPushNotificationSettings() {
         </div>
       </div>
 
-      <div className="flex items-center gap-2 text-xs text-slate-500">
+      <div className="flex items-center gap-2 text-xs text-slate-400">
         <Clock3 className="h-3.5 w-3.5" />
         El sistema comprobará los vencimientos automáticamente y evitará repetir el mismo aviso.
         {saving && <span className="ml-auto inline-flex items-center gap-1 text-slate-300"><Loader2 className="h-3 w-3 animate-spin" /> Guardando</span>}
       </div>
 
-      <div className="border-t border-slate-800 pt-4">
+      <div className="border-t border-white/[0.06] pt-4">
         <div className="mb-3 flex items-center justify-between">
           <h4 className="text-sm font-semibold text-slate-100">Historial de avisos</h4>
           <button type="button" onClick={loadData} disabled={loading} className="text-xs text-emerald-300 hover:text-emerald-200 disabled:opacity-50">Actualizar</button>
@@ -379,7 +379,7 @@ function WebPushNotificationSettings() {
         ) : (
           <div className="space-y-2">
             {notifications.map((item) => (
-              <div key={item.id} className={'rounded-xl border p-3 ' + (item.read_at ? 'border-slate-800 bg-slate-950/30' : 'border-amber-800/40 bg-amber-950/10')}>
+              <div key={item.id} className={'rounded-xl border p-3 ' + (item.read_at ? 'border-white/[0.06] bg-slate-950/30' : 'border-amber-800/40 bg-amber-950/10')}>
                 <div className="flex items-start gap-3">
                   <div className={'mt-0.5 rounded-lg p-2 ' + (item.read_at ? 'bg-slate-800 text-slate-400' : 'bg-amber-500/10 text-amber-300')}>
                     {item.read_at ? <Check className="h-4 w-4" /> : <Bell className="h-4 w-4" />}
@@ -387,11 +387,11 @@ function WebPushNotificationSettings() {
                   <div className="min-w-0 flex-1">
                     <div className="text-sm font-medium text-slate-100">{item.title}</div>
                     <p className="mt-0.5 text-xs leading-relaxed text-slate-400">{item.body}</p>
-                    <div className="mt-1 text-[11px] text-slate-500">
+                    <div className="mt-1 text-[11px] text-slate-400">
                       {item.due_on ? 'Vence ' + dateLabel(item.due_on) : dateLabel(item.created_at?.slice(0, 10))}
                       {item.amount != null ? ' · ' + euro(item.amount, item.currency_code) : ''}
                     </div>
-                    <div className="mt-1 text-[11px] text-slate-500">
+                    <div className="mt-1 text-[11px] text-slate-400">
                       {item.push_status === 'sent' ? 'Notificación enviada al dispositivo' : item.push_status === 'failed' ? 'No se pudo enviar el aviso' : 'Aviso pendiente de envío'}
                     </div>
                   </div>

@@ -43,8 +43,8 @@ export default function AppLockSettings() {
   }
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-emerald-500/20 bg-slate-900/65 shadow-lg shadow-black/10">
-      <div className="flex items-start gap-3 border-b border-slate-800/80 px-4 py-3">
+    <section className="overflow-hidden rounded-2xl border border-emerald-500/20 bg-slate-900 ">
+      <div className="flex items-start gap-3 border-b border-white/[0.06] px-4 py-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-500/20 bg-emerald-500/10 text-emerald-300">
           <Fingerprint className="h-5 w-5" />
         </span>
@@ -77,7 +77,7 @@ export default function AppLockSettings() {
         </button>
       </div>
 
-      <div className="border-t border-slate-800/80 px-4 py-3">
+      <div className="border-t border-white/[0.06] px-4 py-3">
         {loading ? (
           <p className="text-xs text-slate-400">Comprobando la seguridad del dispositivo…</p>
         ) : status?.supported ? (

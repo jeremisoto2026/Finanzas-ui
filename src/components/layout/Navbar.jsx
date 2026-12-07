@@ -77,9 +77,9 @@ export default function Navbar({ onAdd, onSignOut, activePage = 'Dashboard' }) {
         width: 'min(19rem, calc(100vw - 1.5rem))',
         boxSizing: 'border-box',
         padding: '12px',
-        border: '1px solid #40516a',
+        border: '1px solid rgba(255,255,255,0.1)',
         borderRadius: '16px',
-        backgroundColor: '#101c2e',
+        backgroundColor: '#12161c',
         backgroundImage: 'none',
         color: '#f8fafc',
         opacity: 1,
@@ -94,7 +94,7 @@ export default function Navbar({ onAdd, onSignOut, activePage = 'Dashboard' }) {
         <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-300"><Sparkles className="h-4 w-4" /></span>
         <div>
           <p className="text-xs font-semibold" style={{ color: '#ffffff', opacity: 1 }}>Nuevo movimiento</p>
-          <p className="text-[10px]" style={{ color: '#c1ccda', opacity: 1 }}>Elige qué quieres registrar</p>
+          <p className="text-[10px]" style={{ color: '#9aa4b2', opacity: 1 }}>Elige qué quieres registrar</p>
         </div>
       </div>
       <button
@@ -102,12 +102,12 @@ export default function Navbar({ onAdd, onSignOut, activePage = 'Dashboard' }) {
         role="menuitem"
         onClick={() => seleccionarMovimiento('expense')}
         className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition"
-        style={{ background: '#1b2b42', border: '1px solid #40536d', color: '#ffffff', opacity: 1 }}
+        style={{ background: '#181d25', border: '1px solid rgba(255,255,255,0.07)', color: '#ffffff', opacity: 1 }}
       >
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-500/15 text-rose-300"><Receipt className="h-5 w-5" /></span>
         <span className="min-w-0">
           <span className="block text-sm font-semibold" style={{ color: '#ffffff', opacity: 1 }}>Registrar gasto</span>
-          <span className="mt-0.5 block text-xs" style={{ color: '#d0d9e5', opacity: 1 }}>Anotar una salida de dinero</span>
+          <span className="mt-0.5 block text-xs" style={{ color: '#9aa4b2', opacity: 1 }}>Anotar una salida de dinero</span>
         </span>
       </button>
       <button
@@ -115,12 +115,12 @@ export default function Navbar({ onAdd, onSignOut, activePage = 'Dashboard' }) {
         role="menuitem"
         onClick={() => seleccionarMovimiento('income')}
         className="mt-2 flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition"
-        style={{ background: '#1b2b42', border: '1px solid #40536d', color: '#ffffff', opacity: 1 }}
+        style={{ background: '#181d25', border: '1px solid rgba(255,255,255,0.07)', color: '#ffffff', opacity: 1 }}
       >
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-300"><ArrowDownCircle className="h-5 w-5" /></span>
         <span className="min-w-0">
           <span className="block text-sm font-semibold" style={{ color: '#ffffff', opacity: 1 }}>Registrar ingreso</span>
-          <span className="mt-0.5 block text-xs" style={{ color: '#d0d9e5', opacity: 1 }}>Anotar una entrada de dinero</span>
+          <span className="mt-0.5 block text-xs" style={{ color: '#9aa4b2', opacity: 1 }}>Anotar una entrada de dinero</span>
         </span>
       </button>
     </div>,
@@ -131,10 +131,8 @@ export default function Navbar({ onAdd, onSignOut, activePage = 'Dashboard' }) {
     <>
       <header className="app-topbar sticky top-0 flex items-center justify-between gap-3 px-3 sm:px-5 lg:px-8">
         <div className="min-w-0 flex-1">
-          <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-emerald-400/90">
-            Finanzas <span className="px-1 text-slate-600">/</span> {currentPage.section}
-          </p>
-          <h1 className="mt-0.5 truncate text-[15px] font-semibold tracking-tight text-white sm:text-lg">
+          <p className="sr-only">Finanzas · {currentPage.section}</p>
+          <h1 className="truncate text-[17px] font-semibold tracking-tight text-slate-100 sm:text-lg">
             {currentPage.title}
           </h1>
           <p className="mt-0.5 hidden truncate text-[11px] text-slate-400 sm:block">
@@ -150,7 +148,7 @@ export default function Navbar({ onAdd, onSignOut, activePage = 'Dashboard' }) {
             aria-haspopup="menu"
             aria-expanded={addMenuOpen}
             aria-controls="finanzas-quick-add-menu"
-            className="topbar-add-button inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-3.5 text-xs font-semibold text-white transition sm:px-4 sm:text-sm"
+            className="topbar-add-button inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3.5 text-xs font-semibold text-emerald-950 transition sm:px-4 sm:text-sm"
           >
             <Plus className="h-4 w-4" strokeWidth={2.5} />
             <span>Añadir</span>
@@ -159,7 +157,7 @@ export default function Navbar({ onAdd, onSignOut, activePage = 'Dashboard' }) {
           <button
             type="button"
             onClick={onSignOut}
-            className="topbar-signout inline-flex h-10 w-10 items-center justify-center rounded-xl text-xs font-medium transition sm:w-auto sm:gap-2 sm:px-3"
+            className="topbar-signout inline-flex h-11 w-11 items-center justify-center rounded-xl text-xs font-medium transition sm:w-auto sm:gap-2 sm:px-3"
             aria-label="Cerrar sesión"
             title="Cerrar sesión"
           >
