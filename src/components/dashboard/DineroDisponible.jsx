@@ -5,7 +5,7 @@ import { fromCents, sumMoneyBy, toCents } from '@/lib/finance-core'
 import { isCashAccount } from '@/lib/account-types'
 
 const formatMoney = (amount, currency = 'EUR') => new Intl.NumberFormat('es-ES', {
-  style: 'currency',
+  style: 'currency', useGrouping: 'always',
   currency,
 }).format(Number(amount || 0))
 

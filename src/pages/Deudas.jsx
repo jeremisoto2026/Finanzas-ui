@@ -6,7 +6,7 @@ import { Plus, CircleCheck, RefreshCw, SquarePen, Trash2, X } from 'lucide-react
 import { sumMoney } from '@/lib/finance-core'
 import { useConfirmationDialog } from '@/components/ui/ConfirmationDialog'
 
-const euro = (value) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(value || 0))
+const euro = (value) => new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always', currency: 'EUR' }).format(Number(value || 0))
 const today = () => {
   const date = new Date()
   const offset = date.getTimezoneOffset()

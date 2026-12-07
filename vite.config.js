@@ -21,7 +21,9 @@ export default defineConfig({
       output: {
         manualChunks: {
           vendor: ['react', 'react-dom'],
-          ui: ['lucide-react']
+          ui: ['lucide-react'],
+          supabase: ['@supabase/supabase-js'],
+          query: ['@tanstack/react-query']
         }
       }
     }

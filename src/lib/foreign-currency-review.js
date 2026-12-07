@@ -13,7 +13,7 @@ export function isForeignCurrency(captureCurrency, accountCurrency = 'EUR') {
 
 function formatMoney(amount, currencyCode) {
   try {
-    return new Intl.NumberFormat('es-ES', { style: 'currency', currency: currencyCode }).format(Number(amount))
+    return new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always', currency: currencyCode }).format(Number(amount))
   } catch {
     return Number(amount).toFixed(2).replace('.', ',') + ' ' + currencyCode
   }

@@ -28,7 +28,7 @@ function accountOptionLabel(account) {
 }
 
 function money(value, currency) {
-  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: currency || 'EUR' }).format(Number(value || 0))
+  return new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always', currency: currency || 'EUR' }).format(Number(value || 0))
 }
 
 export default function Transferencias() {

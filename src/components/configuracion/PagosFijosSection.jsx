@@ -10,7 +10,7 @@ import {
 } from 'lucide-react'
 
 const formatEuro = (value) =>
-  new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(
+  new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always', currency: 'EUR' }).format(
     Number(value || 0),
   )
 

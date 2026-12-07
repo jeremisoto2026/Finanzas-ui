@@ -17,7 +17,7 @@ import { reinforceMerchantRuleFromConfirmation } from '@/lib/merchant-rule-learn
 
 
 const formatAmount = (amount, currencyCode = 'EUR') => new Intl.NumberFormat('es-ES', {
-  style: 'currency',
+  style: 'currency', useGrouping: 'always',
   currency: currencyCode || 'EUR',
 }).format(Number(amount || 0))
 

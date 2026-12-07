@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { CalendarCheck } from 'lucide-react'
 import { buildCalendarEvents } from '@/lib/calendar-events'
 
-const euro = (value) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(value || 0))
+const euro = (value) => new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always', currency: 'EUR' }).format(Number(value || 0))
 
 const MAX_ROWS = 4
 

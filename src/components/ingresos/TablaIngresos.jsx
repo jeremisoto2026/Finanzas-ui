@@ -30,7 +30,7 @@ import {
 
 const PERIOD_NAMES = { semana: 'Semana', mes: 'Mes', ano: 'Año' }
 
-const euroFormatter = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' })
+const euroFormatter = new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always', currency: 'EUR' })
 const formatEuros = (value) => euroFormatter.format(Number(value || 0))
 
 const CATEGORY_ICONS = [
@@ -200,7 +200,7 @@ export default function TablaIngresos() {
   }
 
   const eliminarIngreso = async (ingreso) => {
-    const amountLabel = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(ingreso.monto)
+    const amountLabel = new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always', currency: 'EUR' }).format(ingreso.monto)
     const approved = await confirm({
       title: '¿Anular este ingreso?',
       description: `«${ingreso.concepto}» · ${amountLabel}. Se retirará del saldo y de los totales, pero permanecerá en el historial con estado anulado.`,

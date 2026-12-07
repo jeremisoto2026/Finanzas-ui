@@ -20,7 +20,7 @@ import {
 import { localDateInputValue } from '@/lib/finance-core'
 import { buildCalendarEvents } from '@/lib/calendar-events'
 
-const money = (value) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(value) || 0)
+const money = (value) => new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always', currency: 'EUR' }).format(Number(value) || 0)
 const pad = (value) => String(value).padStart(2, '0')
 const dateKey = (date) => date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate())
 

@@ -38,7 +38,7 @@ import {
 
 const PERIOD_NAMES = { semana: 'Semana', mes: 'Mes', ano: 'Año' }
 
-const euroFormatter = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' })
+const euroFormatter = new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always', currency: 'EUR' })
 const formatEuros = (value) => euroFormatter.format(Number(value || 0))
 
 const CATEGORY_ICONS = [
@@ -257,7 +257,7 @@ export default function TablaGastos() {
   }
 
   const eliminarGasto = async (gasto) => {
-    const amountLabel = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(gasto.monto)
+    const amountLabel = new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always', currency: 'EUR' }).format(gasto.monto)
     const approved = await confirm({
       title: '¿Anular este gasto?',
       description: `«${gasto.concepto}» · ${amountLabel}. Se retirará del saldo y de los totales, pero permanecerá en el historial con estado anulado.`,

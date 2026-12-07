@@ -274,7 +274,7 @@ export default function NativeReminderSettings() {
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-slate-200">{payment.name}</p>
                     <p className="mt-1 text-xs text-slate-500">
-                      {new Intl.NumberFormat('es-ES', { style: 'currency', currency: payment.currency_code || 'EUR' }).format(Number(payment.amount || 0))}
+                      {new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always', currency: payment.currency_code || 'EUR' }).format(Number(payment.amount || 0))}
                       {payment.next_due_on ? ' · Próximo: ' + new Date(String(payment.next_due_on).slice(0, 10) + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) : ''}
                     </p>
                   </div>

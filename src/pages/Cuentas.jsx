@@ -46,7 +46,7 @@ const emptyForm = () => ({
 })
 
 const formatMoney = (value, currency = 'EUR') => new Intl.NumberFormat('es-ES', {
-  style: 'currency',
+  style: 'currency', useGrouping: 'always',
   currency,
 }).format(Number(value || 0))
 

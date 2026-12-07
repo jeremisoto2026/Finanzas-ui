@@ -20,7 +20,7 @@ const DEFAULT_PREFERENCES = {
 }
 
 const euro = (value, currency = 'EUR') => new Intl.NumberFormat('es-ES', {
-  style: 'currency',
+  style: 'currency', useGrouping: 'always',
   currency: currency || 'EUR',
 }).format(Number(value || 0))
 

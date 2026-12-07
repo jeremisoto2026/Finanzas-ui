@@ -18,7 +18,7 @@ const DIRECTION_LABELS = {
 
 function formatAmount(amount) {
   if (!Number.isFinite(Number(amount)) || Number(amount) <= 0) return 'No detectado'
-  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(amount))
+  return new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always', currency: 'EUR' }).format(Number(amount))
 }
 
 export default function LaboratorioIA() {

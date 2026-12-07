@@ -2,7 +2,7 @@ import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import { sumMoney } from '@/lib/finance-core'
 import { Calculator, ChevronDown, ChevronRight, Receipt, Pencil, Check, Eye, EyeOff, Trash2 } from 'lucide-react'
 
-const formatEuro = (value) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(value || 0))
+const formatEuro = (value) => new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always', currency: 'EUR' }).format(Number(value || 0))
 
 export default function ComprasCuotasSection({
   comprasCuotas,

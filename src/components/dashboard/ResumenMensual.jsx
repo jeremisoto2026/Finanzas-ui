@@ -33,7 +33,7 @@ const MONTHS = [
 
 const euro = (value) =>
   new Intl.NumberFormat('es-ES', {
-    style: 'currency',
+    style: 'currency', useGrouping: 'always',
     currency: 'EUR',
   }).format(Number(value || 0))
 

@@ -4,7 +4,7 @@ import { getGastos } from '@/lib/api'
 import { EMPTY_MOVEMENTS, transactionQueryKeys } from '@/lib/transaction-queries'
 import { fromCents, toCents } from '@/lib/finance-core'
 
-const euro = (value) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(value || 0))
+const euro = (value) => new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always', currency: 'EUR' }).format(Number(value || 0))
 
 const MAX_ROWS = 5
 const OPACITIES = [1, 0.75, 0.55, 0.4, 0.3]

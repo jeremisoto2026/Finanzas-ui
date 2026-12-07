@@ -11,7 +11,7 @@ const today = () => {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
 }
 const money = (value, currency = 'EUR') => new Intl.NumberFormat('es-ES', {
-  style: 'currency', currency,
+  style: 'currency', useGrouping: 'always', currency,
 }).format(Number(value || 0))
 const emptyForm = { name: '', amount: '', accountId: '', reservedOn: today(), notes: '' }
 

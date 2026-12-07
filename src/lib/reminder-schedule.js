@@ -67,7 +67,7 @@ function stableNotificationId(key) {
 
 function currencyLabel(amount, currencyCode = 'EUR') {
   try {
-    return new Intl.NumberFormat('es-ES', { style: 'currency', currency: currencyCode || 'EUR' }).format(Number(amount || 0))
+    return new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always', currency: currencyCode || 'EUR' }).format(Number(amount || 0))
   } catch {
     return Number(amount || 0).toFixed(2) + ' ' + (currencyCode || 'EUR')
   }
