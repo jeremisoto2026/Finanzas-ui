@@ -22,6 +22,7 @@ import {
   Receipt,
   RefreshCw,
   Repeat,
+  Search,
   Shield,
   Shirt,
   ShoppingCart,
@@ -115,6 +116,7 @@ const COLORS = [
   '#f87171',
   '#94a3b8',
 ]
+const COLLAPSED_COUNT = 6
 const EMPTY_FORM = {
   name: '',
   direction: 'expense',
@@ -143,6 +145,7 @@ export default function CategoryManager() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [expanded, setExpanded] = useState(false)
 
   const load = useCallback(async () => {
     if (!user?.id) return
@@ -297,61 +300,67 @@ export default function CategoryManager() {
   }
 
   return (
-    <div className="space-y-2.5">
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <Tag className="h-4 w-4 shrink-0 text-emerald-300" />
-            <h2 className="text-sm font-semibold text-slate-100">
-              Mis categorías
-            </h2>
-            <span className="rounded-full bg-slate-800 px-2 py-0.5 text-[10px] tabular-nums text-slate-300">
-              {items.filter((item) => item.is_active).length}
-            </span>
-          </div>
-          <p className="mt-0.5 text-[10px] text-slate-400">
-            Organiza tus categorías personales y universales
-          </p>
-        </div>
+    <div className="space-y-2">
+      <div className="flex items-center gap-2">
+        <Tag className="h-4 w-4 shrink-0 text-emerald-300" />
+        <h2 className="text-sm font-semibold text-slate-100">Categorías</h2>
+        <span className="rounded-full bg-slate-800 px-2 py-0.5 text-[10px] tabular-nums text-slate-300">
+          {items.filter((item) => item.is_active).length}
+        </span>
         <button
           type="button"
           onClick={openNew}
-          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-emerald-500 px-3 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400"
+          className="ml-auto inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-emerald-500 px-2.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400"
         >
           <Plus className="h-3.5 w-3.5" /> Añadir
         </button>
       </div>
-      <div className="flex flex-wrap items-center gap-1.5">
-        {[
-          ['all', 'Todas'],
-          ['expense', 'Gastos'],
-          ['income', 'Ingresos'],
-        ].map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            onClick={() => setDirectionFilter(value)}
-            className={`rounded-md px-2.5 py-1.5 text-[10px] font-semibold transition ${directionFilter === value ? 'bg-slate-700 text-white' : 'bg-slate-800/60 text-slate-400 hover:text-slate-200'}`}
-          >
-            {label}
-          </button>
-        ))}
-        <span className="mx-0.5 h-4 w-px bg-slate-700" />
+      <div className="flex items-center gap-1.5">
+        <div className="flex shrink-0 rounded-lg bg-slate-800/60 p-0.5">
+          {[
+            ['all', 'Todas'],
+            ['expense', 'Gastos'],
+            ['income', 'Ingresos'],
+          ].map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => setDirectionFilter(value)}
+              aria-pressed={directionFilter === value}
+              className={`rounded-md px-2 py-1 text-[10px] font-semibold transition ${directionFilter === value ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-slate-200'}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <label className="relative min-w-0 flex-1">
+          <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+          <input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Buscar…"
+            aria-label="Buscar categoría"
+            className="h-8 w-full rounded-lg border border-white/[0.06] bg-slate-950/60 pl-7 pr-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+          />
+        </label>
         <button
           type="button"
           onClick={() => setFilter(filter === 'active' ? 'archived' : 'active')}
-          className={`rounded-md px-2.5 py-1.5 text-[10px] font-semibold transition ${filter === 'archived' ? 'bg-amber-500/15 text-amber-200' : 'bg-slate-800/60 text-slate-400 hover:text-slate-200'}`}
+          aria-pressed={filter === 'archived'}
+          aria-label={
+            filter === 'active' ? 'Ver archivadas' : 'Volver a activas'
+          }
+          title={filter === 'active' ? 'Ver archivadas' : 'Volver a activas'}
+          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition ${filter === 'archived' ? 'bg-amber-500/15 text-amber-200' : 'bg-slate-800/60 text-slate-400 hover:text-slate-200'}`}
         >
-          {filter === 'active' ? 'Archivadas' : 'Volver a activas'}
+          <Archive className="h-3.5 w-3.5" />
         </button>
       </div>
-      <input
-        value={search}
-        onChange={(event) => setSearch(event.target.value)}
-        placeholder="Buscar categoría…"
-        aria-label="Buscar categoría"
-        className="h-9 w-full rounded-lg border border-white/[0.06] bg-slate-950/60 px-3 text-xs text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none"
-      />
+      {filter === 'archived' && (
+        <p className="text-[10px] text-amber-200/80">
+          Mostrando categorías archivadas.
+        </p>
+      )}
       {error && (
         <p
           role="alert"
@@ -491,10 +500,13 @@ export default function CategoryManager() {
         </p>
       ) : (
         <div className="overflow-hidden rounded-xl border border-white/[0.06] divide-y divide-white/[0.06]">
-          {visibleItems.map((item) => (
+          {(expanded || search.trim()
+            ? visibleItems
+            : visibleItems.slice(0, COLLAPSED_COUNT)
+          ).map((item) => (
             <article
               key={item.id}
-              className="flex min-h-11 min-w-0 items-center gap-2 bg-slate-950/25 px-2.5 py-1.5"
+              className="flex min-h-10 min-w-0 items-center gap-2 bg-slate-950/25 px-2.5 py-1"
             >
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-800/80">
                 <CategoryIcon
@@ -549,10 +561,19 @@ export default function CategoryManager() {
           ))}
         </div>
       )}
-      <p className="text-[10px] leading-5 text-slate-400">
-        Archivar no borra movimientos ni presupuestos. Al renombrar una
-        categoría, el nuevo nombre también se mostrará en sus movimientos
-        históricos, pero sus importes y registros no cambian.
+      {!search.trim() && visibleItems.length > COLLAPSED_COUNT && (
+        <button
+          type="button"
+          onClick={() => setExpanded((value) => !value)}
+          className="w-full rounded-lg py-1.5 text-[11px] font-semibold text-emerald-300 hover:bg-slate-800/60"
+        >
+          {expanded
+            ? 'Mostrar menos'
+            : `Ver las ${visibleItems.length - COLLAPSED_COUNT} restantes`}
+        </button>
+      )}
+      <p className="text-[10px] leading-4 text-slate-500">
+        Archivar o renombrar no cambia tus movimientos ni presupuestos.
       </p>
     </div>
   )

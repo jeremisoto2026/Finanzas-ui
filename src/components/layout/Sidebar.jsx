@@ -107,7 +107,7 @@ const groups = [
       {
         name: 'Importar extracto',
         label: 'Importar extracto',
-        description: 'Sube el CSV de tu banco',
+        description: 'Sube el PDF o CSV de tu banco',
         icon: FileUp,
       },
     ],
