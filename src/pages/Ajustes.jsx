@@ -2,6 +2,7 @@ import { useState } from 'react'
 import AppLockSettings from '@/components/AppLockSettings'
 import AiProcessingConsentSettings from '@/components/AiProcessingConsentSettings'
 import AccountDataPrivacySettings from '@/components/AccountDataPrivacySettings'
+import BackupRestore from '@/components/BackupRestore'
 import CategoryManager from '@/components/CategoryManager'
 import CapturasAutomaticas from '@/pages/CapturasAutomaticas'
 import { useAuth } from '@/contexts/AuthContext'
@@ -52,7 +53,7 @@ const SECTIONS = [
   {
     id: 'datos',
     title: 'Tus datos',
-    description: 'Exportar o eliminar tu cuenta',
+    description: 'Copia de seguridad, restaurar o eliminar',
     icon: Database,
     tone: 'bg-rose-500/15 text-rose-300',
   },
@@ -78,7 +79,13 @@ function SectionContent({ id }) {
       </section>
     )
   if (id === 'ia') return <AiProcessingConsentSettings />
-  if (id === 'datos') return <AccountDataPrivacySettings />
+  if (id === 'datos')
+    return (
+      <div className="space-y-4">
+        <AccountDataPrivacySettings />
+        <BackupRestore />
+      </div>
+    )
   if (id === 'bloqueo')
     return (
       <section
