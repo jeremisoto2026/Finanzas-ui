@@ -3,10 +3,11 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
+import { createSourceReader } from './helpers/source-text.js'
 import { classifyIncomeNotice, classifyExplicitBankNotificationDirection } from '../supabase/functions/notification-capture-sync/finance-intelligence.js'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const read = (path) => readFileSync(resolve(root, path), 'utf8')
+const read = createSourceReader(root)
 
 test('una captura local antigua sin sources no bloquea el lote y solo recupera etiquetas BBVA/Revolut', () => {
   const edge = read('supabase/functions/notification-capture-sync/index.ts')

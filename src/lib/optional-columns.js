@@ -12,7 +12,11 @@ export function isMissingColumnError(error) {
  * It is called with base + optional columns first and, only if the database
  * does not know an optional column yet, once more with the base columns.
  */
-export async function selectWithOptionalColumns(runQuery, baseColumns, optionalColumns = []) {
+export async function selectWithOptionalColumns(
+  runQuery,
+  baseColumns,
+  optionalColumns = [],
+) {
   if (optionalColumns.length === 0) return runQuery(baseColumns)
   const result = await runQuery([baseColumns, ...optionalColumns].join(', '))
   if (!isMissingColumnError(result?.error)) return result

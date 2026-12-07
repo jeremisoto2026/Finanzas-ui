@@ -1,23 +1,32 @@
 const cents = (value) => {
   const amount = Number(value || 0)
-  return Number.isFinite(amount) ? Math.round((amount + Number.EPSILON) * 100) : 0
+  return Number.isFinite(amount)
+    ? Math.round((amount + Number.EPSILON) * 100)
+    : 0
 }
 const euros = (value) => Number((value / 100).toFixed(2))
 const dateOnly = (value) => String(value || '').slice(0, 10)
 const monthOf = (value) => dateOnly(value).slice(0, 7)
-const normalizeCategory = (value) => String(value || '')
-  .trim()
-  .toLocaleLowerCase('es')
-  .normalize('NFD')
-  .replace(/[\u0300-\u036f]/g, '')
+const normalizeCategory = (value) =>
+  String(value || '')
+    .trim()
+    .toLocaleLowerCase('es')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
 
 function addMonths(dateValue, count) {
   const [year, month, day] = dateValue.split('-').map(Number)
   const targetIndex = year * 12 + month - 1 + count
   const targetYear = Math.floor(targetIndex / 12)
   const targetMonth = ((targetIndex % 12) + 12) % 12
-  const lastDay = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate()
-  return [targetYear, String(targetMonth + 1).padStart(2, '0'), String(Math.min(day, lastDay)).padStart(2, '0')].join('-')
+  const lastDay = new Date(
+    Date.UTC(targetYear, targetMonth + 1, 0),
+  ).getUTCDate()
+  return [
+    targetYear,
+    String(targetMonth + 1).padStart(2, '0'),
+    String(Math.min(day, lastDay)).padStart(2, '0'),
+  ].join('-')
 }
 
 function addDays(dateValue, count) {
@@ -27,12 +36,19 @@ function addDays(dateValue, count) {
 }
 
 function nextDueDate(dateValue, frequency) {
-  const normalized = String(frequency || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  const normalized = String(frequency || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
   if (['weekly', 'semanal'].includes(normalized)) return addDays(dateValue, 7)
-  if (['biweekly', 'quincenal'].includes(normalized)) return addDays(dateValue, 14)
-  if (['monthly', 'mensual', 'mensualidad'].includes(normalized)) return addMonths(dateValue, 1)
-  if (['quarterly', 'trimestral'].includes(normalized)) return addMonths(dateValue, 3)
-  if (['yearly', 'annual', 'anual'].includes(normalized)) return addMonths(dateValue, 12)
+  if (['biweekly', 'quincenal'].includes(normalized))
+    return addDays(dateValue, 14)
+  if (['monthly', 'mensual', 'mensualidad'].includes(normalized))
+    return addMonths(dateValue, 1)
+  if (['quarterly', 'trimestral'].includes(normalized))
+    return addMonths(dateValue, 3)
+  if (['yearly', 'annual', 'anual'].includes(normalized))
+    return addMonths(dateValue, 12)
   return null
 }
 
@@ -40,7 +56,9 @@ function fixedPaymentOccurrences(payment, month) {
   if (payment.activo === false) return []
   const start = month + '-01'
   const [year, monthNumber] = month.split('-').map(Number)
-  const end = new Date(Date.UTC(year, monthNumber, 0)).toISOString().slice(0, 10)
+  const end = new Date(Date.UTC(year, monthNumber, 0))
+    .toISOString()
+    .slice(0, 10)
   let due = dateOnly(payment.fechaInicio)
   if (!/^\d{4}-\d{2}-\d{2}$/.test(due)) return []
   const frequency = String(payment.frecuencia || 'mensual').toLowerCase()
@@ -57,11 +75,12 @@ function fixedPaymentOccurrences(payment, month) {
   const occurrences = []
   while (due <= end && guard < 1200) {
     const period = monthOf(due)
-    const alreadyPaid = (Array.isArray(payment.historialPagos) ? payment.historialPagos : [])
-      .some((record) => {
-        const key = String(record.periodo || '').slice(0, 10)
-        return key === due || key === period
-      })
+    const alreadyPaid = (
+      Array.isArray(payment.historialPagos) ? payment.historialPagos : []
+    ).some((record) => {
+      const key = String(record.periodo || '').slice(0, 10)
+      return key === due || key === period
+    })
     if (due >= start && !alreadyPaid) occurrences.push(payment)
     if (!recurring) break
     const next = nextDueDate(due, frequency)
@@ -86,11 +105,23 @@ export function calculateMonthForecast({
   month,
 }) {
   if (!/^\d{4}-\d{2}$/.test(String(month || ''))) {
-    return { budgetPlanned: 0, budgetSpent: 0, budgetRemaining: 0, fixedPending: 0, installmentPending: 0, additionalObligations: 0, pendingTotal: 0 }
+    return {
+      budgetPlanned: 0,
+      budgetSpent: 0,
+      budgetRemaining: 0,
+      fixedPending: 0,
+      installmentPending: 0,
+      additionalObligations: 0,
+      pendingTotal: 0,
+    }
   }
 
-  const monthBudgets = (Array.isArray(budgets) ? budgets : []).filter((item) => item.month === month)
-  const monthExpenses = (Array.isArray(expenses) ? expenses : []).filter((item) => monthOf(item.fecha) === month)
+  const monthBudgets = (Array.isArray(budgets) ? budgets : []).filter(
+    (item) => item.month === month,
+  )
+  const monthExpenses = (Array.isArray(expenses) ? expenses : []).filter(
+    (item) => monthOf(item.fecha) === month,
+  )
   const budgetByCategory = new Map()
 
   for (const budget of monthBudgets) {
@@ -129,14 +160,24 @@ export function calculateMonthForecast({
   let installmentPendingCents = 0
   for (const plan of Array.isArray(installmentPlans) ? installmentPlans : []) {
     if (plan.activo === false) continue
-    for (const installment of Array.isArray(plan.historialCuotas) ? plan.historialCuotas : []) {
+    for (const installment of Array.isArray(plan.historialCuotas)
+      ? plan.historialCuotas
+      : []) {
       // A linked ledger transaction means the installment is paid, even if a stale
       // or partially migrated payload has not refreshed its boolean status yet.
-      if (installment.pagada || installment.transactionId || monthOf(installment.fecha) !== month) continue
+      if (
+        installment.pagada ||
+        installment.transactionId ||
+        monthOf(installment.fecha) !== month
+      )
+        continue
       const amount = Math.max(0, cents(installment.monto))
       installmentPendingCents += amount
       const key = normalizeCategory(plan.categoria)
-      obligationByCategory.set(key, (obligationByCategory.get(key) || 0) + amount)
+      obligationByCategory.set(
+        key,
+        (obligationByCategory.get(key) || 0) + amount,
+      )
     }
   }
 
@@ -150,7 +191,8 @@ export function calculateMonthForecast({
       return sum + Math.max(0, amount - covered)
     }, 0)
   const uncategorizedObligations = obligationByCategory.get('') || 0
-  const additionalObligationsCents = categorizedAdditional + uncategorizedObligations
+  const additionalObligationsCents =
+    categorizedAdditional + uncategorizedObligations
 
   return {
     budgetPlanned: euros(budgetPlannedCents),

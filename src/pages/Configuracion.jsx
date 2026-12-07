@@ -8,12 +8,17 @@ import CompraCuotasForm from '@/components/configuracion/CompraCuotasForm'
 import PlanPaymentDialogs from '@/components/configuracion/PlanPaymentDialogs'
 import { useDialogFocus } from '@/lib/useDialogFocus'
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { addInstallmentDate, distributeInstallmentAmounts, localDateInputValue, sumMoney } from '@/lib/finance-core'
+import {
+  addInstallmentDate,
+  distributeInstallmentAmounts,
+  localDateInputValue,
+  sumMoney,
+} from '@/lib/finance-core'
 import { uniqueCategoryNames } from '@/lib/category-utils'
 import { calculatePlanningSummary } from '@/lib/planning-summary'
 import { useScrollToForm } from '@/lib/useScrollToForm'
 import { useConfirmationDialog } from '@/components/ui/ConfirmationDialog'
-import { 
+import {
   Plus,
   CheckCircle,
   X,
@@ -42,10 +47,15 @@ import {
   RefreshCw,
   Clock,
   Percent,
-  TrendingUp as TrendingUpIcon
+  TrendingUp as TrendingUpIcon,
 } from 'lucide-react'
 
-const formatEuro = (value) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(value || 0))
+const formatEuro = (value) =>
+  new Intl.NumberFormat('es-ES', {
+    style: 'currency',
+    useGrouping: 'always',
+    currency: 'EUR',
+  }).format(Number(value || 0))
 
 export default function Configuracion() {
   const confirm = useConfirmationDialog()
@@ -64,8 +74,14 @@ export default function Configuracion() {
   const [pagoFijoDialog, setPagoFijoDialog] = useState(null)
   const closePagoFijoDialog = useCallback(() => setPagoFijoDialog(null), [])
   const closePagoCuotaDialog = useCallback(() => setPagoCuotaDialog(null), [])
-  const pagoFijoDialogRef = useDialogFocus(Boolean(pagoFijoDialog), closePagoFijoDialog)
-  const pagoCuotaDialogRef = useDialogFocus(Boolean(pagoCuotaDialog), closePagoCuotaDialog)
+  const pagoFijoDialogRef = useDialogFocus(
+    Boolean(pagoFijoDialog),
+    closePagoFijoDialog,
+  )
+  const pagoCuotaDialogRef = useDialogFocus(
+    Boolean(pagoCuotaDialog),
+    closePagoCuotaDialog,
+  )
   const [guardandoPagoFijo, setGuardandoPagoFijo] = useState(false)
   const guardandoPagoFijoRef = useRef(false)
   const [guardandoPagoCuota, setGuardandoPagoCuota] = useState(false)
@@ -79,7 +95,7 @@ export default function Configuracion() {
   const [acordeonesAbiertos, setAcordeonesAbiertos] = useState({
     pagosFijos: true,
     comprasCuotas: true,
-    exportacion: false
+    exportacion: false,
   })
 
   // Estados para mostrar formularios
@@ -91,8 +107,13 @@ export default function Configuracion() {
   const [historialEditable, setHistorialEditable] = useState([])
   const [mostrarFormPresupuesto, setMostrarFormPresupuesto] = useState(false)
   const [editingPresupuestoId, setEditingPresupuestoId] = useState(null)
-  const [presupuestoForm, setPresupuestoForm] = useState({ month: localDateInputValue().slice(0, 7), category: 'Alimentación', amount: '', notes: '' })
-  
+  const [presupuestoForm, setPresupuestoForm] = useState({
+    month: localDateInputValue().slice(0, 7),
+    category: 'Alimentación',
+    amount: '',
+    notes: '',
+  })
+
   // Datos para formularios
   const [pagoFijo, setPagoFijo] = useState({
     nombre: '',
@@ -101,12 +122,21 @@ export default function Configuracion() {
     categoria: 'Otros gastos',
     frecuencia: 'mensual',
     fechaInicio: localDateInputValue(),
-    notificacion: true
+    notificacion: true,
   })
 
-  const pagoFijoFormRef = useScrollToForm(mostrarFormPagoFijo, editingPagoFijoId)
-  const cuotasFormRef = useScrollToForm(mostrarFormCuotas, editingCompraCuotasId)
-  const presupuestoFormRef = useScrollToForm(mostrarFormPresupuesto, editingPresupuestoId)
+  const pagoFijoFormRef = useScrollToForm(
+    mostrarFormPagoFijo,
+    editingPagoFijoId,
+  )
+  const cuotasFormRef = useScrollToForm(
+    mostrarFormCuotas,
+    editingCompraCuotasId,
+  )
+  const presupuestoFormRef = useScrollToForm(
+    mostrarFormPresupuesto,
+    editingPresupuestoId,
+  )
 
   const [compraCuotas, setCompraCuotas] = useState({
     concepto: '',
@@ -118,7 +148,7 @@ export default function Configuracion() {
     fechaInicio: localDateInputValue(),
     metodo: 'Tarjeta',
     categoria: 'Otros gastos',
-    frecuenciaPago: 'mensual'
+    frecuenciaPago: 'mensual',
   })
 
   // ========== CARGAR DATOS DESDE SUPABASE ==========
@@ -126,7 +156,7 @@ export default function Configuracion() {
     const cargarDatos = async () => {
       try {
         setLoading(true)
-        
+
         // Cargar pagos fijos
         const resPagos = await apiFetch('/api/pagos-fijos')
         if (!resPagos.ok) throw new Error('Error cargando pagos fijos')
@@ -144,12 +174,11 @@ export default function Configuracion() {
         if (!resPresupuestos.ok) throw new Error('Error cargando presupuestos')
         const presupuestosData = await resPresupuestos.json()
         setPresupuestos(presupuestosData)
-
       } catch (err) {
-        setErrorCargaConfiguracion(err.message);
-        console.error('Error cargando datos:', err);
-        setPagosFijos([]);
-        setComprasCuotas([]);
+        setErrorCargaConfiguracion(err.message)
+        console.error('Error cargando datos:', err)
+        setPagosFijos([])
+        setComprasCuotas([])
       } finally {
         setLoading(false)
       }
@@ -162,14 +191,19 @@ export default function Configuracion() {
     let activo = true
     apiFetch('/api/gastos?resource=categories', { cache: 'no-store' })
       .then((response) => {
-        if (!response.ok) throw new Error('No se pudieron cargar las categorías.')
+        if (!response.ok)
+          throw new Error('No se pudieron cargar las categorías.')
         return response.json()
       })
       .then((data) => {
         if (activo && Array.isArray(data)) setCategoriasDisponibles(data)
       })
-      .catch((loadError) => console.error('No se pudieron cargar las categorías:', loadError))
-    return () => { activo = false }
+      .catch((loadError) =>
+        console.error('No se pudieron cargar las categorías:', loadError),
+      )
+    return () => {
+      activo = false
+    }
   }, [])
 
   useEffect(() => {
@@ -182,18 +216,31 @@ export default function Configuracion() {
         ])
         if (cuentasResponse.ok) {
           const rows = await cuentasResponse.json()
-          if (activo) setCuentasDisponibles(Array.isArray(rows) ? rows.filter((row) => row.currencyCode === 'EUR' && row.isActive !== false) : [])
+          if (activo)
+            setCuentasDisponibles(
+              Array.isArray(rows)
+                ? rows.filter(
+                    (row) =>
+                      row.currencyCode === 'EUR' && row.isActive !== false,
+                  )
+                : [],
+            )
         }
         if (gastosResponse.ok) {
           const rows = await gastosResponse.json()
           if (activo) setGastosRegistrados(Array.isArray(rows) ? rows : [])
         }
       } catch (loadError) {
-        console.error('No se pudieron cargar las cuentas y gastos para vincular cuotas:', loadError)
+        console.error(
+          'No se pudieron cargar las cuentas y gastos para vincular cuotas:',
+          loadError,
+        )
       }
     }
     cargarCuentasYGastos()
-    return () => { activo = false }
+    return () => {
+      activo = false
+    }
   }, [])
 
   // ========== FUNCIONES PARA PAGOS FIJOS ==========
@@ -201,8 +248,14 @@ export default function Configuracion() {
   const abrirNuevoPagoFijo = () => {
     setEditingPagoFijoId(null)
     setPagoFijo({
-      nombre: '', monto: '', metodo: 'Tarjeta', categoria: 'Otros gastos',
-      frecuencia: 'mensual', fechaInicio: localDateInputValue(), notificacion: true, notas: '',
+      nombre: '',
+      monto: '',
+      metodo: 'Tarjeta',
+      categoria: 'Otros gastos',
+      frecuencia: 'mensual',
+      fechaInicio: localDateInputValue(),
+      notificacion: true,
+      notas: '',
     })
     setMostrarFormPagoFijo(true)
   }
@@ -240,13 +293,24 @@ export default function Configuracion() {
         }),
       })
       const result = await response.json()
-      if (!response.ok) throw new Error(result.error || 'No se pudo guardar el pago fijo.')
-      setPagosFijos((current) => editingPagoFijoId
-        ? current.map((item) => item.id === editingPagoFijoId ? result : item)
-        : [...current, result])
+      if (!response.ok)
+        throw new Error(result.error || 'No se pudo guardar el pago fijo.')
+      setPagosFijos((current) =>
+        editingPagoFijoId
+          ? current.map((item) =>
+              item.id === editingPagoFijoId ? result : item,
+            )
+          : [...current, result],
+      )
       setPagoFijo({
-        nombre: '', monto: '', metodo: 'Tarjeta', categoria: 'Otros gastos',
-        frecuencia: 'mensual', fechaInicio: localDateInputValue(), notificacion: true, notas: '',
+        nombre: '',
+        monto: '',
+        metodo: 'Tarjeta',
+        categoria: 'Otros gastos',
+        frecuencia: 'mensual',
+        fechaInicio: localDateInputValue(),
+        notificacion: true,
+        notas: '',
       })
       setEditingPagoFijoId(null)
       setMostrarFormPagoFijo(false)
@@ -256,35 +320,65 @@ export default function Configuracion() {
   }
 
   const abrirPagoFijoDialog = (pago) => {
-    if (!pago.fechaInicio) { setError('Este pago fijo no tiene una fecha de vencimiento configurada.'); return }
-    if (pago.periodoBloqueado) { setError(`El siguiente periodo estará disponible el ${pago.fechaInicio}. No puedes adelantar otro pago.`); return }
-    setPagoFijoDialog({ pago, accountId: cuentasDisponibles[0]?.id || '', paidOn: localDateInputValue() })
+    if (!pago.fechaInicio) {
+      setError('Este pago fijo no tiene una fecha de vencimiento configurada.')
+      return
+    }
+    if (pago.periodoBloqueado) {
+      setError(
+        `El siguiente periodo estará disponible el ${pago.fechaInicio}. No puedes adelantar otro pago.`,
+      )
+      return
+    }
+    setPagoFijoDialog({
+      pago,
+      accountId: cuentasDisponibles[0]?.id || '',
+      paidOn: localDateInputValue(),
+    })
   }
 
   const registrarPagoFijo = async (event) => {
     event.preventDefault()
     if (guardandoPagoFijoRef.current || !pagoFijoDialog) return
-    if (!pagoFijoDialog.accountId) { setError('Selecciona la cuenta desde la que pagaste.'); return }
+    if (!pagoFijoDialog.accountId) {
+      setError('Selecciona la cuenta desde la que pagaste.')
+      return
+    }
     guardandoPagoFijoRef.current = true
     setGuardandoPagoFijo(true)
     try {
       setError(null)
       const response = await apiFetch('/api/pagos-fijos', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'mark_paid', id: pagoFijoDialog.pago.id,
-          accountId: pagoFijoDialog.accountId, paidOn: pagoFijoDialog.paidOn,
-          periodKey: pagoFijoDialog.pago.fechaInicio }),
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'mark_paid',
+          id: pagoFijoDialog.pago.id,
+          accountId: pagoFijoDialog.accountId,
+          paidOn: pagoFijoDialog.paidOn,
+          periodKey: pagoFijoDialog.pago.fechaInicio,
+        }),
       })
       const result = await response.json()
-      if (!response.ok) throw new Error(result.error || 'No se pudo registrar el pago fijo.')
-      const refreshed = await apiFetch('/api/pagos-fijos', { cache: 'no-store' })
+      if (!response.ok)
+        throw new Error(result.error || 'No se pudo registrar el pago fijo.')
+      const refreshed = await apiFetch('/api/pagos-fijos', {
+        cache: 'no-store',
+      })
       if (refreshed.ok) setPagosFijos(await refreshed.json())
       setPagoFijoDialog(null)
-      setMensajeCuotas({ type: 'success', message: result.alreadyRecorded
-        ? 'Este periodo ya estaba registrado. No se ha creado otro gasto.'
-        : 'Pago fijo registrado: el gasto ya está en el historial y se ha actualizado el saldo.' })
-    } catch (err) { setError(err.message || 'No se pudo registrar el pago fijo.') }
-    finally { guardandoPagoFijoRef.current = false; setGuardandoPagoFijo(false) }
+      setMensajeCuotas({
+        type: 'success',
+        message: result.alreadyRecorded
+          ? 'Este periodo ya estaba registrado. No se ha creado otro gasto.'
+          : 'Pago fijo registrado: el gasto ya está en el historial y se ha actualizado el saldo.',
+      })
+    } catch (err) {
+      setError(err.message || 'No se pudo registrar el pago fijo.')
+    } finally {
+      guardandoPagoFijoRef.current = false
+      setGuardandoPagoFijo(false)
+    }
   }
 
   const toggleActivoPagoFijo = async (id, activoActual) => {
@@ -292,13 +386,15 @@ export default function Configuracion() {
       const res = await apiFetch('/api/pagos-fijos', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id, activo: !activoActual })
+        body: JSON.stringify({ id, activo: !activoActual }),
       })
-      
+
       if (res.ok) {
-        setPagosFijos(pagosFijos.map(pago => 
-          pago.id === id ? { ...pago, activo: !activoActual } : pago
-        ))
+        setPagosFijos(
+          pagosFijos.map((pago) =>
+            pago.id === id ? { ...pago, activo: !activoActual } : pago,
+          ),
+        )
       }
     } catch (error) {
       console.error('Error actualizando pago fijo:', error)
@@ -319,10 +415,11 @@ export default function Configuracion() {
       const res = await apiFetch('/api/pagos-fijos', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id })
+        body: JSON.stringify({ id }),
       })
       const result = await res.json()
-      if (!res.ok) throw new Error(result.error || 'No se pudo eliminar el pago fijo.')
+      if (!res.ok)
+        throw new Error(result.error || 'No se pudo eliminar el pago fijo.')
       setPagosFijos((current) => current.filter((p) => p.id !== id))
     } catch (error) {
       console.error('Error eliminando pago fijo:', error)
@@ -332,13 +429,28 @@ export default function Configuracion() {
 
   const abrirNuevoPresupuesto = () => {
     setEditingPresupuestoId(null)
-    setPresupuestoForm({ month: localDateInputValue().slice(0, 7), category: categoriasDisponibles.find((category) => category.toLowerCase() === 'alimentación') || categoriasDisponibles[0] || 'Otros', amount: '', notes: '' })
+    setPresupuestoForm({
+      month: localDateInputValue().slice(0, 7),
+      category:
+        categoriasDisponibles.find(
+          (category) => category.toLowerCase() === 'alimentación',
+        ) ||
+        categoriasDisponibles[0] ||
+        'Otros',
+      amount: '',
+      notes: '',
+    })
     setMostrarFormPresupuesto(true)
   }
 
   const editarPresupuesto = (item) => {
     setEditingPresupuestoId(item.id)
-    setPresupuestoForm({ month: item.month, category: item.category, amount: String(item.amount), notes: item.notes || '' })
+    setPresupuestoForm({
+      month: item.month,
+      category: item.category,
+      amount: String(item.amount),
+      notes: item.notes || '',
+    })
     setMostrarFormPresupuesto(true)
   }
 
@@ -350,7 +462,12 @@ export default function Configuracion() {
     if (guardandoPresupuestoRef.current) return
 
     const amount = Number(presupuestoForm.amount)
-    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(presupuestoForm.month) || !presupuestoForm.category.trim() || !Number.isFinite(amount) || amount < 0) {
+    if (
+      !/^\d{4}-(0[1-9]|1[0-2])$/.test(presupuestoForm.month) ||
+      !presupuestoForm.category.trim() ||
+      !Number.isFinite(amount) ||
+      amount < 0
+    ) {
       setError('Revisa el mes, la categoría y el importe del presupuesto.')
       return
     }
@@ -362,16 +479,30 @@ export default function Configuracion() {
       const response = await apiFetch('/api/presupuestos', {
         method: editingPresupuestoId ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...(editingPresupuestoId ? { id: editingPresupuestoId } : {}), ...presupuestoForm, amount }),
+        body: JSON.stringify({
+          ...(editingPresupuestoId ? { id: editingPresupuestoId } : {}),
+          ...presupuestoForm,
+          amount,
+        }),
       })
       const result = await response.json()
-      if (!response.ok) throw new Error(result.error || 'No se pudo guardar el presupuesto.')
-      setPresupuestos((current) => editingPresupuestoId
-        ? current.map((item) => item.id === editingPresupuestoId ? result : item)
-        : [...current, result])
+      if (!response.ok)
+        throw new Error(result.error || 'No se pudo guardar el presupuesto.')
+      setPresupuestos((current) =>
+        editingPresupuestoId
+          ? current.map((item) =>
+              item.id === editingPresupuestoId ? result : item,
+            )
+          : [...current, result],
+      )
       setMostrarFormPresupuesto(false)
       setEditingPresupuestoId(null)
-      setPresupuestoForm({ month: localDateInputValue().slice(0, 7), category: 'Alimentación', amount: '', notes: '' })
+      setPresupuestoForm({
+        month: localDateInputValue().slice(0, 7),
+        category: 'Alimentación',
+        amount: '',
+        notes: '',
+      })
     } catch (err) {
       setError(err.message || 'No se pudo guardar el presupuesto.')
     } finally {
@@ -394,7 +525,8 @@ export default function Configuracion() {
         body: JSON.stringify({ id: item.id }),
       })
       const result = await response.json()
-      if (!response.ok) throw new Error(result.error || 'No se pudo eliminar el presupuesto.')
+      if (!response.ok)
+        throw new Error(result.error || 'No se pudo eliminar el presupuesto.')
       setPresupuestos((current) => current.filter((row) => row.id !== item.id))
     } catch (err) {
       setError(err.message || 'No se pudo eliminar el presupuesto.')
@@ -421,31 +553,62 @@ export default function Configuracion() {
     setMostrarFormCuotas(true)
   }
 
-
-
   const guardarCompraCuotas = async () => {
     if (guardandoCompraCuotasRef.current) return
     setMensajeCuotas(null)
-    if (!compraCuotas.concepto.trim() || !String(compraCuotas.montoTotal).trim()) {
-      setMensajeCuotas({ type: 'error', message: 'Completa el concepto y el importe total.' })
+    if (
+      !compraCuotas.concepto.trim() ||
+      !String(compraCuotas.montoTotal).trim()
+    ) {
+      setMensajeCuotas({
+        type: 'error',
+        message: 'Completa el concepto y el importe total.',
+      })
       return
     }
 
     const cuotasTotales = Number.parseInt(compraCuotas.cuotasTotales, 10)
     const cuotasPagadas = Number.parseInt(compraCuotas.cuotasPagadas || '0', 10)
     const montoTotal = Number(compraCuotas.montoTotal)
-    if (!Number.isInteger(cuotasTotales) || cuotasTotales < 1 || !Number.isFinite(montoTotal) || montoTotal <= 0) {
-      setMensajeCuotas({ type: 'error', message: 'Indica un importe mayor que cero y un número de cuotas válido.' })
+    if (
+      !Number.isInteger(cuotasTotales) ||
+      cuotasTotales < 1 ||
+      !Number.isFinite(montoTotal) ||
+      montoTotal <= 0
+    ) {
+      setMensajeCuotas({
+        type: 'error',
+        message:
+          'Indica un importe mayor que cero y un número de cuotas válido.',
+      })
       return
     }
-    if (!Number.isInteger(cuotasPagadas) || cuotasPagadas < 0 || cuotasPagadas > cuotasTotales) {
-      setMensajeCuotas({ type: 'error', message: 'El número de cuotas pagadas debe estar entre cero y el total de cuotas.' })
+    if (
+      !Number.isInteger(cuotasPagadas) ||
+      cuotasPagadas < 0 ||
+      cuotasPagadas > cuotasTotales
+    ) {
+      setMensajeCuotas({
+        type: 'error',
+        message:
+          'El número de cuotas pagadas debe estar entre cero y el total de cuotas.',
+      })
       return
     }
-    const planActual = editingCompraCuotasId ? comprasCuotas.find((item) => item.id === editingCompraCuotasId) : null
-    const tieneCuotasPagadas = Boolean(planActual?.historialCuotas?.some((cuota) => cuota.pagada || cuota.transactionId))
+    const planActual = editingCompraCuotasId
+      ? comprasCuotas.find((item) => item.id === editingCompraCuotasId)
+      : null
+    const tieneCuotasPagadas = Boolean(
+      planActual?.historialCuotas?.some(
+        (cuota) => cuota.pagada || cuota.transactionId,
+      ),
+    )
     if (cuotasPagadas > 0 && !editingCompraCuotasId) {
-      setMensajeCuotas({ type: 'error', message: 'Crea el plan con cero cuotas pagadas y registra cada cargo desde el calendario para elegir la cuenta y mantener el saldo correcto.' })
+      setMensajeCuotas({
+        type: 'error',
+        message:
+          'Crea el plan con cero cuotas pagadas y registra cada cargo desde el calendario para elegir la cuenta y mantener el saldo correcto.',
+      })
       return
     }
 
@@ -456,25 +619,47 @@ export default function Configuracion() {
         montoTotal,
         cuotasTotales,
         compraCuotas.montoPrimeraCuota || null,
-        compraCuotas.montoUltimaCuota || null
+        compraCuotas.montoUltimaCuota || null,
       )
       historialCuotas = importesCuotas.map((monto, index) => {
-        const fecha = addInstallmentDate(compraCuotas.fechaInicio, compraCuotas.frecuenciaPago, index)
-        const existing = planActual?.historialCuotas?.find((cuota) => cuota.numero === index + 1)
+        const fecha = addInstallmentDate(
+          compraCuotas.fechaInicio,
+          compraCuotas.frecuenciaPago,
+          index,
+        )
+        const existing = planActual?.historialCuotas?.find(
+          (cuota) => cuota.numero === index + 1,
+        )
         if (existing?.transactionId || existing?.pagada) {
-          if (Number(existing.monto) !== Number(monto) || existing.fecha !== fecha) {
-            throw new Error('No puedes cambiar el importe o la fecha de una cuota ya pagada o vinculada a un movimiento bancario.')
+          if (
+            Number(existing.monto) !== Number(monto) ||
+            existing.fecha !== fecha
+          ) {
+            throw new Error(
+              'No puedes cambiar el importe o la fecha de una cuota ya pagada o vinculada a un movimiento bancario.',
+            )
           }
           return existing
         }
         return { numero: index + 1, monto, pagada: false, fecha }
       })
-      if (tieneCuotasPagadas && (historialCuotas.length !== planActual.historialCuotas.length ||
-          historialCuotas.some((cuota, index) => cuota.numero !== planActual.historialCuotas[index]?.numero))) {
-        throw new Error('No puedes cambiar el número de cuotas de un plan que ya tiene pagos registrados.')
+      if (
+        tieneCuotasPagadas &&
+        (historialCuotas.length !== planActual.historialCuotas.length ||
+          historialCuotas.some(
+            (cuota, index) =>
+              cuota.numero !== planActual.historialCuotas[index]?.numero,
+          ))
+      ) {
+        throw new Error(
+          'No puedes cambiar el número de cuotas de un plan que ya tiene pagos registrados.',
+        )
       }
     } catch (err) {
-      setMensajeCuotas({ type: 'error', message: err.message || 'No se pudo calcular el calendario de cuotas.' })
+      setMensajeCuotas({
+        type: 'error',
+        message: err.message || 'No se pudo calcular el calendario de cuotas.',
+      })
       return
     }
 
@@ -491,31 +676,57 @@ export default function Configuracion() {
           montoTotal,
           cuotasTotales,
           cuotasPagadas: 0,
-          montoPrimeraCuota: compraCuotas.montoPrimeraCuota ? Number(compraCuotas.montoPrimeraCuota) : 0,
-          montoUltimaCuota: compraCuotas.montoUltimaCuota ? Number(compraCuotas.montoUltimaCuota) : 0,
+          montoPrimeraCuota: compraCuotas.montoPrimeraCuota
+            ? Number(compraCuotas.montoPrimeraCuota)
+            : 0,
+          montoUltimaCuota: compraCuotas.montoUltimaCuota
+            ? Number(compraCuotas.montoUltimaCuota)
+            : 0,
           historialCuotas,
         }),
       })
       if (!res.ok) {
         const errorData = await res.json()
-        throw new Error(errorData.error || 'Error al guardar la compra a cuotas.')
+        throw new Error(
+          errorData.error || 'Error al guardar la compra a cuotas.',
+        )
       }
       const nuevaCompra = await res.json()
-      setComprasCuotas((current) => editingCompraCuotasId
-        ? current.map((item) => item.id === editingCompraCuotasId ? nuevaCompra : item)
-        : [...current, nuevaCompra])
+      setComprasCuotas((current) =>
+        editingCompraCuotasId
+          ? current.map((item) =>
+              item.id === editingCompraCuotasId ? nuevaCompra : item,
+            )
+          : [...current, nuevaCompra],
+      )
       setCompraCuotas({
-        concepto: '', montoTotal: '', cuotasTotales: '12', cuotasPagadas: '0',
-        montoPrimeraCuota: '', montoUltimaCuota: '',
+        concepto: '',
+        montoTotal: '',
+        cuotasTotales: '12',
+        cuotasPagadas: '0',
+        montoPrimeraCuota: '',
+        montoUltimaCuota: '',
         fechaInicio: localDateInputValue(),
-        metodo: 'Tarjeta', categoria: 'Otros gastos', frecuenciaPago: 'mensual',
+        metodo: 'Tarjeta',
+        categoria: 'Otros gastos',
+        frecuenciaPago: 'mensual',
       })
       setMostrarFormCuotas(false)
       setEditingCompraCuotasId(null)
-      setMensajeCuotas({ type: 'success', message: editingCompraCuotasId ? 'Compra a cuotas actualizada correctamente.' : 'Compra a cuotas creada correctamente. El calendario coincide con el importe total.' })
+      setMensajeCuotas({
+        type: 'success',
+        message: editingCompraCuotasId
+          ? 'Compra a cuotas actualizada correctamente.'
+          : 'Compra a cuotas creada correctamente. El calendario coincide con el importe total.',
+      })
     } catch (err) {
       console.error('Error guardando compra a cuotas:', err)
-      setMensajeCuotas({ type: 'error', message: err.message || 'No se pudo guardar la compra a cuotas. Revisa los datos e inténtalo de nuevo.' })
+      setMensajeCuotas({
+        type: 'error',
+        message:
+          err.message ||
+          'No se pudo guardar la compra a cuotas. Revisa los datos e inténtalo de nuevo.',
+      })
     } finally {
       guardandoCompraCuotasRef.current = false
       setGuardandoCompraCuotas(false)
@@ -526,7 +737,9 @@ export default function Configuracion() {
     const cuentaPredeterminada = cuentasDisponibles[0]
     setMensajeCuotas(null)
     setPagoCuotaDialog({
-      compra, cuota, modo: 'nuevo',
+      compra,
+      cuota,
+      modo: 'nuevo',
       accountId: cuentaPredeterminada?.id || '',
       paidOn: cuota.fechaPago || localDateInputValue(),
       existingTransactionId: '',
@@ -536,13 +749,20 @@ export default function Configuracion() {
   const registrarPagoCuota = async (event) => {
     event.preventDefault()
     if (!pagoCuotaDialog) return
-    const { compra, cuota, modo, accountId, paidOn, existingTransactionId } = pagoCuotaDialog
+    const { compra, cuota, modo, accountId, paidOn, existingTransactionId } =
+      pagoCuotaDialog
     if (modo === 'nuevo' && (!accountId || !paidOn)) {
-      setMensajeCuotas({ type: 'error', message: 'Selecciona la cuenta y la fecha real del cargo.' })
+      setMensajeCuotas({
+        type: 'error',
+        message: 'Selecciona la cuenta y la fecha real del cargo.',
+      })
       return
     }
     if (modo === 'existente' && !existingTransactionId) {
-      setMensajeCuotas({ type: 'error', message: 'Selecciona el gasto que ya registraste.' })
+      setMensajeCuotas({
+        type: 'error',
+        message: 'Selecciona el gasto que ya registraste.',
+      })
       return
     }
     try {
@@ -557,13 +777,24 @@ export default function Configuracion() {
           installmentId: cuota.installmentId,
           accountId: modo === 'nuevo' ? accountId : null,
           paidOn: modo === 'nuevo' ? paidOn : null,
-          existingTransactionId: modo === 'existente' ? existingTransactionId : null,
+          existingTransactionId:
+            modo === 'existente' ? existingTransactionId : null,
         }),
       })
       const result = await response.json()
-      if (!response.ok) throw new Error(result.error || 'No se pudo registrar el pago de la cuota.')
-      if (!result.plan) throw new Error('El movimiento se registró, pero no se pudo actualizar la vista. Recarga la página para comprobarlo.')
-      setComprasCuotas((current) => current.map((item) => item.id === result.plan.id ? result.plan : item))
+      if (!response.ok)
+        throw new Error(
+          result.error || 'No se pudo registrar el pago de la cuota.',
+        )
+      if (!result.plan)
+        throw new Error(
+          'El movimiento se registró, pero no se pudo actualizar la vista. Recarga la página para comprobarlo.',
+        )
+      setComprasCuotas((current) =>
+        current.map((item) =>
+          item.id === result.plan.id ? result.plan : item,
+        ),
+      )
       setPagoCuotaDialog(null)
       setMensajeCuotas({
         type: 'success',
@@ -575,7 +806,11 @@ export default function Configuracion() {
       })
     } catch (paymentError) {
       console.error('Error registrando el pago de la cuota:', paymentError)
-      setMensajeCuotas({ type: 'error', message: paymentError.message || 'No se pudo registrar el pago de la cuota.' })
+      setMensajeCuotas({
+        type: 'error',
+        message:
+          paymentError.message || 'No se pudo registrar el pago de la cuota.',
+      })
     } finally {
       setGuardandoPagoCuota(false)
     }
@@ -586,13 +821,15 @@ export default function Configuracion() {
       const res = await apiFetch('/api/compras-cuotas', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id, activo: !activoActual })
+        body: JSON.stringify({ id, activo: !activoActual }),
       })
-      
+
       if (res.ok) {
-        setComprasCuotas(comprasCuotas.map(compra => 
-          compra.id === id ? { ...compra, activo: !activoActual } : compra
-        ))
+        setComprasCuotas(
+          comprasCuotas.map((compra) =>
+            compra.id === id ? { ...compra, activo: !activoActual } : compra,
+          ),
+        )
       }
     } catch (error) {
       console.error('Error actualizando compra a cuotas:', error)
@@ -612,10 +849,13 @@ export default function Configuracion() {
       const res = await apiFetch('/api/compras-cuotas', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id })
+        body: JSON.stringify({ id }),
       })
       const result = await res.json()
-      if (!res.ok) throw new Error(result.error || 'No se pudo eliminar la compra a cuotas.')
+      if (!res.ok)
+        throw new Error(
+          result.error || 'No se pudo eliminar la compra a cuotas.',
+        )
       setComprasCuotas((current) => current.filter((c) => c.id !== id))
     } catch (error) {
       console.error('Error eliminando compra a cuotas:', error)
@@ -625,19 +865,30 @@ export default function Configuracion() {
 
   const abrirEdicionCalendario = (compra) => {
     setEditingCalendarioId(compra.id)
-    setHistorialEditable((compra.historialCuotas || []).map((cuota) => ({ ...cuota })))
+    setHistorialEditable(
+      (compra.historialCuotas || []).map((cuota) => ({ ...cuota })),
+    )
   }
 
   const actualizarCuotaEditable = (numero, field, value) => {
-    setHistorialEditable((current) => current.map((cuota) => (
-      cuota.numero === numero ? { ...cuota, [field]: field === 'monto' ? value : value } : cuota
-    )))
+    setHistorialEditable((current) =>
+      current.map((cuota) =>
+        cuota.numero === numero
+          ? { ...cuota, [field]: field === 'monto' ? value : value }
+          : cuota,
+      ),
+    )
   }
 
   const guardarCalendarioCuotas = async (compra) => {
     const totalCuotas = sumMoney(historialEditable, (cuota) => cuota.monto || 0)
-    if (Math.round(totalCuotas * 100) !== Math.round(Number(compra.montoTotal) * 100)) {
-      setError(`La suma del calendario es ${totalCuotas.toFixed(2)} €. Debe cuadrar exactamente con el total del plan de ${Number(compra.montoTotal).toFixed(2)} €.`)
+    if (
+      Math.round(totalCuotas * 100) !==
+      Math.round(Number(compra.montoTotal) * 100)
+    ) {
+      setError(
+        `La suma del calendario es ${totalCuotas.toFixed(2)} €. Debe cuadrar exactamente con el total del plan de ${Number(compra.montoTotal).toFixed(2)} €.`,
+      )
       return
     }
     try {
@@ -658,8 +909,11 @@ export default function Configuracion() {
         }),
       })
       const result = await response.json()
-      if (!response.ok) throw new Error(result.error || 'No se pudo actualizar el calendario.')
-      setComprasCuotas((current) => current.map((item) => item.id === compra.id ? result : item))
+      if (!response.ok)
+        throw new Error(result.error || 'No se pudo actualizar el calendario.')
+      setComprasCuotas((current) =>
+        current.map((item) => (item.id === compra.id ? result : item)),
+      )
       setEditingCalendarioId(null)
       setHistorialEditable([])
     } catch (err) {
@@ -698,12 +952,17 @@ export default function Configuracion() {
     pagoFijo.categoria,
     compraCuotas.categoria,
   ])
-  const mesesPresupuesto = [...new Set(presupuestos.map(item => item.month))].sort((a, b) => b.localeCompare(a))
+  const mesesPresupuesto = [
+    ...new Set(presupuestos.map((item) => item.month)),
+  ].sort((a, b) => b.localeCompare(a))
 
   const formatearPeriodo = (periodo) => {
     if (!periodo) return 'Periodo sin fecha'
     const [year, month] = periodo.split('-').map(Number)
-    return new Date(year, month - 1, 1).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })
+    return new Date(year, month - 1, 1).toLocaleDateString('es-ES', {
+      month: 'long',
+      year: 'numeric',
+    })
   }
 
   const formatearMesCuota = (fecha) => {
@@ -717,8 +976,12 @@ export default function Configuracion() {
       <div className="min-h-screen bg-slate-950 flex items-center justify-center">
         <div className="text-center">
           <RefreshCw className="h-12 w-12 text-blue-400 animate-spin mx-auto mb-4" />
-          <p className="text-slate-400 text-lg">Cargando configuración financiera...</p>
-          <p className="text-slate-400 text-sm mt-2">Conectando con tu base de datos</p>
+          <p className="text-slate-400 text-lg">
+            Cargando configuración financiera...
+          </p>
+          <p className="text-slate-400 text-sm mt-2">
+            Conectando con tu base de datos
+          </p>
         </div>
       </div>
     )
@@ -731,11 +994,14 @@ export default function Configuracion() {
           <div className="bg-red-900/20 border border-red-800/30 rounded-xl p-6">
             <div className="flex items-center gap-3 mb-4">
               <AlertCircle className="h-8 w-8 text-red-400" />
-              <h2 className="text-xl font-bold text-white">Error al cargar configuración</h2>
+              <h2 className="text-xl font-bold text-white">
+                Error al cargar configuración
+              </h2>
             </div>
             <p className="text-slate-300 mb-4">{errorCargaConfiguracion}</p>
             <p className="text-slate-400 text-sm mb-6">
-              No se muestran datos de demostración. Comprueba la conexión y vuelve a intentarlo.
+              No se muestran datos de demostración. Comprueba la conexión y
+              vuelve a intentarlo.
             </p>
             <button
               onClick={() => window.location.reload()}
@@ -757,14 +1023,22 @@ export default function Configuracion() {
         pagoFijoDialog={pagoFijoDialog}
         pagoFijoDialogRef={pagoFijoDialogRef}
         onClosePagoFijo={closePagoFijoDialog}
-        onChangePagoFijo={(patch) => setPagoFijoDialog((current) => current ? { ...current, ...patch } : current)}
+        onChangePagoFijo={(patch) =>
+          setPagoFijoDialog((current) =>
+            current ? { ...current, ...patch } : current,
+          )
+        }
         onSubmitPagoFijo={registrarPagoFijo}
         guardandoPagoFijo={guardandoPagoFijo}
         cuentasDisponibles={cuentasDisponibles}
         pagoCuotaDialog={pagoCuotaDialog}
         pagoCuotaDialogRef={pagoCuotaDialogRef}
         onClosePagoCuota={closePagoCuotaDialog}
-        onChangePagoCuota={(patch) => setPagoCuotaDialog((current) => current ? { ...current, ...patch } : current)}
+        onChangePagoCuota={(patch) =>
+          setPagoCuotaDialog((current) =>
+            current ? { ...current, ...patch } : current,
+          )
+        }
         onSubmitPagoCuota={registrarPagoCuota}
         guardandoPagoCuota={guardandoPagoCuota}
         gastosRegistrados={gastosRegistrados}
@@ -776,57 +1050,102 @@ export default function Configuracion() {
           <div className="flex min-w-0 items-start gap-3">
             <div className="min-w-0">
               <h1 className="sr-only">Gestión financiera</h1>
-              <p className="max-w-3xl text-[13px] leading-6 text-slate-400">Organiza pagos recurrentes, compras a cuotas y presupuestos desde un solo lugar. La planificación no modifica el saldo de tus cuentas.</p>
+              <p className="max-w-3xl text-[13px] leading-6 text-slate-400">
+                Organiza pagos recurrentes, compras a cuotas y presupuestos
+                desde un solo lugar. La planificación no modifica el saldo de
+                tus cuentas.
+              </p>
             </div>
           </div>
           <div className="shrink-0 rounded-xl border border-white/[0.06] bg-slate-900 px-4 py-3 sm:text-right">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Próximo periodo</p>
-            <p className="mt-1 text-sm font-semibold text-slate-200 first-letter:uppercase">{mesProximoTexto}</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+              Próximo periodo
+            </p>
+            <p className="mt-1 text-sm font-semibold text-slate-200 first-letter:uppercase">
+              {mesProximoTexto}
+            </p>
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
           <article className="min-w-0 rounded-2xl border border-white/[0.06] bg-slate-900 p-4">
             <p className="text-xs text-slate-400">Pagos fijos activos</p>
-            <p className="mt-2 text-2xl font-bold tabular-nums text-white">{pagosFijos.filter((pago) => pago.activo).length}</p>
-            <p className="mt-1 text-[11px] text-slate-400">Servicios y compromisos</p>
+            <p className="mt-2 text-2xl font-bold tabular-nums text-white">
+              {pagosFijos.filter((pago) => pago.activo).length}
+            </p>
+            <p className="mt-1 text-[11px] text-slate-400">
+              Servicios y compromisos
+            </p>
           </article>
           <article className="min-w-0 rounded-2xl border border-white/[0.06] bg-slate-900 p-4">
             <p className="text-xs text-slate-400">Coste fijo mensual</p>
-            <p className="mt-2 truncate text-xl font-bold tabular-nums text-amber-300">{formatEuro(totalPagosMensuales)}</p>
-            <p className="mt-1 text-[11px] text-slate-400">Equivalente mensual</p>
+            <p className="mt-2 truncate text-xl font-bold tabular-nums text-amber-300">
+              {formatEuro(totalPagosMensuales)}
+            </p>
+            <p className="mt-1 text-[11px] text-slate-400">
+              Equivalente mensual
+            </p>
           </article>
           <article className="min-w-0 rounded-2xl border border-white/[0.06] bg-slate-900 p-4">
             <p className="text-xs text-slate-400">Cuotas pendientes</p>
-            <p className="mt-2 truncate text-xl font-bold tabular-nums text-rose-300">{formatEuro(totalCuotasPendientes)}</p>
+            <p className="mt-2 truncate text-xl font-bold tabular-nums text-rose-300">
+              {formatEuro(totalCuotasPendientes)}
+            </p>
             <p className="mt-1 text-[11px] text-slate-400">Saldo por pagar</p>
           </article>
           <article className="min-w-0 rounded-2xl border border-white/[0.06] bg-slate-900 p-4">
             <p className="text-xs text-slate-400">Cuotas del próximo mes</p>
-            <p className="mt-2 truncate text-xl font-bold tabular-nums text-purple-300">{formatEuro(totalCuotasProximoMes)}</p>
-            <p className="mt-1 truncate text-[11px] text-slate-400 first-letter:uppercase">{mesProximoTexto}</p>
+            <p className="mt-2 truncate text-xl font-bold tabular-nums text-purple-300">
+              {formatEuro(totalCuotasProximoMes)}
+            </p>
+            <p className="mt-1 truncate text-[11px] text-slate-400 first-letter:uppercase">
+              {mesProximoTexto}
+            </p>
           </article>
           <article className="col-span-2 min-w-0 rounded-2xl border border-white/[0.06] bg-slate-900 p-4 sm:col-span-1">
             <p className="text-xs text-slate-400">Presupuesto previsto</p>
-            <p className="mt-2 truncate text-xl font-bold tabular-nums text-sky-300">{formatEuro(totalPresupuestoMesProximo)}</p>
-            <p className="mt-1 truncate text-[11px] text-slate-400 first-letter:uppercase">{mesProximoTexto}</p>
+            <p className="mt-2 truncate text-xl font-bold tabular-nums text-sky-300">
+              {formatEuro(totalPresupuestoMesProximo)}
+            </p>
+            <p className="mt-1 truncate text-[11px] text-slate-400 first-letter:uppercase">
+              {mesProximoTexto}
+            </p>
           </article>
         </div>
       </header>
 
       {mensajeCuotas && (
-        <div role={mensajeCuotas.type === 'error' ? 'alert' : 'status'} className={`mb-5 flex items-start gap-3 rounded-xl border p-4 text-sm ${mensajeCuotas.type === 'error' ? 'border-rose-700/60 bg-rose-950/30 text-rose-200' : 'border-emerald-700/50 bg-emerald-950/20 text-emerald-200'}`}>
-          {mensajeCuotas.type === 'error' ? <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" /> : <CheckCircle className="mt-0.5 h-5 w-5 shrink-0" />}
+        <div
+          role={mensajeCuotas.type === 'error' ? 'alert' : 'status'}
+          className={`mb-5 flex items-start gap-3 rounded-xl border p-4 text-sm ${mensajeCuotas.type === 'error' ? 'border-rose-700/60 bg-rose-950/30 text-rose-200' : 'border-emerald-700/50 bg-emerald-950/20 text-emerald-200'}`}
+        >
+          {mensajeCuotas.type === 'error' ? (
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
+          ) : (
+            <CheckCircle className="mt-0.5 h-5 w-5 shrink-0" />
+          )}
           <p>{mensajeCuotas.message}</p>
-          <button type="button" onClick={() => setMensajeCuotas(null)} className="ml-auto text-current/70 hover:text-current" aria-label="Cerrar aviso"><X className="h-4 w-4" /></button>
+          <button
+            type="button"
+            onClick={() => setMensajeCuotas(null)}
+            className="ml-auto text-current/70 hover:text-current"
+            aria-label="Cerrar aviso"
+          >
+            <X className="h-4 w-4" />
+          </button>
         </div>
       )}
 
       {cuotasPagadasSinMovimiento > 0 && (
         <div className="mb-5 rounded-xl border border-amber-700/50 bg-amber-950/20 p-4 text-sm text-amber-100">
-          <p className="font-semibold">Revisión de cuotas: {cuotasPagadasSinMovimiento} pagadas sin movimiento vinculado</p>
+          <p className="font-semibold">
+            Revisión de cuotas: {cuotasPagadasSinMovimiento} pagadas sin
+            movimiento vinculado
+          </p>
           <p className="mt-1 leading-6 text-amber-200/80">
-            No se han cargado automáticamente para evitar duplicados. En cada cuota puedes vincular un gasto que ya exista o registrar uno nuevo seleccionando la cuenta.
+            No se han cargado automáticamente para evitar duplicados. En cada
+            cuota puedes vincular un gasto que ya exista o registrar uno nuevo
+            seleccionando la cuenta.
           </p>
         </div>
       )}
@@ -835,22 +1154,82 @@ export default function Configuracion() {
       <section className="space-y-3">
         <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 className="text-sm font-semibold text-white">Acciones rápidas</h2>
-            <p className="text-xs text-slate-400">Crea o actualiza tus elementos de planificación.</p>
+            <h2 className="text-sm font-semibold text-white">
+              Acciones rápidas
+            </h2>
+            <p className="text-xs text-slate-400">
+              Crea o actualiza tus elementos de planificación.
+            </p>
           </div>
-          <nav aria-label="Secciones de gestión financiera" className="flex flex-wrap gap-2">
-            <a href="#pagos-fijos" className="rounded-full border border-white/10 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-emerald-500/40 hover:text-emerald-200">Pagos fijos</a>
-            <a href="#presupuestos-mensuales" className="rounded-full border border-white/10 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-emerald-500/40 hover:text-emerald-200">Presupuestos</a>
-            <a href="#compras-cuotas" className="rounded-full border border-white/10 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-emerald-500/40 hover:text-emerald-200">Compras a cuotas</a>
+          <nav
+            aria-label="Secciones de gestión financiera"
+            className="flex flex-wrap gap-2"
+          >
+            <a
+              href="#pagos-fijos"
+              className="rounded-full border border-white/10 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-emerald-500/40 hover:text-emerald-200"
+            >
+              Pagos fijos
+            </a>
+            <a
+              href="#presupuestos-mensuales"
+              className="rounded-full border border-white/10 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-emerald-500/40 hover:text-emerald-200"
+            >
+              Presupuestos
+            </a>
+            <a
+              href="#compras-cuotas"
+              className="rounded-full border border-white/10 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-emerald-500/40 hover:text-emerald-200"
+            >
+              Compras a cuotas
+            </a>
           </nav>
         </div>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <button type="button" onClick={abrirNuevoPagoFijo} className="group flex items-center justify-between gap-3 rounded-2xl border border-amber-500/20 bg-amber-500/[0.07] px-4 py-3 text-left transition hover:border-amber-400/40 hover:bg-amber-500/10">
-            <span><span className="block text-sm font-semibold text-amber-100">Nuevo pago fijo</span><span className="mt-0.5 block text-xs text-slate-400">Añade un gasto recurrente</span></span>
+          <button
+            type="button"
+            onClick={abrirNuevoPagoFijo}
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-amber-500/20 bg-amber-500/[0.07] px-4 py-3 text-left transition hover:border-amber-400/40 hover:bg-amber-500/10"
+          >
+            <span>
+              <span className="block text-sm font-semibold text-amber-100">
+                Nuevo pago fijo
+              </span>
+              <span className="mt-0.5 block text-xs text-slate-400">
+                Añade un gasto recurrente
+              </span>
+            </span>
             <Plus className="h-5 w-5 shrink-0 text-amber-300 transition-transform group-hover:scale-110" />
           </button>
-          <button type="button" onClick={() => { setEditingCompraCuotasId(null); setCompraCuotas({ concepto: '', montoTotal: '', cuotasTotales: '12', cuotasPagadas: '0', montoPrimeraCuota: '', montoUltimaCuota: '', fechaInicio: localDateInputValue(), metodo: 'Tarjeta', categoria: 'Otros gastos', frecuenciaPago: 'mensual', notas: '' }); setMostrarFormCuotas(true); }} className="group flex items-center justify-between gap-3 rounded-2xl border border-purple-500/20 bg-purple-500/[0.07] px-4 py-3 text-left transition hover:border-purple-400/40 hover:bg-purple-500/10">
-            <span><span className="block text-sm font-semibold text-purple-100">Nueva compra a cuotas</span><span className="mt-0.5 block text-xs text-slate-400">Organiza importes y vencimientos</span></span>
+          <button
+            type="button"
+            onClick={() => {
+              setEditingCompraCuotasId(null)
+              setCompraCuotas({
+                concepto: '',
+                montoTotal: '',
+                cuotasTotales: '12',
+                cuotasPagadas: '0',
+                montoPrimeraCuota: '',
+                montoUltimaCuota: '',
+                fechaInicio: localDateInputValue(),
+                metodo: 'Tarjeta',
+                categoria: 'Otros gastos',
+                frecuenciaPago: 'mensual',
+                notas: '',
+              })
+              setMostrarFormCuotas(true)
+            }}
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-purple-500/20 bg-purple-500/[0.07] px-4 py-3 text-left transition hover:border-purple-400/40 hover:bg-purple-500/10"
+          >
+            <span>
+              <span className="block text-sm font-semibold text-purple-100">
+                Nueva compra a cuotas
+              </span>
+              <span className="mt-0.5 block text-xs text-slate-400">
+                Organiza importes y vencimientos
+              </span>
+            </span>
             <Plus className="h-5 w-5 shrink-0 text-purple-300 transition-transform group-hover:scale-110" />
           </button>
         </div>
@@ -884,7 +1263,12 @@ export default function Configuracion() {
       <PagosFijosSection
         pagosFijos={pagosFijos}
         open={acordeonesAbiertos.pagosFijos}
-        onToggle={() => setAcordeonesAbiertos((current) => ({ ...current, pagosFijos: !current.pagosFijos }))}
+        onToggle={() =>
+          setAcordeonesAbiertos((current) => ({
+            ...current,
+            pagosFijos: !current.pagosFijos,
+          }))
+        }
         onPay={abrirPagoFijoDialog}
         onToggleActive={toggleActivoPagoFijo}
         onEdit={editarPagoFijo}

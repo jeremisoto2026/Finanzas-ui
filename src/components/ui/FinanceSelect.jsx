@@ -1,33 +1,119 @@
-import { Children, Fragment, isValidElement, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  Children,
+  Fragment,
+  isValidElement,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { createPortal } from 'react-dom'
 import {
-  ArrowLeftRight, Banknote, BookOpen, Briefcase, Calendar, Car, Check, ChevronDown,
-  CreditCard, Film, Gift, Heart, Home, Landmark, Laptop, MoreHorizontal, Receipt,
-  Shirt, ShoppingCart, Smartphone, Users, Wallet, Wifi, Zap,
+  ArrowLeftRight,
+  Banknote,
+  BookOpen,
+  Briefcase,
+  Calendar,
+  Car,
+  Check,
+  ChevronDown,
+  CreditCard,
+  Film,
+  Gift,
+  Heart,
+  Home,
+  Landmark,
+  Laptop,
+  MoreHorizontal,
+  Receipt,
+  Shirt,
+  ShoppingCart,
+  Smartphone,
+  Users,
+  Wallet,
+  Wifi,
+  Zap,
 } from 'lucide-react'
 import './FinanceSelect.css'
 
 const ICON_RULES = [
-  { pattern: /aliment|comida|compra|mercad|supermerc|restaur|caf[eé]/, Icon: ShoppingCart, tone: 'emerald' },
-  { pattern: /educaci|estudio|formaci|libro|curso/, Icon: BookOpen, tone: 'sky' },
+  {
+    pattern: /aliment|comida|compra|mercad|supermerc|restaur|caf[eé]/,
+    Icon: ShoppingCart,
+    tone: 'emerald',
+  },
+  {
+    pattern: /educaci|estudio|formaci|libro|curso/,
+    Icon: BookOpen,
+    tone: 'sky',
+  },
   { pattern: /familia|hijo|niñ|bebe|mascota/, Icon: Users, tone: 'pink' },
-  { pattern: /ocio|cine|entreten|juego|streaming|m[uú]sica/, Icon: Film, tone: 'violet' },
+  {
+    pattern: /ocio|cine|entreten|juego|streaming|m[uú]sica/,
+    Icon: Film,
+    tone: 'violet',
+  },
   { pattern: /ropa|calzado|vestir|textil/, Icon: Shirt, tone: 'fuchsia' },
-  { pattern: /salud|farmacia|m[eé]dic|dent|hospital/, Icon: Heart, tone: 'rose' },
-  { pattern: /servicio|suscrip|factura|internet|telefon|luz|agua|gas/, Icon: Receipt, tone: 'amber' },
-  { pattern: /tecnolog|inform[aá]tic|ordenador|port[aá]til|electr[oó]nic/, Icon: Laptop, tone: 'cyan' },
-  { pattern: /transporte|gasolina|combustible|coche|patinete|taxi|parking|viaje|bus|metro/, Icon: Car, tone: 'amber' },
-  { pattern: /hogar|vivienda|alquiler|casa|mueble|reparaci[oó]n/, Icon: Home, tone: 'orange' },
-  { pattern: /n[oó]mina|trabajo|reparto|salario|ingreso laboral/, Icon: Briefcase, tone: 'blue' },
+  {
+    pattern: /salud|farmacia|m[eé]dic|dent|hospital/,
+    Icon: Heart,
+    tone: 'rose',
+  },
+  {
+    pattern: /servicio|suscrip|factura|internet|telefon|luz|agua|gas/,
+    Icon: Receipt,
+    tone: 'amber',
+  },
+  {
+    pattern: /tecnolog|inform[aá]tic|ordenador|port[aá]til|electr[oó]nic/,
+    Icon: Laptop,
+    tone: 'cyan',
+  },
+  {
+    pattern:
+      /transporte|gasolina|combustible|coche|patinete|taxi|parking|viaje|bus|metro/,
+    Icon: Car,
+    tone: 'amber',
+  },
+  {
+    pattern: /hogar|vivienda|alquiler|casa|mueble|reparaci[oó]n/,
+    Icon: Home,
+    tone: 'orange',
+  },
+  {
+    pattern: /n[oó]mina|trabajo|reparto|salario|ingreso laboral/,
+    Icon: Briefcase,
+    tone: 'blue',
+  },
   { pattern: /regalo|donaci[oó]n|celebraci[oó]n/, Icon: Gift, tone: 'pink' },
   { pattern: /bbva|revolut|banco|bank|entidad/, Icon: Landmark, tone: 'sky' },
   { pattern: /efectivo|cash|billete/, Icon: Banknote, tone: 'emerald' },
-  { pattern: /tarjeta|cr[eé]dito|d[eé]bito|card/, Icon: CreditCard, tone: 'violet' },
-  { pattern: /bizum|transfer|traspaso|movimiento entre/, Icon: ArrowLeftRight, tone: 'cyan' },
-  { pattern: /monedero|wallet|google pay|google wallet/, Icon: Wallet, tone: 'emerald' },
+  {
+    pattern: /tarjeta|cr[eé]dito|d[eé]bito|card/,
+    Icon: CreditCard,
+    tone: 'violet',
+  },
+  {
+    pattern: /bizum|transfer|traspaso|movimiento entre/,
+    Icon: ArrowLeftRight,
+    tone: 'cyan',
+  },
+  {
+    pattern: /monedero|wallet|google pay|google wallet/,
+    Icon: Wallet,
+    tone: 'emerald',
+  },
   { pattern: /ahorro|hucha|reserva/, Icon: Wallet, tone: 'teal' },
-  { pattern: /mes|fecha|d[ií]a|hora|vencimiento|periodo|frecuencia/, Icon: Calendar, tone: 'sky' },
-  { pattern: /m[oó]vil|smartphone|tel[eé]fono/, Icon: Smartphone, tone: 'cyan' },
+  {
+    pattern: /mes|fecha|d[ií]a|hora|vencimiento|periodo|frecuencia/,
+    Icon: Calendar,
+    tone: 'sky',
+  },
+  {
+    pattern: /m[oó]vil|smartphone|tel[eé]fono/,
+    Icon: Smartphone,
+    tone: 'cyan',
+  },
   { pattern: /wifi|internet/, Icon: Wifi, tone: 'cyan' },
   { pattern: /electricidad|energ[ií]a/, Icon: Zap, tone: 'amber' },
 ]
@@ -59,46 +145,76 @@ function parseOptions(children) {
     if (!isValidElement(child)) return []
     if (child.type === Fragment) return parseOptions(child.props.children)
     if (child.type === 'optgroup') {
-      return [{
-        type: 'group',
-        key: child.key || child.props.label,
-        label: child.props.label || '',
-        options: parseOptions(child.props.children),
-      }]
+      return [
+        {
+          type: 'group',
+          key: child.key || child.props.label,
+          label: child.props.label || '',
+          options: parseOptions(child.props.children),
+        },
+      ]
     }
     if (child.type !== 'option') return []
     const label = nodeText(child.props.children).trim()
-    const optionValue = child.props.value === undefined ? label : String(child.props.value)
-    return [{
-      type: 'option',
-      key: child.key || `${optionValue}-${label}`,
-      value: optionValue,
-      label,
-      disabled: Boolean(child.props.disabled),
-      selected: Boolean(child.props.selected),
-    }]
+    const optionValue =
+      child.props.value === undefined ? label : String(child.props.value)
+    return [
+      {
+        type: 'option',
+        key: child.key || `${optionValue}-${label}`,
+        value: optionValue,
+        label,
+        disabled: Boolean(child.props.disabled),
+        selected: Boolean(child.props.selected),
+      },
+    ]
   })
 }
 
 function flattenOptions(items) {
-  return items.flatMap((item) => item.type === 'group' ? flattenOptions(item.options) : [item])
+  return items.flatMap((item) =>
+    item.type === 'group' ? flattenOptions(item.options) : [item],
+  )
 }
 
 function getOptionIcon(label = '') {
-  const normalized = String(label).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-  return ICON_RULES.find((item) => item.pattern.test(normalized)) || { Icon: MoreHorizontal, tone: 'emerald' }
+  const normalized = String(label)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+  return (
+    ICON_RULES.find((item) => item.pattern.test(normalized)) || {
+      Icon: MoreHorizontal,
+      tone: 'emerald',
+    }
+  )
 }
 
 export default function FinanceSelect({
-  children, value, defaultValue, onChange, name, id, required = false, disabled = false,
-  className = '', placeholder, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, ...buttonProps
+  children,
+  value,
+  defaultValue,
+  onChange,
+  name,
+  id,
+  required = false,
+  disabled = false,
+  className = '',
+  placeholder,
+  'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledBy,
+  ...buttonProps
 }) {
   const options = useMemo(() => parseOptions(children), [children])
   const flatOptions = useMemo(() => flattenOptions(options), [options])
   const [internalValue, setInternalValue] = useState(() => {
     if (defaultValue !== undefined) return String(defaultValue ?? '')
     const selected = flatOptions.find((option) => option.selected)
-    return selected?.value ?? flatOptions.find((option) => !option.disabled)?.value ?? ''
+    return (
+      selected?.value ??
+      flatOptions.find((option) => !option.disabled)?.value ??
+      ''
+    )
   })
   const [open, setOpen] = useState(false)
   const [menuPosition, setMenuPosition] = useState(null)
@@ -107,13 +223,23 @@ export default function FinanceSelect({
   const menuRef = useRef(null)
   const triggerRef = useRef(null)
   const currentValue = value !== undefined ? String(value ?? '') : internalValue
-  const selectedOption = flatOptions.find((option) => option.value === currentValue)
-  const selectedLabel = selectedOption?.label || placeholder || flatOptions[0]?.label || 'Seleccionar'
+  const selectedOption = flatOptions.find(
+    (option) => option.value === currentValue,
+  )
+  const selectedLabel =
+    selectedOption?.label ||
+    placeholder ||
+    flatOptions[0]?.label ||
+    'Seleccionar'
   const selectedIcon = getOptionIcon(selectedLabel)
   const SelectedIcon = selectedIcon.Icon
 
   useEffect(() => {
-    if (!open) { didFocusMenuRef.current = false; setMenuPosition(null); return undefined }
+    if (!open) {
+      didFocusMenuRef.current = false
+      setMenuPosition(null)
+      return undefined
+    }
     didFocusMenuRef.current = false
     const updatePosition = () => {
       const rect = triggerRef.current?.getBoundingClientRect()
@@ -126,13 +252,27 @@ export default function FinanceSelect({
       const openAbove = below < 220 && above > below
       const maxHeight = Math.max(112, Math.min(288, openAbove ? above : below))
       const width = Math.min(rect.width, window.innerWidth - 24)
-      const left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12))
-      setMenuPosition(openAbove
-        ? { left, width, bottom: window.innerHeight - rect.top + gap, maxHeight }
-        : { left, width, top: rect.bottom + gap, maxHeight })
+      const left = Math.max(
+        12,
+        Math.min(rect.left, window.innerWidth - width - 12),
+      )
+      setMenuPosition(
+        openAbove
+          ? {
+              left,
+              width,
+              bottom: window.innerHeight - rect.top + gap,
+              maxHeight,
+            }
+          : { left, width, top: rect.bottom + gap, maxHeight },
+      )
     }
     const closeWhenOutside = (event) => {
-      if (rootRef.current?.contains(event.target) || menuRef.current?.contains(event.target)) return
+      if (
+        rootRef.current?.contains(event.target) ||
+        menuRef.current?.contains(event.target)
+      )
+        return
       setOpen(false)
     }
     updatePosition()
@@ -150,8 +290,9 @@ export default function FinanceSelect({
 
   useEffect(() => {
     if (!open || !menuPosition || didFocusMenuRef.current) return
-    const activeOption = menuRef.current?.querySelector('[aria-selected="true"]:not(:disabled)')
-      || menuRef.current?.querySelector('[role="option"]:not(:disabled)')
+    const activeOption =
+      menuRef.current?.querySelector('[aria-selected="true"]:not(:disabled)') ||
+      menuRef.current?.querySelector('[role="option"]:not(:disabled)')
     activeOption?.focus()
     didFocusMenuRef.current = true
   }, [open, menuPosition])
@@ -165,11 +306,17 @@ export default function FinanceSelect({
   }
 
   const focusRelativeOption = (event, direction) => {
-    const available = Array.from(menuRef.current?.querySelectorAll('[role="option"]:not(:disabled)') || [])
+    const available = Array.from(
+      menuRef.current?.querySelectorAll('[role="option"]:not(:disabled)') || [],
+    )
     if (!available.length) return
     const currentIndex = available.indexOf(document.activeElement)
-    const nextIndex = direction === 'first' ? 0 : direction === 'last'
-      ? available.length - 1 : (currentIndex + direction + available.length) % available.length
+    const nextIndex =
+      direction === 'first'
+        ? 0
+        : direction === 'last'
+          ? available.length - 1
+          : (currentIndex + direction + available.length) % available.length
     event.preventDefault()
     available[nextIndex]?.focus()
   }
@@ -198,21 +345,41 @@ export default function FinanceSelect({
         }}
         className={`finance-select-option flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition ${selected ? 'is-selected' : ''}`}
       >
-        <span className={`finance-select-option-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ring-1 ${TONE_CLASSES[tone] || TONE_CLASSES.emerald}`}>
+        <span
+          className={`finance-select-option-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ring-1 ${TONE_CLASSES[tone] || TONE_CLASSES.emerald}`}
+        >
           <Icon size={16} strokeWidth={1.9} aria-hidden="true" />
         </span>
         <span className="min-w-0 flex-1 truncate">{option.label}</span>
-        {selected && <Check size={17} className="shrink-0 text-emerald-300" aria-hidden="true" />}
+        {selected && (
+          <Check
+            size={17}
+            className="shrink-0 text-emerald-300"
+            aria-hidden="true"
+          />
+        )}
       </button>
     )
   }
 
-  const renderMenuItems = (items) => items.map((item) => item.type === 'group' ? (
-    <div key={item.key} role="group" aria-label={item.label || undefined} className="finance-select-group">
-      {item.label && <div className="finance-select-group-label">{item.label}</div>}
-      <div className="space-y-1">{item.options.map(renderOption)}</div>
-    </div>
-  ) : renderOption(item))
+  const renderMenuItems = (items) =>
+    items.map((item) =>
+      item.type === 'group' ? (
+        <div
+          key={item.key}
+          role="group"
+          aria-label={item.label || undefined}
+          className="finance-select-group"
+        >
+          {item.label && (
+            <div className="finance-select-group-label">{item.label}</div>
+          )}
+          <div className="space-y-1">{item.options.map(renderOption)}</div>
+        </div>
+      ) : (
+        renderOption(item)
+      ),
+    )
 
   return (
     <div ref={rootRef} className="finance-select-root relative w-full">
@@ -240,34 +407,42 @@ export default function FinanceSelect({
         }}
       >
         <span className="flex min-w-0 flex-1 items-center gap-3">
-          <span className={`finance-select-current-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ring-1 ${TONE_CLASSES[selectedIcon.tone] || TONE_CLASSES.emerald}`}>
+          <span
+            className={`finance-select-current-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ring-1 ${TONE_CLASSES[selectedIcon.tone] || TONE_CLASSES.emerald}`}
+          >
             <SelectedIcon size={16} strokeWidth={1.9} aria-hidden="true" />
           </span>
           <span className="truncate">{selectedLabel}</span>
         </span>
-        <ChevronDown size={17} className={`shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+        <ChevronDown
+          size={17}
+          className={`shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`}
+          aria-hidden="true"
+        />
       </button>
-      {open && menuPosition && createPortal(
-        <div
-          ref={menuRef}
-          id={`${id || name || 'finance-select'}-listbox`}
-          role="listbox"
-          aria-label={ariaLabel || 'Opciones'}
-          aria-labelledby={ariaLabelledBy}
-          className="finance-select-menu overflow-y-auto rounded-2xl p-2 shadow-2xl"
-          style={{
-            position: 'fixed',
-            left: menuPosition.left,
-            width: menuPosition.width,
-            top: menuPosition.top,
-            bottom: menuPosition.bottom,
-            maxHeight: menuPosition.maxHeight,
-          }}
-        >
-          {renderMenuItems(options)}
-        </div>,
-        document.body
-      )}
+      {open &&
+        menuPosition &&
+        createPortal(
+          <div
+            ref={menuRef}
+            id={`${id || name || 'finance-select'}-listbox`}
+            role="listbox"
+            aria-label={ariaLabel || 'Opciones'}
+            aria-labelledby={ariaLabelledBy}
+            className="finance-select-menu overflow-y-auto rounded-2xl p-2 shadow-2xl"
+            style={{
+              position: 'fixed',
+              left: menuPosition.left,
+              width: menuPosition.width,
+              top: menuPosition.top,
+              bottom: menuPosition.bottom,
+              maxHeight: menuPosition.maxHeight,
+            }}
+          >
+            {renderMenuItems(options)}
+          </div>,
+          document.body,
+        )}
       <input
         type="text"
         className="finance-select-validation"

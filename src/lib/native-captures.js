@@ -22,7 +22,9 @@ export async function getLocalCaptureState() {
 
 export async function setNativeAiProcessingConsent(enabled) {
   if (!isFinanzasAndroid()) return
-  return registerPlugin('LocalCaptures').setAiProcessingConsent({ enabled: enabled === true })
+  return registerPlugin('LocalCaptures').setAiProcessingConsent({
+    enabled: enabled === true,
+  })
 }
 
 export async function getNativeNotificationPrivacySettings() {
@@ -37,7 +39,8 @@ export async function setNativeRedactTransferNames(enabled) {
 
 export async function updateNativeAuthSession(session) {
   if (!isFinanzasAndroid()) return
-  if (!session?.access_token || !session?.refresh_token || !session?.user?.id) return
+  if (!session?.access_token || !session?.refresh_token || !session?.user?.id)
+    return
   return LocalCaptures.updateAuthSession({
     userId: session.user.id,
     email: session.user.email || '',
@@ -84,7 +87,6 @@ export function listenForCaptureChanges(callback) {
   return LocalCaptures.addListener('capturesChanged', callback)
 }
 
-
 /**
  * Uploads the local capture queue to the authenticated inbox. The request body is built
  * natively (NotificationSyncPayload.kt) and is identical to the background worker's: redacted
@@ -92,24 +94,33 @@ export function listenForCaptureChanges(callback) {
  */
 export async function syncLocalCaptures() {
   if (!isFinanzasAndroid()) {
-    throw new Error('La sincronización de capturas está disponible en Finanzas Android.')
+    throw new Error(
+      'La sincronización de capturas está disponible en Finanzas Android.',
+    )
   }
 
   const body = syncRequestBodyFromNative(await LocalCaptures.getSyncPayload())
   if (!body) return { ok: true, syncedCaptures: 0, syncedEvents: 0 }
 
-  const { data, error } = await supabase.functions.invoke('notification-capture-sync', { body })
+  const { data, error } = await supabase.functions.invoke(
+    'notification-capture-sync',
+    { body },
+  )
 
   if (error) throw error
   if (!data?.ok) {
     throw new Error(data?.error || 'No se pudieron sincronizar las capturas.')
   }
-  if (Array.isArray(data.registeredExpenses) && data.registeredExpenses.length > 0) {
-    await LocalCaptures.showRegisteredExpenses({ expenses: data.registeredExpenses })
+  if (
+    Array.isArray(data.registeredExpenses) &&
+    data.registeredExpenses.length > 0
+  ) {
+    await LocalCaptures.showRegisteredExpenses({
+      expenses: data.registeredExpenses,
+    })
   }
   return data
 }
-
 
 export async function getBankAppAuthorizationState() {
   if (!isFinanzasAndroid()) return { apps: [], authorizedPackages: [] }
@@ -118,5 +129,7 @@ export async function getBankAppAuthorizationState() {
 
 export async function saveBankAppAuthorizations(packages = []) {
   if (!isFinanzasAndroid()) throw new Error('Disponible en Finanzas Android.')
-  return registerPlugin('BankAppAuthorization').setAuthorizedPackages({ packages })
+  return registerPlugin('BankAppAuthorization').setAuthorizedPackages({
+    packages,
+  })
 }

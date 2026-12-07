@@ -38,7 +38,9 @@ export function useDialogFocus(open, onClose) {
 
     const handleKeyDown = (event) => {
       if (event.key === 'Escape' && onClose) {
-        const nestedMenuOpen = document.querySelector('.finance-select-menu, [data-finance-date-picker-dialog="true"]')
+        const nestedMenuOpen = document.querySelector(
+          '.finance-select-menu, [data-finance-date-picker-dialog="true"]',
+        )
         if (nestedMenuOpen) return
         event.preventDefault()
         onClose()

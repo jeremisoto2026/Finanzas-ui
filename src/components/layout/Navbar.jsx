@@ -1,20 +1,75 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowDownCircle, LogOut, Plus, Receipt, ChevronDown, Sparkles } from 'lucide-react'
+import {
+  ArrowDownCircle,
+  LogOut,
+  Plus,
+  Receipt,
+  ChevronDown,
+  Sparkles,
+} from 'lucide-react'
 
 const pageMeta = {
-  Dashboard: { title: 'Resumen financiero', section: 'INICIO', description: 'Consulta tus saldos, compromisos y evolución.' },
-  Gastos: { title: 'Gastos', section: 'MOVIMIENTOS', description: 'Controla las salidas de dinero de tus cuentas.' },
-  Ingresos: { title: 'Ingresos', section: 'MOVIMIENTOS', description: 'Consulta y registra las entradas de dinero.' },
-  Ajustes: { title: 'Ajustes', section: 'SISTEMA', description: 'Gestiona aplicaciones bancarias, permisos y seguridad.' },
-  Calendario: { title: 'Calendario financiero', section: 'PLANIFICACIÓN', description: 'Consulta pagos, cuotas y fechas importantes.' },
-  Cuentas: { title: 'Cuentas y saldos', section: 'CUENTAS', description: 'Revisa dónde está tu dinero.' },
-  Transferencias: { title: 'Transferencias', section: 'CUENTAS', description: 'Mueve dinero entre tus propias cuentas.' },
-  'Deudas y reposiciones': { title: 'Deudas y reposiciones', section: 'SEGUIMIENTO', description: 'Controla importes pendientes y dinero adelantado.' },
-  Reservas: { title: 'Reservas de dinero', section: 'SEGUIMIENTO', description: 'Organiza el dinero que has apartado.' },
-  Recordatorios: { title: 'Avisos y recordatorios', section: 'SISTEMA', description: 'Gestiona las notificaciones que recibes.' },
-  'Movimientos pendientes': { title: 'Movimientos pendientes', section: 'MOVIMIENTOS', description: 'Revisa y confirma ingresos y gastos detectados.' },
-  'Gestión financiera': { title: 'Pagos y presupuestos', section: 'PLANIFICACIÓN', description: 'Organiza cuotas, pagos fijos y límites de gasto.' },
+  Dashboard: {
+    title: 'Resumen financiero',
+    section: 'INICIO',
+    description: 'Consulta tus saldos, compromisos y evolución.',
+  },
+  Gastos: {
+    title: 'Gastos',
+    section: 'MOVIMIENTOS',
+    description: 'Controla las salidas de dinero de tus cuentas.',
+  },
+  Ingresos: {
+    title: 'Ingresos',
+    section: 'MOVIMIENTOS',
+    description: 'Consulta y registra las entradas de dinero.',
+  },
+  Ajustes: {
+    title: 'Ajustes',
+    section: 'SISTEMA',
+    description: 'Gestiona aplicaciones bancarias, permisos y seguridad.',
+  },
+  Calendario: {
+    title: 'Calendario financiero',
+    section: 'PLANIFICACIÓN',
+    description: 'Consulta pagos, cuotas y fechas importantes.',
+  },
+  Cuentas: {
+    title: 'Cuentas y saldos',
+    section: 'CUENTAS',
+    description: 'Revisa dónde está tu dinero.',
+  },
+  Transferencias: {
+    title: 'Transferencias',
+    section: 'CUENTAS',
+    description: 'Mueve dinero entre tus propias cuentas.',
+  },
+  'Deudas y reposiciones': {
+    title: 'Deudas y reposiciones',
+    section: 'SEGUIMIENTO',
+    description: 'Controla importes pendientes y dinero adelantado.',
+  },
+  Reservas: {
+    title: 'Reservas de dinero',
+    section: 'SEGUIMIENTO',
+    description: 'Organiza el dinero que has apartado.',
+  },
+  Recordatorios: {
+    title: 'Avisos y recordatorios',
+    section: 'SISTEMA',
+    description: 'Gestiona las notificaciones que recibes.',
+  },
+  'Movimientos pendientes': {
+    title: 'Movimientos pendientes',
+    section: 'MOVIMIENTOS',
+    description: 'Revisa y confirma ingresos y gastos detectados.',
+  },
+  'Gestión financiera': {
+    title: 'Pagos y presupuestos',
+    section: 'PLANIFICACIÓN',
+    description: 'Organiza cuotas, pagos fijos y límites de gasto.',
+  },
 }
 
 export default function Navbar({ onAdd, onSignOut, activePage = 'Dashboard' }) {
@@ -38,7 +93,10 @@ export default function Navbar({ onAdd, onSignOut, activePage = 'Dashboard' }) {
   useEffect(() => {
     if (!addMenuOpen) return undefined
     const closeOnOutsidePress = (event) => {
-      if (!addMenuRef.current?.contains(event.target) && !addButtonRef.current?.contains(event.target)) {
+      if (
+        !addMenuRef.current?.contains(event.target) &&
+        !addButtonRef.current?.contains(event.target)
+      ) {
         setAddMenuOpen(false)
       }
     }
@@ -63,69 +121,118 @@ export default function Navbar({ onAdd, onSignOut, activePage = 'Dashboard' }) {
     onAdd?.(tipo)
   }
 
-  const addMenu = addMenuOpen ? createPortal(
-    <div
-      ref={addMenuRef}
-      id="finanzas-quick-add-menu"
-      role="menu"
-      aria-label="Añadir movimiento"
-      style={{
-        position: 'fixed',
-        top: menuPosition.top,
-        right: menuPosition.right,
-        zIndex: 2147483000,
-        width: 'min(19rem, calc(100vw - 1.5rem))',
-        boxSizing: 'border-box',
-        padding: '12px',
-        border: '1px solid rgba(255,255,255,0.1)',
-        borderRadius: '16px',
-        backgroundColor: '#12161c',
-        backgroundImage: 'none',
-        color: '#f8fafc',
-        opacity: 1,
-        filter: 'none',
-        isolation: 'isolate',
-        boxShadow: '0 24px 64px rgba(0,0,0,.72), 0 4px 14px rgba(0,0,0,.35)',
-        WebkitBackdropFilter: 'none',
-        backdropFilter: 'none',
-      }}
-    >
-      <div className="flex items-center gap-2 px-3 pb-2.5 pt-1">
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-300"><Sparkles className="h-4 w-4" /></span>
-        <div>
-          <p className="text-xs font-semibold" style={{ color: '#ffffff', opacity: 1 }}>Nuevo movimiento</p>
-          <p className="text-[10px]" style={{ color: '#9aa4b2', opacity: 1 }}>Elige qué quieres registrar</p>
-        </div>
-      </div>
-      <button
-        type="button"
-        role="menuitem"
-        onClick={() => seleccionarMovimiento('expense')}
-        className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition"
-        style={{ background: '#181d25', border: '1px solid rgba(255,255,255,0.07)', color: '#ffffff', opacity: 1 }}
-      >
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-500/15 text-rose-300"><Receipt className="h-5 w-5" /></span>
-        <span className="min-w-0">
-          <span className="block text-sm font-semibold" style={{ color: '#ffffff', opacity: 1 }}>Registrar gasto</span>
-          <span className="mt-0.5 block text-xs" style={{ color: '#9aa4b2', opacity: 1 }}>Anotar una salida de dinero</span>
-        </span>
-      </button>
-      <button
-        type="button"
-        role="menuitem"
-        onClick={() => seleccionarMovimiento('income')}
-        className="mt-2 flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition"
-        style={{ background: '#181d25', border: '1px solid rgba(255,255,255,0.07)', color: '#ffffff', opacity: 1 }}
-      >
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-300"><ArrowDownCircle className="h-5 w-5" /></span>
-        <span className="min-w-0">
-          <span className="block text-sm font-semibold" style={{ color: '#ffffff', opacity: 1 }}>Registrar ingreso</span>
-          <span className="mt-0.5 block text-xs" style={{ color: '#9aa4b2', opacity: 1 }}>Anotar una entrada de dinero</span>
-        </span>
-      </button>
-    </div>,
-    document.body
-  ) : null
+  const addMenu = addMenuOpen
+    ? createPortal(
+        <div
+          ref={addMenuRef}
+          id="finanzas-quick-add-menu"
+          role="menu"
+          aria-label="Añadir movimiento"
+          style={{
+            position: 'fixed',
+            top: menuPosition.top,
+            right: menuPosition.right,
+            zIndex: 2147483000,
+            width: 'min(19rem, calc(100vw - 1.5rem))',
+            boxSizing: 'border-box',
+            padding: '12px',
+            border: '1px solid rgba(255,255,255,0.1)',
+            borderRadius: '16px',
+            backgroundColor: '#12161c',
+            backgroundImage: 'none',
+            color: '#f8fafc',
+            opacity: 1,
+            filter: 'none',
+            isolation: 'isolate',
+            boxShadow:
+              '0 24px 64px rgba(0,0,0,.72), 0 4px 14px rgba(0,0,0,.35)',
+            WebkitBackdropFilter: 'none',
+            backdropFilter: 'none',
+          }}
+        >
+          <div className="flex items-center gap-2 px-3 pb-2.5 pt-1">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-300">
+              <Sparkles className="h-4 w-4" />
+            </span>
+            <div>
+              <p
+                className="text-xs font-semibold"
+                style={{ color: '#ffffff', opacity: 1 }}
+              >
+                Nuevo movimiento
+              </p>
+              <p
+                className="text-[10px]"
+                style={{ color: '#9aa4b2', opacity: 1 }}
+              >
+                Elige qué quieres registrar
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => seleccionarMovimiento('expense')}
+            className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition"
+            style={{
+              background: '#181d25',
+              border: '1px solid rgba(255,255,255,0.07)',
+              color: '#ffffff',
+              opacity: 1,
+            }}
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-500/15 text-rose-300">
+              <Receipt className="h-5 w-5" />
+            </span>
+            <span className="min-w-0">
+              <span
+                className="block text-sm font-semibold"
+                style={{ color: '#ffffff', opacity: 1 }}
+              >
+                Registrar gasto
+              </span>
+              <span
+                className="mt-0.5 block text-xs"
+                style={{ color: '#9aa4b2', opacity: 1 }}
+              >
+                Anotar una salida de dinero
+              </span>
+            </span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => seleccionarMovimiento('income')}
+            className="mt-2 flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition"
+            style={{
+              background: '#181d25',
+              border: '1px solid rgba(255,255,255,0.07)',
+              color: '#ffffff',
+              opacity: 1,
+            }}
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-300">
+              <ArrowDownCircle className="h-5 w-5" />
+            </span>
+            <span className="min-w-0">
+              <span
+                className="block text-sm font-semibold"
+                style={{ color: '#ffffff', opacity: 1 }}
+              >
+                Registrar ingreso
+              </span>
+              <span
+                className="mt-0.5 block text-xs"
+                style={{ color: '#9aa4b2', opacity: 1 }}
+              >
+                Anotar una entrada de dinero
+              </span>
+            </span>
+          </button>
+        </div>,
+        document.body,
+      )
+    : null
 
   return (
     <>
@@ -152,7 +259,12 @@ export default function Navbar({ onAdd, onSignOut, activePage = 'Dashboard' }) {
           >
             <Plus className="h-4 w-4" strokeWidth={2.5} />
             <span>Añadir</span>
-            <ChevronDown className={'hidden h-3.5 w-3.5 opacity-75 transition sm:block ' + (addMenuOpen ? 'rotate-180' : '')} />
+            <ChevronDown
+              className={
+                'hidden h-3.5 w-3.5 opacity-75 transition sm:block ' +
+                (addMenuOpen ? 'rotate-180' : '')
+              }
+            />
           </button>
           <button
             type="button"

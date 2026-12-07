@@ -6,9 +6,12 @@
 export function syncRequestBodyFromNative(nativeResult) {
   if (!nativeResult?.hasPending) return null
   const payload = nativeResult.payload
-  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return null
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload))
+    return null
   const captures = Array.isArray(payload.captures) ? payload.captures : []
-  const incomeCandidates = Array.isArray(payload.incomeCandidates) ? payload.incomeCandidates : []
+  const incomeCandidates = Array.isArray(payload.incomeCandidates)
+    ? payload.incomeCandidates
+    : []
   if (captures.length === 0 && incomeCandidates.length === 0) return null
   return payload
 }
