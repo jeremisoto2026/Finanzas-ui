@@ -316,15 +316,13 @@ function WebPushNotificationSettings() {
   const unreadCount = notifications.filter((item) => !item.read_at).length
 
   return (
-    <section className="mt-8 space-y-4 rounded-2xl border border-white/[0.06] bg-slate-900 p-5">
+    <section className="mx-auto max-w-3xl space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="flex items-center gap-2 text-base font-semibold text-white">
-            <Bell className="h-5 w-5 text-amber-400" />
-            Recordatorios y notificaciones
-          </h3>
-          <p className="mt-1 text-sm text-slate-400">
-            Avisos automáticos aunque no tengas Finanzas abierta.
+          <h1 className="sr-only">Recordatorios y notificaciones</h1>
+          <p className="text-[13px] leading-6 text-slate-400">
+            Avisos automáticos de pagos, cuotas y presupuestos, aunque no tengas
+            Finanzas abierta.
           </p>
         </div>
         {unreadCount > 0 && (

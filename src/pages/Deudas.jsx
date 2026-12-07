@@ -642,74 +642,91 @@ export default function Deudas() {
       ) : (
         <div className="overflow-hidden rounded-xl border border-white/[0.06] bg-slate-900">
           <div className="divide-y divide-white/[0.06]">
-            {debts.map((debt) => (
-              <div
-                key={debt.id}
-                className="flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between"
-              >
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-white">
-                      {debt.personName}
-                    </span>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-xs ${debt.direction === 'receivable' ? 'bg-emerald-900/40 text-emerald-300' : 'bg-rose-900/40 text-rose-300'}`}
-                    >
-                      {debt.direction === 'receivable' ? 'Te deben' : 'Debes'}
-                    </span>
-                    {debt.status === 'settled' && (
-                      <span className="text-xs text-slate-400">Saldada</span>
-                    )}
+            {debts.map((debt) => {
+              const receivable = debt.direction === 'receivable'
+              const closed = ['settled', 'written_off'].includes(debt.status)
+              const original = Number(debt.originalAmount || 0)
+              return (
+                <article key={debt.id} className="p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="truncate font-semibold text-white">
+                          {debt.personName}
+                        </h3>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-xs ${receivable ? 'bg-emerald-900/40 text-emerald-300' : 'bg-rose-900/40 text-rose-300'}`}
+                        >
+                          {receivable ? 'Te deben' : 'Debes'}
+                        </span>
+                        {debt.status === 'settled' && (
+                          <span className="rounded-full bg-slate-800 px-2 py-0.5 text-xs text-slate-300">
+                            Saldada
+                          </span>
+                        )}
+                      </div>
+                      {debt.dueOn && (
+                        <p className="mt-1 text-xs text-slate-400">
+                          Fecha prevista:{' '}
+                          {new Date(
+                            `${debt.dueOn}T00:00:00`,
+                          ).toLocaleDateString('es-ES')}
+                        </p>
+                      )}
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p
+                        className={`text-lg font-bold tabular-nums ${closed ? 'text-slate-400' : receivable ? 'text-emerald-400' : 'text-rose-400'}`}
+                      >
+                        {euro(debt.outstandingAmount)}
+                      </p>
+                      {original > 0 && (
+                        <p className="text-xs text-slate-400">
+                          pendiente de {euro(original)}
+                        </p>
+                      )}
+                    </div>
                   </div>
                   {debt.description && (
-                    <p className="mt-1 max-w-2xl text-sm text-slate-400">
+                    <p className="mt-2 max-w-2xl text-sm text-slate-400">
                       {debt.description}
                     </p>
                   )}
-                  {debt.dueOn && (
-                    <p className="mt-1 text-xs text-slate-400">
-                      Fecha prevista:{' '}
-                      {new Date(`${debt.dueOn}T00:00:00`).toLocaleDateString(
-                        'es-ES',
-                      )}
-                    </p>
-                  )}
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-3 md:justify-end">
-                  <div className="text-right">
-                    <p className="font-bold text-white">
-                      {euro(debt.outstandingAmount)}
-                    </p>
-                    <p className="text-xs text-slate-400">
-                      Pendiente de {euro(debt.originalAmount)}
-                    </p>
+                  <div className="mt-3 flex items-center gap-2">
+                    {!closed && (
+                      <button
+                        type="button"
+                        onClick={() => openSettlement(debt)}
+                        className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-900/30 px-3 text-sm font-medium text-emerald-300 hover:bg-emerald-900/50 sm:flex-none"
+                      >
+                        <CircleCheck className="h-4 w-4" />
+                        {receivable ? 'Registrar cobro' : 'Registrar pago'}
+                      </button>
+                    )}
+                    <div className="ml-auto flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => openEdit(debt)}
+                        aria-label={`Editar deuda de ${debt.personName}`}
+                        title="Editar"
+                        className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-300 hover:bg-slate-800"
+                      >
+                        <SquarePen className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteDebt(debt)}
+                        aria-label={`Eliminar deuda de ${debt.personName}`}
+                        title="Eliminar"
+                        className="flex h-10 w-10 items-center justify-center rounded-xl text-rose-300 hover:bg-rose-950/40"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
-                  <button
-                    onClick={() => openEdit(debt)}
-                    className="inline-flex items-center gap-1 rounded-lg bg-slate-800 px-3 py-2 text-xs text-slate-200 hover:bg-slate-700"
-                  >
-                    <SquarePen className="h-4 w-4" /> Editar
-                  </button>
-                  {!['settled', 'written_off'].includes(debt.status) && (
-                    <button
-                      onClick={() => openSettlement(debt)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-emerald-900/30 px-3 py-2 text-xs text-emerald-300 hover:bg-emerald-900/50"
-                    >
-                      <CircleCheck className="h-4 w-4" />{' '}
-                      {debt.direction === 'receivable'
-                        ? 'Registrar cobro'
-                        : 'Registrar pago'}
-                    </button>
-                  )}
-                  <button
-                    onClick={() => deleteDebt(debt)}
-                    className="inline-flex items-center gap-1 rounded-lg bg-rose-950/30 px-3 py-2 text-xs text-rose-300 hover:bg-rose-900/40"
-                  >
-                    <Trash2 className="h-4 w-4" /> Eliminar
-                  </button>
-                </div>
-              </div>
-            ))}
+                </article>
+              )
+            })}
           </div>
         </div>
       )}

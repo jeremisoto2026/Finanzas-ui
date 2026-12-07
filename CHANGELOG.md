@@ -4,6 +4,19 @@ Todos los cambios relevantes de Finanzas. Las versiones siguen el número de la 
 (`android/gradle.properties`) y el campo `version` de `package.json`.
 Las versiones marcadas como **Preview** aún no están en producción.
 
+## 1.0.47 · Preview
+
+### Corregido
+- **Exportar en Gastos e Ingresos**: el botón de descarga no hacía nada en Android. Ahora guarda un CSV del listado filtrado en Descargas/Finanzas y muestra dónde se guardó. En la web descarga el archivo. El CSV usa «;» y coma decimal para abrirse bien en Excel en español.
+- Reservas: «1 reservas activas» pasa a «1 reserva activa».
+
+### Mejorado
+- **Colores de importes**: en Gastos, el total del periodo, los totales por día y cada movimiento se ven en rojo; en Ingresos, también los totales por día en verde.
+- **Menú Más** reorganizado en tres bloques (Dinero, Planificación y herramientas, Ajustes). Cada opción tiene icono de color y una línea de ayuda. Se quitan Calendario y Movimientos pendientes, que ya están en la barra inferior.
+- **Deudas y préstamos**: el importe pendiente va en verde (te deben) o rojo (debes). «Registrar pago/cobro» es el botón principal; editar y eliminar pasan a iconos.
+- **Presupuestos y pagos fijos**: el resumen destaca el coste fijo mensual y agrupa cuotas y presupuesto en una sola tarjeta.
+- **Recordatorios**: sin caja dentro de caja ni título repetido.
+
 ## 1.0.46 · Preview
 
 ### Corregido

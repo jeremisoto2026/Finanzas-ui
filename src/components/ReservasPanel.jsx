@@ -260,8 +260,11 @@ export default function ReservasPanel() {
             </p>
           )}
           <p className="mt-1 text-xs text-emerald-200/60">
-            {activeReservations.length} reservas activas · importes separados
-            por moneda
+            {activeReservations.length}{' '}
+            {activeReservations.length === 1
+              ? 'reserva activa'
+              : 'reservas activas'}{' '}
+            · importes separados por moneda
           </p>
         </div>
         <div className="rounded-xl border border-white/[0.06] bg-slate-950/40 p-4">
