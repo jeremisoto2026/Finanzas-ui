@@ -1,16 +1,22 @@
 import { apiFetch } from '@/lib/api'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import { useEffect, useMemo, useState } from 'react'
-import { Plus, SquarePen, LockOpen, Trash2, X, RefreshCw } from 'lucide-react'
+import {
+  Plus,
+  SquarePen,
+  LockOpen,
+  Target,
+  Trash2,
+  X,
+  RefreshCw,
+} from 'lucide-react'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import { sumMoneyBy } from '@/lib/finance-core'
 import { useConfirmationDialog } from '@/components/ui/ConfirmationDialog'
-import {
-  reservationGoalProgress,
-  saveReservationGoal,
-} from '@/lib/reservation-goals'
+import { saveReservationGoal } from '@/lib/reservation-goals'
 import { supabase } from '@/lib/supabase'
-import { fromCents } from '@/lib/finance-core'
+import { fromCents, toCents } from '@/lib/finance-core'
+import SavingsGoals from '@/components/SavingsGoals'
 
 const today = () => {
   const date = new Date()
@@ -34,63 +40,6 @@ const emptyForm = {
   goalDate: '',
 }
 
-function GoalProgress({ item }) {
-  const goal = reservationGoalProgress({
-    amount: item.amount,
-    goalAmount: item.goalAmount,
-    goalDate: item.goalDate,
-    today: today(),
-  })
-  if (!goal) return null
-  const currency = item.currencyCode
-  return (
-    <div className="mt-2.5 max-w-sm">
-      <div className="flex items-center justify-between gap-2 text-xs">
-        <span className="text-slate-400">
-          Meta {money(fromCents(goal.goalCents), currency)}
-        </span>
-        <span
-          className={
-            'font-semibold tabular-nums ' +
-            (goal.reached ? 'text-emerald-300' : 'text-slate-200')
-          }
-        >
-          {goal.percent} %
-        </span>
-      </div>
-      <div
-        role="progressbar"
-        aria-label={'Progreso de la meta ' + item.name}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={goal.percent}
-        className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-800"
-      >
-        <div
-          className="h-full rounded-full bg-emerald-400"
-          style={{ width: goal.percent + '%' }}
-        />
-      </div>
-      <p className="mt-1 text-[11px] text-slate-400">
-        {goal.reached
-          ? '¡Meta conseguida!'
-          : 'Faltan ' +
-            money(fromCents(goal.remainingCents), currency) +
-            (goal.monthlyCents
-              ? ' · ahorra ' +
-                money(fromCents(goal.monthlyCents), currency) +
-                ' al mes para llegar el ' +
-                new Date(item.goalDate + 'T00:00:00').toLocaleDateString(
-                  'es-ES',
-                )
-              : goal.overdue
-                ? ' · la fecha de la meta ya pasó'
-                : '')}
-      </p>
-    </div>
-  )
-}
-
 export default function ReservasPanel() {
   const confirm = useConfirmationDialog()
   const [reservations, setReservations] = useState([])
@@ -99,6 +48,7 @@ export default function ReservasPanel() {
   const [saving, setSaving] = useState(false)
   const [formOpen, setFormOpen] = useState(false)
   const [editingId, setEditingId] = useState(null)
+  const [formKind, setFormKind] = useState('reservation')
   const [form, setForm] = useState(emptyForm)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -143,6 +93,13 @@ export default function ReservasPanel() {
     () => reservations.filter((item) => item.status === 'active'),
     [reservations],
   )
+  const isGoal = (item) =>
+    Number(item.goalAmount) > 0 && item.status !== 'consumed'
+  const goals = useMemo(() => reservations.filter(isGoal), [reservations])
+  const plainReservations = useMemo(
+    () => reservations.filter((item) => !isGoal(item)),
+    [reservations],
+  )
   const reservedByCurrency = useMemo(
     () =>
       sumMoneyBy(
@@ -153,8 +110,9 @@ export default function ReservasPanel() {
     [activeReservations],
   )
 
-  const openNew = () => {
+  const openNew = (kind = 'reservation') => {
     setEditingId(null)
+    setFormKind(kind)
     setForm({
       ...emptyForm,
       accountId: accounts[0]?.id || '',
@@ -167,6 +125,7 @@ export default function ReservasPanel() {
 
   const openEdit = (item) => {
     setEditingId(item.id)
+    setFormKind(isGoal(item) ? 'goal' : 'reservation')
     setForm({
       name: item.name,
       amount: String(item.amount),
@@ -190,15 +149,19 @@ export default function ReservasPanel() {
       !Number.isFinite(amount) ||
       amount <= 0
     ) {
-      setError('Indica un concepto, una cuenta y un importe mayor que cero.')
+      setError(
+        formKind === 'goal'
+          ? 'Indica un nombre, una cuenta y cuánto apartas para empezar (más de cero).'
+          : 'Indica un concepto, una cuenta y un importe mayor que cero.',
+      )
       return
     }
-    const goalAmount = form.goalAmount === '' ? null : Number(form.goalAmount)
+    const goalAmount = formKind === 'goal' ? Number(form.goalAmount) : null
     if (
-      goalAmount !== null &&
+      formKind === 'goal' &&
       (!Number.isFinite(goalAmount) || goalAmount <= 0)
     ) {
-      setError('La meta de ahorro debe ser mayor que cero.')
+      setError('Indica cuánto quieres ahorrar en total.')
       return
     }
     try {
@@ -225,8 +188,9 @@ export default function ReservasPanel() {
       const previousGoal = reservations.find((item) => item.id === result.id)
       const goalDate = form.goalDate || null
       if (
-        (previousGoal?.goalAmount ?? null) !== goalAmount ||
-        (previousGoal?.goalDate ?? null) !== goalDate
+        formKind === 'goal' &&
+        ((previousGoal?.goalAmount ?? null) !== goalAmount ||
+          (previousGoal?.goalDate ?? null) !== goalDate)
       ) {
         Object.assign(
           result,
@@ -247,7 +211,11 @@ export default function ReservasPanel() {
       )
       setFormOpen(false)
       setEditingId(null)
-      setNotice('Reserva guardada. El saldo bancario no se ha modificado.')
+      setNotice(
+        formKind === 'goal'
+          ? 'Meta guardada. El saldo bancario no se ha modificado.'
+          : 'Reserva guardada. El saldo bancario no se ha modificado.',
+      )
     } catch (saveError) {
       setError(saveError.message || 'No se pudo guardar la reserva.')
     } finally {
@@ -273,14 +241,19 @@ export default function ReservasPanel() {
       setReservations((current) =>
         current.map((row) =>
           row.id === item.id
-            ? { goalAmount: row.goalAmount, goalDate: row.goalDate, ...result }
+            ? { ...result, goalAmount: row.goalAmount, goalDate: row.goalDate }
             : row,
         ),
       )
+      const goal = isGoal(item)
       setNotice(
         status === 'released'
-          ? 'Reserva liberada. El saldo bancario no ha cambiado.'
-          : 'Reserva activada de nuevo.',
+          ? goal
+            ? 'Meta terminada. Ese dinero vuelve a estar libre; el saldo bancario no ha cambiado.'
+            : 'Reserva liberada. El saldo bancario no ha cambiado.'
+          : goal
+            ? 'Meta activada de nuevo.'
+            : 'Reserva activada de nuevo.',
       )
     } catch (statusError) {
       setError(statusError.message || 'No se pudo actualizar la reserva.')
@@ -289,11 +262,63 @@ export default function ReservasPanel() {
     }
   }
 
+  // Aportar o retirar dinero de una meta sin abrir el formulario.
+  const moveGoalMoney = async (item, deltaCents) => {
+    const nextCents = toCents(item.amount) + deltaCents
+    if (nextCents <= 0) {
+      setError('No puedes retirar todo el ahorro de la meta.')
+      return false
+    }
+    try {
+      setSaving(true)
+      setError('')
+      setNotice('')
+      const response = await apiFetch(
+        '/api/compromisos?resource=reservations',
+        {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: item.id,
+            name: item.name,
+            accountId: item.accountId,
+            reservedOn: item.reservedOn || today(),
+            notes: item.notes || '',
+            amount: fromCents(nextCents),
+          }),
+        },
+      )
+      const result = await response.json()
+      if (!response.ok)
+        throw new Error(result.error || 'No se pudo actualizar la meta.')
+      setReservations((current) =>
+        current.map((row) =>
+          row.id === item.id
+            ? { ...result, goalAmount: row.goalAmount, goalDate: row.goalDate }
+            : row,
+        ),
+      )
+      const moved = money(fromCents(Math.abs(deltaCents)), item.currencyCode)
+      setNotice(
+        deltaCents > 0
+          ? `Has añadido ${moved} a «${item.name}».`
+          : `Has retirado ${moved} de «${item.name}». Ese dinero vuelve a estar libre.`,
+      )
+      return true
+    } catch (moveError) {
+      setError(moveError.message || 'No se pudo actualizar la meta.')
+      return false
+    } finally {
+      setSaving(false)
+    }
+  }
+
   const remove = async (item) => {
+    const goal = isGoal(item)
     const approved = await confirm({
-      title: '¿Eliminar esta reserva?',
+      title: goal ? '¿Eliminar esta meta?' : '¿Eliminar esta reserva?',
       description: `Se eliminará «${item.name}» del seguimiento. No se creará ni eliminará ningún movimiento bancario.`,
-      confirmLabel: 'Eliminar reserva',
+      confirmLabel: goal ? 'Eliminar meta' : 'Eliminar reserva',
     })
     if (!approved) return
     try {
@@ -327,19 +352,30 @@ export default function ReservasPanel() {
           <div>
             <h2 className="sr-only">Reservas de dinero</h2>
             <p className="max-w-2xl text-[13px] leading-6 text-slate-400">
-              Separa dinero por concepto y cuenta. La reserva reduce tu dinero
-              libre, pero no crea un gasto ni cambia el saldo bancario.
+              Aparta dinero para un pago concreto (reserva) o ahorra poco a poco
+              para algo (meta). Ninguna crea un gasto ni cambia el saldo
+              bancario: solo reducen tu dinero libre.
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={openNew}
-          disabled={!accounts.length || saving}
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-emerald-950 hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <Plus className="h-4 w-4" /> Nueva reserva
-        </button>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => openNew('goal')}
+            disabled={!accounts.length || saving}
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-emerald-400/40 px-4 py-2.5 text-sm font-semibold text-emerald-200 hover:bg-emerald-400/10 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
+          >
+            <Target className="h-4 w-4" /> Nueva meta
+          </button>
+          <button
+            type="button"
+            onClick={() => openNew('reservation')}
+            disabled={!accounts.length || saving}
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-emerald-950 hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
+          >
+            <Plus className="h-4 w-4" /> Nueva reserva
+          </button>
+        </div>
       </header>
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -401,7 +437,13 @@ export default function ReservasPanel() {
         >
           <div className="flex items-center justify-between gap-3">
             <h3 className="font-semibold text-white">
-              {editingId ? 'Editar reserva' : 'Crear reserva'}
+              {formKind === 'goal'
+                ? editingId
+                  ? 'Editar meta de ahorro'
+                  : 'Nueva meta de ahorro'
+                : editingId
+                  ? 'Editar reserva'
+                  : 'Crear reserva'}
             </h3>
             <button
               type="button"
@@ -414,7 +456,7 @@ export default function ReservasPanel() {
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="text-sm text-slate-300">
-              Concepto
+              {formKind === 'goal' ? '¿Para qué ahorras?' : 'Concepto'}
               <input
                 required
                 maxLength={100}
@@ -425,10 +467,50 @@ export default function ReservasPanel() {
                     name: event.target.value,
                   }))
                 }
-                placeholder="Alquiler, abogado, comida…"
+                placeholder={
+                  formKind === 'goal'
+                    ? 'Vacaciones, coche, fondo de emergencia…'
+                    : 'Alquiler, abogado, comida…'
+                }
                 className="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2.5 text-white"
               />
             </label>
+            {formKind === 'goal' && (
+              <>
+                <label className="text-sm text-slate-300">
+                  ¿Cuánto quieres ahorrar en total?
+                  <input
+                    required
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    placeholder="Ej. 1200"
+                    value={form.goalAmount}
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        goalAmount: event.target.value,
+                      }))
+                    }
+                    className="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2.5 text-white"
+                  />
+                </label>
+                <label className="text-sm text-slate-300">
+                  ¿Para cuándo? (opcional)
+                  <FinanceDatePicker
+                    value={form.goalDate}
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        goalDate: event.target.value,
+                      }))
+                    }
+                    className="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2.5 text-white"
+                    type="date"
+                  />
+                </label>
+              </>
+            )}
             <label className="text-sm text-slate-300">
               Cuenta de donde apartarás el dinero
               <FinanceSelect
@@ -450,41 +532,48 @@ export default function ReservasPanel() {
                 ))}
               </FinanceSelect>
             </label>
-            <label className="text-sm text-slate-300">
-              Importe (
-              {accounts.find((account) => account.id === form.accountId)
-                ?.currencyCode || 'EUR'}
-              )
-              <input
-                required
-                type="number"
-                min="0.01"
-                step="0.01"
-                value={form.amount}
-                onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    amount: event.target.value,
-                  }))
-                }
-                className="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2.5 text-white"
-              />
-            </label>
-            <label className="text-sm text-slate-300">
-              Fecha
-              <FinanceDatePicker
-                required
-                value={form.reservedOn}
-                onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    reservedOn: event.target.value,
-                  }))
-                }
-                className="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2.5 text-white"
-                type="date"
-              />
-            </label>
+            {!(formKind === 'goal' && editingId) && (
+              <label className="text-sm text-slate-300">
+                {formKind === 'goal'
+                  ? 'Cuánto apartas para empezar'
+                  : 'Importe'}{' '}
+                (
+                {accounts.find((account) => account.id === form.accountId)
+                  ?.currencyCode || 'EUR'}
+                )
+                <input
+                  required
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  value={form.amount}
+                  onChange={(event) =>
+                    setForm((current) => ({
+                      ...current,
+                      amount: event.target.value,
+                    }))
+                  }
+                  className="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2.5 text-white"
+                />
+              </label>
+            )}
+            {formKind !== 'goal' && (
+              <label className="text-sm text-slate-300">
+                Fecha
+                <FinanceDatePicker
+                  required
+                  value={form.reservedOn}
+                  onChange={(event) =>
+                    setForm((current) => ({
+                      ...current,
+                      reservedOn: event.target.value,
+                    }))
+                  }
+                  className="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2.5 text-white"
+                  type="date"
+                />
+              </label>
+            )}
             <label className="text-sm text-slate-300 sm:col-span-2">
               Notas (opcional)
               <textarea
@@ -498,37 +587,6 @@ export default function ReservasPanel() {
                   }))
                 }
                 className="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2.5 text-white"
-              />
-            </label>
-            <label className="text-sm text-slate-300">
-              Meta de ahorro (opcional)
-              <input
-                type="number"
-                min="0.01"
-                step="0.01"
-                placeholder="Ej. 1500"
-                value={form.goalAmount}
-                onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    goalAmount: event.target.value,
-                  }))
-                }
-                className="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2.5 text-white"
-              />
-            </label>
-            <label className="text-sm text-slate-300">
-              Fecha de la meta (opcional)
-              <FinanceDatePicker
-                value={form.goalDate}
-                onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    goalDate: event.target.value,
-                  }))
-                }
-                className="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2.5 text-white"
-                type="date"
               />
             </label>
           </div>
@@ -545,7 +603,11 @@ export default function ReservasPanel() {
               disabled={saving}
               className="rounded-lg bg-emerald-400 px-4 py-2 text-sm font-semibold text-emerald-950 disabled:opacity-50"
             >
-              {saving ? 'Guardando…' : 'Guardar reserva'}
+              {saving
+                ? 'Guardando…'
+                : formKind === 'goal'
+                  ? 'Guardar meta'
+                  : 'Guardar reserva'}
             </button>
           </div>
         </form>
@@ -557,106 +619,128 @@ export default function ReservasPanel() {
         </div>
       ) : reservations.length === 0 ? (
         <div className="rounded-xl border border-dashed border-white/10 px-4 py-8 text-center text-sm text-slate-400">
-          Todavía no tienes reservas. Puedes crear la primera con «Nueva
-          reserva».
+          Todavía no tienes reservas ni metas. Empieza con «Nueva meta» si
+          quieres ahorrar para algo, o con «Nueva reserva» para apartar dinero
+          de un pago.
         </div>
       ) : (
-        <div className="divide-y divide-white/[0.06] rounded-xl border border-white/[0.06]">
-          {reservations.map((item) => (
-            <article
-              key={item.id}
-              className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="font-medium text-white">{item.name}</h3>
-                  <span
-                    className={
-                      item.status === 'active'
-                        ? 'rounded-full bg-emerald-900/40 px-2 py-0.5 text-xs text-emerald-300'
-                        : item.status === 'consumed'
-                          ? 'rounded-full bg-sky-900/40 px-2 py-0.5 text-xs text-sky-300'
-                          : 'rounded-full bg-slate-800 px-2 py-0.5 text-xs text-slate-400'
-                    }
+        <div className="space-y-5">
+          <SavingsGoals
+            goals={goals}
+            today={today()}
+            busy={saving}
+            onMove={moveGoalMoney}
+            onEdit={openEdit}
+            onFinish={changeStatus}
+            onRemove={remove}
+          />
+          {plainReservations.length > 0 && (
+            <div className="space-y-2.5">
+              {goals.length > 0 && (
+                <h2 className="px-1 text-xs font-semibold text-slate-400">
+                  Reservas
+                </h2>
+              )}
+              <div className="divide-y divide-white/[0.06] rounded-xl border border-white/[0.06]">
+                {plainReservations.map((item) => (
+                  <article
+                    key={item.id}
+                    className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
                   >
-                    {item.status === 'active'
-                      ? 'Activa'
-                      : item.status === 'consumed'
-                        ? 'Utilizada'
-                        : 'Liberada'}
-                  </span>
-                </div>
-                <p className="mt-1 text-xs text-slate-400">
-                  {item.accountName} ·{' '}
-                  {item.reservedOn
-                    ? new Date(
-                        item.reservedOn + 'T00:00:00',
-                      ).toLocaleDateString('es-ES')
-                    : 'Fecha no indicada'}
-                </p>
-                {item.notes && (
-                  <p className="mt-1 text-sm text-slate-400">{item.notes}</p>
-                )}
-                <GoalProgress item={item} />
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="font-medium text-white">{item.name}</h3>
+                        <span
+                          className={
+                            item.status === 'active'
+                              ? 'rounded-full bg-emerald-900/40 px-2 py-0.5 text-xs text-emerald-300'
+                              : item.status === 'consumed'
+                                ? 'rounded-full bg-sky-900/40 px-2 py-0.5 text-xs text-sky-300'
+                                : 'rounded-full bg-slate-800 px-2 py-0.5 text-xs text-slate-400'
+                          }
+                        >
+                          {item.status === 'active'
+                            ? 'Activa'
+                            : item.status === 'consumed'
+                              ? 'Utilizada'
+                              : 'Liberada'}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-slate-400">
+                        {item.accountName} ·{' '}
+                        {item.reservedOn
+                          ? new Date(
+                              item.reservedOn + 'T00:00:00',
+                            ).toLocaleDateString('es-ES')
+                          : 'Fecha no indicada'}
+                      </p>
+                      {item.notes && (
+                        <p className="mt-1 text-sm text-slate-400">
+                          {item.notes}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
+                      <p className="text-lg font-semibold tabular-nums text-white">
+                        {money(item.amount, item.currencyCode)}
+                      </p>
+                      <div className="flex items-center gap-1">
+                        {item.status !== 'consumed' && (
+                          <button
+                            type="button"
+                            onClick={() => openEdit(item)}
+                            disabled={saving}
+                            className="rounded-lg p-2 text-sky-300 hover:bg-slate-800 disabled:opacity-50"
+                            aria-label={`Editar reserva ${item.name}`}
+                          >
+                            <SquarePen className="h-4 w-4" />
+                          </button>
+                        )}
+                        {item.status === 'active' ? (
+                          <button
+                            type="button"
+                            onClick={() => changeStatus(item, 'released')}
+                            disabled={saving}
+                            className="rounded-lg p-2 text-amber-300 hover:bg-slate-800 disabled:opacity-50"
+                            aria-label={`Liberar reserva ${item.name}`}
+                            title="Liberar reserva"
+                          >
+                            <LockOpen className="h-4 w-4" />
+                          </button>
+                        ) : item.status === 'released' ? (
+                          <button
+                            type="button"
+                            onClick={() => changeStatus(item, 'active')}
+                            disabled={saving}
+                            className="rounded-lg p-2 text-emerald-300 hover:bg-slate-800 disabled:opacity-50"
+                            aria-label={`Reactivar reserva ${item.name}`}
+                            title="Reactivar reserva"
+                          >
+                            <RefreshCw className="h-4 w-4" />
+                          </button>
+                        ) : null}
+                        {item.status !== 'consumed' ? (
+                          <button
+                            type="button"
+                            onClick={() => remove(item)}
+                            disabled={saving}
+                            className="rounded-lg p-2 text-rose-300 hover:bg-slate-800 disabled:opacity-50"
+                            aria-label={`Eliminar reserva ${item.name}`}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        ) : (
+                          <span className="px-2 text-xs text-slate-400">
+                            Historial protegido
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                ))}
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
-                <p className="text-lg font-semibold tabular-nums text-white">
-                  {money(item.amount, item.currencyCode)}
-                </p>
-                <div className="flex items-center gap-1">
-                  {item.status !== 'consumed' && (
-                    <button
-                      type="button"
-                      onClick={() => openEdit(item)}
-                      disabled={saving}
-                      className="rounded-lg p-2 text-sky-300 hover:bg-slate-800 disabled:opacity-50"
-                      aria-label={`Editar reserva ${item.name}`}
-                    >
-                      <SquarePen className="h-4 w-4" />
-                    </button>
-                  )}
-                  {item.status === 'active' ? (
-                    <button
-                      type="button"
-                      onClick={() => changeStatus(item, 'released')}
-                      disabled={saving}
-                      className="rounded-lg p-2 text-amber-300 hover:bg-slate-800 disabled:opacity-50"
-                      aria-label={`Liberar reserva ${item.name}`}
-                      title="Liberar reserva"
-                    >
-                      <LockOpen className="h-4 w-4" />
-                    </button>
-                  ) : item.status === 'released' ? (
-                    <button
-                      type="button"
-                      onClick={() => changeStatus(item, 'active')}
-                      disabled={saving}
-                      className="rounded-lg p-2 text-emerald-300 hover:bg-slate-800 disabled:opacity-50"
-                      aria-label={`Reactivar reserva ${item.name}`}
-                      title="Reactivar reserva"
-                    >
-                      <RefreshCw className="h-4 w-4" />
-                    </button>
-                  ) : null}
-                  {item.status !== 'consumed' ? (
-                    <button
-                      type="button"
-                      onClick={() => remove(item)}
-                      disabled={saving}
-                      className="rounded-lg p-2 text-rose-300 hover:bg-slate-800 disabled:opacity-50"
-                      aria-label={`Eliminar reserva ${item.name}`}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  ) : (
-                    <span className="px-2 text-xs text-slate-400">
-                      Historial protegido
-                    </span>
-                  )}
-                </div>
-              </div>
-            </article>
-          ))}
+            </div>
+          )}
         </div>
       )}
     </section>

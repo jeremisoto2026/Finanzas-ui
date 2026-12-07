@@ -23,8 +23,6 @@ function mapItem(row) {
     effectiveOn: row.effective_on || null,
     dueOn: row.due_on || null,
     notes: row.notes || '',
-    goalAmount: row.goal_amount == null ? null : Number(row.goal_amount),
-    goalDate: row.goal_date || null,
   }
 }
 
@@ -56,6 +54,8 @@ function mapReservationRow(row, accounts) {
     status: row.status,
     reservedOn: row.reserved_on,
     notes: row.notes || '',
+    goalAmount: row.goal_amount == null ? null : Number(row.goal_amount),
+    goalDate: row.goal_date || null,
   }
 }
 

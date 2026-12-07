@@ -4,6 +4,16 @@ Todos los cambios relevantes de Finanzas. Las versiones siguen el número de la 
 (`android/gradle.properties`) y el campo `version` de `package.json`.
 Las versiones marcadas como **Preview** aún no están en producción.
 
+## 1.0.51 · Preview
+
+### Mejorado
+- **Metas de ahorro rediseñadas**: ahora tienen su propio apartado en Reservas, con tarjetas que muestran el progreso («540 € de 1.200 €»), la fecha y cuánto ahorrar al mes.
+- **Aportar y retirar en un toque**: cada meta tiene «Aportar» (con el importe sugerido del mes) y «Retirar». Ya no hace falta editar la reserva para sumar dinero.
+- **«Nueva meta» separada de «Nueva reserva»**, con un formulario corto: para qué ahorras, cuánto en total, para cuándo y cuánto apartas para empezar.
+
+### Corregido
+- En la web, las metas de ahorro no se cargaban porque la API no devolvía el objetivo ni la fecha de la reserva.
+
 ## 1.0.50 · Preview
 
 ### Nuevo

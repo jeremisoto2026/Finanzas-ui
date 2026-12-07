@@ -57,6 +57,11 @@ test('cuentas, transferencias y reservas usan la Edge Function común para escri
   ])
   assert.match(accounts, /forwardManagementWrite\(req, res, '\/api\/cuentas'\)/)
   assert.match(commitments, /forwardManagementWrite\(req, res, '\/api\/compromisos'\)/)
+  assert.match(
+    commitments,
+    /function mapReservationRow[\s\S]*?goalAmount: row\.goal_amount[\s\S]*?goalDate: row\.goal_date[\s\S]*?\n}/,
+    'la API de reservas debe devolver la meta de ahorro',
+  )
   assert.doesNotMatch(adapter, /delete query\.resource/)
   assert.ok(transport.includes("parsedUrl.searchParams.get('resource') === 'transfers'"))
   assert.ok(transport.includes("parsedUrl.searchParams.get('resource') === 'reservations'"))
