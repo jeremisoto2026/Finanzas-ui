@@ -4,6 +4,11 @@ Todos los cambios relevantes de Finanzas. Las versiones siguen el número de la 
 (`android/gradle.properties`) y el campo `version` de `package.json`.
 Las versiones marcadas como **Preview** aún no están en producción.
 
+## Sin publicar · Preview
+
+### Nuevo
+- **Aviso de errores (opcional)**: si se configura una clave de Sentry, los fallos de la app llegan al propietario para corregirlos. Sin la clave no se activa nada. Solo se envía el error técnico: ni usuario, ni importes, ni correos, ni clics, ni direcciones con datos.
+
 ## 1.0.47 · Preview
 
 ### Corregido

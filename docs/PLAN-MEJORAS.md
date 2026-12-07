@@ -414,6 +414,7 @@ Un agente no puede ni debe hacer esto: apúntalos aquí según vayan apareciendo
 - **Limpieza profesional:** queda un aviso de seguridad de `tar` (solo desarrollo, vía `@capacitor/cli` 8). Se resuelve actualizando a Capacitor 9 en una fase propia con pruebas en el dispositivo (push, captura de notificaciones, bloqueo biométrico, Google Sign-In).
 - **Limpieza profesional:** para recibir avisos de errores de la app en producción hace falta elegir un servicio (por ejemplo Sentry) y crear una cuenta. Su clave (DSN) no es secreta, pero la cuenta y el plan los decide el propietario.
 - **Limpieza profesional:** fusionar en `main` publica en producción (Vercel y la APK de producción). Requiere el OK expreso del propietario.
+- **Aviso de errores (rama `mejoras/avisos-errores`):** el código ya está listo y apagado. Para activarlo: crear un proyecto «Browser JavaScript» en sentry.io (región UE recomendada) y copiar el DSN en (1) GitHub → Settings → Secrets and variables → Actions → **Variables** → `FINANZAS_SENTRY_DSN`, y (2) Vercel → Settings → Environment Variables → `VITE_SENTRY_DSN` (y `VITE_SENTRY_ENVIRONMENT` = `production` o `preview`). En Sentry, desactivar «Store IP addresses» y activar «Data Scrubber». Luego provocar un error de prueba y comprobar que el evento no lleva usuario, importes ni clics.
 
 ## Entregable final
 
