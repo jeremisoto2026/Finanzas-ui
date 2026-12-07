@@ -388,6 +388,8 @@ _(rellenar al terminar, por función)_
 
 Un agente no puede ni debe hacer esto: apúntalos aquí según vayan apareciendo.
 
+- **Metas de ahorro (1.0.50):** las migraciones `20261207180000_reservation_goals.sql` y `20261207181000_set_reservation_goal.sql` ya están aplicadas en Preview. Antes de pasar la 1.0.50 a Producción hay que aplicarlas en Producción; si no, la lista de reservas falla porque lee las columnas nuevas. No cambian RLS ni el Edge Function.
+- **Widget de saldo (1.0.50):** muestra el dinero disponible en la pantalla de inicio; cualquiera que vea el móvil puede leerlo. Se añade a mano desde los widgets de Android y se borra al cerrar sesión.
 - **5.1 — APK Preview minificada:** instalarla y probar Google Sign-In, captura bancaria, bloqueo biométrico y push con la app cerrada. El propietario confirmó estas pruebas; la casilla 5.1 se mantiene sin marcar por su instrucción.
 - **5.4 — Firebase:** restringir la API key de Firebase en Google Cloud Console (paquetes `com.finanzas.mobile` y `com.finanzas.mobile.preview` + SHA-1 de ambos keystores). El propietario confirmó que lo hizo; la casilla 5.4 se mantiene sin marcar por su instrucción.
 - **5.3 — Variables GitHub Actions:** configurar `FINANZAS_PREVIEW_SUPABASE_URL`, `FINANZAS_PREVIEW_SUPABASE_PUBLISHABLE_KEY`, `FINANZAS_PROD_SUPABASE_URL`, `FINANZAS_PROD_SUPABASE_PUBLISHABLE_KEY` y `FINANZAS_GOOGLE_WEB_CLIENT_ID`, además de los secretos de firma existentes. El propietario confirmó que están configuradas; la casilla 5.3 se mantiene sin marcar por su instrucción.

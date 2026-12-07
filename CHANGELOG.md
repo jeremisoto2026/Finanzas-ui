@@ -4,6 +4,17 @@ Todos los cambios relevantes de Finanzas. Las versiones siguen el número de la 
 (`android/gradle.properties`) y el campo `version` de `package.json`.
 Las versiones marcadas como **Preview** aún no están en producción.
 
+## 1.0.50 · Preview
+
+### Nuevo
+- **Metas de ahorro**: cada reserva puede tener una meta (importe y fecha opcional). Se ve el porcentaje, lo que falta y cuánto ahorrar al mes para llegar.
+- **Comparación con el mes anterior**: la tarjeta del mes en Inicio indica si gastas más o menos que el mes pasado «a estas alturas».
+- **Restaurar una copia**: en Ajustes › Tus datos se puede elegir el JSON exportado. Solo añade las cuentas, gastos e ingresos que falten, sin borrar nada ni duplicar.
+- **Widget de Android «Dinero disponible»**: muestra tu dinero disponible en la pantalla de inicio y se actualiza al abrir la app. Se borra al cerrar sesión.
+
+### Mejorado
+- **Aprendizaje de categorías**: cuando corriges a mano la categoría de un gasto, la app aprende esa categoría para el comercio.
+
 ## 1.0.49 · Preview
 
 ### Nuevo

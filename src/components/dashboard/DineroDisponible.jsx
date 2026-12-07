@@ -1,5 +1,6 @@
 import { apiFetch } from '@/lib/api'
 import { useEffect, useMemo, useState } from 'react'
+import { updateBalanceWidget } from '@/lib/native-widget'
 import {
   AlertCircle,
   Banknote,
@@ -250,6 +251,18 @@ export default function DineroDisponible({ children, onNavigate }) {
     a === 'EUR' ? -1 : b === 'EUR' ? 1 : a.localeCompare(b),
   )
   const [mainCurrency, ...otherCurrencies] = currencies
+  const widgetText =
+    !loading &&
+    !error &&
+    !reservationsLoading &&
+    !reservationsError &&
+    mainCurrency
+      ? formatMoney(availableByCurrency[mainCurrency], mainCurrency)
+      : ''
+
+  useEffect(() => {
+    if (widgetText) void updateBalanceWidget(widgetText)
+  }, [widgetText])
 
   let hero
   if (loading) {

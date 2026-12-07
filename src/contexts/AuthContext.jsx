@@ -10,6 +10,7 @@ import NativeReminderSync from '@/components/NativeReminderSync'
 import FcmPushSync from '@/components/FcmPushSync'
 import FirstLoginPermissions from '@/components/FirstLoginPermissions'
 import FirstLoginWebSetup from '@/components/FirstLoginWebSetup'
+import { clearBalanceWidget } from '@/lib/native-widget'
 import FirstStepsSetup from '@/components/FirstStepsSetup'
 
 const AuthContext = createContext(null)
@@ -71,6 +72,7 @@ export function AuthProvider({ children }) {
       },
       signOut: async () => {
         if (Capacitor.getPlatform() === 'android') {
+          await clearBalanceWidget()
           const {
             data: { user },
           } = await supabase.auth.getUser()
