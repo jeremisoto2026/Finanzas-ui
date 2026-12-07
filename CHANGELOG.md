@@ -4,6 +4,12 @@ Todos los cambios relevantes de Finanzas. Las versiones siguen el número de la 
 (`android/gradle.properties`) y el campo `version` de `package.json`.
 Las versiones marcadas como **Preview** aún no están en producción.
 
+## 1.0.52 · Preview
+
+### Corregido
+- **Importar extractos en PDF**: fallaba siempre con «No se pudo leer el archivo». El PDF se leía bien, pero al terminar se usaba una función de pdf.js que ya no existe en su versión 6. Ahora se libera correctamente.
+- El lector de PDF usa la versión de pdf.js compatible con navegadores y WebView de Android más antiguos.
+
 ## 1.0.51 · Preview
 
 ### Mejorado

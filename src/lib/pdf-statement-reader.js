@@ -1,7 +1,10 @@
 // Extrae el texto de un PDF en el dispositivo con pdf.js y lo convierte en
 // movimientos. Se carga solo cuando el usuario elige un PDF.
-import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist'
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import {
+  getDocument,
+  GlobalWorkerOptions,
+} from 'pdfjs-dist/legacy/build/pdf.mjs'
+import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
 import { groupTextItemsIntoLines, readPdfStatementLines } from './pdf-statement'
 
 GlobalWorkerOptions.workerSrc = workerUrl
@@ -9,15 +12,18 @@ GlobalWorkerOptions.workerSrc = workerUrl
 const MAX_PAGES = 60
 
 export async function readPdfStatement(arrayBuffer) {
+  // En pdf.js 6 el documento ya no tiene destroy(): se libera con la tarea de carga.
+  const loadingTask = getDocument({
+    data: new Uint8Array(arrayBuffer),
+    isEvalSupported: false,
+    disableFontFace: true,
+    useSystemFonts: false,
+  })
   let pdf
   try {
-    pdf = await getDocument({
-      data: new Uint8Array(arrayBuffer),
-      isEvalSupported: false,
-      disableFontFace: true,
-      useSystemFonts: false,
-    }).promise
+    pdf = await loadingTask.promise
   } catch (error) {
+    void loadingTask.destroy().catch(() => {})
     if (error?.name === 'PasswordException') {
       return {
         ok: false,
@@ -51,6 +57,6 @@ export async function readPdfStatement(arrayBuffer) {
     }
     return readPdfStatementLines(groupTextItemsIntoLines(pages))
   } finally {
-    void pdf.destroy()
+    void loadingTask.destroy().catch(() => {})
   }
 }
