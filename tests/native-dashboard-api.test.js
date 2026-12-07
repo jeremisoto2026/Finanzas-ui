@@ -15,6 +15,9 @@ test('maps Dashboard read routes to the secure snapshot fields', () => {
 
 test('maps expense category lookups and rejects unknown API routes', () => {
   assert.equal(getReadOnlyFinanceResource('/api/gastos', '?resource=categories'), 'expenseCategories')
+  assert.equal(getReadOnlyFinanceResource('/api/ingresos', '?resource=categories'), 'incomeCategories')
+  // Nunca devolver la lista de ingresos cuando se pide otro recurso.
+  assert.equal(getReadOnlyFinanceResource('/api/ingresos', '?resource=otra-cosa'), null)
   assert.equal(getReadOnlyFinanceResource('/api/no-disponible'), null)
 })
 

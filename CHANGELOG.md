@@ -4,6 +4,11 @@ Todos los cambios relevantes de Finanzas. Las versiones siguen el número de la 
 (`android/gradle.properties`) y el campo `version` de `package.json`.
 Las versiones marcadas como **Preview** aún no están en producción.
 
+## 1.0.45 · Preview
+
+### Corregido
+- Android: «Importar extracto» se cerraba con un error al mostrar la lista. La app pedía las categorías de ingresos y recibía la lista de ingresos. Ahora Android lee las categorías de ingresos reales, y el formulario de ingresos ya no muestra una opción «[object Object]» por el mismo motivo.
+
 ## 1.0.44 · Preview
 
 ### Nuevo

@@ -15,6 +15,7 @@ import { guessExpenseCategory } from '@/lib/quick-entry-parser'
 import { foldText } from '@/lib/text-normalize'
 import { useConfirmationDialog } from '@/components/ui/ConfirmationDialog'
 import FinanceSelect from '@/components/ui/FinanceSelect'
+import { uniqueCategoryNames } from '@/lib/category-utils'
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024
 const PAYMENT_METHOD = 'Extracto CSV'
@@ -54,7 +55,10 @@ async function loadCategories(path) {
     const response = await apiFetch(path, { cache: 'no-store' })
     if (!response.ok) return []
     const data = await response.json()
-    return Array.isArray(data) ? data : []
+    // Solo nombres: nunca mostrar otros objetos como opción del desplegable.
+    return Array.isArray(data)
+      ? uniqueCategoryNames(data.filter((item) => typeof item === 'string'))
+      : []
   } catch {
     return []
   }

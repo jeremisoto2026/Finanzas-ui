@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core'
 import { createClient } from '@supabase/supabase-js'
 import { getReadOnlyFinanceResource } from '@/lib/native-dashboard-api'
 import { resolveSupabaseClientConfig } from '@/lib/supabase-config'
+import { DEFAULT_INCOME_CATEGORIES } from '@/lib/category-catalog'
 import { fetchAllSupabaseRows } from '@/lib/supabase-pagination'
 import {
   MERCHANT_RESOURCES,
@@ -471,19 +472,21 @@ async function fetchAndroidApi(parsedUrl, method, input, init, sourceRequest) {
   }
 
   if (method === 'GET') {
-    // The expense form requests category names separately from the dashboard snapshot.
-    // Read them directly with the signed-in user's JWT and RLS on Android.
+    // The expense and income forms request category names separately from the
+    // dashboard snapshot. Read them directly with the user's JWT and RLS on Android.
     if (
-      parsedUrl.pathname === '/api/gastos' &&
+      (parsedUrl.pathname === '/api/gastos' ||
+        parsedUrl.pathname === '/api/ingresos') &&
       parsedUrl.searchParams.get('resource') === 'categories'
     ) {
+      const isIncome = parsedUrl.pathname === '/api/ingresos'
       try {
         const data = await fetchAllSupabaseRows(() =>
           supabase
             .from('categories')
             .select('name')
             .eq('is_active', true)
-            .in('direction', ['expense', 'both'])
+            .in('direction', [isIncome ? 'income' : 'expense', 'both'])
             .order('name', { ascending: true })
             .order('id', { ascending: true }),
         )
@@ -491,7 +494,9 @@ async function fetchAndroidApi(parsedUrl, method, input, init, sourceRequest) {
         const seen = new Set()
         const categories = []
         for (const value of [
-          ...DEFAULT_ANDROID_EXPENSE_CATEGORIES,
+          ...(isIncome
+            ? DEFAULT_INCOME_CATEGORIES
+            : DEFAULT_ANDROID_EXPENSE_CATEGORIES),
           ...data.map((row) => row.name),
         ]) {
           const name = String(value || '')
@@ -508,10 +513,7 @@ async function fetchAndroidApi(parsedUrl, method, input, init, sourceRequest) {
           ),
         )
       } catch (error) {
-        console.error(
-          'No se pudieron cargar las categorías de gastos en Android:',
-          error,
-        )
+        console.error('No se pudieron cargar las categorías en Android:', error)
         return jsonResponse(
           { error: error?.message || 'No se pudieron cargar las categorías.' },
           502,
