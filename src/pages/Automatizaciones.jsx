@@ -95,8 +95,7 @@ export default function Automatizaciones({ onNavigate }) {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [cloudRulesAvailable, setCloudRulesAvailable] = useState(false)
-  const [notificationInboxAvailable, setNotificationInboxAvailable] =
-    useState(false)
+  const [, setNotificationInboxAvailable] = useState(false)
   const [captureEvents, setCaptureEvents] = useState([])
   const pendingPurchaseCount = useMemo(() => {
     const keys = new Set(

@@ -16,7 +16,6 @@ import {
   distributeInstallmentAmounts,
   monthKeyFromDate,
   parseDateOnlyLocal,
-  localDateInputValue,
 } from './finance-core.js'
 
 test('converts euro amounts to integer cents without float drift', () => {

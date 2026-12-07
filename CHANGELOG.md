@@ -4,6 +4,19 @@ Todos los cambios relevantes de Finanzas. Las versiones siguen el número de la 
 (`android/gradle.properties`) y el campo `version` de `package.json`.
 Las versiones marcadas como **Preview** aún no están en producción.
 
+## 1.0.46 · Preview
+
+### Corregido
+- Gestión financiera → Compras a cuotas: el botón «Cancelar» al editar importes y fechas de las cuotas daba error y no cerraba la edición. Ahora la cierra sin guardar.
+
+### Mejorado (interno, sin cambios visibles)
+- Las pantallas más grandes se dividen en piezas más pequeñas y fáciles de mantener:
+  - Gestión financiera: de 1.350 a unas 365 líneas, con un hook por sección (pagos fijos, compras a cuotas y presupuestos).
+  - Gastos: formulario, cabecera del periodo, filtros y lista en componentes propios.
+  - Calendario: cuadrícula del mes, agenda del día y diálogo de pago en componentes propios.
+  - Capturas automáticas: la lógica se reparte entre bandeja, compras e ingresos.
+- ESLint detecta ahora variables sin definir y sin usar. Así se encontró el fallo de «Cancelar».
+
 ## 1.0.45 · Preview
 
 ### Corregido

@@ -1,0 +1,310 @@
+import { formatAmount } from '@/lib/capture-format'
+import { supabase } from '@/lib/supabase'
+import { findFixedPaymentReconciliation } from '@/lib/fixed-payment-reconciliation'
+import { parsePositiveIncomeAmount } from '@/lib/income-amount'
+import {
+  isForeignCurrency,
+  originalAmountNote,
+  reviewAmountValue,
+} from '@/lib/foreign-currency-review'
+import { recordNotificationDecisionResolution } from '@/lib/notification-decision-audit'
+import { reinforceMerchantRuleFromConfirmation } from '@/lib/merchant-rule-learning'
+
+/** Acciones sobre compras detectadas: registrar, vincular a un pago fijo o descartar. */
+export function usePurchaseReview(inbox) {
+  const {
+    accounts,
+    categories,
+    accountSelections,
+    categorySelections,
+    amountSelections,
+    setSavingReviewId,
+    setError,
+    setNotice,
+    pendingFixedLink,
+    setPendingFixedLink,
+    setSavingFixedLinkId,
+    loadCaptures,
+  } = inbox
+
+  const registerPendingPurchase = async (item) => {
+    const accountId = accountSelections[item.id] || item.accountId || ''
+    const accountCurrency =
+      accounts.find((account) => account.id === accountId)?.currency_code ||
+      'EUR'
+    const foreignCurrency = isForeignCurrency(
+      item.currencyCode,
+      accountCurrency,
+    )
+    const rawAmount = reviewAmountValue({
+      selection: amountSelections[item.id],
+      amount: item.amount,
+      currencyCode: item.currencyCode,
+      accountCurrency,
+    })
+    const amount = parsePositiveIncomeAmount(rawAmount)
+    if (amount == null) {
+      setError(
+        foreignCurrency
+          ? `Este pago está en ${item.currencyCode}. Escribe el importe en ${accountCurrency} que te cobró el banco.`
+          : 'Introduce un importe mayor que 0 € para registrar este gasto.',
+      )
+      return
+    }
+    const categoryId =
+      categorySelections[item.id] ||
+      categories.find(
+        (category) =>
+          item.categorySuggestion &&
+          category.name.trim().toLocaleLowerCase('es') ===
+            item.categorySuggestion.trim().toLocaleLowerCase('es'),
+      )?.id ||
+      ''
+
+    if (!accountId || !accounts.some((account) => account.id === accountId)) {
+      setError('Selecciona la cuenta donde se realizó el cargo.')
+      return
+    }
+    if (
+      !categoryId ||
+      !categories.some((category) => category.id === categoryId)
+    ) {
+      setError('Selecciona una categoría para registrar el gasto.')
+      return
+    }
+
+    setSavingReviewId(item.id)
+    setError('')
+    setNotice('')
+    setPendingFixedLink(null)
+    try {
+      const { data: authData, error: authError } = await supabase.auth.getUser()
+      if (authError || !authData?.user)
+        throw new Error('Tu sesión ha caducado. Inicia sesión de nuevo.')
+      const userId = authData.user.id
+      // The review group id is the same pair_key used by the sync function.
+      // This avoids a second transaction if the bank alert arrives after manual review.
+      const idempotencyKey = item.id || item.eventIds?.[0]
+      if (!idempotencyKey)
+        throw new Error('No se encontró el identificador de esta compra.')
+
+      const occurredOn = new Intl.DateTimeFormat('sv-SE', {
+        timeZone: 'Europe/Madrid',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).format(new Date(item.occurredAt))
+
+      const { data: existing, error: existingError } = await supabase
+        .from('transactions')
+        .select('id, account_id, category_id, amount, occurred_on, description')
+        .eq('user_id', userId)
+        .eq('idempotency_key', idempotencyKey)
+        .eq('kind', 'expense')
+        .maybeSingle()
+      if (existingError) throw existingError
+
+      let transaction = existing
+      if (!transaction?.id) {
+        const { data: inserted, error: insertError } = await supabase
+          .from('transactions')
+          .insert({
+            user_id: userId,
+            account_id: accountId,
+            category_id: categoryId,
+            kind: 'expense',
+            status: 'posted',
+            amount,
+            occurred_on: occurredOn,
+            description: item.merchant,
+            notes: originalAmountNote({
+              amount: item.amount,
+              currencyCode: item.currencyCode,
+              accountCurrency,
+            }),
+            payment_method: 'Tarjeta',
+            idempotency_key: idempotencyKey,
+          })
+          .select(
+            'id, account_id, category_id, amount, occurred_on, description',
+          )
+          .single()
+        if (insertError) throw insertError
+        transaction = inserted
+      }
+
+      const recordedAccountId = transaction.account_id || accountId
+      const recordedCategoryId = transaction.category_id || categoryId
+      const { error: updateError } = await supabase
+        .from('notification_capture_events')
+        .update({
+          status: 'posted',
+          matched_transaction_id: transaction.id,
+          account_label:
+            accounts.find((account) => account.id === recordedAccountId)
+              ?.name || null,
+          account_id: recordedAccountId,
+          category_id: recordedCategoryId,
+        })
+        .eq('user_id', userId)
+        .in('id', item.eventIds)
+      if (updateError) throw updateError
+      await recordNotificationDecisionResolution({
+        supabase,
+        userId,
+        fingerprint: item.id,
+        direction: 'expense',
+        category:
+          categories.find((category) => category.id === recordedCategoryId)
+            ?.name || null,
+      })
+      await reinforceMerchantRuleFromConfirmation({
+        supabase,
+        merchant: item.merchant,
+        categoryId: recordedCategoryId,
+      })
+
+      let linkedPayment = null
+      let suggestions = []
+      try {
+        const { data: fixedPayments, error: fixedPaymentsError } =
+          await supabase
+            .from('fixed_payments')
+            .select(
+              'id, name, amount, next_due_on, account_id, category_id, status, fixed_payment_records(period_key)',
+            )
+            .eq('user_id', userId)
+            .eq('status', 'active')
+        if (fixedPaymentsError) throw fixedPaymentsError
+
+        const match = findFixedPaymentReconciliation(
+          {
+            id: transaction.id,
+            amount: Number(transaction.amount ?? amount),
+            occurredOn: transaction.occurred_on || occurredOn,
+            accountId: recordedAccountId,
+            categoryId: recordedCategoryId,
+            description: transaction.description || item.merchant,
+          },
+          fixedPayments || [],
+        )
+
+        if (match.automaticMatch) {
+          const { error: linkError } = await supabase.rpc(
+            'link_existing_fixed_payment',
+            {
+              p_fixed_payment_id: match.automaticMatch.paymentId,
+              p_transaction_id: transaction.id,
+              p_period_key: match.automaticMatch.periodKey,
+            },
+          )
+          if (linkError) throw linkError
+          linkedPayment = match.automaticMatch
+        } else {
+          suggestions = match.suggestions
+        }
+      } catch (reconciliationError) {
+        console.warn(
+          'No se pudo conciliar automáticamente el pago fijo:',
+          reconciliationError?.message || reconciliationError,
+        )
+        setError(
+          'El gasto quedó registrado, pero no se pudo comprobar su relación con los pagos fijos. Puedes revisarlo en el calendario.',
+        )
+      }
+
+      const accountName =
+        accounts.find((account) => account.id === recordedAccountId)?.name ||
+        'la cuenta seleccionada'
+      if (linkedPayment) {
+        setNotice(
+          `Gasto de ${foreignCurrency ? formatAmount(amount, accountCurrency) : formatAmount(item.amount, item.currencyCode)} registrado en ${accountName} y vinculado a «${linkedPayment.name}». No se ha creado un segundo movimiento.`,
+        )
+      } else {
+        setNotice(
+          `Gasto de ${foreignCurrency ? formatAmount(amount, accountCurrency) : formatAmount(item.amount, item.currencyCode)} registrado en ${accountName}.`,
+        )
+        if (suggestions.length > 0) {
+          setPendingFixedLink({
+            transactionId: transaction.id,
+            occurredOn: transaction.occurred_on || occurredOn,
+            amount: Number(transaction.amount ?? item.amount),
+            description: transaction.description || item.merchant,
+            accountName,
+            candidates: suggestions,
+          })
+        }
+      }
+      await loadCaptures(false)
+    } catch (saveError) {
+      setError(saveError?.message || 'No se pudo registrar esta compra.')
+    } finally {
+      setSavingReviewId(null)
+    }
+  }
+
+  const linkExistingFixedPayment = async (candidate) => {
+    if (!pendingFixedLink?.transactionId || !candidate?.paymentId) return
+    setSavingFixedLinkId(candidate.paymentId)
+    setError('')
+    try {
+      const { data, error: linkError } = await supabase.rpc(
+        'link_existing_fixed_payment',
+        {
+          p_fixed_payment_id: candidate.paymentId,
+          p_transaction_id: pendingFixedLink.transactionId,
+          p_period_key: candidate.periodKey,
+        },
+      )
+      if (linkError) throw linkError
+      setPendingFixedLink(null)
+      setNotice(
+        data?.alreadyRecorded
+          ? `El gasto ya estaba vinculado a «${candidate.name}». No se ha duplicado.`
+          : `Gasto vinculado a «${candidate.name}». El calendario ya lo mostrará como pagado, sin crear otro movimiento.`,
+      )
+    } catch (linkError) {
+      setError(
+        linkError?.message || 'No se pudo vincular el gasto al pago fijo.',
+      )
+    } finally {
+      setSavingFixedLinkId(null)
+    }
+  }
+
+  const ignorePendingPurchase = async (item) => {
+    setSavingReviewId(item.id)
+    setError('')
+    setNotice('')
+    try {
+      const { data: authData, error: authError } = await supabase.auth.getUser()
+      if (authError || !authData?.user)
+        throw new Error('Tu sesión ha caducado. Inicia sesión de nuevo.')
+      const { error: updateError } = await supabase
+        .from('notification_capture_events')
+        .update({ status: 'ignored' })
+        .eq('user_id', authData.user.id)
+        .in('id', item.eventIds)
+      if (updateError) throw updateError
+      await recordNotificationDecisionResolution({
+        supabase,
+        userId: authData.user.id,
+        fingerprint: item.id,
+        direction: 'ignored',
+        discarded: true,
+      })
+      setNotice('Compra descartada de la bandeja de revisión.')
+      await loadCaptures(false)
+    } catch (ignoreError) {
+      setError(ignoreError?.message || 'No se pudo descartar la compra.')
+    } finally {
+      setSavingReviewId(null)
+    }
+  }
+
+  return {
+    registerPendingPurchase,
+    linkExistingFixedPayment,
+    ignorePendingPurchase,
+  }
+}
