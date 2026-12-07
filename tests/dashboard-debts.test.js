@@ -32,3 +32,16 @@ test('ignora deudas sin fecha, saldadas o sin importe pendiente', () => {
   assert.equal(summary.payableDue, 0)
   assert.equal(summary.payableCount, 0)
 })
+
+test('las deudas sin fecha se separan y no cuentan en el mes', () => {
+  const summary = summarizeDebtsForMonth([
+    ...debts,
+    { id: 'h', direction: 'receivable', outstandingAmount: 80.05, dueOn: '', status: 'open' },
+    { id: 'i', direction: 'payable', outstandingAmount: 1, dueOn: null, status: 'settled' },
+  ], '2026-12', '2026-12-06')
+  assert.equal(summary.undatedPayable, 999)
+  assert.equal(summary.undatedPayableCount, 1)
+  assert.equal(summary.undatedReceivable, 80.05)
+  assert.equal(summary.undatedReceivableCount, 1)
+  assert.equal(summary.payableDue, 150.3)
+})

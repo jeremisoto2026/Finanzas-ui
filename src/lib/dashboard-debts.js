@@ -24,6 +24,9 @@ export function summarizeDebtsForMonth(debts, month, today) {
   const sum = (items) => fromCents(items.reduce((total, debt) => total + toCents(debt.outstandingAmount || 0), 0))
   const payable = rows.filter((debt) => debt.direction === 'payable' && dueInMonth(debt))
   const receivable = rows.filter((debt) => debt.direction === 'receivable' && dueInMonth(debt))
+  const hasDueDate = (debt) => /^\d{4}-\d{2}-\d{2}$/.test(String(debt.dueOn || '').slice(0, 10))
+  const undatedPayable = rows.filter((debt) => debt.direction === 'payable' && !hasDueDate(debt))
+  const undatedReceivable = rows.filter((debt) => debt.direction === 'receivable' && !hasDueDate(debt))
   const overdue = rows.filter((debt) => {
     const dueOn = String(debt.dueOn || '').slice(0, 10)
     return dueOn && today && dueOn < today
@@ -34,5 +37,10 @@ export function summarizeDebtsForMonth(debts, month, today) {
     receivableDue: sum(receivable),
     receivableCount: receivable.length,
     overdueCount: overdue.length,
+    // Sin fecha no se pueden situar en ningún mes: se muestran aparte y no cambian la previsión.
+    undatedPayable: sum(undatedPayable),
+    undatedPayableCount: undatedPayable.length,
+    undatedReceivable: sum(undatedReceivable),
+    undatedReceivableCount: undatedReceivable.length,
   }
 }
