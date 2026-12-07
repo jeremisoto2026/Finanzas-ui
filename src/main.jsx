@@ -2,6 +2,13 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import '@fontsource-variable/inter'
 import './styles/globals.css'
+import { initErrorReporting, reportError } from './lib/error-reporting'
+
+initErrorReporting({
+  dsn: import.meta.env.VITE_SENTRY_DSN,
+  environment: import.meta.env.VITE_SENTRY_ENVIRONMENT || import.meta.env.MODE,
+  release: `finanzas@${import.meta.env.VITE_APP_VERSION}`,
+})
 
 class AppErrorBoundary extends React.Component {
   constructor(props) {
@@ -16,6 +23,7 @@ class AppErrorBoundary extends React.Component {
   componentDidCatch(error, info) {
     this.setState({ componentStack: info?.componentStack || '' })
     console.error('Error al mostrar Finanzas:', error, info)
+    reportError(error, info?.componentStack)
   }
 
   render() {
@@ -97,6 +105,7 @@ import('./App')
   })
   .catch((error) => {
     console.error('No se pudo iniciar Finanzas:', error)
+    reportError(error)
     root.render(
       <main className="min-h-screen bg-slate-950 px-5 py-12 text-slate-100">
         <section className="mx-auto mt-12 max-w-xl rounded-2xl border border-rose-900/60 bg-slate-900 p-6 shadow-xl">
