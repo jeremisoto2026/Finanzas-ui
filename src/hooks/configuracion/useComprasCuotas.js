@@ -286,6 +286,11 @@ export function useComprasCuotas({
     )
   }
 
+  const cancelarEdicionCalendario = () => {
+    setEditingCalendarioId(null)
+    setHistorialEditable([])
+  }
+
   const guardarCalendarioCuotas = async (compra) => {
     const totalCuotas = sumMoney(historialEditable, (cuota) => cuota.monto || 0)
     if (
@@ -354,5 +359,6 @@ export function useComprasCuotas({
     abrirEdicionCalendario,
     actualizarCuotaEditable,
     guardarCalendarioCuotas,
+    cancelarEdicionCalendario,
   }
 }

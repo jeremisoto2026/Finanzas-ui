@@ -18,8 +18,8 @@ export default [
     plugins: { react, 'react-hooks': reactHooks },
     settings: { react: { version: 'detect' } },
     rules: {
-      'no-undef': 'off',
-      'no-unused-vars': 'off',
+      'no-undef': 'error',
+      'no-unused-vars': ['error', { ignoreRestSiblings: true }],
       'react/jsx-uses-vars': 'error',
       'react/react-in-jsx-scope': 'off',
       'react-hooks/rules-of-hooks': 'error',

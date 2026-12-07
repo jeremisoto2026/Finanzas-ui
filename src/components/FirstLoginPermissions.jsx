@@ -1,11 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  BellRing,
-  CheckCircle2,
-  ShieldCheck,
-  Smartphone,
-  Settings2,
-} from 'lucide-react'
+import { BellRing, ShieldCheck, Smartphone, Settings2 } from 'lucide-react'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import {
   getLocalCaptureState,

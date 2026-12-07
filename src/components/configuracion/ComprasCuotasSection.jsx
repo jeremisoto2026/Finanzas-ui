@@ -34,6 +34,7 @@ export default function ComprasCuotasSection({
   historialEditable,
   actualizarCuotaEditable,
   guardarCalendarioCuotas,
+  cancelarEdicionCalendario,
   abrirEdicionCalendario,
   abrirDialogoPagoCuota,
   abrirEdicionCompraCuotas,
@@ -322,10 +323,7 @@ export default function ComprasCuotasSection({
                                 <div className="flex gap-2">
                                   <button
                                     type="button"
-                                    onClick={() => {
-                                      setEditingCalendarioId(null)
-                                      setHistorialEditable([])
-                                    }}
+                                    onClick={cancelarEdicionCalendario}
                                     className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs text-slate-300"
                                   >
                                     Cancelar

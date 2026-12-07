@@ -353,6 +353,7 @@ export default function Configuracion() {
         historialEditable={cuotas.historialEditable}
         actualizarCuotaEditable={cuotas.actualizarCuotaEditable}
         guardarCalendarioCuotas={cuotas.guardarCalendarioCuotas}
+        cancelarEdicionCalendario={cuotas.cancelarEdicionCalendario}
         abrirEdicionCalendario={cuotas.abrirEdicionCalendario}
         abrirDialogoPagoCuota={cuotas.abrirDialogoPagoCuota}
         abrirEdicionCompraCuotas={cuotas.abrirEdicionCompraCuotas}
