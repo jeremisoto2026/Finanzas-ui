@@ -202,7 +202,13 @@ test('Android expense and income history exposes edit and void actions', () => {
   const expenses = read('src/components/gastos/TablaGastos.jsx')
   const expenseList = read('src/components/gastos/ExpenseList.jsx')
   const expenseForm = read('src/components/gastos/ExpenseFormDialog.jsx')
-  const incomes = read('src/components/ingresos/TablaIngresos.jsx')
+  const incomes = [
+    'src/components/ingresos/TablaIngresos.jsx',
+    'src/components/ingresos/IncomePeriodHeader.jsx',
+    'src/components/ingresos/IncomeList.jsx',
+  ]
+    .map((path) => read(path))
+    .join(' ')
   const native = read('src/lib/supabase.js')
   const writer = read('supabase/functions/finance-management-write/index.ts')
 
@@ -418,7 +424,13 @@ test('Global quick-add lets users select expenses or income from every screen', 
   const navbar = read('src/components/layout/Navbar.jsx')
   const layout = read('src/components/layout/Layout.jsx')
   const expenses = read('src/components/gastos/TablaGastos.jsx')
-  const incomes = read('src/components/ingresos/TablaIngresos.jsx')
+  const incomes = [
+    'src/components/ingresos/TablaIngresos.jsx',
+    'src/components/ingresos/IncomePeriodHeader.jsx',
+    'src/components/ingresos/IncomeList.jsx',
+  ]
+    .map((path) => read(path))
+    .join(' ')
 
   assert.ok(navbar.includes('aria-haspopup="menu"'))
   assert.ok(navbar.includes('aria-label="Añadir movimiento"'))

@@ -4,12 +4,17 @@ Todos los cambios relevantes de Finanzas. Las versiones siguen el número de la 
 (`android/gradle.properties`) y el campo `version` de `package.json`.
 Las versiones marcadas como **Preview** aún no están en producción.
 
-## Sin publicar · Preview
+## 1.0.48 · Preview
 
 ### Nuevo
+- **Capacitor 9**: la app Android se actualiza a Capacitor 9 y a las herramientas de compilación de Android más recientes. No cambia nada visible; elimina el último aviso de seguridad de las dependencias.
 - **Aviso de errores (opcional)**: si se configura una clave de Sentry, los fallos de la app llegan al propietario para corregirlos. Sin la clave no se activa nada. Solo se envía el error técnico: ni usuario, ni importes, ni correos, ni clics, ni direcciones con datos.
 
+### Corregido
+- Android: la descripción del permiso «Acceso a notificaciones» decía «Revolut y Google Wallet». Ahora explica que solo se leen las apps bancarias que autorices (por ejemplo BBVA o Revolut).
 
+### Mejorado (interno)
+- Ingresos se divide en cabecera del periodo, resumen por categoría y lista, como ya se hizo en Gastos.
 
 ## 1.0.47 · Preview
 
