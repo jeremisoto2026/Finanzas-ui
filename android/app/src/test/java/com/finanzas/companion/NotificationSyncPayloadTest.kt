@@ -59,12 +59,12 @@ class NotificationSyncPayloadTest {
         val sentCapture = payload.getJSONArray("captures").getJSONObject(0)
         assertEquals(
             setOf("id", "merchant", "merchantKey", "amountCents", "currencyCode", "occurredAtMillis", "accountName", "categorySuggestion", "sources", "isPaired"),
-            sentCapture.keySet(),
+            sentCapture.keys().asSequence().toSet(),
         )
         val sentIncome = payload.getJSONArray("incomeCandidates").getJSONObject(0)
         assertEquals(
             setOf("id", "sourceApp", "packageName", "sourceLabel", "amountCents", "currencyCode", "occurredAtMillis", "reason"),
-            sentIncome.keySet(),
+            sentIncome.keys().asSequence().toSet(),
         )
         assertFalse(payload.getBoolean("redactTransferNames"))
     }
