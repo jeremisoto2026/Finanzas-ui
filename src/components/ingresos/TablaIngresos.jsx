@@ -6,6 +6,8 @@ import {
 } from '@/lib/transaction-queries'
 import IncomeFormDialog from '@/components/ingresos/IncomeFormDialog'
 import FinanceSelect from '@/components/ui/FinanceSelect'
+import ExportStatus from '@/components/ui/ExportStatus'
+import { useMovementsExport } from '@/hooks/useMovementsExport'
 import { DEFAULT_INCOME_CATEGORIES } from '@/lib/category-catalog'
 import { uniqueCategoryNames } from '@/lib/category-utils'
 import { useState, useMemo, useEffect, useCallback } from 'react'
@@ -69,6 +71,8 @@ function categoryIcon(name) {
 
 export default function TablaIngresos() {
   const confirm = useConfirmationDialog()
+  const { exporting, exportStatus, exportMovements, clearExportStatus } =
+    useMovementsExport('income')
   // Estados para los ingresos registrados en Supabase
   const queryClient = useQueryClient()
   const ingresosQuery = useQuery({
@@ -419,27 +423,7 @@ export default function TablaIngresos() {
   }
 
   // Exportar CSV del periodo y los filtros visibles.
-  const exportarCSV = () => {
-    const headers = [
-      'Fecha',
-      'Concepto',
-      'Método',
-      'Categoría',
-      'Cuenta',
-      'Monto',
-    ]
-    const filas = ingresosFiltrados.map((i) =>
-      [i.fecha, i.concepto, i.metodo, i.categoria, i.cuenta, i.monto].join(','),
-    )
-    const csv = [headers.join(','), ...filas].join('\n')
-    const blob = new Blob([csv], { type: 'text/csv' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `ingresos_${range?.start || 'todos'}_${range?.end || ''}.csv`
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(url), 100)
-  }
+  const exportarCSV = () => exportMovements(ingresosFiltrados, range)
 
   // ========== ESTADOS DE CARGA Y ERROR ==========
   if (loading) {
@@ -716,15 +700,17 @@ export default function TablaIngresos() {
             <button
               type="button"
               onClick={exportarCSV}
-              disabled={!ingresosFiltrados.length}
-              aria-label="Exportar movimientos"
-              title="Exportar movimientos"
+              disabled={!ingresosFiltrados.length || exporting}
+              aria-busy={exporting}
+              aria-label="Exportar ingresos a CSV"
+              title="Exportar ingresos a CSV"
               className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-900 hover:text-slate-100 disabled:opacity-30"
             >
               <Download className="h-4 w-4" />
             </button>
           </div>
         </div>
+        <ExportStatus status={exportStatus} onDismiss={clearExportStatus} />
 
         {ingresosFiltrados.length === 0 ? (
           <div className="mt-3 rounded-2xl border border-white/[0.06] bg-slate-900 px-5 py-12 text-center">
@@ -744,7 +730,7 @@ export default function TablaIngresos() {
               <div key={grupo.key} role="presentation">
                 <p className="mb-0.5 mt-5 flex justify-between text-xs font-semibold text-slate-400">
                   <span>{grupo.label}</span>
-                  <span className="tabular-nums">
+                  <span className="tabular-nums text-emerald-400">
                     +{formatEuros(grupo.total)}
                   </span>
                 </p>

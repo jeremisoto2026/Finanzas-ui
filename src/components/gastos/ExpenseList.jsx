@@ -1,5 +1,6 @@
 import { Download, Receipt, Trash2 } from 'lucide-react'
 import FinanceSelect from '@/components/ui/FinanceSelect'
+import ExportStatus from '@/components/ui/ExportStatus'
 import { categoryIcon, formatEuros } from '@/components/gastos/expense-format'
 
 /** Historial de gastos agrupado por día, con editar y anular. */
@@ -7,6 +8,9 @@ export default function ExpenseList({
   filtroMetodo,
   setFiltroMetodo,
   exportarCSV,
+  exporting,
+  exportStatus,
+  clearExportStatus,
   gastosFiltrados,
   grupos,
   focusedExpense,
@@ -40,15 +44,17 @@ export default function ExpenseList({
           <button
             type="button"
             onClick={exportarCSV}
-            disabled={!gastosFiltrados.length}
-            aria-label="Exportar movimientos"
-            title="Exportar movimientos"
+            disabled={!gastosFiltrados.length || exporting}
+            aria-busy={exporting}
+            aria-label="Exportar gastos a CSV"
+            title="Exportar gastos a CSV"
             className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-900 hover:text-slate-100 disabled:opacity-30"
           >
             <Download className="h-4 w-4" />
           </button>
         </div>
       </div>
+      <ExportStatus status={exportStatus} onDismiss={clearExportStatus} />
 
       {gastosFiltrados.length === 0 ? (
         <div className="mt-3 rounded-2xl border border-white/[0.06] bg-slate-900 px-5 py-12 text-center">
@@ -68,7 +74,7 @@ export default function ExpenseList({
             <div key={grupo.key} role="presentation">
               <p className="mb-0.5 mt-5 flex justify-between text-xs font-semibold text-slate-400">
                 <span>{grupo.label}</span>
-                <span className="tabular-nums">
+                <span className="tabular-nums text-rose-400">
                   −{formatEuros(grupo.total)}
                 </span>
               </p>
@@ -115,7 +121,7 @@ export default function ExpenseList({
                           {gasto.metodo ? ' · ' + gasto.metodo : ''}
                         </span>
                       </span>
-                      <strong className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-slate-100">
+                      <strong className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-rose-400">
                         −{formatEuros(gasto.monto)}
                       </strong>
                     </button>
@@ -137,7 +143,7 @@ export default function ExpenseList({
           {(filtroCategoria || busqueda) && (
             <p className="mt-4 flex justify-between border-t border-white/[0.06] pt-3 text-xs text-slate-400">
               <span>Total del listado</span>
-              <span className="font-semibold tabular-nums text-slate-200">
+              <span className="font-semibold tabular-nums text-rose-400">
                 −{formatEuros(totalListado)}
               </span>
             </p>

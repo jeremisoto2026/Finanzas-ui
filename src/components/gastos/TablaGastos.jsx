@@ -8,7 +8,7 @@ import ExpenseFormDialog from '@/components/gastos/ExpenseFormDialog'
 import ExpensePeriodHeader from '@/components/gastos/ExpensePeriodHeader'
 import ExpenseCategoryFilters from '@/components/gastos/ExpenseCategoryFilters'
 import ExpenseList from '@/components/gastos/ExpenseList'
-import { downloadExpensesCsv } from '@/lib/expense-csv-export'
+import { useMovementsExport } from '@/hooks/useMovementsExport'
 import { useState, useMemo, useEffect, useCallback } from 'react'
 import { monthKeyFromDate } from '@/lib/finance-core'
 import {
@@ -28,6 +28,8 @@ import { AlertCircle } from 'lucide-react'
 
 export default function TablaGastos() {
   const confirm = useConfirmationDialog()
+  const { exporting, exportStatus, exportMovements, clearExportStatus } =
+    useMovementsExport('expense')
   // Movimientos de gasto contabilizados procedentes del libro mayor.
   const queryClient = useQueryClient()
   const gastosQuery = useQuery({
@@ -411,7 +413,7 @@ export default function TablaGastos() {
   }
 
   // Exportar CSV del periodo y los filtros visibles.
-  const exportarCSV = () => downloadExpensesCsv(gastosFiltrados, range)
+  const exportarCSV = () => exportMovements(gastosFiltrados, range)
 
   // ========== ESTADOS DE CARGA ==========
   if (loading) {
@@ -515,6 +517,9 @@ export default function TablaGastos() {
         filtroMetodo={filtroMetodo}
         setFiltroMetodo={setFiltroMetodo}
         exportarCSV={exportarCSV}
+        exporting={exporting}
+        exportStatus={exportStatus}
+        clearExportStatus={clearExportStatus}
         gastosFiltrados={gastosFiltrados}
         grupos={grupos}
         focusedExpense={focusedExpense}
