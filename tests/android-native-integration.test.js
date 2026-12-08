@@ -523,3 +523,12 @@ test('el lector de PDF libera pdf.js con la tarea de carga y usa la versión com
   assert.match(reader, /loadingTask\.destroy\(\)/)
   assert.doesNotMatch(reader, /pdf\.destroy\(/, 'en pdf.js 6 el documento no tiene destroy()')
 })
+
+test('la web oculta los ajustes que solo funcionan en la APK Android', () => {
+  const ajustes = read('src/pages/Ajustes.jsx')
+  assert.match(ajustes, /id: 'bancos'[\s\S]*?androidOnly: true/)
+  assert.match(ajustes, /id: 'bloqueo'[\s\S]*?androidOnly: true/)
+  assert.match(ajustes, /!section\.androidOnly \|\| isFinanzasAndroid\(\)/)
+  const ia = read('src/components/AiProcessingConsentSettings.jsx')
+  assert.match(ia, /isFinanzasAndroid\(\) && \([\s\S]*?Anonimizar nombres en Bizum y transferencias/)
+})

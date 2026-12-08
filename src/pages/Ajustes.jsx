@@ -7,6 +7,7 @@ import CategoryManager from '@/components/CategoryManager'
 import CapturasAutomaticas from '@/pages/CapturasAutomaticas'
 import { useAuth } from '@/contexts/AuthContext'
 import { useDisplayName } from '@/hooks/useDisplayName'
+import { isFinanzasAndroid } from '@/lib/native-captures'
 import {
   ArrowLeft,
   BrainCircuit,
@@ -35,6 +36,7 @@ const SECTIONS = [
     icon: Landmark,
     tone: 'bg-sky-500/15 text-sky-300',
     attentionKey: 'Ajustes',
+    androidOnly: true,
   },
   {
     id: 'ia',
@@ -49,6 +51,7 @@ const SECTIONS = [
     description: 'Huella, rostro o PIN del dispositivo',
     icon: LockKeyhole,
     tone: 'bg-amber-500/15 text-amber-300',
+    androidOnly: true,
   },
   {
     id: 'datos',
@@ -106,7 +109,11 @@ function SectionContent({ id }) {
 export default function Ajustes({ attentionCounts = {} }) {
   const { user } = useAuth()
   const [openSection, setOpenSection] = useState(null)
-  const current = SECTIONS.find((section) => section.id === openSection)
+  // En la web se ocultan los apartados que solo funcionan en la APK Android.
+  const sections = SECTIONS.filter(
+    (section) => !section.androidOnly || isFinanzasAndroid(),
+  )
+  const current = sections.find((section) => section.id === openSection)
   const displayName = useDisplayName()
 
   if (current) {
@@ -154,7 +161,7 @@ export default function Ajustes({ attentionCounts = {} }) {
         aria-label="Apartados de ajustes"
         className="overflow-hidden rounded-2xl border border-white/[0.06] bg-slate-900"
       >
-        {SECTIONS.map((section, index) => {
+        {sections.map((section, index) => {
           const Icon = section.icon
           const attention = section.attentionKey
             ? Number(attentionCounts[section.attentionKey] || 0)

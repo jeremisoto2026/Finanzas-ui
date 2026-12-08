@@ -9,6 +9,7 @@ import {
 import { supabase } from '@/lib/supabase'
 import {
   getNativeNotificationPrivacySettings,
+  isFinanzasAndroid,
   setNativeAiProcessingConsent,
   setNativeRedactTransferNames,
 } from '@/lib/native-captures'
@@ -182,27 +183,30 @@ export default function AiProcessingConsentSettings() {
           </p>
         </div>
 
-        <div className="flex items-center justify-between gap-4 rounded-xl border border-white/10 p-3.5">
-          <div className="min-w-0">
-            <p className="text-xs font-semibold text-slate-100">
-              Anonimizar nombres en Bizum y transferencias
-            </p>
-            <p className="mt-1 text-[11px] leading-5 text-slate-400">
-              Activado por defecto. Los verbos que indican si el dinero entra o
-              sale se conservan.
-            </p>
+        {/* La anonimización se aplica en el móvil al leer el aviso: solo tiene sentido en la APK. */}
+        {isFinanzasAndroid() && (
+          <div className="flex items-center justify-between gap-4 rounded-xl border border-white/10 p-3.5">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-slate-100">
+                Anonimizar nombres en Bizum y transferencias
+              </p>
+              <p className="mt-1 text-[11px] leading-5 text-slate-400">
+                Activado por defecto. Los verbos que indican si el dinero entra
+                o sale se conservan.
+              </p>
+            </div>
+            <label className="inline-flex shrink-0 items-center gap-2 text-xs text-slate-300">
+              <input
+                type="checkbox"
+                checked={redactTransferNames}
+                disabled={loading || privacySaving}
+                onChange={(event) => saveNameRedaction(event.target.checked)}
+                className="h-4 w-4 rounded border-slate-600 bg-slate-900 text-violet-500 focus:ring-violet-500"
+              />
+              {redactTransferNames ? 'Activado' : 'Desactivado'}
+            </label>
           </div>
-          <label className="inline-flex shrink-0 items-center gap-2 text-xs text-slate-300">
-            <input
-              type="checkbox"
-              checked={redactTransferNames}
-              disabled={loading || privacySaving}
-              onChange={(event) => saveNameRedaction(event.target.checked)}
-              className="h-4 w-4 rounded border-slate-600 bg-slate-900 text-violet-500 focus:ring-violet-500"
-            />
-            {redactTransferNames ? 'Activado' : 'Desactivado'}
-          </label>
-        </div>
+        )}
 
         <div className="flex flex-col gap-3 rounded-xl border border-white/10 p-3.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
