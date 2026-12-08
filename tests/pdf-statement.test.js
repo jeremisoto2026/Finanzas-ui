@@ -145,3 +145,35 @@ test('groupTextItemsIntoLines une fragmentos por altura y orden', () => {
     ['01/12/2026  MERCADONA  -12,95', 'Saldo'],
   )
 })
+
+test('BBVA mensual: fechas sin año, comercio en la línea de la tarjeta y cajero', () => {
+  const result = readPdfStatementLines(
+    lines([
+      'EXTRACTO MENSUAL DE CUENTAS PERSONALES',
+      'EXTRACTO DE NOVIEMBRE 2026  Fecha de emisión:  01/12/2026',
+      'IBAN  ES00  2085  0000  0000  0000 0000  BIC:  HOJA  001',
+      'F.Oper.  F.Valor  Concepto  Importe  Saldo',
+      'SALDO ANTERIOR - - - - - - - - -  10,00',
+      '02/11  31/10  PAGO CON TARJETA EN SUPERMERCADOS  -2,50  7,50',
+      '4000123412341234 MERCADONA CENTRO  VALENCIA  ES',
+      '03/11  03/11  BIZUM  25,00  32,50',
+      'RECIBIDO: Sin concepto',
+      '09/11  08/11  INGRESO EN EFECTIVO  100,00  132,50',
+      '4000123412341234 01826517 999',
+      'Todos los importes de este extracto se expresan en:  SALDO A SU FAVOR',
+      'EURO  132,50',
+    ]),
+  )
+  assert.equal(result.ok, true)
+  assert.deepEqual(
+    result.rows.map((row) => [row.fecha, row.tipo, row.monto, row.concepto]),
+    [
+      ['2026-11-02', 'gasto', 2.5, 'MERCADONA CENTRO VALENCIA'],
+      ['2026-11-03', 'ingreso', 25, 'BIZUM RECIBIDO: Sin concepto'],
+      ['2026-11-09', 'ingreso', 100, 'INGRESO EN EFECTIVO'],
+    ],
+  )
+  assert.equal(result.dudosos, 0)
+  assert.equal(readLeadingDate('02/11  31/10  BIZUM', 2026).fecha, '2026-11-02')
+  assert.equal(readLeadingDate('02/11 BIZUM'), null)
+})

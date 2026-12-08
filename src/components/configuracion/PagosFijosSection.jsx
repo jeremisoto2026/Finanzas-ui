@@ -8,6 +8,7 @@ import {
   ShoppingBag,
   Trash2,
 } from 'lucide-react'
+import FixedPaymentHistory from '@/components/configuracion/FixedPaymentHistory'
 
 const formatEuro = (value) =>
   new Intl.NumberFormat('es-ES', {
@@ -24,6 +25,7 @@ export default function PagosFijosSection({
   onToggleActive,
   onEdit,
   onDelete,
+  onForgetMerchants,
 }) {
   const activeCount = pagosFijos.filter((payment) => payment.activo).length
 
@@ -140,21 +142,21 @@ export default function PagosFijosSection({
                       </td>
                       <td className="whitespace-nowrap px-4 py-3">
                         <div className="text-sm font-bold text-red-400">
+                          {pago.montoVariable ? '≈ ' : ''}
                           {formatEuro(pago.monto)}
                         </div>
+                        {pago.montoVariable && (
+                          <div className="text-[11px] text-slate-400">
+                            Importe variable · media de los últimos pagos
+                          </div>
+                        )}
                         <div className="mt-1 text-xs text-slate-400">
                           Vence: {pago.fechaInicio || 'Sin fecha'}
                         </div>
-                        {(pago.historialPagos || [])
-                          .slice(0, 3)
-                          .map((registro) => (
-                            <div
-                              key={registro.id}
-                              className="mt-1 text-xs text-emerald-400"
-                            >
-                              Pagado {registro.fechaPago} · {registro.cuenta}
-                            </div>
-                          ))}
+                        <FixedPaymentHistory
+                          pago={pago}
+                          onForgetMerchants={onForgetMerchants}
+                        />
                       </td>
                       <td className="whitespace-nowrap px-4 py-3">
                         <span className="inline-flex items-center rounded-full bg-slate-800 px-2.5 py-0.5 text-xs font-medium text-slate-300">

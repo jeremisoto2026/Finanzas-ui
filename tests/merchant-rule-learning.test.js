@@ -44,3 +44,44 @@ test('un fallo al aprender la regla no interrumpe la confirmación del gasto', a
   const throwing = createSupabaseMock(new Error('network'))
   assert.equal(await reinforceMerchantRuleFromConfirmation({ supabase: throwing, merchant: 'Repsol', categoryId: 'cat-2' }), null)
 })
+
+test('al cambiar la categoría de un gasto a mano refuerza la regla con la nueva', async () => {
+  const { learnMerchantCategoryFromEdit } = await import(
+    '../src/lib/merchant-rule-learning.js'
+  )
+  const calls = []
+  const supabase = {
+    from: () => ({
+      select: () => ({
+        eq: async () => ({
+          data: [
+            { id: 'cat-ocio', name: 'Ocio', direction: 'expense' },
+            { id: 'cat-super', name: 'Supermercado', direction: 'expense' },
+          ],
+          error: null,
+        }),
+      }),
+    }),
+    rpc: async (name, args) => {
+      calls.push({ name, args })
+      return { data: { confidence: 0.9 }, error: null }
+    },
+  }
+  await learnMerchantCategoryFromEdit({
+    supabase,
+    merchant: 'Mercadona',
+    previousCategory: 'Ocio',
+    nextCategory: ' supermercado ',
+  })
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].args.p_category_id, 'cat-super')
+
+  // Sin cambio de categoría no se aprende nada.
+  await learnMerchantCategoryFromEdit({
+    supabase,
+    merchant: 'Mercadona',
+    previousCategory: 'Ocio',
+    nextCategory: 'Ocio',
+  })
+  assert.equal(calls.length, 1)
+})

@@ -1,5 +1,6 @@
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
+import PaidAmountField from '@/components/ui/PaidAmountField'
 import { X } from 'lucide-react'
 
 const formatEuro = (value) =>
@@ -84,6 +85,12 @@ export default function PlanPaymentDialogs({
                 ))}
               </FinanceSelect>
             </label>
+            <PaidAmountField
+              id="fixed-payment-paid-amount"
+              value={pagoFijoDialog.amount ?? ''}
+              plannedAmount={pagoFijoDialog.pago.monto}
+              onChange={(amount) => onChangePagoFijo({ amount })}
+            />
             <label className="block text-sm text-slate-300">
               Fecha real del pago
               <FinanceDatePicker
@@ -97,9 +104,9 @@ export default function PlanPaymentDialogs({
               />
             </label>
             <p className="text-xs leading-5 text-slate-400">
-              Se registrará un gasto real por el importe del pago fijo. Puedes
-              pagarlo antes del vencimiento. El mismo periodo no podrá
-              descontarse dos veces.
+              Se registrará un gasto por el importe que indiques. Puedes pagarlo
+              antes del vencimiento. El mismo periodo no podrá descontarse dos
+              veces.
             </p>
             <div className="flex justify-end gap-2 border-t border-white/[0.06] pt-4">
               <button

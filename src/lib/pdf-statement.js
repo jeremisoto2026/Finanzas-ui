@@ -54,6 +54,10 @@ const MONTHS = {
 
 const NUMERIC_DATE = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})\b/
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})\b/
+// «02/11» sin año (BBVA y otros): el año sale de la cabecera del extracto.
+const SHORT_DATE = /^(\d{1,2})\/(\d{1,2})(?=\s)/
+// Número de tarjeta al principio de la línea de detalle (completo o enmascarado).
+const CARD_NUMBER = /^(?:(?:\d{4}|[*x]{4})[\s-]*){3}\d{4}\b\s*|^\d{13,19}\b\s*/i
 const TEXT_DATE =
   /^(\d{1,2})\s+(?:de\s+)?([a-záéíóú]{3,10})\.?(?:\s+(?:de\s+)?(\d{4}))?\b/i
 const ENGLISH_DATE = /^([a-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4})\b/i
@@ -95,6 +99,11 @@ export function readLeadingDate(text, fallbackYear) {
   match = NUMERIC_DATE.exec(value)
   if (match) {
     const fecha = validDate(+match[3], +match[2], +match[1])
+    return fecha ? { fecha, rest: value.slice(match[0].length).trim() } : null
+  }
+  match = SHORT_DATE.exec(value)
+  if (match && fallbackYear) {
+    const fecha = validDate(fallbackYear, +match[2], +match[1])
     return fecha ? { fecha, rest: value.slice(match[0].length).trim() } : null
   }
   match = TEXT_DATE.exec(value)
@@ -172,11 +181,34 @@ export function groupTextItemsIntoLines(pages) {
 }
 
 function guessYear(lines) {
-  for (const line of lines.slice(0, 80)) {
+  const head = lines.slice(0, 80)
+  // Primero el periodo («Extracto de noviembre 2026») o una fecha completa;
+  // así no se confunde con números de cuenta que contengan «20xx».
+  for (const line of head) {
+    const folded = foldText(line.text).toLowerCase()
+    for (const period of folded.matchAll(
+      /\b([a-z]{3,10})\.?\s+(?:de\s+)?(20\d{2})\b/g,
+    )) {
+      if (MONTHS[period[1]]) return Number(period[2])
+    }
+    const full = /\b\d{1,2}[/.-]\d{1,2}[/.-](20\d{2})\b/.exec(line.text)
+    if (full) return Number(full[1])
+  }
+  for (const line of head) {
     const match = /\b(20\d{2})\b/.exec(line.text)
     if (match) return Number(match[1])
   }
   return new Date().getFullYear()
+}
+
+/** Línea de detalle bajo el movimiento: quita el número de tarjeta y el país. */
+function detailText(text) {
+  const card = CARD_NUMBER.test(text)
+  const clean = text
+    .replace(CARD_NUMBER, '')
+    .replace(/\s{2,}[A-Z]{2}$/, '')
+    .trim()
+  return { card, clean }
 }
 
 function cleanConcept(text) {
@@ -209,7 +241,17 @@ export function readPdfStatementLines(lines) {
         !SKIP_LINE.test(folded) &&
         line.text.length <= 80
       ) {
-        last.concepto = cleanConcept(`${last.concepto} ${line.text}`)
+        const detail = detailText(line.text)
+        // Pago con tarjeta: el comercio es más útil que «Pago con tarjeta en…».
+        // Si solo queda un código de cajero («01826517 999»), se deja el original.
+        const hasWords = /\p{L}{2}/u.test(detail.clean)
+        last.concepto = cleanConcept(
+          detail.card
+            ? hasWords
+              ? detail.clean
+              : last.concepto
+            : `${last.concepto} ${detail.clean}`,
+        )
         last.extended = true
       }
       return

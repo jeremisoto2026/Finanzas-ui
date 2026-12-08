@@ -1,5 +1,6 @@
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
+import PaidAmountField from '@/components/ui/PaidAmountField'
 import { CheckCircle2, RefreshCw, X } from 'lucide-react'
 import { formatDate, money } from '@/components/calendario/calendar-format'
 
@@ -109,6 +110,16 @@ export default function CalendarPaymentDialog({
                 ))}
               </FinanceSelect>
             </label>
+            {paymentDialog.event.type === 'fixed' && (
+              <PaidAmountField
+                id="calendar-fixed-paid-amount"
+                value={paymentDialog.amount ?? ''}
+                plannedAmount={paymentDialog.event.amount}
+                onChange={(value) =>
+                  setPaymentDialog((current) => ({ ...current, amount: value }))
+                }
+              />
+            )}
             <label className="block text-sm text-slate-300">
               Fecha real del pago
               <FinanceDatePicker

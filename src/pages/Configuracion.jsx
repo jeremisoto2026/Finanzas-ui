@@ -299,6 +299,10 @@ export default function Configuracion() {
         categoriasConfiguracion={categoriasConfiguracion}
         guardarCompraCuotas={cuotas.guardarCompraCuotas}
         guardandoCompraCuotas={cuotas.guardandoCompraCuotas}
+        planActual={
+          comprasCuotas.find((item) => item.id === editingCompraCuotasId) ||
+          null
+        }
       />
 
       <PagosFijosSection
@@ -314,6 +318,7 @@ export default function Configuracion() {
         onToggleActive={pagos.toggleActivoPagoFijo}
         onEdit={pagos.editarPagoFijo}
         onDelete={pagos.eliminarPagoFijo}
+        onForgetMerchants={pagos.olvidarComerciosPagoFijo}
       />
 
       <PresupuestosSection

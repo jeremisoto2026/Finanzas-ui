@@ -4,6 +4,85 @@ Todos los cambios relevantes de Finanzas. Las versiones siguen el número de la 
 (`android/gradle.properties`) y el campo `version` de `package.json`.
 Las versiones marcadas como **Preview** aún no están en producción.
 
+## 1.0.58 · Preview
+
+### Mejorado
+- **Formulario de compras a cuotas renovado**: se puede indicar el importe total o lo que cuesta cada cuota, con coma decimal, botones rápidos para el número de cuotas (3, 6, 10, 12, 18, 24, 36) y la domiciliación como método de pago.
+- **Vista previa del calendario mientras escribes**: muestra cuánto se paga en cada cuota, cuándo empieza y cuándo termina, y la lista completa de cuotas antes de guardar.
+- **Precio al contado opcional**: si lo indicas, la app calcula cuánto te cuesta financiar la compra (diferencia y porcentaje).
+- **Cuotas ya pagadas antes de usar la app**: al crear la compra puedes marcar las primeras cuotas como pagadas sin generar gastos repetidos.
+- Al editar una compra se conservan las cuotas ya pagadas y el importe pendiente se reparte entre las que faltan.
+- Las tarjetas avisan de las cuotas vencidas sin pagar, muestran lo pagado, lo que falta, la próxima cuota y la fecha de fin, y se ordenan por la próxima cuota. El calendario de cada compra se abre y cierra con un toque.
+
+## 1.0.57 · Preview
+
+### Nuevo
+- **Importe real de los pagos fijos**: al marcar un pago fijo como pagado se puede escribir lo que se pagó de verdad (por ejemplo 298,31 € en lugar de los 300 € previstos). El movimiento se guarda con el importe real y se avisa de la diferencia («1,69 € menos de lo previsto»). Funciona desde Ajustes y desde el calendario.
+- **Pagos fijos de importe variable**: nueva casilla «El importe cambia cada vez». El importe previsto pasa a ser la media de los tres últimos pagos reales y se marca con «≈».
+- **Historial previsto frente a real** en cada pago fijo: los últimos pagos con su diferencia, la media pagada y el total.
+- **La app recuerda el comercio**: cuando vinculas un gasto detectado con un pago fijo, la próxima vez ese comercio se reconoce solo aunque el importe cambie un poco. Se puede olvidar desde el historial del pago fijo.
+- Si un gasto detectado no encaja por importe pero sí por categoría o nombre, se ofrece igualmente vincularlo a mano con un aviso de la diferencia.
+
+## 1.0.56 · Preview
+
+### Mejorado
+- **Logotipo revisado**: la «F» del emblema queda centrada a la vista dentro del anillo; antes se veía desplazada a la izquierda.
+- El icono de iPhone (pantalla de inicio) ocupa todo el cuadrado; antes aparecía con un marco negro alrededor.
+- La pantalla de bloqueo con huella de Android usa el mismo emblema que el icono de la app (anillo en tres tramos y la «F» a su tamaño); antes la «F» casi tocaba el borde.
+- Los archivos del logotipo son más ligeros: se han quitado degradados que no se usaban.
+
+## 1.0.55 · Preview
+
+### Mejorado
+- **Informe de Excel rediseñado para verse bien en el móvil**: el resumen ocupa cuatro columnas estrechas que caben en la pantalla del teléfono, con los gráficos debajo de cada tabla en lugar de a la derecha.
+- Nueva cabecera oscura con el logotipo encima del título; antes el logotipo tapaba la primera letra del título en algunas aplicaciones.
+- En las hojas de detalle el importe va justo después del concepto, para verlo sin desplazarse a la derecha.
+- Los textos se guardan en el formato estándar de Excel, más compatible con las aplicaciones de hojas de cálculo del móvil.
+- Al imprimir, el resumen sale en A4 vertical, centrado y con saltos de página que no parten los gráficos ni las tablas.
+
+## 1.0.54 · Preview
+
+### Nuevo
+- **Informe de Excel al descargar gastos o ingresos**: el botón de descarga abre un menú con «Informe de gastos» (o de ingresos), «Informe de gastos e ingresos» y «Datos en CSV».
+- El informe tiene una hoja de resumen con el logotipo, el periodo, los totales, el balance, la tasa de ahorro, el gasto medio diario, el reparto por categoría con porcentajes, la evolución por semanas o meses y el reparto por cuenta, con gráficos de anillo y de columnas.
+- Las hojas «Gastos» e «Ingresos» llevan el detalle con filtros, la cabecera fija y el total; el resumen se calcula con fórmulas, así que se actualiza si corriges algo en el detalle.
+- Está preparado para imprimir en A4 apaisado sin que los gráficos queden partidos entre páginas.
+- En Android se guarda en Descargas/Finanzas y se abre con Excel u otra aplicación de hojas de cálculo.
+
+## 1.0.53 · Preview
+
+### Mejorado
+- **Extractos mensuales en PDF de BBVA**: se leen las fechas sin año («02/11»), tomando el año de la cabecera del extracto, y la fecha valor.
+- En los pagos con tarjeta el concepto es el comercio (por ejemplo «MERCADONA BENIMACLET VALENCIA») y ya no se guarda el número de la tarjeta.
+- En ingresos de efectivo y retiradas en cajero se conserva el concepto del banco en lugar del código del cajero.
+
+## 1.0.52 · Preview
+
+### Corregido
+- **Importar extractos en PDF**: fallaba siempre con «No se pudo leer el archivo». El PDF se leía bien, pero al terminar se usaba una función de pdf.js que ya no existe en su versión 6. Ahora se libera correctamente.
+- El lector de PDF usa la versión de pdf.js compatible con navegadores y WebView de Android más antiguos.
+
+## 1.0.51 · Preview
+
+### Mejorado
+- **Metas de ahorro rediseñadas**: ahora tienen su propio apartado en Reservas, con tarjetas que muestran el progreso («540 € de 1.200 €»), la fecha y cuánto ahorrar al mes.
+- **Aportar y retirar en un toque**: cada meta tiene «Aportar» (con el importe sugerido del mes) y «Retirar». Ya no hace falta editar la reserva para sumar dinero.
+- **«Nueva meta» separada de «Nueva reserva»**, con un formulario corto: para qué ahorras, cuánto en total, para cuándo y cuánto apartas para empezar.
+
+### Corregido
+- En la web, las metas de ahorro no se cargaban porque la API no devolvía el objetivo ni la fecha de la reserva.
+
+## 1.0.50 · Preview
+
+### Nuevo
+- **Metas de ahorro**: cada reserva puede tener una meta (importe y fecha opcional). Se ve el porcentaje, lo que falta y cuánto ahorrar al mes para llegar.
+- **Comparación con el mes anterior**: la tarjeta del mes en Inicio indica si gastas más o menos que el mes pasado «a estas alturas».
+- **Restaurar una copia**: en Ajustes › Tus datos se puede elegir el JSON exportado. Solo añade las cuentas, gastos e ingresos que falten, sin borrar nada ni duplicar.
+- **Widget de Android «Dinero disponible»**: muestra tu dinero disponible en la pantalla de inicio y se actualiza al abrir la app. Se borra al cerrar sesión.
+
+### Mejorado
+- **Aprendizaje de categorías**: cuando corriges a mano la categoría de un gasto, la app aprende esa categoría para el comercio.
+
 ## 1.0.49 · Preview
 
 ### Nuevo

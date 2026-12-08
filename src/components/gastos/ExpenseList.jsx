@@ -1,13 +1,14 @@
-import { Download, Receipt, Trash2 } from 'lucide-react'
+import { Receipt, Trash2 } from 'lucide-react'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import ExportStatus from '@/components/ui/ExportStatus'
+import ExportMenu from '@/components/ui/ExportMenu'
 import { categoryIcon, formatEuros } from '@/components/gastos/expense-format'
 
 /** Historial de gastos agrupado por día, con editar y anular. */
 export default function ExpenseList({
   filtroMetodo,
   setFiltroMetodo,
-  exportarCSV,
+  exportar,
   exporting,
   exportStatus,
   clearExportStatus,
@@ -41,17 +42,12 @@ export default function ExpenseList({
               <option value="Efectivo">Efectivo</option>
             </FinanceSelect>
           </label>
-          <button
-            type="button"
-            onClick={exportarCSV}
-            disabled={!gastosFiltrados.length || exporting}
-            aria-busy={exporting}
-            aria-label="Exportar gastos a CSV"
-            title="Exportar gastos a CSV"
-            className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-900 hover:text-slate-100 disabled:opacity-30"
-          >
-            <Download className="h-4 w-4" />
-          </button>
+          <ExportMenu
+            kind="expense"
+            onExport={exportar}
+            disabled={!gastosFiltrados.length}
+            exporting={exporting}
+          />
         </div>
       </div>
       <ExportStatus status={exportStatus} onDismiss={clearExportStatus} />

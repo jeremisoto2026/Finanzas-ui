@@ -247,7 +247,9 @@ async function handleAndroidReservations() {
       fetchAllSupabaseRows(() =>
         supabase
           .from('reservations')
-          .select('id, account_id, name, amount, status, reserved_on, notes')
+          .select(
+            'id, account_id, name, amount, status, reserved_on, notes, goal_amount, goal_date',
+          )
           .eq('user_id', userId)
           .order('reserved_on', { ascending: false })
           .order('created_at', { ascending: false })
@@ -276,6 +278,8 @@ async function handleAndroidReservations() {
           status: row.status,
           reservedOn: row.reserved_on,
           notes: row.notes || '',
+          goalAmount: row.goal_amount == null ? null : Number(row.goal_amount),
+          goalDate: row.goal_date || null,
         }
       }),
     )

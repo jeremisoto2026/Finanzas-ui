@@ -227,7 +227,8 @@ export default function ImportarExtracto() {
         return
       }
       setStatement(result)
-    } catch {
+    } catch (readError) {
+      console.error('No se pudo leer el extracto:', readError?.name || 'Error')
       setStatement(null)
       setError('No se pudo leer el archivo. Comprueba que es un PDF o un CSV.')
     } finally {

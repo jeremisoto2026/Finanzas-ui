@@ -11,7 +11,10 @@ import {
   RefreshCw,
   X,
 } from 'lucide-react'
-import { calculateMonthlySummary } from '@/lib/dashboard-monthly-summary'
+import {
+  calculateMonthlySummary,
+  compareWithPreviousMonth,
+} from '@/lib/dashboard-monthly-summary'
 import { calculateMonthForecast } from '@/lib/dashboard-forecast'
 import { fromCents, sumMoney, toCents } from '@/lib/finance-core'
 import { summarizeDebtsForMonth } from '@/lib/dashboard-debts'
@@ -185,6 +188,10 @@ export default function ResumenMensual({ month, onMonthChange, onNavigate }) {
     () => calculateMonthlySummary({ ...movements, month }),
     [movements, month],
   )
+  const comparison = useMemo(
+    () => compareWithPreviousMonth({ expenses: movements.expenses, month }),
+    [movements.expenses, month],
+  )
 
   const openPicker = () => {
     const current = monthParts(month)
@@ -299,6 +306,27 @@ export default function ResumenMensual({ month, onMonthChange, onNavigate }) {
                   : 'gastados'}
               </span>
             </p>
+            {comparison && (
+              <p
+                className={
+                  'mt-1 text-xs font-medium ' +
+                  (comparison.changePercent > 0
+                    ? 'text-amber-300'
+                    : 'text-emerald-300')
+                }
+              >
+                {comparison.changePercent === 0
+                  ? 'Igual que'
+                  : (comparison.changePercent > 0 ? '▲ ' : '▼ ') +
+                    Math.abs(comparison.changePercent) +
+                    ' % ' +
+                    (comparison.changePercent > 0
+                      ? 'más que'
+                      : 'menos que')}{' '}
+                en {MONTHS[monthParts(comparison.previousMonth).month - 1]}
+                {comparison.partial ? ' a estas alturas' : ''}
+              </p>
+            )}
             <div
               role="progressbar"
               aria-label="Gasto del mes respecto a lo previsto"

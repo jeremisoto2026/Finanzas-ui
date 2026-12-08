@@ -267,6 +267,13 @@ export default function PendingMovementsReview({
                           movimiento corresponde a ese pago.
                         </p>
                       )}
+                      {candidate.matchMode === 'manual' && (
+                        <p className="mt-1 text-[11px] text-amber-300">
+                          El importe es bastante distinto del previsto.
+                          Vincúlalo solo si es este pago; la próxima vez lo
+                          reconoceré solo.
+                        </p>
+                      )}
                     </div>
                     <button
                       type="button"

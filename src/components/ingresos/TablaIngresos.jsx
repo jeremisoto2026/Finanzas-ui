@@ -378,8 +378,8 @@ export default function TablaIngresos() {
     setPeriodAnchor(today)
   }
 
-  // Exportar CSV del periodo y los filtros visibles.
-  const exportarCSV = () => exportMovements(ingresosFiltrados, range)
+  // Exportar el periodo y los filtros visibles (informe de Excel o CSV).
+  const exportar = (format) => exportMovements(ingresosFiltrados, range, format)
 
   // ========== ESTADOS DE CARGA Y ERROR ==========
   if (loading) {
@@ -479,7 +479,7 @@ export default function TablaIngresos() {
         filtroMetodo={filtroMetodo}
         setFiltroMetodo={setFiltroMetodo}
         metodosDisponibles={metodosDisponibles}
-        exportarCSV={exportarCSV}
+        exportar={exportar}
         ingresosFiltrados={ingresosFiltrados}
         exporting={exporting}
         exportStatus={exportStatus}
