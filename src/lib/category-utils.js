@@ -11,12 +11,17 @@ export function uniqueCategoryNames(values = []) {
   const seen = new Set()
 
   for (const value of values) {
-    const label = String(value ?? '').normalize('NFKC').trim().replace(/\s+/g, ' ')
+    const label = String(value ?? '')
+      .normalize('NFKC')
+      .trim()
+      .replace(/\s+/g, ' ')
     const key = normalizeCategoryName(label)
     if (!label || seen.has(key)) continue
     seen.add(key)
     categories.push(label)
   }
 
-  return categories.sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }))
+  return categories.sort((a, b) =>
+    a.localeCompare(b, 'es', { sensitivity: 'base' }),
+  )
 }

@@ -10,10 +10,18 @@ export async function fetchAllSupabaseRows(createQuery, options = {}) {
   const maxPages = options.maxPages ?? 10_000
 
   if (typeof createQuery !== 'function') {
-    throw new TypeError('Se necesita una función para construir la consulta de Supabase.')
+    throw new TypeError(
+      'Se necesita una función para construir la consulta de Supabase.',
+    )
   }
-  if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > SUPABASE_PAGE_SIZE) {
-    throw new RangeError(`El tamaño de página debe estar entre 1 y ${SUPABASE_PAGE_SIZE}.`)
+  if (
+    !Number.isInteger(pageSize) ||
+    pageSize < 1 ||
+    pageSize > SUPABASE_PAGE_SIZE
+  ) {
+    throw new RangeError(
+      `El tamaño de página debe estar entre 1 y ${SUPABASE_PAGE_SIZE}.`,
+    )
   }
   if (!Number.isInteger(maxPages) || maxPages < 1) {
     throw new RangeError('El máximo de páginas debe ser un entero positivo.')
@@ -30,5 +38,7 @@ export async function fetchAllSupabaseRows(createQuery, options = {}) {
     if (pageRows.length < pageSize) return rows
   }
 
-  throw new Error('La consulta supera el límite de páginas permitido. Reduce el periodo consultado.')
+  throw new Error(
+    'La consulta supera el límite de páginas permitido. Reduce el periodo consultado.',
+  )
 }

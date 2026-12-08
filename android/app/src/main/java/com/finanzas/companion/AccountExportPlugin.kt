@@ -24,7 +24,7 @@ class AccountExportPlugin : Plugin() {
     @PluginMethod
     fun save(call: PluginCall) {
         val fileName = call.getString("fileName")?.takeIf { it.matches(Regex("[A-Za-z0-9._-]{1,120}")) }
-        val mimeType = call.getString("mimeType")?.takeIf { it in setOf("application/json", "text/csv") }
+        val mimeType = call.getString("mimeType")?.takeIf { it in ALLOWED_MIME_TYPES }
         val encoded = call.getString("base64")
         if (fileName == null || mimeType == null || encoded.isNullOrBlank()) {
             call.reject("Los datos de exportación no son válidos.")
@@ -94,7 +94,7 @@ class AccountExportPlugin : Plugin() {
                     "Descargas de Finanzas",
                     NotificationManager.IMPORTANCE_DEFAULT,
                 ).apply {
-                    description = "Avisos cuando se exportan archivos JSON o CSV."
+                    description = "Avisos cuando se exportan archivos (copias, informes de Excel o CSV)."
                 }
                 manager.createNotificationChannel(channel)
             }
@@ -136,5 +136,10 @@ class AccountExportPlugin : Plugin() {
 
     private companion object {
         const val DOWNLOAD_CHANNEL_ID = "finanzas_account_downloads"
+        val ALLOWED_MIME_TYPES = setOf(
+            "application/json",
+            "text/csv",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
     }
 }

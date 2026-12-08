@@ -22,7 +22,7 @@ internal object BankNotificationAiFallback {
         """(?i)\b(operaci[oó]n|movimiento|transferencia|bizum|pago|compra|cargo|abono|ingreso|recibido|recibiste|enviado|enviaste|gastado|tarjeta|payment|purchase|transaction|transfer|received|sent|credited|debited|refund|reembolso|devoluci[oó]n)\b"""
     )
     private val moneySignal = Regex(
-        """(?i)(?:€|EUR)\s*\d|\d[\d., ]*\s*(?:€|EUR)"""
+        """(?i)(?:${CurrencyDetection.TOKEN})\s*\d|\d[\d., ]*\s*(?:${CurrencyDetection.TOKEN})"""
     )
     private val excludedSignal = Regex(
         """(?i)\b(otp|c[oó]digo de verificaci[oó]n|c[oó]digo de acceso|security code|verification code|inicio de sesi[oó]n|login code|publicidad|newsletter|promoci[oó]n|sorteo|oferta exclusiva)\b"""

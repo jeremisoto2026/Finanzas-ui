@@ -1,0 +1,50 @@
+name: Preview notification AI evaluation
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_preview:
+        description: "Confirm that only synthetic data and Preview credentials will be used"
+        required: true
+        type: choice
+        options:
+          - preview
+
+concurrency:
+  group: preview-notification-ai-eval-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  evaluate:
+    if: github.event_name == 'workflow_dispatch' && inputs.confirm_preview == 'preview'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_PREVIEW_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PREVIEW_API_TOKEN }}
+      FINANCE_AI_EVAL_ENV: preview
+      FINANCE_AI_ALLOW_EXTERNAL_EVAL: "true"
+      FINANCE_AI_EVAL_MODELS: '@cf/meta/llama-3.3-70b-instruct-fp8-fast,@cf/google/gemma-4-26b-a4b-it'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Run synthetic Preview model evaluation
+        run: npm run eval:ai
+      - name: Upload evaluation report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: notification-ai-evaluation-preview
+          path: reports/notification-ai-evaluation-*.* 
+          if-no-files-found: ignore
+          retention-days: 30

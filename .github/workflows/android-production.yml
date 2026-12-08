@@ -45,6 +45,8 @@ jobs:
           VITE_SUPABASE_URL: ${{ vars.FINANZAS_PROD_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.FINANZAS_PROD_SUPABASE_PUBLISHABLE_KEY }}
           VITE_WEB_PUSH_PUBLIC_KEY: "BCCG0oqkafAUE2lXK9FsIWkT-qWSCQtwNk9PWCFYJa071-aZ9m7K1HsI-jc4JjTwMfX37dFPGlpIoXK58pUfBeQ"
+          VITE_SENTRY_DSN: ${{ vars.FINANZAS_SENTRY_DSN }}
+          VITE_SENTRY_ENVIRONMENT: production-android
 
       - name: Sync web assets and native Capacitor plugins
         run: npx cap sync android
@@ -58,7 +60,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6.4.1
         with:
-          gradle-version: "8.13"
+          gradle-version: "9.8.2"
 
       - name: Run Android unit tests
         working-directory: android

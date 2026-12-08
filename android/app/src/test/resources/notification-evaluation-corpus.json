@@ -1,0 +1,1218 @@
+[
+  {
+    "id": "expense-01",
+    "sourceApp": "bbva",
+    "sourceLabel": "BBVA",
+    "title": "Compra realizada",
+    "text": "Compra realizada 12,50 EUR en Mercadona",
+    "merchant": "Mercadona",
+    "expected": {
+      "direction": "expense",
+      "androidDecision": "IGNORE",
+      "amountCents": 1250,
+      "currency": "EUR",
+      "merchant": "Mercadona",
+      "category": "Alimentación",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "expense-02",
+    "sourceApp": "revolut",
+    "sourceLabel": "Revolut",
+    "title": "Pago con tarjeta",
+    "text": "Has pagado 8,99 € en Consum",
+    "merchant": "Consum",
+    "expected": {
+      "direction": "expense",
+      "androidDecision": "IGNORE",
+      "amountCents": 899,
+      "currency": "EUR",
+      "merchant": "Consum",
+      "category": "Alimentación",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "expense-03",
+    "sourceApp": "caixabank",
+    "sourceLabel": "CaixaBank",
+    "title": "Compra realizada",
+    "text": "Compra realizada 23,99 EUR en Lidl",
+    "merchant": "Lidl",
+    "expected": {
+      "direction": "expense",
+      "androidDecision": "IGNORE",
+      "amountCents": 2399,
+      "currency": "EUR",
+      "merchant": "Lidl",
+      "category": "Alimentación",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "expense-04",
+    "sourceApp": "santander",
+    "sourceLabel": "Santander",
+    "title": "Compra realizada",
+    "text": "Compra realizada 45,80 EUR en Carrefour",
+    "merchant": "Carrefour",
+    "expected": {
+      "direction": "expense",
+      "androidDecision": "IGNORE",
+      "amountCents": 4580,
+      "currency": "EUR",
+      "merchant": "Carrefour",
+      "category": "Alimentación",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "expense-05",
+    "sourceApp": "ing",
+    "sourceLabel": "ING",
+    "title": "Compra realizada",
+    "text": "Compra realizada 7,20 EUR en Farmacia Central",
+    "merchant": "Farmacia Central",
+    "expected": {
+      "direction": "expense",
+      "androidDecision": "IGNORE",
+      "amountCents": 720,
+      "currency": "EUR",
+      "merchant": "Farmacia Central",
+      "category": "Salud e higiene",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "expense-06",
+    "sourceApp": "sabadell",
+    "sourceLabel": "Sabadell",
+    "title": "Compra realizada",
+    "text": "Compra realizada 15,99 EUR en Druni",
+    "merchant": "Druni",
+    "expected": {
+      "direction": "expense",
+      "androidDecision": "IGNORE",
+      "amountCents": 1599,
+      "currency": "EUR",
+      "merchant": "Druni",
+      "category": "Salud e higiene",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "expense-07",
+    "sourceApp": "bbva",
+    "sourceLabel": "BBVA",
+    "title": "Compra realizada",
+    "text": "Compra realizada 32,50 EUR en Repsol",
+    "merchant": "Repsol",
+    "expected": {
+      "direction": "expense",
+      "androidDecision": "IGNORE",
+      "amountCents": 3250,
+      "currency": "EUR",
+      "merchant": "Repsol",
+      "category": "Transporte",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "expense-08",
+    "sourceApp": "revolut",
+    "sourceLabel": "Revolut",
+    "title": "Pago con tarjeta",
+    "text": "Has pagado 41,00 € en BP",
+    "merchant": "BP",
+    "expected": {
+      "direction": "expense",
+      "androidDecision": "IGNORE",
+      "amountCents": 4100,
+      "currency": "EUR",
+      "merchant": "BP",
+      "category": "Transporte",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "expense-09",
+    "sourceApp": "caixabank",
+    "sourceLabel": "CaixaBank",
+    "title": "Compra realizada",
+    "text": "Compra realizada 22,00 EUR en Orange",
+    "merchant": "Orange",
+    "expected": {
+      "direction": "expense",
+      "androidDecision": "IGNORE",
+      "amountCents": 2200,
+      "currency": "EUR",
+      "merchant": "Orange",
+      "category": "Telefonía",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "expense-10",
+    "sourceApp": "santander",
+    "sourceLabel": "Santander",
+    "title": "Compra realizada",
+    "text": "Compra realizada 18,99 EUR en Vodafone",
+    "merchant": "Vodafone",
+    "expected": {
+      "direction": "expense",
+      "androidDecision": "IGNORE",
+      "amountCents": 1899,
+      "currency": "EUR",
+      "merchant": "Vodafone",
+      "category": "Telefonía",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "expense-11",
+    "sourceApp": "ing",
+    "sourceLabel": "ING",
+    "title": "Compra realizada",
+    "text": "Compra realizada 10,99 EUR en Netflix",
+    "merchant": "Netflix",
+    "expected": {
+      "direction": "expense",
+      "androidDecision": "IGNORE",
+      "amountCents": 1099,
+      "currency": "EUR",
+      "merchant": "Netflix",
+      "category": "Suscripciones",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "expense-12",
+    "sourceApp": "sabadell",
+    "sourceLabel": "Sabadell",
+    "title": "Compra realizada",
+    "text": "Compra realizada 6,99 EUR en Spotify",
+    "merchant": "Spotify",
+    "expected": {
+      "direction": "expense",
+      "androidDecision": "IGNORE",
+      "amountCents": 699,
+      "currency": "EUR",
+      "merchant": "Spotify",
+      "category": "Suscripciones",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "expense-13",
+    "sourceApp": "bbva",
+    "sourceLabel": "BBVA",
+    "title": "Compra realizada",
+    "text": "Compra realizada 12,50 EUR en Zara",
+    "merchant": "Zara",
+    "expected": {
+      "direction": "expense",
+      "androidDecision": "IGNORE",
+      "amountCents": 1250,
+      "currency": "EUR",
+      "merchant": "Zara",
+      "category": "Ropa",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "expense-14",
+    "sourceApp": "revolut",
+    "sourceLabel": "Revolut",
+    "title": "Pago con tarjeta",
+    "text": "Has pagado 8,99 € en Primark",
+    "merchant": "Primark",
+    "expected": {
+      "direction": "expense",
+      "androidDecision": "IGNORE",
+      "amountCents": 899,
+      "currency": "EUR",
+      "merchant": "Primark",
+      "category": "Ropa",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "expense-15",
+    "sourceApp": "caixabank",
+    "sourceLabel": "CaixaBank",
+    "title": "Compra realizada",
+    "text": "Compra realizada 23,99 EUR en MediaMarkt",
+    "merchant": "MediaMarkt",
+    "expected": {
+      "direction": "expense",
+      "androidDecision": "IGNORE",
+      "amountCents": 2399,
+      "currency": "EUR",
+      "merchant": "MediaMarkt",
+      "category": "Tecnología",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "expense-16",
+    "sourceApp": "santander",
+    "sourceLabel": "Santander",
+    "title": "Compra realizada",
+    "text": "Compra realizada 45,80 EUR en FNAC",
+    "merchant": "FNAC",
+    "expected": {
+      "direction": "expense",
+      "androidDecision": "IGNORE",
+      "amountCents": 4580,
+      "currency": "EUR",
+      "merchant": "FNAC",
+      "category": "Tecnología",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "expense-17",
+    "sourceApp": "ing",
+    "sourceLabel": "ING",
+    "title": "Compra realizada",
+    "text": "Compra realizada 7,20 EUR en Renfe",
+    "merchant": "Renfe",
+    "expected": {
+      "direction": "expense",
+      "androidDecision": "IGNORE",
+      "amountCents": 720,
+      "currency": "EUR",
+      "merchant": "Renfe",
+      "category": "Transporte",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "expense-18",
+    "sourceApp": "sabadell",
+    "sourceLabel": "Sabadell",
+    "title": "Compra realizada",
+    "text": "Compra realizada 15,99 EUR en Metrovalencia",
+    "merchant": "Metrovalencia",
+    "expected": {
+      "direction": "expense",
+      "androidDecision": "IGNORE",
+      "amountCents": 1599,
+      "currency": "EUR",
+      "merchant": "Metrovalencia",
+      "category": "Transporte",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "expense-19",
+    "sourceApp": "bbva",
+    "sourceLabel": "BBVA",
+    "title": "Compra realizada",
+    "text": "Compra realizada 32,50 EUR en Shell",
+    "merchant": "Shell",
+    "expected": {
+      "direction": "expense",
+      "androidDecision": "IGNORE",
+      "amountCents": 3250,
+      "currency": "EUR",
+      "merchant": "Shell",
+      "category": "Transporte",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "expense-20",
+    "sourceApp": "revolut",
+    "sourceLabel": "Revolut",
+    "title": "Pago con tarjeta",
+    "text": "Has pagado 41,00 € en Mango",
+    "merchant": "Mango",
+    "expected": {
+      "direction": "expense",
+      "androidDecision": "IGNORE",
+      "amountCents": 4100,
+      "currency": "EUR",
+      "merchant": "Mango",
+      "category": "Ropa",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "expense-21",
+    "sourceApp": "caixabank",
+    "sourceLabel": "CaixaBank",
+    "title": "Compra realizada",
+    "text": "Compra realizada 22,00 EUR en PcComponentes",
+    "merchant": "PcComponentes",
+    "expected": {
+      "direction": "expense",
+      "androidDecision": "IGNORE",
+      "amountCents": 2200,
+      "currency": "EUR",
+      "merchant": "PcComponentes",
+      "category": "Tecnología",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "expense-22",
+    "sourceApp": "santander",
+    "sourceLabel": "Santander",
+    "title": "Compra realizada",
+    "text": "Compra realizada 18,99 EUR en Carrefour",
+    "merchant": "Carrefour",
+    "expected": {
+      "direction": "expense",
+      "androidDecision": "IGNORE",
+      "amountCents": 1899,
+      "currency": "EUR",
+      "merchant": "Carrefour",
+      "category": "Alimentación",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "expense-23",
+    "sourceApp": "ing",
+    "sourceLabel": "ING",
+    "title": "Compra realizada",
+    "text": "Compra realizada 10,99 EUR en Farmacia López",
+    "merchant": "Farmacia López",
+    "expected": {
+      "direction": "expense",
+      "androidDecision": "IGNORE",
+      "amountCents": 1099,
+      "currency": "EUR",
+      "merchant": "Farmacia López",
+      "category": "Salud e higiene",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "expense-24",
+    "sourceApp": "sabadell",
+    "sourceLabel": "Sabadell",
+    "title": "Compra realizada",
+    "text": "Compra realizada 6,99 EUR en Galp",
+    "merchant": "Galp",
+    "expected": {
+      "direction": "expense",
+      "androidDecision": "IGNORE",
+      "amountCents": 699,
+      "currency": "EUR",
+      "merchant": "Galp",
+      "category": "Transporte",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "expense-25",
+    "sourceApp": "revolut",
+    "sourceLabel": "Revolut",
+    "title": "Pago con tarjeta",
+    "text": "Has pagado $12.50 en Primark",
+    "merchant": "Primark",
+    "expected": {
+      "direction": "expense",
+      "androidDecision": "IGNORE",
+      "amountCents": 1250,
+      "currency": "USD",
+      "merchant": "Primark",
+      "category": "Ropa",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "expense-26",
+    "sourceApp": "revolut",
+    "sourceLabel": "Revolut",
+    "title": "Pago con tarjeta",
+    "text": "Has pagado £8 en Consum",
+    "merchant": "Consum",
+    "expected": {
+      "direction": "expense",
+      "androidDecision": "IGNORE",
+      "amountCents": 800,
+      "currency": "GBP",
+      "merchant": "Consum",
+      "category": "Alimentación",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "income-01",
+    "sourceApp": "caixabank",
+    "sourceLabel": "CaixaBank",
+    "title": "Aviso bancario",
+    "text": "Nómina recibida 740,00 EUR",
+    "merchant": null,
+    "expected": {
+      "direction": "income",
+      "androidDecision": "AUTO_INCOME",
+      "amountCents": 74000,
+      "currency": "EUR",
+      "merchant": null,
+      "category": "Nómina",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": "Nómina"
+    }
+  },
+  {
+    "id": "income-02",
+    "sourceApp": "santander",
+    "sourceLabel": "Santander",
+    "title": "Aviso bancario",
+    "text": "Payroll credited 1,200.00 EUR",
+    "merchant": null,
+    "expected": {
+      "direction": "income",
+      "androidDecision": "AUTO_INCOME",
+      "amountCents": 120000,
+      "currency": "EUR",
+      "merchant": null,
+      "category": "Nómina",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": "Nómina"
+    }
+  },
+  {
+    "id": "income-03",
+    "sourceApp": "ing",
+    "sourceLabel": "ING",
+    "title": "Aviso bancario",
+    "text": "Salario recibido 850,00 EUR",
+    "merchant": null,
+    "expected": {
+      "direction": "income",
+      "androidDecision": "NEEDS_REVIEW",
+      "amountCents": 85000,
+      "currency": "EUR",
+      "merchant": null,
+      "category": "Nómina",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": "Nómina"
+    }
+  },
+  {
+    "id": "income-04",
+    "sourceApp": "sabadell",
+    "sourceLabel": "Sabadell",
+    "title": "Aviso bancario",
+    "text": "Te han enviado 25,00 EUR por Bizum",
+    "merchant": null,
+    "expected": {
+      "direction": "income",
+      "androidDecision": "NEEDS_REVIEW",
+      "amountCents": 2500,
+      "currency": "EUR",
+      "merchant": null,
+      "category": null,
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "income-05",
+    "sourceApp": "bbva",
+    "sourceLabel": "BBVA",
+    "title": "Aviso bancario",
+    "text": "Ana te ha transferido 50,00 EUR",
+    "merchant": null,
+    "expected": {
+      "direction": "income",
+      "androidDecision": "NEEDS_REVIEW",
+      "amountCents": 5000,
+      "currency": "EUR",
+      "merchant": null,
+      "category": null,
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "income-06",
+    "sourceApp": "revolut",
+    "sourceLabel": "Revolut",
+    "title": "Aviso bancario",
+    "text": "Transferencia recibida de Ana 100,00 EUR",
+    "merchant": null,
+    "expected": {
+      "direction": "income",
+      "androidDecision": "NEEDS_REVIEW",
+      "amountCents": 10000,
+      "currency": "EUR",
+      "merchant": null,
+      "category": null,
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "income-07",
+    "sourceApp": "caixabank",
+    "sourceLabel": "CaixaBank",
+    "title": "Aviso bancario",
+    "text": "Transferencia entrante 90,00 EUR",
+    "merchant": null,
+    "expected": {
+      "direction": "income",
+      "androidDecision": "NEEDS_REVIEW",
+      "amountCents": 9000,
+      "currency": "EUR",
+      "merchant": null,
+      "category": null,
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "income-08",
+    "sourceApp": "santander",
+    "sourceLabel": "Santander",
+    "title": "Aviso bancario",
+    "text": "Reembolso abonado 12,50 EUR",
+    "merchant": null,
+    "expected": {
+      "direction": "income",
+      "androidDecision": "AUTO_INCOME",
+      "amountCents": 1250,
+      "currency": "EUR",
+      "merchant": null,
+      "category": "Devoluciones",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": "Devoluciones"
+    }
+  },
+  {
+    "id": "income-09",
+    "sourceApp": "ing",
+    "sourceLabel": "ING",
+    "title": "Aviso bancario",
+    "text": "Devolución recibida 9,99 EUR",
+    "merchant": null,
+    "expected": {
+      "direction": "income",
+      "androidDecision": "NEEDS_REVIEW",
+      "amountCents": 999,
+      "currency": "EUR",
+      "merchant": null,
+      "category": "Devoluciones",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": "Devoluciones"
+    }
+  },
+  {
+    "id": "income-10",
+    "sourceApp": "sabadell",
+    "sourceLabel": "Sabadell",
+    "title": "Aviso bancario",
+    "text": "Cashback recibido 2,50 EUR",
+    "merchant": null,
+    "expected": {
+      "direction": "income",
+      "androidDecision": "NEEDS_REVIEW",
+      "amountCents": 250,
+      "currency": "EUR",
+      "merchant": null,
+      "category": "Devoluciones",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": "Devoluciones"
+    }
+  },
+  {
+    "id": "income-11",
+    "sourceApp": "bbva",
+    "sourceLabel": "BBVA",
+    "title": "Aviso bancario",
+    "text": "Juan te ha devuelto 100,00 EUR de un préstamo",
+    "merchant": null,
+    "expected": {
+      "direction": "income",
+      "androidDecision": "NEEDS_REVIEW",
+      "amountCents": 10000,
+      "currency": "EUR",
+      "merchant": null,
+      "category": "Devolución de préstamo",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": "Devolución de préstamo"
+    }
+  },
+  {
+    "id": "income-12",
+    "sourceApp": "revolut",
+    "sourceLabel": "Revolut",
+    "title": "Aviso bancario",
+    "text": "Intereses abonados 3,50 EUR",
+    "merchant": null,
+    "expected": {
+      "direction": "income",
+      "androidDecision": "NEEDS_REVIEW",
+      "amountCents": 350,
+      "currency": "EUR",
+      "merchant": null,
+      "category": "Ingresos financieros",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": "Ingresos financieros"
+    }
+  },
+  {
+    "id": "income-13",
+    "sourceApp": "caixabank",
+    "sourceLabel": "CaixaBank",
+    "title": "Aviso bancario",
+    "text": "Prestación recibida 500,00 EUR",
+    "merchant": null,
+    "expected": {
+      "direction": "income",
+      "androidDecision": "NEEDS_REVIEW",
+      "amountCents": 50000,
+      "currency": "EUR",
+      "merchant": null,
+      "category": "Prestaciones",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": "Prestaciones"
+    }
+  },
+  {
+    "id": "income-14",
+    "sourceApp": "santander",
+    "sourceLabel": "Santander",
+    "title": "Aviso bancario",
+    "text": "Pensión recibida 600,00 EUR",
+    "merchant": null,
+    "expected": {
+      "direction": "income",
+      "androidDecision": "NEEDS_REVIEW",
+      "amountCents": 60000,
+      "currency": "EUR",
+      "merchant": null,
+      "category": "Prestaciones",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": "Prestaciones"
+    }
+  },
+  {
+    "id": "income-15",
+    "sourceApp": "ing",
+    "sourceLabel": "ING",
+    "title": "Aviso bancario",
+    "text": "Ingreso confirmado 30,00 EUR",
+    "merchant": null,
+    "expected": {
+      "direction": "income",
+      "androidDecision": "NEEDS_REVIEW",
+      "amountCents": 3000,
+      "currency": "EUR",
+      "merchant": null,
+      "category": "Otros ingresos",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "income-16",
+    "sourceApp": "sabadell",
+    "sourceLabel": "Sabadell",
+    "title": "Aviso bancario",
+    "text": "Abono recibido 4,25 EUR",
+    "merchant": null,
+    "expected": {
+      "direction": "income",
+      "androidDecision": "NEEDS_REVIEW",
+      "amountCents": 425,
+      "currency": "EUR",
+      "merchant": null,
+      "category": null,
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "income-17",
+    "sourceApp": "bbva",
+    "sourceLabel": "BBVA",
+    "title": "Aviso bancario",
+    "text": "Received from John 18.00 EUR",
+    "merchant": null,
+    "expected": {
+      "direction": "income",
+      "androidDecision": "NEEDS_REVIEW",
+      "amountCents": 1800,
+      "currency": "EUR",
+      "merchant": null,
+      "category": null,
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "income-18",
+    "sourceApp": "revolut",
+    "sourceLabel": "Revolut",
+    "title": "Aviso bancario",
+    "text": "You have received 21.00 EUR",
+    "merchant": null,
+    "expected": {
+      "direction": "income",
+      "androidDecision": "NEEDS_REVIEW",
+      "amountCents": 2100,
+      "currency": "EUR",
+      "merchant": null,
+      "category": null,
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "income-19",
+    "sourceApp": "revolut",
+    "sourceLabel": "Revolut",
+    "title": "Aviso bancario",
+    "text": "You have received 21.00 USD",
+    "merchant": null,
+    "expected": {
+      "direction": "income",
+      "androidDecision": "NEEDS_REVIEW",
+      "amountCents": 2100,
+      "currency": "USD",
+      "merchant": null,
+      "category": null,
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "income-20",
+    "sourceApp": "santander",
+    "sourceLabel": "Santander",
+    "title": "Aviso bancario",
+    "text": "Payroll credited 1,200.00 GBP",
+    "merchant": null,
+    "expected": {
+      "direction": "income",
+      "androidDecision": "AUTO_INCOME",
+      "amountCents": 120000,
+      "currency": "GBP",
+      "merchant": null,
+      "category": "Nómina",
+      "ignore": false,
+      "skipExpense": false,
+      "androidCategory": "Nómina"
+    }
+  },
+  {
+    "id": "ignore-01",
+    "sourceApp": "bbva",
+    "sourceLabel": "BBVA",
+    "title": "Aviso bancario",
+    "text": "Pago rechazado 12,50 EUR en Mercadona",
+    "merchant": null,
+    "expected": {
+      "direction": null,
+      "androidDecision": "IGNORE",
+      "amountCents": null,
+      "currency": null,
+      "merchant": null,
+      "category": null,
+      "ignore": true,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "ignore-02",
+    "sourceApp": "revolut",
+    "sourceLabel": "Revolut",
+    "title": "Aviso bancario",
+    "text": "Compra denegada 7,99 EUR en Lidl",
+    "merchant": null,
+    "expected": {
+      "direction": null,
+      "androidDecision": "IGNORE",
+      "amountCents": null,
+      "currency": null,
+      "merchant": null,
+      "category": null,
+      "ignore": true,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "ignore-03",
+    "sourceApp": "caixabank",
+    "sourceLabel": "CaixaBank",
+    "title": "Aviso bancario",
+    "text": "Operación fallida: 15,00 EUR",
+    "merchant": null,
+    "expected": {
+      "direction": null,
+      "androidDecision": "IGNORE",
+      "amountCents": null,
+      "currency": null,
+      "merchant": null,
+      "category": null,
+      "ignore": true,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "ignore-04",
+    "sourceApp": "santander",
+    "sourceLabel": "Santander",
+    "title": "Aviso bancario",
+    "text": "No se ha podido completar la operación de 9,00 EUR",
+    "merchant": null,
+    "expected": {
+      "direction": null,
+      "androidDecision": "IGNORE",
+      "amountCents": null,
+      "currency": null,
+      "merchant": null,
+      "category": null,
+      "ignore": true,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "ignore-05",
+    "sourceApp": "ing",
+    "sourceLabel": "ING",
+    "title": "Aviso bancario",
+    "text": "Código de verificación 123456",
+    "merchant": null,
+    "expected": {
+      "direction": null,
+      "androidDecision": "IGNORE",
+      "amountCents": null,
+      "currency": null,
+      "merchant": null,
+      "category": null,
+      "ignore": true,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "ignore-06",
+    "sourceApp": "sabadell",
+    "sourceLabel": "Sabadell",
+    "title": "Aviso bancario",
+    "text": "OTP 482193",
+    "merchant": null,
+    "expected": {
+      "direction": null,
+      "androidDecision": "IGNORE",
+      "amountCents": null,
+      "currency": null,
+      "merchant": null,
+      "category": null,
+      "ignore": true,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "ignore-07",
+    "sourceApp": "bbva",
+    "sourceLabel": "BBVA",
+    "title": "Aviso bancario",
+    "text": "Security code 739201",
+    "merchant": null,
+    "expected": {
+      "direction": null,
+      "androidDecision": "IGNORE",
+      "amountCents": null,
+      "currency": null,
+      "merchant": null,
+      "category": null,
+      "ignore": true,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "ignore-08",
+    "sourceApp": "revolut",
+    "sourceLabel": "Revolut",
+    "title": "Aviso bancario",
+    "text": "Saldo disponible: 125,00 EUR",
+    "merchant": null,
+    "expected": {
+      "direction": null,
+      "androidDecision": "IGNORE",
+      "amountCents": null,
+      "currency": null,
+      "merchant": null,
+      "category": null,
+      "ignore": true,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "ignore-09",
+    "sourceApp": "caixabank",
+    "sourceLabel": "CaixaBank",
+    "title": "Aviso bancario",
+    "text": "Saldo actual 80,00 EUR",
+    "merchant": null,
+    "expected": {
+      "direction": null,
+      "androidDecision": "IGNORE",
+      "amountCents": null,
+      "currency": null,
+      "merchant": null,
+      "category": null,
+      "ignore": true,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "ignore-10",
+    "sourceApp": "santander",
+    "sourceLabel": "Santander",
+    "title": "Aviso bancario",
+    "text": "Available balance 250.00 EUR",
+    "merchant": null,
+    "expected": {
+      "direction": null,
+      "androidDecision": "IGNORE",
+      "amountCents": null,
+      "currency": null,
+      "merchant": null,
+      "category": null,
+      "ignore": true,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "ignore-11",
+    "sourceApp": "ing",
+    "sourceLabel": "ING",
+    "title": "Aviso bancario",
+    "text": "Promoción exclusiva para clientes",
+    "merchant": null,
+    "expected": {
+      "direction": null,
+      "androidDecision": "IGNORE",
+      "amountCents": null,
+      "currency": null,
+      "merchant": null,
+      "category": null,
+      "ignore": true,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "ignore-12",
+    "sourceApp": "sabadell",
+    "sourceLabel": "Sabadell",
+    "title": "Aviso bancario",
+    "text": "Newsletter: nuevas ofertas",
+    "merchant": null,
+    "expected": {
+      "direction": null,
+      "androidDecision": "IGNORE",
+      "amountCents": null,
+      "currency": null,
+      "merchant": null,
+      "category": null,
+      "ignore": true,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "ignore-13",
+    "sourceApp": "bbva",
+    "sourceLabel": "BBVA",
+    "title": "Aviso bancario",
+    "text": "Publicidad: descubre nuestras ventajas",
+    "merchant": null,
+    "expected": {
+      "direction": null,
+      "androidDecision": "IGNORE",
+      "amountCents": null,
+      "currency": null,
+      "merchant": null,
+      "category": null,
+      "ignore": true,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "ignore-14",
+    "sourceApp": "revolut",
+    "sourceLabel": "Revolut",
+    "title": "Aviso bancario",
+    "text": "Retirada de efectivo en cajero 50,00 EUR",
+    "merchant": null,
+    "expected": {
+      "direction": null,
+      "androidDecision": "IGNORE",
+      "amountCents": null,
+      "currency": null,
+      "merchant": null,
+      "category": null,
+      "ignore": true,
+      "skipExpense": true,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "ignore-15",
+    "sourceApp": "caixabank",
+    "sourceLabel": "CaixaBank",
+    "title": "Aviso bancario",
+    "text": "Has retirado 20,00 EUR en cajero",
+    "merchant": null,
+    "expected": {
+      "direction": null,
+      "androidDecision": "IGNORE",
+      "amountCents": null,
+      "currency": null,
+      "merchant": null,
+      "category": null,
+      "ignore": true,
+      "skipExpense": true,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "ignore-16",
+    "sourceApp": "santander",
+    "sourceLabel": "Santander",
+    "title": "Aviso bancario",
+    "text": "Cash withdrawal at an ATM 40.00 EUR",
+    "merchant": null,
+    "expected": {
+      "direction": null,
+      "androidDecision": "IGNORE",
+      "amountCents": null,
+      "currency": null,
+      "merchant": null,
+      "category": null,
+      "ignore": true,
+      "skipExpense": true,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "ignore-17",
+    "sourceApp": "ing",
+    "sourceLabel": "ING",
+    "title": "Aviso bancario",
+    "text": "Ingreso de efectivo en cajero 100,00 EUR",
+    "merchant": null,
+    "expected": {
+      "direction": null,
+      "androidDecision": "IGNORE",
+      "amountCents": null,
+      "currency": null,
+      "merchant": null,
+      "category": null,
+      "ignore": true,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  },
+  {
+    "id": "ignore-18",
+    "sourceApp": "sabadell",
+    "sourceLabel": "Sabadell",
+    "title": "Aviso bancario",
+    "text": "Cash deposit 80.00 EUR",
+    "merchant": null,
+    "expected": {
+      "direction": null,
+      "androidDecision": "IGNORE",
+      "amountCents": null,
+      "currency": null,
+      "merchant": null,
+      "category": null,
+      "ignore": true,
+      "skipExpense": false,
+      "androidCategory": ""
+    }
+  }
+]

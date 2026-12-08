@@ -6,13 +6,13 @@
   :root {
     --finance-safe-area-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
     --finance-safe-area-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
-    --finance-bg: #0a1220;
-    --finance-surface: #111d2d;
-    --finance-surface-raised: #17263a;
-    --finance-border: rgba(105, 126, 151, 0.22);
-    --finance-text: #f1f5f9;
-    --finance-muted: #a2afc0;
-    --finance-accent: #34d399;
+    --finance-bg: #0b0e12;
+    --finance-surface: #12161c;
+    --finance-surface-raised: #181d25;
+    --finance-border: rgba(255, 255, 255, 0.07);
+    --finance-text: #f2f4f7;
+    --finance-muted: #9aa4b2;
+    --finance-accent: #3ecf8e;
   }
 
   html {
@@ -27,12 +27,10 @@
     min-height: 100vh;
     min-height: 100dvh;
     margin: 0;
-    font-feature-settings: "ss01" on, "cv11" on;
+    font-feature-settings: "cv11" on, "ss01" on;
+    font-variant-numeric: tabular-nums;
     background-color: var(--finance-bg);
-    background-image:
-      radial-gradient(ellipse at 12% 0%, rgba(16, 185, 129, 0.055), transparent 38rem),
-      radial-gradient(ellipse at 100% 16%, rgba(59, 130, 246, 0.025), transparent 32rem);
-    background-attachment: fixed;
+    background-image: none;
     overscroll-behavior-y: contain;
   }
 
@@ -59,14 +57,14 @@
 
   * {
     scrollbar-width: thin;
-    scrollbar-color: #3b4b60 #0a1220;
+    scrollbar-color: #2c333e #0b0e12;
   }
 }
 
 @layer components {
   .app-shell {
-    --finance-bg: #0a1220;
-    --finance-panel: rgba(17, 29, 45, 0.82);
+    --finance-bg: #0b0e12;
+    --finance-panel: #12161c;
     min-height: 100vh;
     min-height: 100dvh;
   }
@@ -80,11 +78,37 @@
     padding-top: calc(0.75rem + var(--finance-safe-area-top));
     padding-bottom: 0.65rem;
     min-height: calc(4.25rem + var(--finance-safe-area-top));
-    background: #0d1828;
-    background-color: #0d1828;
+    background: rgba(11, 14, 18, 0.94);
+    background-color: rgba(11, 14, 18, 0.94);
     background-image: none;
-    border-bottom: 1px solid rgba(105, 126, 151, 0.24);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    box-shadow: none;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+
+  .topbar-add-button {
+    background: #3ecf8e;
+    border: 0;
+  }
+
+  .topbar-add-button:hover {
+    background: #5ad9a0;
+  }
+
+  .topbar-add-button:active {
+    transform: scale(0.98);
+  }
+
+  .topbar-signout {
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: #12161c;
+    color: #9aa4b2;
+  }
+
+  .topbar-signout:hover {
+    color: #f2f4f7;
+    background: #181d25;
   }
 
   .app-main {
@@ -94,10 +118,10 @@
   }
 
   .app-sidebar {
-    background: #0a1423;
-    border-color: rgba(105, 126, 151, 0.2);
+    background: #0b0e12;
+    border-color: rgba(255, 255, 255, 0.06);
     scrollbar-width: thin;
-    scrollbar-color: #3b4b60 transparent;
+    scrollbar-color: #2c333e transparent;
   }
 
   .app-bottom-nav {
@@ -110,9 +134,9 @@
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 0.25rem;
     padding: 0.5rem 0.65rem calc(var(--finance-safe-area-bottom) + 0.5rem);
-    border-top: 1px solid rgba(105, 126, 151, 0.2);
-    background: rgba(10, 18, 32, 0.985);
-    box-shadow: 0 -10px 32px rgba(2, 6, 23, 0.38);
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    background: rgba(11, 14, 18, 0.97);
+    box-shadow: none;
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
   }
@@ -127,9 +151,9 @@
     gap: 0.24rem;
     border: 1px solid transparent;
     border-radius: 1rem;
-    color: #8999ad;
-    font-size: 0.64rem;
-    font-weight: 600;
+    color: #7d8796;
+    font-size: 0.68rem;
+    font-weight: 500;
     line-height: 1;
     white-space: nowrap;
     transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
@@ -142,9 +166,11 @@
   }
 
   .mobile-nav-item.is-active {
-    border-color: rgba(52, 211, 153, 0.16);
-    background: linear-gradient(180deg, rgba(52, 211, 153, 0.105), rgba(52, 211, 153, 0.045));
-    color: #a7f3d0;
+    color: #f2f4f7;
+  }
+
+  .mobile-nav-item.is-active svg {
+    color: #3ecf8e;
   }
 
   .mobile-nav-item > span:first-child {
@@ -158,12 +184,11 @@
   }
 
   .mobile-nav-item.is-active > span:first-child {
-    background: rgba(52, 211, 153, 0.13);
-    transform: translateY(-1px);
+    background: rgba(62, 207, 142, 0.1);
   }
 
   .mobile-nav-item:focus-visible {
-    outline: 2px solid #34d399;
+    outline: 2px solid #3ecf8e;
     outline-offset: 2px;
   }
 
@@ -201,7 +226,7 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: calc(var(--finance-safe-area-top) + 0.75rem) max(0.75rem, env(safe-area-inset-left, 0px)) 0.75rem max(0.75rem, env(safe-area-inset-right, 0px));
-    background: rgba(2, 6, 23, 0.74);
+    background: rgba(5, 7, 9, 0.72);
     backdrop-filter: blur(5px);
     -webkit-backdrop-filter: blur(5px);
   }
@@ -217,11 +242,11 @@
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
-    border: 1px solid rgba(105, 126, 151, 0.32);
-    border-radius: 1.45rem;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 1.25rem;
     padding: clamp(0.9rem, 3.5vw, 1.25rem);
-    background: linear-gradient(160deg, #142238 0%, #101c2e 46%, #0e1a2b 100%);
-    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.58);
+    background: #0b0e12;
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.6);
   }
 
   .dashboard-meaning-card {
@@ -239,7 +264,7 @@
   }
 
   .finance-page-eyebrow {
-    color: #6ee7b7;
+    color: #3ecf8e;
     font-size: 0.62rem;
     font-weight: 700;
     letter-spacing: 0.16em;
@@ -248,9 +273,9 @@
 
   .finance-page-heading {
     margin-top: 0.45rem;
-    color: #f8fafc;
-    font-size: clamp(1.55rem, 3vw, 2rem);
-    font-weight: 650;
+    color: #f2f4f7;
+    font-size: clamp(1.5rem, 3vw, 1.9rem);
+    font-weight: 700;
     letter-spacing: -0.035em;
     line-height: 1.2;
   }
@@ -258,13 +283,13 @@
   .finance-page-description {
     margin-top: 0.65rem;
     max-width: 48rem;
-    color: #a2afc0;
+    color: #9aa4b2;
     font-size: 0.875rem;
     line-height: 1.65;
   }
 
   .finance-panel {
-    @apply rounded-2xl border border-slate-800/90 bg-slate-900/70 shadow-lg shadow-black/10;
+    @apply rounded-2xl border border-white/[0.06] bg-slate-900;
   }
 
   .finance-page-title {

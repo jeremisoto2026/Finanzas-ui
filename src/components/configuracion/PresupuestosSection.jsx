@@ -3,6 +3,13 @@ import FinanceSelect from '@/components/ui/FinanceSelect'
 import { sumMoney } from '@/lib/finance-core'
 import { Wallet, Plus, Pencil, Trash2 } from 'lucide-react'
 
+const formatEuro = (value) =>
+  new Intl.NumberFormat('es-ES', {
+    style: 'currency',
+    useGrouping: 'always',
+    currency: 'EUR',
+  }).format(Number(value || 0))
+
 export default function PresupuestosSection({
   mostrarFormPresupuesto,
   setMostrarFormPresupuesto,
@@ -31,7 +38,7 @@ export default function PresupuestosSection({
         <form
           ref={presupuestoFormRef}
           onSubmit={guardarPresupuesto}
-          className="mb-4 scroll-mt-24 space-y-3 rounded-xl border border-sky-800/40 bg-slate-900/70 p-5"
+          className="mb-4 scroll-mt-24 space-y-3 rounded-xl border border-sky-800/40 bg-slate-900 p-5"
         >
           <div className="flex items-center justify-between">
             <h3 className="font-semibold text-white">
@@ -62,7 +69,7 @@ export default function PresupuestosSection({
                     month: e.target.value,
                   })
                 }
-                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white"
+                className="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white"
                 type="month"
               />
             </label>
@@ -77,7 +84,7 @@ export default function PresupuestosSection({
                     category: e.target.value,
                   })
                 }
-                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white"
+                className="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white"
               >
                 <option value="" disabled>
                   Selecciona una categoría
@@ -103,7 +110,7 @@ export default function PresupuestosSection({
                     amount: e.target.value,
                   })
                 }
-                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white"
+                className="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white"
               />
             </label>
             <label className="text-sm text-slate-300">
@@ -116,7 +123,7 @@ export default function PresupuestosSection({
                     notes: e.target.value,
                   })
                 }
-                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white"
+                className="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white"
               />
             </label>
           </div>
@@ -148,9 +155,9 @@ export default function PresupuestosSection({
 
       <section
         id="presupuestos-mensuales"
-        className="mb-8 scroll-mt-24 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/50 shadow-sm"
+        className="mb-8 scroll-mt-24 overflow-hidden rounded-2xl border border-white/[0.06] bg-slate-900 shadow-sm"
       >
-        <div className="flex flex-col gap-4 border-b border-slate-800 px-4 py-4 sm:px-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4 border-b border-white/[0.06] px-4 py-4 sm:px-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <div className="flex items-center gap-3">
               <Wallet className="h-5 w-5 shrink-0 text-sky-400" />
@@ -167,7 +174,7 @@ export default function PresupuestosSection({
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-3 sm:justify-end">
             <span className="text-sm font-semibold text-sky-300">
-              €{totalPresupuestoMesProximo.toFixed(2)} · {mesProximoTexto}
+              {formatEuro(totalPresupuestoMesProximo)} · {mesProximoTexto}
             </span>
             <button
               type="button"
@@ -188,7 +195,7 @@ export default function PresupuestosSection({
             {mesesPresupuesto.map((mes) => (
               <div
                 key={mes}
-                className="rounded-lg border border-slate-800 bg-slate-950/40 p-4"
+                className="rounded-lg border border-white/[0.06] bg-slate-950/40 p-4"
               >
                 <h3 className="mb-3 font-medium capitalize text-white">
                   {formatearPeriodo(mes)}
@@ -213,7 +220,7 @@ export default function PresupuestosSection({
                       return (
                         <div
                           key={item.id}
-                          className="flex items-start justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/40 p-3"
+                          className="flex items-start justify-between gap-3 rounded-xl border border-white/[0.06] bg-slate-900 p-3"
                         >
                           <div className="min-w-0">
                             <p className="text-sm font-medium text-slate-200">
@@ -228,20 +235,20 @@ export default function PresupuestosSection({
                               <span className="text-slate-400">
                                 Gastado:{' '}
                                 <strong className="font-semibold text-white">
-                                  €{gastoReal.toFixed(2)}
+                                  {formatEuro(gastoReal)}
                                 </strong>
                               </span>
                               <span className="text-amber-300">
                                 Pendiente de apartar:{' '}
                                 <strong className="font-semibold">
-                                  €{pendienteApartar.toFixed(2)}
+                                  {formatEuro(pendienteApartar)}
                                 </strong>
                               </span>
                             </div>
                           </div>
                           <div className="flex shrink-0 items-center gap-2">
                             <span className="whitespace-nowrap text-sm font-semibold text-emerald-300">
-                              €{item.amount.toFixed(2)}
+                              {formatEuro(item.amount)}
                             </span>
                             <button
                               onClick={() => editarPresupuesto(item)}
@@ -264,7 +271,7 @@ export default function PresupuestosSection({
                       )
                     })}
                 </div>
-                <div className="mt-3 border-t border-slate-800 pt-3 text-right text-sm font-semibold text-white">
+                <div className="mt-3 border-t border-white/[0.06] pt-3 text-right text-sm font-semibold text-white">
                   <span>
                     Total planificado: €
                     {sumMoney(

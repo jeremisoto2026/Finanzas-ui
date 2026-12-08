@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BellRing, CheckCircle2, ShieldCheck, Smartphone, Settings2 } from 'lucide-react'
+import { BellRing, ShieldCheck, Smartphone, Settings2 } from 'lucide-react'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import {
   getLocalCaptureState,
@@ -7,7 +7,10 @@ import {
   openAppNotificationSettings,
   openNotificationAccessSettings,
 } from '@/lib/native-captures'
-import { hasNativeReminderPlugin, requestNativeReminderPermission } from '@/lib/native-reminders'
+import {
+  hasNativeReminderPlugin,
+  requestNativeReminderPermission,
+} from '@/lib/native-reminders'
 import BankAppAuthorizationSetup from '@/components/BankAppAuthorizationSetup'
 
 function wasAlreadyHandled(key) {
@@ -27,7 +30,13 @@ function saveHandled(key, value) {
 }
 
 function StatusLabel({ checking, enabled, denied = false }) {
-  const label = checking ? 'Comprobando…' : enabled ? 'Activado' : denied ? 'Bloqueado' : 'Pendiente'
+  const label = checking
+    ? 'Comprobando…'
+    : enabled
+      ? 'Activado'
+      : denied
+        ? 'Bloqueado'
+        : 'Pendiente'
   const classes = checking
     ? 'bg-slate-700/60 text-slate-300'
     : enabled
@@ -36,7 +45,15 @@ function StatusLabel({ checking, enabled, denied = false }) {
         ? 'bg-rose-500/10 text-rose-300'
         : 'bg-amber-500/10 text-amber-300'
 
-  return <span className={'rounded-full px-2.5 py-1 text-[11px] font-semibold ' + classes}>{label}</span>
+  return (
+    <span
+      className={
+        'rounded-full px-2.5 py-1 text-[11px] font-semibold ' + classes
+      }
+    >
+      {label}
+    </span>
+  )
 }
 
 /**
@@ -49,7 +66,9 @@ function StatusLabel({ checking, enabled, denied = false }) {
  */
 export default function FirstLoginPermissions({ userId }) {
   const storageKey = 'finanzas:first-login-permissions:v2:' + userId
-  const [visible, setVisible] = useState(() => isFinanzasAndroid() && !wasAlreadyHandled(storageKey))
+  const [visible, setVisible] = useState(
+    () => isFinanzasAndroid() && !wasAlreadyHandled(storageKey),
+  )
   const [step, setStep] = useState('permissions')
   const [notificationStatus, setNotificationStatus] = useState('checking')
   const [captureEnabled, setCaptureEnabled] = useState(false)
@@ -60,14 +79,20 @@ export default function FirstLoginPermissions({ userId }) {
   const autoPromptStarted = useRef(false)
   const captureSettingsOpened = useRef(false)
 
-  const finish = useCallback((result = 'completed') => {
-    saveHandled(storageKey, result)
-    setVisible(false)
-  }, [storageKey])
+  const finish = useCallback(
+    (result = 'completed') => {
+      saveHandled(storageKey, result)
+      setVisible(false)
+      window.dispatchEvent(new Event('finanzas:first-login-step-done'))
+    },
+    [storageKey],
+  )
 
   const readPermissions = useCallback(async () => {
     if (!hasNativeReminderPlugin()) {
-      throw new Error('No se encuentra el módulo nativo de notificaciones. Actualiza Finanzas a la última APK.')
+      throw new Error(
+        'No se encuentra el módulo nativo de notificaciones. Actualiza Finanzas a la última APK.',
+      )
     }
 
     const [notification, capture] = await Promise.all([
@@ -95,13 +120,20 @@ export default function FirstLoginPermissions({ userId }) {
         if (
           startWelcomeFlow &&
           !autoPromptStarted.current &&
-          ['prompt', 'prompt-with-rationale'].includes(current.notificationStatus)
+          ['prompt', 'prompt-with-rationale'].includes(
+            current.notificationStatus,
+          )
         ) {
           autoPromptStarted.current = true
           const requested = await requestNativeReminderPermission()
-          current = { ...current, notificationStatus: requested.display || 'prompt' }
+          current = {
+            ...current,
+            notificationStatus: requested.display || 'prompt',
+          }
           if (current.notificationStatus === 'granted') {
-            window.dispatchEvent(new Event('finanzas:native-permissions-updated'))
+            window.dispatchEvent(
+              new Event('finanzas:native-permissions-updated'),
+            )
           }
         } else if (startWelcomeFlow) {
           autoPromptStarted.current = true
@@ -112,7 +144,10 @@ export default function FirstLoginPermissions({ userId }) {
         setCaptureEnabled(current.captureEnabled)
         setError('')
 
-        if (current.notificationStatus === 'granted' && current.captureEnabled) {
+        if (
+          current.notificationStatus === 'granted' &&
+          current.captureEnabled
+        ) {
           setStep('banks')
           return
         }
@@ -127,11 +162,17 @@ export default function FirstLoginPermissions({ userId }) {
           !captureSettingsOpened.current
         ) {
           captureSettingsOpened.current = true
-          setNotice('Las notificaciones están autorizadas. Android abrirá ahora «Acceso a notificaciones»: activa Finanzas y vuelve aquí.')
+          setNotice(
+            'Las notificaciones están autorizadas. Android abrirá ahora «Acceso a notificaciones»: activa Finanzas y vuelve aquí.',
+          )
           await openNotificationAccessSettings()
         }
       } catch (checkError) {
-        if (active) setError(checkError.message || 'No se pudieron comprobar los permisos del dispositivo.')
+        if (active)
+          setError(
+            checkError.message ||
+              'No se pudieron comprobar los permisos del dispositivo.',
+          )
       } finally {
         if (active) setChecking(false)
       }
@@ -171,7 +212,9 @@ export default function FirstLoginPermissions({ userId }) {
         }
 
         if (status !== 'granted') {
-          setError('Android no ha concedido las notificaciones. Puedes volver a intentarlo o abrir los ajustes de la aplicación.')
+          setError(
+            'Android no ha concedido las notificaciones. Puedes volver a intentarlo o abrir los ajustes de la aplicación.',
+          )
           return
         }
       }
@@ -180,7 +223,9 @@ export default function FirstLoginPermissions({ userId }) {
       setCaptureEnabled(Boolean(capture.permissionEnabled))
 
       if (!capture.permissionEnabled) {
-        setNotice('Ahora se abrirán los ajustes de Android. Busca Finanzas y activa «Acceso a notificaciones». Después vuelve a esta pantalla.')
+        setNotice(
+          'Ahora se abrirán los ajustes de Android. Busca Finanzas y activa «Acceso a notificaciones». Después vuelve a esta pantalla.',
+        )
         await openNotificationAccessSettings()
         return
       }
@@ -200,13 +245,19 @@ export default function FirstLoginPermissions({ userId }) {
     try {
       if (notificationStatus === 'denied') {
         await openAppNotificationSettings()
-        setNotice('Activa las notificaciones de Finanzas en Android y vuelve a la aplicación.')
+        setNotice(
+          'Activa las notificaciones de Finanzas en Android y vuelve a la aplicación.',
+        )
       } else {
         await openNotificationAccessSettings()
-        setNotice('Activa Finanzas en «Acceso a notificaciones» y vuelve a la aplicación.')
+        setNotice(
+          'Activa Finanzas en «Acceso a notificaciones» y vuelve a la aplicación.',
+        )
       }
     } catch (settingsError) {
-      setError(settingsError.message || 'No se pudieron abrir los ajustes de Android.')
+      setError(
+        settingsError.message || 'No se pudieron abrir los ajustes de Android.',
+      )
     } finally {
       setBusy(false)
     }
@@ -217,20 +268,40 @@ export default function FirstLoginPermissions({ userId }) {
   if (step === 'banks') {
     return (
       <div
-        className="fixed inset-0 z-[100] overflow-y-auto bg-[#080F1C]/[0.97] px-4 py-5 backdrop-blur-xl"
+        className="fixed inset-0 z-[100] overflow-y-auto bg-[#0b0e12]/[0.97] px-4 py-5 backdrop-blur-xl"
         style={{
-          paddingTop: 'calc(1.25rem + var(--safe-area-inset-top, env(safe-area-inset-top, 0px)))',
-          paddingBottom: 'calc(1.25rem + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))',
+          paddingTop:
+            'calc(1.25rem + var(--safe-area-inset-top, env(safe-area-inset-top, 0px)))',
+          paddingBottom:
+            'calc(1.25rem + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))',
         }}
       >
         <div className="flex min-h-full items-center justify-center">
-          <section role="dialog" aria-modal="true" aria-labelledby="first-login-bank-setup-title" className="w-full max-w-lg rounded-3xl border border-slate-700/80 bg-slate-900 p-5 shadow-2xl shadow-black/40 sm:p-7">
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="first-login-bank-setup-title"
+            className="w-full max-w-lg rounded-3xl border border-slate-700/80 bg-slate-900 p-5 shadow-2xl shadow-black/40 sm:p-7"
+          >
             <div className="mb-5 text-center">
-              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-400">Último paso</p>
-              <h1 id="first-login-bank-setup-title" className="mt-2 text-2xl font-bold tracking-tight text-white">Configura tus bancos</h1>
-              <p className="mt-2 text-sm leading-6 text-slate-400">Selecciona BBVA, Revolut u otras aplicaciones financieras. Finanzas creará o reutilizará sus cuentas automáticamente.</p>
+              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-400">
+                Último paso
+              </p>
+              <h1
+                id="first-login-bank-setup-title"
+                className="mt-2 text-2xl font-bold tracking-tight text-white"
+              >
+                Configura tus bancos
+              </h1>
+              <p className="mt-2 text-sm leading-6 text-slate-400">
+                Selecciona BBVA, Revolut u otras aplicaciones financieras.
+                Finanzas creará o reutilizará sus cuentas automáticamente.
+              </p>
             </div>
-            <BankAppAuthorizationSetup compact onComplete={() => finish('completed')} />
+            <BankAppAuthorizationSetup
+              compact
+              onComplete={() => finish('completed')}
+            />
           </section>
         </div>
       </div>
@@ -238,14 +309,18 @@ export default function FirstLoginPermissions({ userId }) {
   }
 
   const notificationGranted = notificationStatus === 'granted'
-  const primaryLabel = notificationStatus === 'denied'
-    ? 'Abrir ajustes de notificaciones'
-    : notificationGranted && !captureEnabled
-      ? 'Activar acceso a notificaciones'
-      : 'Configurar permisos'
+  const primaryLabel =
+    notificationStatus === 'denied'
+      ? 'Abrir ajustes de notificaciones'
+      : notificationGranted && !captureEnabled
+        ? 'Activar acceso a notificaciones'
+        : 'Configurar permisos'
 
   const handlePrimaryAction = () => {
-    if (notificationStatus === 'denied' || (notificationGranted && !captureEnabled)) {
+    if (
+      notificationStatus === 'denied' ||
+      (notificationGranted && !captureEnabled)
+    ) {
       return openRelevantSettings()
     }
     return configurePermissions()
@@ -253,10 +328,12 @@ export default function FirstLoginPermissions({ userId }) {
 
   return (
     <div
-      className="fixed inset-0 z-[100] overflow-y-auto bg-[#080F1C]/[0.97] px-4 py-5 backdrop-blur-xl"
+      className="fixed inset-0 z-[100] overflow-y-auto bg-[#0b0e12]/[0.97] px-4 py-5 backdrop-blur-xl"
       style={{
-        paddingTop: 'calc(1.25rem + var(--safe-area-inset-top, env(safe-area-inset-top, 0px)))',
-        paddingBottom: 'calc(1.25rem + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))',
+        paddingTop:
+          'calc(1.25rem + var(--safe-area-inset-top, env(safe-area-inset-top, 0px)))',
+        paddingBottom:
+          'calc(1.25rem + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))',
       }}
     >
       <div className="flex min-h-full items-center justify-center">
@@ -270,12 +347,20 @@ export default function FirstLoginPermissions({ userId }) {
             <ShieldCheck className="h-7 w-7" />
           </div>
 
-          <p className="mt-5 text-center text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-400">Bienvenida a Finanzas</p>
-          <h1 id="first-login-permissions-title" className="mt-2 text-center text-2xl font-bold tracking-tight text-white">
+          <p className="mt-5 text-center text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-400">
+            Bienvenida a Finanzas
+          </p>
+          <h1
+            id="first-login-permissions-title"
+            className="mt-2 text-center text-2xl font-bold tracking-tight text-white"
+          >
             Prepara tu móvil
           </h1>
           <p className="mt-3 text-center text-sm leading-6 text-slate-400">
-            En este primer acceso, Finanzas solicitará automáticamente el permiso de notificaciones y después abrirá los ajustes de Android para que actives el acceso a avisos. Tú decides qué permisos conceder.
+            En este primer acceso, Finanzas solicitará automáticamente el
+            permiso de notificaciones y después abrirá los ajustes de Android
+            para que actives el acceso a avisos. Tú decides qué permisos
+            conceder.
           </p>
 
           <div className="mt-6 space-y-3">
@@ -285,10 +370,18 @@ export default function FirstLoginPermissions({ userId }) {
                   <BellRing className="h-5 w-5" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <h2 className="text-sm font-semibold text-white">Notificaciones de Finanzas</h2>
-                  <p className="mt-1 text-xs leading-5 text-slate-400">Para recibir recordatorios de pagos y cuotas.</p>
+                  <h2 className="text-sm font-semibold text-white">
+                    Notificaciones de Finanzas
+                  </h2>
+                  <p className="mt-1 text-xs leading-5 text-slate-400">
+                    Para recibir recordatorios de pagos y cuotas.
+                  </p>
                 </div>
-                <StatusLabel checking={checking} enabled={notificationGranted} denied={notificationStatus === 'denied'} />
+                <StatusLabel
+                  checking={checking}
+                  enabled={notificationGranted}
+                  denied={notificationStatus === 'denied'}
+                />
               </div>
             </article>
 
@@ -298,8 +391,13 @@ export default function FirstLoginPermissions({ userId }) {
                   <Smartphone className="h-5 w-5" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <h2 className="text-sm font-semibold text-white">Capturas automáticas</h2>
-                  <p className="mt-1 text-xs leading-5 text-slate-400">Acceso especial de Android para detectar avisos de tus bancos autorizados.</p>
+                  <h2 className="text-sm font-semibold text-white">
+                    Capturas automáticas
+                  </h2>
+                  <p className="mt-1 text-xs leading-5 text-slate-400">
+                    Acceso especial de Android para detectar avisos de tus
+                    bancos autorizados.
+                  </p>
                 </div>
                 <StatusLabel checking={checking} enabled={captureEnabled} />
               </div>
@@ -308,12 +406,30 @@ export default function FirstLoginPermissions({ userId }) {
 
           <div className="mt-4 rounded-xl border border-amber-800/50 bg-amber-950/25 p-3">
             <p className="text-xs leading-5 text-amber-100/90">
-              Para las capturas, Android abrirá su pantalla de «Acceso a notificaciones» y tendrás que activar Finanzas manualmente. No es un permiso de Accesibilidad. Después podrás elegir qué aplicaciones bancarias autorizas desde la propia configuración inicial.
+              Para las capturas, Android abrirá su pantalla de «Acceso a
+              notificaciones» y tendrás que activar Finanzas manualmente. No es
+              un permiso de Accesibilidad. Después podrás elegir qué
+              aplicaciones bancarias autorizas desde la propia configuración
+              inicial.
             </p>
           </div>
 
-          {error && <p role="alert" className="mt-4 rounded-xl border border-rose-800/60 bg-rose-950/40 p-3 text-xs leading-5 text-rose-200">{error}</p>}
-          {notice && <p role="status" className="mt-4 rounded-xl border border-sky-800/60 bg-sky-950/40 p-3 text-xs leading-5 text-sky-200">{notice}</p>}
+          {error && (
+            <p
+              role="alert"
+              className="mt-4 rounded-xl border border-rose-800/60 bg-rose-950/40 p-3 text-xs leading-5 text-rose-200"
+            >
+              {error}
+            </p>
+          )}
+          {notice && (
+            <p
+              role="status"
+              className="mt-4 rounded-xl border border-sky-800/60 bg-sky-950/40 p-3 text-xs leading-5 text-sky-200"
+            >
+              {notice}
+            </p>
+          )}
 
           <button
             type="button"
@@ -321,7 +437,11 @@ export default function FirstLoginPermissions({ userId }) {
             onClick={handlePrimaryAction}
             className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {busy ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <Settings2 className="h-4 w-4" />}
+            {busy ? (
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+            ) : (
+              <Settings2 className="h-4 w-4" />
+            )}
             {busy ? 'Abriendo configuración…' : primaryLabel}
           </button>
 
@@ -335,7 +455,8 @@ export default function FirstLoginPermissions({ userId }) {
           </button>
 
           <p className="mt-4 text-center text-[11px] leading-5 text-slate-500">
-            Podrás revisar estos permisos más adelante desde Ajustes de Finanzas.
+            Podrás revisar estos permisos más adelante desde Ajustes de
+            Finanzas.
           </p>
         </section>
       </div>

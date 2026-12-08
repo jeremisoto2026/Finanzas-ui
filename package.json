@@ -1,7 +1,7 @@
 {
   "name": "finanzas-dashboard",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.58",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 5173 --strictPort",
@@ -12,38 +12,45 @@
     "android:sync": "cap sync android",
     "build:android": "npm run build && cap copy android",
     "lint": "eslint src",
-    "format:check": "prettier --check eslint.config.js .prettierrc.json src/App.jsx src/lib/api.js src/lib/query-client.js src/lib/transaction-queries.js src/components/ui/Toast.jsx src/components/configuracion/PagosFijosSection.jsx src/components/configuracion/PresupuestosSection.jsx src/components/configuracion/PlanPaymentDialogs.jsx src/components/ingresos/IncomeFilters.jsx src/lib/income-analytics.js src/lib/planning-summary.js src/lib/expense-analytics.js src/lib/capture-review-utils.js",
+    "format:check": "prettier --check eslint.config.js .prettierrc.json \"src/**/*.{js,jsx}\"",
     "typecheck": "tsc --project jsconfig.json",
-    "test:coverage": "node --experimental-test-coverage --test-coverage-include=src/lib/finance-core.js --test-coverage-include=src/lib/notification-parser.js --test-coverage-include=src/lib/merchant-classifier.js --test-coverage-include=src/lib/planning-summary.js --test-coverage-include=src/lib/reminder-schedule.js --test-coverage-include=src/lib/expense-analytics.js --test-coverage-include=src/lib/income-analytics.js --test-coverage-include=server/validation.js --test-coverage-include=server/supabase-pagination.js --test-coverage-include=server/supabase.js --test-coverage-include=server/finance.js --test-coverage-lines=90 --test-coverage-functions=90 --test-coverage-branches=68 --test"
+    "test:coverage": "node --experimental-test-coverage --test-coverage-include=src/lib/finance-core.js --test-coverage-include=src/lib/movements-csv-export.js --test-coverage-include=src/lib/xlsx-writer.js --test-coverage-include=src/lib/finance-report-xlsx.js --test-coverage-include=src/lib/error-reporting.js --test-coverage-include=src/lib/notification-parser.js --test-coverage-include=src/lib/merchant-classifier.js --test-coverage-include=src/lib/planning-summary.js --test-coverage-include=src/lib/reminder-schedule.js --test-coverage-include=src/lib/expense-analytics.js --test-coverage-include=src/lib/recurring-detection.js --test-coverage-include=src/lib/spending-anomalies.js --test-coverage-include=src/lib/quick-entry-parser.js --test-coverage-include=src/lib/csv-import.js --test-coverage-include=src/lib/pdf-statement.js --test-coverage-include=src/lib/reservation-goals.js --test-coverage-include=src/lib/fixed-payment-amounts.js --test-coverage-include=src/lib/fixed-payment-reconciliation.js --test-coverage-include=src/lib/backup-restore.js --test-coverage-include=src/lib/text-normalize.js --test-coverage-include=server/validation.js --test-coverage-include=server/supabase-pagination.js --test-coverage-include=server/supabase.js --test-coverage-include=server/finance.js --test-coverage-lines=90 --test-coverage-functions=90 --test-coverage-branches=68 --test",
+    "eval:notifications": "node scripts/evaluate-notification-corpus.js",
+    "eval:ai": "node scripts/evaluate-notification-ai.js",
+    "format": "prettier --write \"src/**/*.{js,jsx}\""
   },
   "dependencies": {
-    "@capacitor/android": "8.6.2",
-    "@capacitor/core": "8.6.2",
-    "@capacitor/local-notifications": "8.3.0",
-    "@capacitor/push-notifications": "8.0.0",
+    "@capacitor/android": "9.1.0",
+    "@capacitor/core": "9.1.0",
+    "@capacitor/local-notifications": "9.0.0",
+    "@capacitor/push-notifications": "9.0.2",
+    "@fontsource-variable/inter": "^5.3.1",
+    "@sentry/browser": "11.23.0",
     "@supabase/supabase-js": "2.120.0",
+    "@tanstack/react-query": "^5.90.11",
     "lucide-react": "^1.86.0",
+    "pdfjs-dist": "6.5.438",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "react-is": "18.3.1",
-    "recharts": "3.11.3",
-    "@tanstack/react-query": "^5.90.11"
+    "react-dom": "^18.3.1"
   },
   "devDependencies": {
-    "@capacitor/cli": "8.6.2",
+    "@capacitor/cli": "9.1.0",
+    "@eslint/js": "^9.39.1",
     "@vitejs/plugin-react": "^4.0.3",
     "autoprefixer": "^10.4.16",
-    "postcss": "^8.4.32",
-    "tailwindcss": "^3.4.0",
-    "vite": "^5.0.0",
-    "@eslint/js": "^9.39.1",
     "eslint": "^9.39.1",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.0.1",
     "globals": "^16.5.0",
+    "postcss": "^8.4.32",
     "prettier": "^3.7.4",
+    "react-test-renderer": "18.3.1",
+    "tailwindcss": "^3.4.0",
     "typescript": "^5.9.3",
-    "react-test-renderer": "18.3.1"
+    "vite": "^6.4.6"
+  },
+  "overrides": {
+    "tar": "8.1.4"
   }
 }

@@ -14,66 +14,66 @@ export default function DeudasYReposiciones() {
     window.addEventListener('finanzas:show-replenishments', showReplenishments)
     return () => {
       window.removeEventListener('finanzas:show-debts', showDebts)
-      window.removeEventListener('finanzas:show-replenishments', showReplenishments)
+      window.removeEventListener(
+        'finanzas:show-replenishments',
+        showReplenishments,
+      )
     }
   }, [])
 
-  const tabClass = (selected) =>
-    'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition ' +
-    (selected
-      ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200'
-      : 'border-slate-700 bg-slate-900/60 text-slate-400 hover:bg-slate-800 hover:text-slate-100')
+  const tabs = [
+    { id: 'deudas', label: 'Préstamos y deudas', icon: Scale },
+    { id: 'reposiciones', label: 'Por reponer', icon: ArrowLeftRight },
+  ]
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-5 pb-8">
-      <header className="finance-page-intro">
-        <p className="finance-page-eyebrow">SEGUIMIENTO DEL DINERO</p>
-        <h2 className="finance-page-heading">Deudas y dinero por reponer</h2>
-        <p className="finance-page-description">
-          Son dos controles diferentes: aquí registras lo que debes cobrar o devolver y, por separado, el dinero que has adelantado y quieres reponer.
-        </p>
-      </header>
-
-      <section className="space-y-3 rounded-2xl border border-slate-800/90 bg-slate-900/55 p-3 sm:p-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <button
-            id="tab-deudas"
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'deudas'}
-            aria-controls="panel-deudas-reposiciones"
-            onClick={() => setActiveTab('deudas')}
-            className={tabClass(activeTab === 'deudas') + ' flex-col items-start gap-1.5 text-left'}
-          >
-            <span className="flex items-center gap-2"><Scale className="h-4 w-4" /> Préstamos y deudas</span>
-            <span className="text-left text-[11px] font-normal leading-5 opacity-80">
-              Cantidades que alguien te debe o que tú tienes que devolver.
-            </span>
-          </button>
-          <button
-            id="tab-reposiciones"
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'reposiciones'}
-            aria-controls="panel-deudas-reposiciones"
-            onClick={() => setActiveTab('reposiciones')}
-            className={tabClass(activeTab === 'reposiciones') + ' flex-col items-start gap-1.5 text-left'}
-          >
-            <span className="flex items-center gap-2"><ArrowLeftRight className="h-4 w-4" /> Dinero por reponer</span>
-            <span className="text-left text-[11px] font-normal leading-5 opacity-80">
-              Dinero que adelantaste y quieres devolver a su cuenta o fondo de origen.
-            </span>
-          </button>
-        </div>
-      </section>
+    <div className="mx-auto w-full max-w-3xl space-y-4 pb-8">
+      <div
+        role="tablist"
+        aria-label="Deudas y dinero por reponer"
+        className="grid grid-cols-2 rounded-xl bg-slate-900 p-1"
+      >
+        {tabs.map((tab) => {
+          const Icon = tab.icon
+          return (
+            <button
+              key={tab.id}
+              id={'tab-' + tab.id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
+              aria-controls="panel-deudas-reposiciones"
+              onClick={() => setActiveTab(tab.id)}
+              className={
+                'inline-flex min-h-10 items-center justify-center gap-2 rounded-[9px] px-2 text-[13px] font-semibold transition-colors ' +
+                (activeTab === tab.id
+                  ? 'bg-slate-700 text-slate-100'
+                  : 'text-slate-400 hover:text-slate-200')
+              }
+            >
+              <Icon className="h-4 w-4 shrink-0" />
+              <span className="truncate">{tab.label}</span>
+            </button>
+          )
+        })}
+      </div>
 
       <section
         id="panel-deudas-reposiciones"
         role="tabpanel"
-        aria-labelledby={activeTab === 'deudas' ? 'tab-deudas' : 'tab-reposiciones'}
+        aria-labelledby={'tab-' + activeTab}
         className="min-w-0"
       >
-        <Suspense fallback={<div role="status" className="rounded-xl border border-slate-800 bg-slate-900/50 p-6 text-sm text-slate-400">Cargando información…</div>}>
+        <Suspense
+          fallback={
+            <div
+              role="status"
+              className="rounded-2xl border border-white/[0.06] bg-slate-900 p-6 text-sm text-slate-400"
+            >
+              Cargando información…
+            </div>
+          }
+        >
           {activeTab === 'deudas' ? <Deudas /> : <Reposiciones />}
         </Suspense>
       </section>

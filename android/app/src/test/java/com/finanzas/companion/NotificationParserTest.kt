@@ -10,6 +10,21 @@ import org.junit.Test
 class NotificationParserTest {
 
     @Test
+    fun usesTheSharedMerchantNormalizationCorpus() {
+        val fixture = javaClass.classLoader!!
+            .getResourceAsStream("merchant-normalization-cases.json")
+            ?: error("No se encontró el corpus compartido de normalización.")
+        val cases = org.json.JSONArray(fixture.bufferedReader().use { it.readText() })
+        for (index in 0 until cases.length()) {
+            val item = cases.getJSONObject(index)
+            assertEquals(
+                item.getString("expected"),
+                NotificationParser.normalizeMerchantKey(item.getString("input"))
+            )
+        }
+    }
+
+    @Test
     fun bbvaAcceptedBizumTaxPaymentRoutesToExpenseParserNotIncomeReview() {
         val title = "Pago aceptado ✅"
         val text = "Aceptado el pago de 8,67 EUR en PAGO DE IMPUESTOS AEAT con Bizum"
@@ -376,5 +391,36 @@ class NotificationParserTest {
             NotificationSource.fromPersisted("REVOLUT", null, null)
         )
         assertNull(NotificationSource.fromPersisted("GOOGLE_WALLET", null, null))
+    }
+
+    @Test
+    fun detectsForeignCurrencyWithoutTouchingEuroCases() {
+        val cases = listOf(
+            "Has pagado $12.50 en Starbucks" to (1250L to "USD"),
+            "Has pagado 12,50 USD en Starbucks" to (1250L to "USD"),
+            "Has pagado £8 en Pret A Manger" to (800L to "GBP"),
+            "Has pagado 1.234,56 € en Supermercado Altet" to (123456L to "EUR")
+        )
+        for ((text, expected) in cases) {
+            val result = NotificationParser.parse(
+                source = NotificationSource.REVOLUT,
+                title = "Revolut",
+                text = text,
+                occurredAtMillis = 1794958920000L
+            )
+            assertNotNull(text, result)
+            assertEquals(text, expected.first, result?.amountCents)
+            assertEquals(text, expected.second, result?.currencyCode)
+        }
+    }
+
+    @Test
+    fun mapsCurrencyTokensToIsoCodes() {
+        assertEquals("EUR", CurrencyDetection.codeFor(null))
+        assertEquals("EUR", CurrencyDetection.codeFor("€"))
+        assertEquals("USD", CurrencyDetection.codeFor("us$"))
+        assertEquals("USD", CurrencyDetection.codeFor("$"))
+        assertEquals("GBP", CurrencyDetection.codeFor("£"))
+        assertEquals("CHF", CurrencyDetection.codeFor("chf"))
     }
 }

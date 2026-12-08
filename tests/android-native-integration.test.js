@@ -3,16 +3,28 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
+import { createSourceReader } from './helpers/source-text.js'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const read = (path) => readFileSync(resolve(root, path), 'utf8')
+const read = createSourceReader(root)
+
+// La pantalla de capturas reparte su lógica entre la página y sus hooks.
+const readCaptureScreen = () =>
+  [
+    'src/pages/CapturasAutomaticas.jsx',
+    'src/hooks/capturas/useCaptureInbox.js',
+    'src/hooks/capturas/usePurchaseReview.js',
+    'src/hooks/capturas/useIncomeReview.js',
+  ]
+    .map((path) => read(path))
+    .join(' ')
 
 test('Android Gradle project links the native LocalNotifications module', () => {
   const settings = read('android/settings.gradle.kts')
   const appGradle = read('android/app/build.gradle.kts')
   const packageJson = JSON.parse(read('package.json'))
 
-  assert.equal(packageJson.dependencies['@capacitor/local-notifications'], '8.3.0')
+  assert.equal(packageJson.dependencies['@capacitor/local-notifications'], '9.0.0')
   assert.match(settings, /include\(\s*":capacitor-local-notifications"\s*\)/)
   assert.match(settings, /capacitor-local-notifications.*node_modules\/@capacitor\/local-notifications\/android/)
   assert.match(appGradle, /implementation\(project\(":capacitor-local-notifications"\)\)/)
@@ -50,14 +62,15 @@ test('Android landing page respects status-bar and gesture-navigation safe areas
 })
 
 test('Manual expense forms require an account and validate ownership through the API', () => {
-  const form = read('src/components/gastos/TablaGastos.jsx')
+  const page = read('src/components/gastos/TablaGastos.jsx')
+  const form = read('src/components/gastos/ExpenseFormDialog.jsx')
   const api = read('api/gastos.js')
 
-  assert.match(form, /cuentaId:\s*''/)
+  assert.match(page, /cuentaId:\s*''/)
   assert.match(form, /¿De qué cuenta salió el dinero\?/)
   assert.match(form, /<FinanceSelect required value=\{nuevoGasto\.cuentaId\}/)
-  assert.match(form, /const cuentaSeleccionada = cuentasUsuario\.find/)
-  assert.match(form, /!nuevoGasto\.cuentaId \|\| \(!editingGastoId && \(!cuentaSeleccionada \|\| cuentaSeleccionada\.isActive === false\)\)\)/)
+  assert.match(page, /const cuentaSeleccionada = cuentasUsuario\.find/)
+  assert.match(page, /!nuevoGasto\.cuentaId \|\| \(!editingGastoId && \(!cuentaSeleccionada \|\| cuentaSeleccionada\.isActive === false\)\)\)/)
   assert.match(api, /findOwnedAccountId\(supabase, user\.id, validateText\(body\.cuentaId/)
 })
 
@@ -85,7 +98,7 @@ test('Android loads account options directly with the authenticated RLS session'
 })
 test('Automatic capture accepts bank-only alerts and rejects Google Wallet at every boundary', () => {
   const sync = read('supabase/functions/notification-capture-sync/index.ts')
-  const review = read('src/pages/CapturasAutomaticas.jsx')
+  const review = readCaptureScreen()
   const reviewUi = read('src/components/notifications/PendingMovementsReview.jsx')
   const migration = read('supabase/migrations/20261119120000_add_account_notification_bindings.sql')
   const removal = read('supabase/migrations/20261119143000_remove_card_suffix_notification_mappings.sql')
@@ -110,7 +123,8 @@ test('Automatic capture accepts bank-only alerts and rejects Google Wallet at ev
   assert.match(sync, /exactMatches\.length === 1/)
   assert.match(sync, /normalizeText\(String\(item\.institution \|\| ""\)\) === sourceLabel/)
   assert.match(plugin, /sourceDetails/)
-  assert.match(foregroundSync, /capture\.sourceDetails/)
+  // 7.11: the foreground sync sends the native-built payload (same sources as the worker).
+  assert.match(foregroundSync, /LocalCaptures.getSyncPayload()/)
   assert.match(sync, /pendingReview\+\+/)
   assert.match(sync, /const autoPost = false/)
   assert.doesNotMatch(sync, /\.update\(\{ description: capture\.merchant \}\)/)
@@ -140,7 +154,8 @@ test('Automatic capture accepts bank-only alerts and rejects Google Wallet at ev
   assert.match(provisioning, /openingBalance: desiredBalance/)
   assert.match(provisioning, /balance: desiredBalance/)
   assert.match(provisioning, /onConflict: 'user_id,source_app'/)
-  assert.match(reviewUi, /No se envía el texto completo del aviso ni se solicitan o almacenan datos de tarjetas bancarias/)
+  assert.match(reviewUi, /El texto del aviso solo se envía a Cloudflare cuando has dado consentimiento para IA/)
+  assert.match(reviewUi, /sin consentimiento, el texto no se envía/)
   assert.match(review, /account_id: accountId/)
   assert.match(reviewUi, /Importe del ingreso \(€\)/)
   assert.match(review, /parsePositiveIncomeAmount/)
@@ -185,13 +200,22 @@ test('Account balance adjustment updates the opening baseline without inserting 
 
 test('Android expense and income history exposes edit and void actions', () => {
   const expenses = read('src/components/gastos/TablaGastos.jsx')
-  const incomes = read('src/components/ingresos/TablaIngresos.jsx')
+  const expenseList = read('src/components/gastos/ExpenseList.jsx')
+  const expenseForm = read('src/components/gastos/ExpenseFormDialog.jsx')
+  const incomes = [
+    'src/components/ingresos/TablaIngresos.jsx',
+    'src/components/ingresos/IncomePeriodHeader.jsx',
+    'src/components/ingresos/IncomeList.jsx',
+  ]
+    .map((path) => read(path))
+    .join(' ')
   const native = read('src/lib/supabase.js')
   const writer = read('supabase/functions/finance-management-write/index.ts')
 
   assert.doesNotMatch(expenses, /isAndroidApp/)
   assert.doesNotMatch(incomes, /isAndroidApp/)
-  assert.match(expenses, /Editar gasto/)
+  assert.doesNotMatch(expenseList, /isAndroidApp/)
+  assert.match([expenses, expenseList, expenseForm].join(' '), /Editar gasto/)
   assert.match(incomes, /Editar ingreso/)
   assert.match(native, /ANDROID_MANAGEMENT_WRITE_PATHS/)
   assert.match(writer, /async function transactions/)
@@ -234,8 +258,8 @@ test('Google sign-in keeps the encrypted Android bank-notification session in sy
 test('Preview APK version is incremented and uses a persistent signing identity', () => {
   const gradle = read('android/app/build.gradle.kts')
   const workflow = read('.github/workflows/android-companion.yml')
-  assert.match(read('android/gradle.properties'), /finanzas\.versionCode=36/)
-  assert.match(read('android/gradle.properties'), /finanzas\.versionName=1\.0\.35/)
+  assert.match(read('android/gradle.properties'), /finanzas\.versionCode=59/)
+  assert.match(read('android/gradle.properties'), /finanzas\.versionName=1\.0\.58/)
   assert.match(gradle, /isMinifyEnabled = true/)
   assert.match(gradle, /isShrinkResources = true/)
   assert.match(gradle, /proguard-rules\.pro/)
@@ -261,7 +285,7 @@ test('Preview APK version is incremented and uses a persistent signing identity'
 
 test('All visible edit forms focus the corresponding form after selecting a record', () => {
   const page = read('src/pages/Configuracion.jsx')
-  const expense = read('src/components/gastos/TablaGastos.jsx')
+  const expense = read('src/components/gastos/ExpenseFormDialog.jsx')
   const income = read('src/components/ingresos/IncomeFormDialog.jsx')
 
   assert.match(page, /useScrollToForm\(mostrarFormPagoFijo, editingPagoFijoId\)/)
@@ -310,7 +334,7 @@ test('User account management is available from the main navigation and uses aut
 })
 
 test('Inactive accounts remain in history but cannot receive new movements', () => {
-  const expense = read('src/components/gastos/TablaGastos.jsx')
+  const expense = read('src/components/gastos/ExpenseFormDialog.jsx')
   const income = read('src/components/ingresos/IncomeFormDialog.jsx')
   const api = read('api/cuentas.js')
   const native = read('src/lib/supabase.js')
@@ -400,7 +424,13 @@ test('Global quick-add lets users select expenses or income from every screen', 
   const navbar = read('src/components/layout/Navbar.jsx')
   const layout = read('src/components/layout/Layout.jsx')
   const expenses = read('src/components/gastos/TablaGastos.jsx')
-  const incomes = read('src/components/ingresos/TablaIngresos.jsx')
+  const incomes = [
+    'src/components/ingresos/TablaIngresos.jsx',
+    'src/components/ingresos/IncomePeriodHeader.jsx',
+    'src/components/ingresos/IncomeList.jsx',
+  ]
+    .map((path) => read(path))
+    .join(' ')
 
   assert.ok(navbar.includes('aria-haspopup="menu"'))
   assert.ok(navbar.includes('aria-label="Añadir movimiento"'))
@@ -417,8 +447,8 @@ test('Global quick-add lets users select expenses or income from every screen', 
 
 test('Global quick-add Preview APK version is incremented for in-place installation', () => {
   const gradle = read('android/app/build.gradle.kts')
-  assert.match(read('android/gradle.properties'), /finanzas\.versionCode=36/)
-  assert.match(read('android/gradle.properties'), /finanzas\.versionName=1\.0\.35/)
+  assert.match(read('android/gradle.properties'), /finanzas\.versionCode=59/)
+  assert.match(read('android/gradle.properties'), /finanzas\.versionName=1\.0\.58/)
 })
 
 
@@ -472,4 +502,24 @@ test('Android delega la eliminación de cuentas a la API común y conserva la pr
   assert.match(writer, /error\?\.code === "23503"/)
   assert.match(writer, /Desactívala para conservar todo su historial/)
   assert.match(api, /req\.method === 'DELETE'/)
+})
+
+test('el widget de saldo de Android está registrado, cifrado y se borra al cerrar sesión', () => {
+  const manifest = read('android/app/src/main/AndroidManifest.xml')
+  const activity = read('android/app/src/main/java/com/finanzas/companion/MainActivity.kt')
+  const store = read('android/app/src/main/java/com/finanzas/companion/BalanceWidgetStore.kt')
+  const auth = read('src/contexts/AuthContext.jsx')
+  assert.match(manifest, /android:name="\.BalanceWidgetProvider"/)
+  assert.match(manifest, /android:exported="false"/)
+  assert.match(activity, /registerPlugin\(BalanceWidgetPlugin::class\.java\)/)
+  assert.match(store, /EncryptedPreferences\(/)
+  assert.match(auth, /await clearBalanceWidget\(\)/)
+})
+
+test('el lector de PDF libera pdf.js con la tarea de carga y usa la versión compatible', () => {
+  const reader = read('src/lib/pdf-statement-reader.js')
+  assert.match(reader, /from 'pdfjs-dist\/legacy\/build\/pdf\.mjs'/)
+  assert.match(reader, /pdfjs-dist\/legacy\/build\/pdf\.worker\.min\.mjs\?url/)
+  assert.match(reader, /loadingTask\.destroy\(\)/)
+  assert.doesNotMatch(reader, /pdf\.destroy\(/, 'en pdf.js 6 el documento no tiene destroy()')
 })

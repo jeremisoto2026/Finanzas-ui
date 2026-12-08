@@ -15,6 +15,7 @@ Las pruebas de comportamiento importan y ejecutan funciones/componentes; no debe
 | `api-client-contract.test.js` | Impide regresiones arquitectónicas como reemplazar globalmente `window.fetch` o duplicar las escrituras nativas. | Las rutas de gastos/ingresos se invocan en tests HTTP con respuestas reales 401 y Playwright recorre el flujo Preview. |
 | `supabase-config.test.js` | Verifica que el proyecto CLI y la documentación local declaran explícitamente funciones y opciones. | `supabase start`, `db reset` y `test db` se ejecutan en CI sobre una base local vacía. |
 | `android-account-export.test.js` | Comprueba el registro del plugin Capacitor, el contrato MediaStore y la notificación nativa de descarga; Node no puede ejecutar el ContentResolver ni NotificationManager de Android. | El workflow Android compila el plugin Kotlin, sincroniza Capacitor y genera/verifica la APK Preview; la pantalla espera la escritura real y avisa si Android bloquea la notificación. |
+| `error-reporting.test.js` | Además de probar la limpieza de eventos (comportamiento), comprueba que Sentry se inicia sin datos personales, sin rendimiento ni repetición de sesión, y que la CSP solo abre los dominios de Sentry. Activar el SDK real en Node enviaría eventos a la red. | Sin `VITE_SENTRY_DSN` la app no carga el SDK; con DSN, el propietario provoca un error de prueba y revisa en Sentry que el evento no lleva usuario, importes ni migas. |
 
 ## Pruebas de comportamiento
 
@@ -35,3 +36,8 @@ Las pruebas de comportamiento importan y ejecutan funciones/componentes; no debe
 - `dark-theme-contrast.test.js`: mantiene un cálculo real de contraste y escanea una lista cerrada de pantallas para evitar regresar a colores de texto insuficientes.
 - `no-alert-calls.test.js`: guardia de regresión deliberada que recorre `src/` para prohibir llamadas a `alert()`.
 - `pagination-contract.test.js`: comprueba que cada ruta financiera y el lector Deno usan el helper de paginación; la lógica de paginación se prueba por separado con datos simulados.
+
+
+The `tests/merchant-normalization-cases.test.js` test is an intentional exception to the source-contract guard: it reads only the shared JSON fixture `tests/fixtures/merchant-normalization-cases.json`, not production source. Android's `NotificationParserTest` reads the same fixture from the repository root during Gradle unit tests.
+
+The `tests/account-privacy-contract.test.js` exception reads the exact account-deletion migration to verify that the transient AI suggestion cache is included in the server-only deletion routine; it does not inspect application source code.

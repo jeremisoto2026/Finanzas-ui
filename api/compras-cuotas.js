@@ -41,7 +41,7 @@ function normalizeInstallment(item, userId, planId, fallbackNumber) {
 async function readPlans(supabase, userId) {
   const plans = await fetchAllSupabaseRows(() => supabase
     .from('installment_plans')
-    .select('id, name, total_amount, installments_total, start_on, frequency, status, payment_method, notes, start_date_precision, categories(name)')
+    .select('id, name, total_amount, installments_total, start_on, frequency, status, payment_method, notes, start_date_precision, cash_price, categories(name)')
     .eq('user_id', userId)
     .neq('status', 'cancelled')
     .order('start_on', { ascending: true })

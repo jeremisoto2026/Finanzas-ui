@@ -1,3 +1,4 @@
+import { syncRequestBodyFromNative } from './capture-sync-request.js'
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import { supabase } from '@/lib/supabase'
 
@@ -19,9 +20,27 @@ export async function getLocalCaptureState() {
   return LocalCaptures.getCaptureState()
 }
 
+export async function setNativeAiProcessingConsent(enabled) {
+  if (!isFinanzasAndroid()) return
+  return registerPlugin('LocalCaptures').setAiProcessingConsent({
+    enabled: enabled === true,
+  })
+}
+
+export async function getNativeNotificationPrivacySettings() {
+  if (!isFinanzasAndroid()) return { redactTransferNames: true }
+  return LocalCaptures.getNotificationPrivacySettings()
+}
+
+export async function setNativeRedactTransferNames(enabled) {
+  if (!isFinanzasAndroid()) return
+  return LocalCaptures.setRedactTransferNames({ enabled: enabled === true })
+}
+
 export async function updateNativeAuthSession(session) {
   if (!isFinanzasAndroid()) return
-  if (!session?.access_token || !session?.refresh_token || !session?.user?.id) return
+  if (!session?.access_token || !session?.refresh_token || !session?.user?.id)
+    return
   return LocalCaptures.updateAuthSession({
     userId: session.user.id,
     email: session.user.email || '',
@@ -68,44 +87,40 @@ export function listenForCaptureChanges(callback) {
   return LocalCaptures.addListener('capturesChanged', callback)
 }
 
-
 /**
- * Uploads parsed local payment captures to the authenticated inbox.
- * The original notification text is never sent; only normalized purchase
- * fields already extracted by the Android listener are synchronized.
+ * Uploads the local capture queue to the authenticated inbox. The request body is built
+ * natively (NotificationSyncPayload.kt) and is identical to the background worker's: redacted
+ * notification text only when external-AI consent is enabled, plus the name-masking preference.
  */
-export async function syncLocalCaptures(captures = [], incomeCandidates = []) {
+export async function syncLocalCaptures() {
   if (!isFinanzasAndroid()) {
-    throw new Error('La sincronización de capturas está disponible en Finanzas Android.')
+    throw new Error(
+      'La sincronización de capturas está disponible en Finanzas Android.',
+    )
   }
 
-  if (!Array.isArray(captures) || !Array.isArray(incomeCandidates) || (captures.length === 0 && incomeCandidates.length === 0)) {
-    return { ok: true, syncedCaptures: 0, syncedEvents: 0 }
-  }
+  const body = syncRequestBodyFromNative(await LocalCaptures.getSyncPayload())
+  if (!body) return { ok: true, syncedCaptures: 0, syncedEvents: 0 }
 
-  const normalizedCaptures = captures.map((capture) => ({
-    ...capture,
-    // Keep human-readable sources for the UI, but send package-backed source
-    // records to the Edge Function so future banks are not reduced to labels.
-    sources: Array.isArray(capture.sourceDetails) && capture.sourceDetails.length
-      ? capture.sourceDetails
-      : capture.sources,
-  }))
-
-  const { data, error } = await supabase.functions.invoke('notification-capture-sync', {
-    body: { captures: normalizedCaptures, incomeCandidates },
-  })
+  const { data, error } = await supabase.functions.invoke(
+    'notification-capture-sync',
+    { body },
+  )
 
   if (error) throw error
   if (!data?.ok) {
     throw new Error(data?.error || 'No se pudieron sincronizar las capturas.')
   }
-  if (Array.isArray(data.registeredExpenses) && data.registeredExpenses.length > 0) {
-    await LocalCaptures.showRegisteredExpenses({ expenses: data.registeredExpenses })
+  if (
+    Array.isArray(data.registeredExpenses) &&
+    data.registeredExpenses.length > 0
+  ) {
+    await LocalCaptures.showRegisteredExpenses({
+      expenses: data.registeredExpenses,
+    })
   }
   return data
 }
-
 
 export async function getBankAppAuthorizationState() {
   if (!isFinanzasAndroid()) return { apps: [], authorizedPackages: [] }
@@ -114,5 +129,7 @@ export async function getBankAppAuthorizationState() {
 
 export async function saveBankAppAuthorizations(packages = []) {
   if (!isFinanzasAndroid()) throw new Error('Disponible en Finanzas Android.')
-  return registerPlugin('BankAppAuthorization').setAuthorizedPackages({ packages })
+  return registerPlugin('BankAppAuthorization').setAuthorizedPackages({
+    packages,
+  })
 }

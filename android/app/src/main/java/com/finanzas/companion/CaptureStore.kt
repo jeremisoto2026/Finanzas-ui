@@ -41,6 +41,7 @@ internal fun isSameSourceDuplicate(item: LocalCapture, payment: ParsedPayment): 
 }
 
 class CaptureStore(context: Context) {
+    private val redactPeople = NotificationPrivacySettingsStore(context).shouldRedactPeople()
     private val encrypted = EncryptedPreferences(
         context = context,
         namespace = "finanzas_local_captures",
@@ -105,7 +106,7 @@ class CaptureStore(context: Context) {
                 notificationKeys = previous.notificationKeys +
                     listOfNotNull(payment.notificationKey),
                 isPaired = true,
-                rawNotificationText = listOf(previous.rawNotificationText, payment.rawNotificationText).filter { it.isNotBlank() }.distinct().joinToString("\\n").take(4_000)
+                rawNotificationText = NotificationRedactor.redact(listOf(previous.rawNotificationText, payment.rawNotificationText).filter { it.isNotBlank() }.distinct().joinToString("\\n"), redactPeople)
             )
             items[index] = merged
             persist(items)
@@ -124,7 +125,7 @@ class CaptureStore(context: Context) {
             sources = setOf(payment.source),
             notificationKeys = listOfNotNull(payment.notificationKey).toSet(),
             isPaired = false,
-            rawNotificationText = payment.rawNotificationText.take(4_000)
+            rawNotificationText = NotificationRedactor.redact(payment.rawNotificationText, redactPeople)
         )
         items.add(0, newItem)
         persist(items)
@@ -163,7 +164,7 @@ class CaptureStore(context: Context) {
                         LocalCapture(
                             id = item.optString("id"),
                             merchant = item.optString("merchant"),
-                            merchantKey = item.optString("merchantKey"),
+                            merchantKey = NotificationParser.normalizeMerchantKey(item.optString("merchant").ifBlank { item.optString("merchantKey") }),
                             amountCents = item.optLong("amountCents"),
                             currencyCode = item.optString("currencyCode", "EUR"),
                             occurredAtMillis = item.optLong("occurredAtMillis"),
@@ -177,7 +178,7 @@ class CaptureStore(context: Context) {
                             sources = sources,
                             notificationKeys = item.optJSONArray("notificationKeys").toStringSet(),
                             isPaired = item.optBoolean("isPaired"),
-                            rawNotificationText = item.optString("rawNotificationText").take(4_000)
+                            rawNotificationText = NotificationRedactor.redact(item.optString("rawNotificationText"), redactPeople)
                         )
                     )
                 }

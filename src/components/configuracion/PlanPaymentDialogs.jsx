@@ -1,6 +1,14 @@
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
+import PaidAmountField from '@/components/ui/PaidAmountField'
 import { X } from 'lucide-react'
+
+const formatEuro = (value) =>
+  new Intl.NumberFormat('es-ES', {
+    style: 'currency',
+    useGrouping: 'always',
+    currency: 'EUR',
+  }).format(Number(value || 0))
 
 export default function PlanPaymentDialogs({
   pagoFijoDialog,
@@ -32,7 +40,7 @@ export default function PlanPaymentDialogs({
             role="dialog"
             aria-modal="true"
             aria-labelledby="fixed-payment-dialog-title"
-            className="w-full max-w-lg space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl"
+            className="w-full max-w-lg space-y-4 rounded-2xl border border-white/10 bg-slate-900 p-5 "
           >
             <div className="flex items-start justify-between gap-4">
               <div>
@@ -46,7 +54,7 @@ export default function PlanPaymentDialogs({
                   {pagoFijoDialog.pago.nombre}
                 </h2>
                 <p className="mt-1 text-sm text-slate-400">
-                  €{Number(pagoFijoDialog.pago.monto).toFixed(2)} · Vencimiento{' '}
+                  {formatEuro(Number(pagoFijoDialog.pago.monto))} · Vencimiento{' '}
                   {pagoFijoDialog.pago.fechaInicio}
                 </p>
               </div>
@@ -67,7 +75,7 @@ export default function PlanPaymentDialogs({
                 onChange={(event) =>
                   onChangePagoFijo({ accountId: event.target.value })
                 }
-                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-white"
+                className="mt-1 w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2.5 text-white"
               >
                 <option value="">Seleccionar cuenta</option>
                 {cuentasDisponibles.map((cuenta) => (
@@ -77,6 +85,12 @@ export default function PlanPaymentDialogs({
                 ))}
               </FinanceSelect>
             </label>
+            <PaidAmountField
+              id="fixed-payment-paid-amount"
+              value={pagoFijoDialog.amount ?? ''}
+              plannedAmount={pagoFijoDialog.pago.monto}
+              onChange={(amount) => onChangePagoFijo({ amount })}
+            />
             <label className="block text-sm text-slate-300">
               Fecha real del pago
               <FinanceDatePicker
@@ -85,16 +99,16 @@ export default function PlanPaymentDialogs({
                 onChange={(event) =>
                   onChangePagoFijo({ paidOn: event.target.value })
                 }
-                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-white"
+                className="mt-1 w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2.5 text-white"
                 type="date"
               />
             </label>
             <p className="text-xs leading-5 text-slate-400">
-              Se registrará un gasto real por el importe del pago fijo. Puedes
-              pagarlo antes del vencimiento. El mismo periodo no podrá
-              descontarse dos veces.
+              Se registrará un gasto por el importe que indiques. Puedes pagarlo
+              antes del vencimiento. El mismo periodo no podrá descontarse dos
+              veces.
             </p>
-            <div className="flex justify-end gap-2 border-t border-slate-800 pt-4">
+            <div className="flex justify-end gap-2 border-t border-white/[0.06] pt-4">
               <button
                 type="button"
                 onClick={onClosePagoFijo}
@@ -125,7 +139,7 @@ export default function PlanPaymentDialogs({
             role="dialog"
             aria-modal="true"
             aria-labelledby="installment-payment-dialog-title"
-            className="w-full max-w-lg space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl"
+            className="w-full max-w-lg space-y-4 rounded-2xl border border-white/10 bg-slate-900 p-5 "
           >
             <div className="flex items-start justify-between gap-4">
               <div>
@@ -170,7 +184,7 @@ export default function PlanPaymentDialogs({
                     existingTransactionId: '',
                   })
                 }
-                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-white"
+                className="mt-1 w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2.5 text-white"
               >
                 <option value="nuevo">
                   Crear automáticamente un gasto nuevo
@@ -190,7 +204,7 @@ export default function PlanPaymentDialogs({
                     onChange={(event) =>
                       onChangePagoCuota({ accountId: event.target.value })
                     }
-                    className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-white"
+                    className="mt-1 w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2.5 text-white"
                   >
                     <option value="">Seleccionar cuenta</option>
                     {cuentasDisponibles.map((cuenta) => (
@@ -208,7 +222,7 @@ export default function PlanPaymentDialogs({
                     onChange={(event) =>
                       onChangePagoCuota({ paidOn: event.target.value })
                     }
-                    className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-white"
+                    className="mt-1 w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2.5 text-white"
                     type="date"
                   />
                 </label>
@@ -229,7 +243,7 @@ export default function PlanPaymentDialogs({
                       existingTransactionId: event.target.value,
                     })
                   }
-                  className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-white"
+                  className="mt-1 w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2.5 text-white"
                 >
                   <option value="">Seleccionar gasto existente</option>
                   {gastosRegistrados
@@ -255,7 +269,7 @@ export default function PlanPaymentDialogs({
                 </FinanceSelect>
               </label>
             )}
-            <div className="flex justify-end gap-2 border-t border-slate-800 pt-4">
+            <div className="flex justify-end gap-2 border-t border-white/[0.06] pt-4">
               <button
                 type="button"
                 onClick={onClosePagoCuota}
@@ -270,7 +284,7 @@ export default function PlanPaymentDialogs({
                   (pagoCuotaDialog.modo === 'nuevo' &&
                     cuentasDisponibles.length === 0)
                 }
-                className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-lg bg-emerald-400 px-4 py-2 text-sm font-semibold text-emerald-950 hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {guardandoPagoCuota
                   ? 'Registrando…'

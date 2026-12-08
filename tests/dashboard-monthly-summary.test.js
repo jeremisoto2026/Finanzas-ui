@@ -41,3 +41,28 @@ test('no mezcla gastos ni ingresos de otros meses', () => {
 
   assert.deepEqual(result, { expenses: 10, incomes: 15, net: 5 })
 })
+
+test('compara el gasto con el mes anterior hasta el mismo día', async () => {
+  const { compareWithPreviousMonth } = await import(
+    '../src/lib/dashboard-monthly-summary.js'
+  )
+  const expenses = [
+    { fecha: '2026-11-03', monto: 100 },
+    { fecha: '2026-11-25', monto: 400 },
+    { fecha: '2026-12-02', monto: 50.5 },
+    { fecha: '2026-12-05', monto: 69.5 },
+  ]
+  const today = new Date('2026-12-07T10:00:00Z')
+  const current = compareWithPreviousMonth({ expenses, month: '2026-12', today })
+  assert.equal(current.partial, true)
+  assert.equal(current.previousCents, 10000)
+  assert.equal(current.currentCents, 12000)
+  assert.equal(current.changePercent, 20)
+
+  const past = compareWithPreviousMonth({ expenses, month: '2026-12', today: new Date('2027-01-15T10:00:00Z') })
+  assert.equal(past.partial, false)
+  assert.equal(past.previousCents, 50000)
+  assert.equal(past.changePercent, -76)
+
+  assert.equal(compareWithPreviousMonth({ expenses, month: '2026-11', today }), null)
+})

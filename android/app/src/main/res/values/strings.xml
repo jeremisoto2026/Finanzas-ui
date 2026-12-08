@@ -1,5 +1,9 @@
 <resources>
     <string name="app_name">Finanzas</string>
     <string name="listener_label">Captura automática de Finanzas</string>
-    <string name="listener_description">Procesa únicamente notificaciones de pago de Revolut y Google Wallet para reconocer compras en este teléfono.</string>
+    <string name="listener_description">Lee solo las notificaciones de las apps bancarias que autorices en Finanzas (por ejemplo, BBVA o Revolut) para preparar movimientos que tú confirmas.</string>
+    <string name="widget_title">Dinero disponible</string>
+    <string name="widget_description">Muestra tu dinero disponible en la pantalla de inicio. Cualquiera que vea tu móvil podrá verlo.</string>
+    <string name="widget_empty_amount">—</string>
+    <string name="widget_empty_hint">Abre Finanzas para actualizar</string>
 </resources>

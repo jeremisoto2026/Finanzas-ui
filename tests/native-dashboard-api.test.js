@@ -15,6 +15,9 @@ test('maps Dashboard read routes to the secure snapshot fields', () => {
 
 test('maps expense category lookups and rejects unknown API routes', () => {
   assert.equal(getReadOnlyFinanceResource('/api/gastos', '?resource=categories'), 'expenseCategories')
+  assert.equal(getReadOnlyFinanceResource('/api/ingresos', '?resource=categories'), 'incomeCategories')
+  // Nunca devolver la lista de ingresos cuando se pide otro recurso.
+  assert.equal(getReadOnlyFinanceResource('/api/ingresos', '?resource=otra-cosa'), null)
   assert.equal(getReadOnlyFinanceResource('/api/no-disponible'), null)
 })
 
@@ -24,4 +27,10 @@ test('allows only expense and income creation from Android', () => {
   assert.equal(getAndroidCreateKind('/api/ingresos'), 'income')
   assert.equal(getAndroidCreateKind('/api/cuentas'), null)
   assert.equal(getAndroidCreateKind('/api/transferencias'), null)
+})
+
+test('merchant resources never fall back to the expense list on Android', () => {
+  assert.equal(getReadOnlyFinanceResource('/api/gastos', '?resource=merchant-rules'), null)
+  assert.equal(getReadOnlyFinanceResource('/api/gastos', '?resource=merchant-lookup'), null)
+  assert.equal(getReadOnlyFinanceResource('/api/gastos', '?resource=notification-captures'), null)
 })

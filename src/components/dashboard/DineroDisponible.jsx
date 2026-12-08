@@ -1,17 +1,85 @@
 import { apiFetch } from '@/lib/api'
 import { useEffect, useMemo, useState } from 'react'
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
-import { Wallet, RefreshCw, AlertCircle, Landmark, Pencil, X, Save, Loader2 } from 'lucide-react'
-import { sumMoney, sumMoneyBy } from '@/lib/finance-core'
+import { updateBalanceWidget } from '@/lib/native-widget'
+import {
+  AlertCircle,
+  Banknote,
+  ChevronRight,
+  Loader2,
+  Pencil,
+  RefreshCw,
+  Save,
+  X,
+} from 'lucide-react'
+import { fromCents, sumMoneyBy, toCents } from '@/lib/finance-core'
+import { isCashAccount } from '@/lib/account-types'
 
-const formatDate = (value) => value ? new Date(String(value).slice(0, 10) + 'T00:00:00').toLocaleDateString('es-ES') : null
+const formatMoney = (amount, currency = 'EUR') =>
+  new Intl.NumberFormat('es-ES', {
+    style: 'currency',
+    useGrouping: 'always',
+    currency,
+  }).format(Number(amount || 0))
 
-const formatMoney = (amount, currency = 'EUR') => new Intl.NumberFormat('es-ES', {
-  style: 'currency',
-  currency,
-}).format(Number(amount || 0))
+// Muestra los céntimos atenuados para que la cifra principal se lea de un vistazo.
+function MoneyFigure({ value }) {
+  const text = String(value || '')
+  const match = text.match(/^(.*?)(,\d{2})(\s*\S*)$/)
+  if (!match) return text
+  return (
+    <>
+      {match[1]}
+      <span className="text-slate-500">
+        {match[2]}
+        {match[3]}
+      </span>
+    </>
+  )
+}
 
-export default function DineroDisponible({ selectedMonth }) {
+function accountInitials(name) {
+  const words = String(name || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+  if (words.length === 0) return '·'
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase()
+  return (words[0][0] + words[1][0]).toUpperCase()
+}
+
+// Un color estable por cuenta para reconocerla de un vistazo.
+function accountHue(name) {
+  return (
+    [...String(name || '')].reduce(
+      (value, char) => (value * 31 + char.charCodeAt(0)) >>> 0,
+      7,
+    ) % 360
+  )
+}
+
+function AccountBadge({ account }) {
+  if (isCashAccount(account)) {
+    return (
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-emerald-400/10 text-emerald-300">
+        <Banknote className="h-[18px] w-[18px]" strokeWidth={1.8} />
+      </span>
+    )
+  }
+  const hue = accountHue(account.name)
+  return (
+    <span
+      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-[11px] font-bold"
+      style={{
+        background: `hsl(${hue} 70% 60% / 0.14)`,
+        color: `hsl(${hue} 80% 74%)`,
+      }}
+    >
+      {accountInitials(account.name)}
+    </span>
+  )
+}
+
+export default function DineroDisponible({ children, onNavigate }) {
   const [accounts, setAccounts] = useState([])
   const [reservations, setReservations] = useState([])
   const [reservationsLoading, setReservationsLoading] = useState(true)
@@ -23,7 +91,6 @@ export default function DineroDisponible({ selectedMonth }) {
   const [savingAccount, setSavingAccount] = useState(false)
   const [accountFormError, setAccountFormError] = useState('')
   const [accountNotice, setAccountNotice] = useState('')
-  const [budgetSummary, setBudgetSummary] = useState({ loading: true, month: '', planned: 0, spent: 0, remaining: 0 })
 
   const openAccountBalanceEditor = (account) => {
     setEditingAccount(account)
@@ -35,7 +102,11 @@ export default function DineroDisponible({ selectedMonth }) {
   const saveAccountBalance = async (event) => {
     event.preventDefault()
     const balance = Number(editedBalance)
-    if (editedBalance.trim() === '' || !Number.isFinite(balance) || Math.abs(balance) > 999999999999) {
+    if (
+      editedBalance.trim() === '' ||
+      !Number.isFinite(balance) ||
+      Math.abs(balance) > 999999999999
+    ) {
       setAccountFormError('Introduce un saldo numérico válido.')
       return
     }
@@ -49,10 +120,17 @@ export default function DineroDisponible({ selectedMonth }) {
         body: JSON.stringify({ accountId: editingAccount.id, balance }),
       })
       const result = await response.json()
-      if (!response.ok) throw new Error(result.error || 'No se pudo ajustar el saldo de la cuenta.')
-      setAccounts((current) => current.map((item) => item.id === result.id ? result : item))
+      if (!response.ok)
+        throw new Error(
+          result.error || 'No se pudo ajustar el saldo de la cuenta.',
+        )
+      setAccounts((current) =>
+        current.map((item) => (item.id === result.id ? result : item)),
+      )
       setEditingAccount(null)
-      setAccountNotice('Saldo actualizado. No se ha creado ningún ingreso ni gasto.')
+      setAccountNotice(
+        'Saldo actualizado. No se ha creado ningún ingreso ni gasto.',
+      )
     } catch (saveError) {
       setAccountFormError(saveError.message || 'No se pudo ajustar el saldo.')
     } finally {
@@ -67,10 +145,13 @@ export default function DineroDisponible({ selectedMonth }) {
         setLoading(true)
         setError('')
         const response = await apiFetch('/api/cuentas', { cache: 'no-store' })
-        if (!response.ok) throw new Error('No se pudieron cargar los saldos bancarios.')
+        if (!response.ok)
+          throw new Error('No se pudieron cargar los saldos bancarios.')
         const data = await response.json()
-        if (!Array.isArray(data)) throw new Error('La respuesta de cuentas no es válida.')
-        if (!cancelled) setAccounts(data.filter((account) => account.isActive !== false))
+        if (!Array.isArray(data))
+          throw new Error('La respuesta de cuentas no es válida.')
+        if (!cancelled)
+          setAccounts(data.filter((account) => account.isActive !== false))
       } catch (err) {
         if (!cancelled) {
           setError(err.message || 'Error al cargar los saldos.')
@@ -82,59 +163,24 @@ export default function DineroDisponible({ selectedMonth }) {
     }
 
     loadAccounts()
-    return () => { cancelled = true }
-  }, [])
-
-  useEffect(() => {
-    let cancelled = false
-    const loadBudgetSummary = async () => {
-      setBudgetSummary({ loading: true, month: '', planned: 0, spent: 0, remaining: 0 })
-      try {
-        const [budgetsResponse, expensesResponse] = await Promise.all([
-          apiFetch('/api/presupuestos', { cache: 'no-store' }),
-          apiFetch('/api/gastos', { cache: 'no-store' }),
-        ])
-        if (!budgetsResponse.ok || !expensesResponse.ok) throw new Error('No se pudo calcular el presupuesto.')
-        const [budgets, expenses] = await Promise.all([budgetsResponse.json(), expensesResponse.json()])
-        const targetMonth = selectedMonth || new Intl.DateTimeFormat('sv-SE', {
-          timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit',
-        }).format(new Date()).slice(0, 7)
-        const monthBudgets = (Array.isArray(budgets) ? budgets : [])
-          .filter((item) => item.month === targetMonth)
-        const spendForBudget = (budget) => sumMoney(
-          (Array.isArray(expenses) ? expenses : []).filter((expense) =>
-            expense.categoria === budget.category && String(expense.fecha || '').slice(0, 7) === targetMonth
-          ),
-          (expense) => expense.monto || 0
-        )
-        const planned = sumMoney(monthBudgets, (item) => item.amount || 0)
-        const spent = sumMoney(monthBudgets, (item) => spendForBudget(item))
-        const remaining = sumMoney(monthBudgets, (item) => Math.max(0, Number(item.amount || 0) - spendForBudget(item)))
-        if (!cancelled) setBudgetSummary({
-          loading: false,
-          month: monthBudgets.length ? targetMonth : '',
-          planned,
-          spent,
-          remaining,
-        })
-      } catch (reserveError) {
-        if (!cancelled) setBudgetSummary({ loading: false, month: '', planned: 0, spent: 0, remaining: 0 })
-        console.error('No se pudo calcular el estado del presupuesto:', reserveError)
-      }
+    return () => {
+      cancelled = true
     }
-    loadBudgetSummary()
-    return () => { cancelled = true }
-  }, [selectedMonth])
-
+  }, [])
 
   useEffect(() => {
     let cancelled = false
     const loadReservations = async () => {
       try {
-        const response = await apiFetch('/api/compromisos?resource=reservations', { cache: 'no-store' })
-        if (!response.ok) throw new Error('No se pudieron cargar las reservas activas.')
+        const response = await apiFetch(
+          '/api/compromisos?resource=reservations',
+          { cache: 'no-store' },
+        )
+        if (!response.ok)
+          throw new Error('No se pudieron cargar las reservas activas.')
         const data = await response.json()
-        if (!Array.isArray(data)) throw new Error('La respuesta de reservas no es válida.')
+        if (!Array.isArray(data))
+          throw new Error('La respuesta de reservas no es válida.')
         if (!cancelled) {
           setReservations(data)
           setReservationsError('')
@@ -143,191 +189,332 @@ export default function DineroDisponible({ selectedMonth }) {
         console.error('No se pudieron cargar las reservas:', reservationError)
         if (!cancelled) {
           setReservations([])
-          setReservationsError('No se pudo verificar el dinero reservado. Vuelve a cargar para consultar el dinero libre.')
+          setReservationsError(
+            'No se pudo verificar el dinero reservado. Vuelve a cargar para consultar el dinero libre.',
+          )
         }
       } finally {
         if (!cancelled) setReservationsLoading(false)
       }
     }
     loadReservations()
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+    }
   }, [])
 
-  const totalsByCurrency = useMemo(() => sumMoneyBy(
-    accounts,
-    (account) => String(account.currencyCode || 'EUR').trim().toUpperCase(),
-    (account) => account.balance || 0
-  ), [accounts])
+  const totalsByCurrency = useMemo(
+    () =>
+      sumMoneyBy(
+        accounts,
+        (account) =>
+          String(account.currencyCode || 'EUR')
+            .trim()
+            .toUpperCase(),
+        (account) => account.balance || 0,
+      ),
+    [accounts],
+  )
 
-  const reservedByCurrency = useMemo(() => sumMoneyBy(
-    reservations.filter((reservation) => reservation.status === 'active' && reservation.accountIsActive !== false),
-    (reservation) => String(reservation.currencyCode || 'EUR').trim().toUpperCase(),
-    (reservation) => reservation.amount || 0
-  ), [reservations])
+  const reservedByCurrency = useMemo(
+    () =>
+      sumMoneyBy(
+        reservations.filter(
+          (reservation) =>
+            reservation.status === 'active' &&
+            reservation.accountIsActive !== false,
+        ),
+        (reservation) =>
+          String(reservation.currencyCode || 'EUR')
+            .trim()
+            .toUpperCase(),
+        (reservation) => reservation.amount || 0,
+      ),
+    [reservations],
+  )
 
-  const availableByCurrency = useMemo(() => Object.fromEntries(
-    Object.entries(totalsByCurrency).map(([currency, balance]) => [
-      currency,
-      Number((Number(balance || 0) - Number(reservedByCurrency[currency] || 0)).toFixed(2)),
-    ])
-  ), [totalsByCurrency, reservedByCurrency])
+  const availableByCurrency = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(totalsByCurrency).map(([currency, balance]) => [
+          currency,
+          fromCents(
+            toCents(balance || 0) - toCents(reservedByCurrency[currency] || 0),
+          ),
+        ]),
+      ),
+    [totalsByCurrency, reservedByCurrency],
+  )
+
+  // El euro va primero: es la moneda principal de la app.
+  const currencies = Object.keys(totalsByCurrency).sort((a, b) =>
+    a === 'EUR' ? -1 : b === 'EUR' ? 1 : a.localeCompare(b),
+  )
+  const [mainCurrency, ...otherCurrencies] = currencies
+  const widgetText =
+    !loading &&
+    !error &&
+    !reservationsLoading &&
+    !reservationsError &&
+    mainCurrency
+      ? formatMoney(availableByCurrency[mainCurrency], mainCurrency)
+      : ''
+
+  useEffect(() => {
+    if (widgetText) void updateBalanceWidget(widgetText)
+  }, [widgetText])
+
+  let hero
+  if (loading) {
+    hero = (
+      <p className="mt-3 flex items-center gap-2 text-sm text-slate-400">
+        <RefreshCw className="h-4 w-4 animate-spin text-emerald-400" />
+        Consultando saldos…
+      </p>
+    )
+  } else if (error) {
+    hero = (
+      <div
+        role="alert"
+        className="mt-3 rounded-xl border border-rose-400/20 bg-rose-500/[0.06] p-3 text-sm text-rose-200"
+      >
+        <p className="flex items-center gap-2">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          {error}
+        </p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="mt-2 text-xs font-medium text-emerald-300 underline underline-offset-4"
+        >
+          Volver a cargar
+        </button>
+      </div>
+    )
+  } else if (!mainCurrency) {
+    hero = (
+      <p className="mt-2 text-2xl font-semibold text-slate-100">Sin cuentas</p>
+    )
+  } else if (reservationsLoading) {
+    hero = (
+      <p className="mt-3 text-sm text-slate-300">Calculando tu dinero libre…</p>
+    )
+  } else if (reservationsError) {
+    hero = (
+      <p className="mt-3 text-sm font-medium text-rose-200">
+        No podemos confirmar el dinero disponible
+      </p>
+    )
+  } else {
+    hero = (
+      <>
+        <p className="mt-1.5 break-words text-[2.75rem] font-bold leading-none tracking-[-0.03em] tabular-nums text-slate-100">
+          <MoneyFigure
+            value={formatMoney(availableByCurrency[mainCurrency], mainCurrency)}
+          />
+        </p>
+        <p className="mt-2.5 text-[13px] text-slate-400">
+          <span className="font-semibold text-slate-100 tabular-nums">
+            {formatMoney(totalsByCurrency[mainCurrency], mainCurrency)}
+          </span>{' '}
+          en cuentas ·{' '}
+          <span className="font-semibold text-amber-300 tabular-nums">
+            {formatMoney(reservedByCurrency[mainCurrency] || 0, mainCurrency)}
+          </span>{' '}
+          reservado
+        </p>
+        {otherCurrencies.map((currency) => (
+          <p key={currency} className="mt-1 text-[13px] text-slate-400">
+            También{' '}
+            <span className="font-semibold text-slate-100 tabular-nums">
+              {formatMoney(availableByCurrency[currency], currency)}
+            </span>{' '}
+            disponibles en {currency}
+          </p>
+        ))}
+      </>
+    )
+  }
 
   return (
-    <Card className="overflow-hidden rounded-[1.65rem] border border-slate-700/80 bg-[#0b1424] shadow-2xl shadow-black/20 ring-1 ring-white/[0.025]">
-      <CardHeader className="mb-5 flex flex-col gap-3 border-b border-slate-800/90 bg-gradient-to-r from-emerald-950/35 via-slate-900/10 to-transparent px-5 pb-5 pt-5 sm:flex-row sm:items-center sm:px-6">
-        <div className="flex items-center gap-3">
-          <div className="rounded-2xl border border-emerald-400/20 bg-emerald-400/10 p-3 shadow-lg shadow-emerald-950/30">
-            <Wallet className="h-5 w-5 text-emerald-400" />
-          </div>
-          <div>
-            <CardTitle className="text-base font-bold tracking-tight text-white">Resumen de tu dinero</CardTitle>
-            <p className="mt-0.5 text-xs text-slate-400">Disponible, reservado y saldo real de tus cuentas</p>
-          </div>
-        </div>
-        {!loading && !error && (
-          <span className="sm:ml-auto rounded-full border border-slate-700 bg-slate-950/50 px-3 py-1 text-xs text-slate-400">
-            {accounts.length} {accounts.length === 1 ? 'cuenta' : 'cuentas'}
-          </span>
-        )}
-      </CardHeader>
+    <>
+      <section aria-label="Dinero disponible">
+        <p className="text-xs text-slate-400">Dinero disponible</p>
+        {hero}
+      </section>
 
-      <CardContent className="space-y-4">
-        {loading ? (
-          <div className="flex min-h-44 items-center justify-center gap-2 text-sm text-slate-400">
-            <RefreshCw className="h-5 w-5 animate-spin text-emerald-400" />
-            Consultando saldos…
-          </div>
-        ) : error ? (
-          <div role="alert" className="rounded-xl border border-rose-800/50 bg-rose-950/20 p-4 text-sm text-rose-200">
-            <div className="mb-3 flex items-center gap-2">
-              <AlertCircle className="h-4 w-4 shrink-0" />
-              {error}
-            </div>
-            <button type="button" onClick={() => window.location.reload()} className="text-xs font-medium text-emerald-300 underline underline-offset-4">
-              Volver a cargar
+      {children}
+
+      {!loading && !error && (
+        <section aria-labelledby="inicio-cuentas">
+          <div className="mb-1.5 flex items-center justify-between gap-3">
+            <h2
+              id="inicio-cuentas"
+              className="text-[15px] font-semibold text-slate-100"
+            >
+              Cuentas
+            </h2>
+            <button
+              type="button"
+              onClick={() => onNavigate?.('Cuentas')}
+              className="inline-flex min-h-11 items-center text-[13px] font-medium text-emerald-400 hover:text-emerald-300"
+            >
+              Ver todas
             </button>
           </div>
-        ) : (
-          <>
-            <div className="grid gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-              <div className="relative isolate flex min-h-52 flex-col justify-center overflow-hidden rounded-[1.4rem] border border-emerald-400/20 bg-gradient-to-br from-emerald-950 via-[#0c2828] to-slate-950 p-6 shadow-xl shadow-emerald-950/20 sm:p-7">
-                <div className="flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.7)]" />
-                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-200">Dinero disponible</p>
-                </div>
-                <p className="mt-2 max-w-md text-xs leading-5 text-emerald-100/65">Lo que tienes libre para gastar o utilizar. Ya se han restado tus reservas.</p>
-                {Object.entries(availableByCurrency).length === 0 ? (
-                  <p className="mt-4 text-2xl font-semibold text-white">Sin cuentas</p>
-                ) : reservationsLoading ? (
-                  <p className="mt-4 text-sm text-emerald-100/80">Calculando tu dinero libre…</p>
-                ) : reservationsError ? (
-                  <p className="mt-4 text-sm font-medium text-rose-200">No podemos confirmar el dinero disponible</p>
-                ) : (
-                  <div className="relative z-10 mt-3 space-y-3">
-                    {Object.entries(availableByCurrency).map(([currency, amount]) => (
-                      <div key={currency}>
-                        <p className="text-4xl font-extrabold tracking-[-0.05em] text-white sm:text-5xl lg:text-[3.35rem]">{formatMoney(amount, currency)}</p>
-                        <p className="mt-1 text-[11px] font-medium text-emerald-100/65">Disponible en {currency}</p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <div className="flex items-center justify-between px-1 pb-1">
-                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">Detalle de cuentas</p>
-                  <span className="text-[11px] text-slate-500">Saldo individual</span>
-                </div>
-                {accounts.length === 0 ? (
-                  <div className="flex min-h-28 items-center justify-center rounded-xl border border-dashed border-slate-700 px-4 text-sm text-slate-500">
-                    No hay cuentas configuradas.
-                  </div>
-                ) : (
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {accounts.map((account) => (
-                      <div key={account.id} className="min-w-0 rounded-2xl border border-slate-800/90 bg-slate-900/65 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-500/30 hover:bg-slate-900">
-                        <div className="flex items-center gap-2">
-                          <Landmark className="h-4 w-4 shrink-0 text-slate-500" />
-                          <span className="min-w-0 truncate text-sm font-medium text-slate-200">{account.name}</span>
-                          <button type="button" onClick={() => openAccountBalanceEditor(account)} className="ml-auto rounded-lg p-1.5 text-sky-300 transition hover:bg-slate-800" title={`Ajustar saldo de ${account.name}`} aria-label={`Ajustar saldo de ${account.name}`}><Pencil className="h-4 w-4" /></button>
-                        </div>
-                        <p className="mt-3 text-2xl font-bold tracking-tight tabular-nums text-white">
-                          {formatMoney(account.balance, account.currencyCode)}
-                        </p>
-                        <p className="mt-1 truncate text-[11px] text-slate-500">
-                          {account.lastMovementOn
-                            ? 'Último movimiento: ' + formatDate(account.lastMovementOn)
-                            : 'Saldo inicial: ' + (formatDate(account.openingBalanceDate) || 'fecha no indicada')}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+          {accounts.length === 0 ? (
+            <button
+              type="button"
+              onClick={() => onNavigate?.('Cuentas')}
+              className="flex w-full items-center justify-between gap-3 rounded-2xl border border-dashed border-white/10 px-4 py-4 text-left text-sm text-slate-400"
+            >
+              Todavía no tienes cuentas. Añade la primera.
+              <ChevronRight className="h-4 w-4 shrink-0" />
+            </button>
+          ) : (
+            <div>
+              {accounts.map((account, index) => {
+                const negative = Number(account.balance || 0) < 0
+                return (
+                  <button
+                    key={account.id}
+                    type="button"
+                    onClick={() => openAccountBalanceEditor(account)}
+                    aria-label={`Ajustar saldo de ${account.name}`}
+                    title={`Ajustar saldo de ${account.name}`}
+                    className={
+                      'group flex w-full min-w-0 items-center gap-3 py-3.5 text-left ' +
+                      (index > 0 ? 'border-t border-white/[0.06]' : '')
+                    }
+                  >
+                    <AccountBadge account={account} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium text-slate-100">
+                        {account.name}
+                      </span>
+                      <span className="block truncate text-xs text-slate-400">
+                        {account.institution ||
+                          (isCashAccount(account) ? 'Efectivo' : 'Cuenta')}
+                      </span>
+                    </span>
+                    <span
+                      className={
+                        'shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums ' +
+                        (negative ? 'text-rose-300' : 'text-slate-100')
+                      }
+                    >
+                      {formatMoney(account.balance, account.currencyCode)}
+                    </span>
+                    <Pencil className="h-3.5 w-3.5 shrink-0 text-slate-500 transition-colors group-hover:text-slate-300" />
+                  </button>
+                )
+              })}
             </div>
+          )}
+          {accountNotice && (
+            <p
+              role="status"
+              className="mt-2 rounded-xl border border-emerald-400/20 bg-emerald-400/[0.06] px-3 py-2 text-xs text-emerald-200"
+            >
+              {accountNotice}
+            </p>
+          )}
+        </section>
+      )}
 
-            <div className="grid gap-3 border-t border-slate-800/90 pt-5 sm:grid-cols-2">
-              <div className="rounded-2xl border border-slate-700/80 bg-slate-900/55 p-4">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.13em] text-slate-400">Dinero total en tus cuentas</p>
-                {Object.entries(totalsByCurrency).map(([currency, amount]) => <p key={currency} className="mt-2 text-2xl font-bold tabular-nums text-white">{formatMoney(amount, currency)}</p>)}
-                <p className="mt-1 text-xs text-slate-500">Dinero registrado en tus bancos, antes de restar reservas.</p>
-              </div>
-              {budgetSummary.month && (
-                <div className="rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/[0.09] to-slate-950/50 p-4 shadow-lg shadow-black/10">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.13em] text-amber-300/80">Margen de presupuesto · {new Date(budgetSummary.month + '-01T00:00:00').toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}</p>
-                  <p className="mt-2 text-2xl font-semibold tabular-nums text-white">{formatMoney(budgetSummary.remaining)}</p>
-                  <p className="mt-1 text-xs text-slate-400">Límite {formatMoney(budgetSummary.planned)} · Gastado {formatMoney(budgetSummary.spent)}.</p>
-                </div>
-              )}
-
-              <div className="rounded-xl border border-amber-500/20 bg-amber-500/[0.06] p-4">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.13em] text-amber-300/80">Dinero reservado</p>
-                {reservationsLoading ? (
-                  <p className="mt-2 text-sm text-slate-300">Comprobando reservas…</p>
-                ) : reservationsError ? (
-                  <p className="mt-2 text-sm text-rose-300">No disponible</p>
-                ) : Object.entries(reservedByCurrency).length ? Object.entries(reservedByCurrency).map(([currency, amount]) => (
-                  <p key={currency} className="mt-2 text-2xl font-semibold tabular-nums text-white">{formatMoney(amount, currency)}</p>
-                )) : <p className="mt-2 text-2xl font-semibold tabular-nums text-white">{formatMoney(0)}</p>}
-                <p className="mt-1 text-xs text-slate-400">{reservationsError || 'Dinero apartado manualmente; no es un gasto ni cambia el saldo bancario.'}</p>
-              </div>
-              
-            </div>
-            <div className="flex items-start gap-2 rounded-xl border border-slate-800/80 bg-slate-950/35 px-4 py-3 text-xs leading-5 text-slate-400">
-              <Landmark className="mt-0.5 h-4 w-4 shrink-0 text-slate-600" />
-              <p>
-                El disponible se calcula con los saldos actuales menos las reservas activas. Los gastos contabilizados ya están reflejados en las cuentas y no se restan otra vez. La previsión descuenta solo presupuestos pendientes y obligaciones futuras no cubiertas por esos presupuestos.
-              </p>
-            </div>
-          </>
-        )}
-      </CardContent>
-
-      {accountNotice && <p role="status" className="mt-3 rounded-lg border border-emerald-800/50 bg-emerald-950/20 px-3 py-2 text-xs text-emerald-300">{accountNotice}</p>}
       {editingAccount && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !savingAccount) setEditingAccount(null) }}>
-          <section role="dialog" aria-modal="true" aria-labelledby="account-balance-title" className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl">
+        <div
+          className="fixed inset-0 z-[100] flex items-end justify-center bg-black/70 p-0 sm:items-center sm:p-4"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !savingAccount)
+              setEditingAccount(null)
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="account-balance-title"
+            className="w-full max-w-md rounded-t-2xl border border-white/[0.08] bg-slate-900 p-5 sm:rounded-2xl"
+          >
             <div className="mb-4 flex items-start justify-between gap-3">
               <div>
-                <h3 id="account-balance-title" className="text-lg font-semibold text-white">Ajustar saldo disponible</h3>
-                <p className="mt-1 text-sm text-slate-400">{editingAccount.name}</p>
+                <h3
+                  id="account-balance-title"
+                  className="text-lg font-semibold text-slate-100"
+                >
+                  Ajustar saldo disponible
+                </h3>
+                <p className="mt-1 text-sm text-slate-400">
+                  {editingAccount.name}
+                </p>
               </div>
-              <button type="button" disabled={savingAccount} onClick={() => setEditingAccount(null)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 disabled:opacity-50" aria-label="Cerrar"><X className="h-5 w-5" /></button>
+              <button
+                type="button"
+                disabled={savingAccount}
+                onClick={() => setEditingAccount(null)}
+                className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-800 disabled:opacity-50"
+                aria-label="Cerrar"
+              >
+                <X className="h-5 w-5" />
+              </button>
             </div>
             <form onSubmit={saveAccountBalance}>
-              <label htmlFor="real-account-balance" className="mb-2 block text-sm font-medium text-slate-300">Saldo real actual ({editingAccount.currencyCode || 'EUR'})</label>
-              <input id="real-account-balance" type="number" inputMode="decimal" step="0.01" value={editedBalance} onChange={(event) => setEditedBalance(event.target.value)} autoFocus className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-lg font-semibold text-white outline-none focus:border-emerald-500" />
-              <p className="mt-2 text-xs leading-5 text-slate-500">Este ajuste corrige el saldo base de la cuenta y conserva todos los movimientos históricos. No añade un gasto ni un ingreso ficticio.</p>
-              {accountFormError && <p role="alert" className="mt-3 rounded-lg border border-rose-800/50 bg-rose-950/30 p-3 text-sm text-rose-200">{accountFormError}</p>}
-              <div className="mt-5 flex justify-end gap-2">
-                <button type="button" disabled={savingAccount} onClick={() => setEditingAccount(null)} className="rounded-xl border border-slate-700 px-4 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800 disabled:opacity-50">Cancelar</button>
-                <button type="submit" disabled={savingAccount} className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-50">{savingAccount ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Guardar saldo</button>
+              <label
+                htmlFor="real-account-balance"
+                className="mb-2 block text-sm font-medium text-slate-300"
+              >
+                Saldo real actual ({editingAccount.currencyCode || 'EUR'})
+              </label>
+              <input
+                id="real-account-balance"
+                type="number"
+                inputMode="decimal"
+                step="0.01"
+                value={editedBalance}
+                onChange={(event) => setEditedBalance(event.target.value)}
+                autoFocus
+                className="w-full rounded-xl border border-white/10 bg-slate-950 px-4 py-3 text-lg font-semibold tabular-nums text-slate-100 outline-none focus:border-emerald-400"
+              />
+              <p className="mt-2 text-xs leading-5 text-slate-400">
+                Este ajuste corrige el saldo base de la cuenta y conserva todos
+                los movimientos históricos. No añade un gasto ni un ingreso
+                ficticio.
+              </p>
+              {accountFormError && (
+                <p
+                  role="alert"
+                  className="mt-3 rounded-xl border border-rose-400/20 bg-rose-500/[0.06] p-3 text-sm text-rose-200"
+                >
+                  {accountFormError}
+                </p>
+              )}
+              <div className="mt-5 flex gap-2">
+                <button
+                  type="button"
+                  disabled={savingAccount}
+                  onClick={() => setEditingAccount(null)}
+                  className="min-h-12 flex-1 rounded-xl border border-white/10 px-4 text-sm font-medium text-slate-300 hover:bg-slate-800 disabled:opacity-50"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingAccount}
+                  className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-400 px-4 text-sm font-semibold text-emerald-950 hover:bg-emerald-300 disabled:opacity-50"
+                >
+                  {savingAccount ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Save className="h-4 w-4" />
+                  )}
+                  Guardar saldo
+                </button>
               </div>
             </form>
           </section>
         </div>
       )}
-    </Card>
+    </>
   )
 }

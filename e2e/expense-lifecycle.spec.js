@@ -63,11 +63,21 @@ test('inicia sesión, crea, edita, filtra por mes y anula un gasto en Preview', 
     browserDiagnostics.push('requestfailed: ' + request.method() + ' ' + request.url() + ' ' + (request.failure()?.errorText || ''))
   })
 
+  // The one-time "Primeros pasos" assistant would change the test account (AI consent,
+  // cash account). Mark it as already seen in this browser only, before the app loads.
+  await page.addInitScript(() => {
+    const getItem = Storage.prototype.getItem
+    Storage.prototype.getItem = function (key) {
+      if (String(key).startsWith('finanzas:first-steps:v1:')) return 'skipped'
+      return getItem.call(this, key)
+    }
+  })
+
   await page.goto('/')
   await page.getByLabel('Correo electrónico').fill(email)
   await page.getByLabel('Contraseña').fill(password)
   await page.getByRole('button', { name: 'Iniciar sesión' }).last().click()
-  await expect(page.getByRole('heading', { name: 'Inicio' })).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByRole('heading', { name: 'Resumen financiero' })).toBeVisible({ timeout: 60_000 })
 
   // Dismiss only the optional browser-notification onboarding in this clean test browser.
   const notificationWelcome = page.getByRole('dialog').filter({ hasText: 'Configura tus avisos en el ordenador' })
@@ -76,7 +86,8 @@ test('inicia sesión, crea, edita, filtra por mes y anula un gasto en Preview', 
     await expect(notificationWelcome).toHaveCount(0)
   }
 
-  const summaryMetric = () => page.locator('article').filter({ hasText: 'Gastos registrados' }).first()
+  // Available money falls when the expense is recorded and returns when it is voided.
+  const summaryMetric = () => page.getByRole('region', { name: 'Dinero disponible' }).first()
 
   // Remove only leftovers from earlier runs before capturing the initial dashboard total.
   await cleanupE2eExpenses(page)
@@ -141,7 +152,6 @@ test('inicia sesión, crea, edita, filtra por mes y anula un gasto en Preview', 
   expect(createResponse.ok(), `No se pudo registrar el gasto: ${JSON.stringify(createResult)}`).toBeTruthy()
   await expect(dialog, 'El formulario debe cerrarse después de guardar correctamente').toBeHidden()
   await expect(page.getByText(description, { exact: true })).toBeVisible()
-  await expect(page.locator('[aria-label="Filtros de gastos"]')).toContainText('1 filtro activo')
 
   await page.getByRole('button', { name: /Resumen general/ }).first().click()
   await expect.poll(async () => summaryMetric().innerText()).not.toBe(initialSummary)
@@ -167,17 +177,10 @@ test('inicia sesión, crea, edita, filtra por mes y anula un gasto en Preview', 
   await expect(editDialog, 'El formulario de edición debe cerrarse tras guardar').toBeHidden({ timeout: 15_000 })
   await expect(page.getByRole('listitem').filter({ hasText: description })).toBeVisible()
 
-  const period = page.locator('[aria-label="Filtros de gastos"] label').filter({ hasText: 'Periodo' }).getByRole('button')
-  await period.click()
-  await page.getByRole('option', { name: 'Todos los meses' }).click()
+  const periodTabs = page.getByRole('tablist', { name: 'Periodo' })
+  await periodTabs.getByRole('tab', { name: 'Año' }).click()
   await expect(page.getByRole('listitem').filter({ hasText: description })).toBeVisible()
-  await period.click()
-  const currentMonth = new Intl.DateTimeFormat('es-ES', {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'Europe/Madrid',
-  }).format(new Date())
-  await page.getByRole('option', { name: new RegExp(currentMonth, 'i') }).click()
+  await periodTabs.getByRole('tab', { name: 'Mes' }).click()
   await expect(page.getByRole('listitem').filter({ hasText: description })).toBeVisible()
 
   await page.getByRole('button', { name: 'Anular gasto ' + description }).click()

@@ -11,17 +11,18 @@ data class IncomeNoticeClassification(
     val amountCents: Long? = null,
     val reason: String,
     val suggestedCategory: String? = null,
-    val classificationConfidence: Double = 0.0
+    val classificationConfidence: Double = 0.0,
+    val currencyCode: String = "EUR"
 )
 
 object IncomeNotificationClassifier {
     private val amountPattern = Regex(
-        """(?<![\p{L}\d])(?:€|EUR)\s*((?:\d{1,3}(?:[ .\u00A0,]\d{3})+|\d+)(?:[,.]\d{1,2})?)|(?<![\p{L}\d])((?:\d{1,3}(?:[ .\u00A0,]\d{3})+|\d+)(?:[,.]\d{1,2})?)\s*(?:€|EUR)(?![\p{L}])""",
+        """(?<![\p{L}\d])(${CurrencyDetection.TOKEN})\s*((?:\d{1,3}(?:[ .\u00A0,]\d{3})+|\d+)(?:[,.]\d{1,2})?)|(?<![\p{L}\d])((?:\d{1,3}(?:[ .\u00A0,]\d{3})+|\d+)(?:[,.]\d{1,2})?)\s*(${CurrencyDetection.TOKEN})(?![\p{L}])""",
         RegexOption.IGNORE_CASE
     )
     // "Bizum" alone describes a channel, not the direction of money.
     private val inboundSignal = Regex(
-        """\b(ingres\w*|abono|abonad\w*|recibid\w*|recibiste|recibimos|te\s+ha[n]?\s+enviado|te\s+ha\s+devuelto|ha\s+devuelto|devuelt\w*|enviado\s+a\s+tu\s+cuenta|a\s+tu\s+favor|transferencia\s+entrante|bizum\s+recibid\w*|n[oó]mina|salario|salary|payroll|cashback|reembolso|devoluci[oó]n|reintegro|recompensa|reward|prestaci[oó]n|pensi[oó]n|inter[eé]s(?:es)?|interest(?:s)?|liquidaci[oó]n|payment\s+received|money\s+received|sent\s+you|has\s+sent\s+you|you(?:'ve|\s+have)\s+received|received\s+(?:a\s+)?(?:transfer|payment)|transfer\s+received|incoming\s+(?:transfer|payment)|credited\s+to\s+your\s+account|credit(?:ed)?|deposit(?:ed)?|refund(?:ed)?|返金)\b""",
+        """\b(ingres\w*|abono|abonad\w*|recibid\w*|recibiste|recibimos|te\s+ha[n]?\s+enviado|te\s+ha[n]?\s+transferido|te\s+ha\s+devuelto|ha\s+devuelto|devuelt\w*|enviado\s+a\s+tu\s+cuenta|a\s+tu\s+favor|transferencia\s+entrante|bizum\s+recibid\w*|n[oó]mina|salario|salary|payroll|cashback|reembolso|devoluci[oó]n|reintegro|recompensa|reward|prestaci[oó]n|pensi[oó]n|inter[eé]s(?:es)?|interest(?:s)?|liquidaci[oó]n|payment\s+received|money\s+received|sent\s+you|has\s+sent\s+you|you(?:'ve|\s+have)\s+received|received\s+from|received\s+(?:a\s+)?(?:transfer|payment)|transfer\s+received|incoming\s+(?:transfer|payment)|credited\s+to\s+your\s+account|credit(?:ed)?|deposit(?:ed)?|refund(?:ed)?|返金)\b""",
         RegexOption.IGNORE_CASE
     )
     private val strongAutomaticSignal = Regex(
@@ -39,7 +40,7 @@ object IncomeNotificationClassifier {
     )
     // Cash deposits are not new income; this exclusion does not apply to bank transfers.
     private val cashDepositSignal = Regex(
-        """\b(ingresad[oa]s?\s+.{0,30}efectivo|ingresado\s+.{0,30}cajero|cash\s+deposit)\b""",
+        """\b(ingreso\s+de\s+efectivo|ingresad[oa]s?\s+.{0,30}efectivo|ingresado\s+.{0,30}cajero|cash\s+deposit)\b""",
         RegexOption.IGNORE_CASE
     )
     private val explicitRefundSignal = Regex(
@@ -70,6 +71,12 @@ object IncomeNotificationClassifier {
         classify(title, text, isFinancialSource = true)
 
     fun classify(title: String?, text: String?, isFinancialSource: Boolean): IncomeNoticeClassification {
+        val result = classifyDirection(title, text, isFinancialSource)
+        if (result.amountCents == null) return result
+        return result.copy(currencyCode = extractCurrencyCode(combine(title, text)))
+    }
+
+    private fun classifyDirection(title: String?, text: String?, isFinancialSource: Boolean): IncomeNoticeClassification {
         val combined = combine(title, text)
         if (combined.isBlank()) return ignored("Notificación vacía")
         if (cashWithdrawalSignal.containsMatchIn(combined)) {
@@ -163,11 +170,19 @@ object IncomeNotificationClassifier {
         IncomeNoticeDecision.IGNORE, reason = reason
     )
 
+    /** ISO code of the single amount in the notice; EUR when there is none or it is ambiguous. */
+    fun extractCurrencyCode(value: String): String {
+        val matches = amountPattern.findAll(value).toList()
+        if (matches.size != 1) return "EUR"
+        val groups = matches.single().groupValues
+        return CurrencyDetection.codeFor(groups[1].ifBlank { groups[4] })
+    }
+
     private fun extractAmountCents(value: String): Long? {
         val matches = amountPattern.findAll(value).toList()
         if (matches.size != 1) return null
-        val raw = matches.single().groupValues.drop(1).firstOrNull { it.isNotBlank() }
-            ?: return null
+        val groups = matches.single().groupValues
+        val raw = groups[2].ifBlank { groups[3] }.ifBlank { return null }
         var normalized = raw.replace(" ", "").replace("\u00A0", "")
         val comma = normalized.lastIndexOf(',')
         val dot = normalized.lastIndexOf('.')

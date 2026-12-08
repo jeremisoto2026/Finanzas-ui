@@ -42,7 +42,7 @@ export default async function handler(req, res) {
     if (req.method === 'GET') {
       const data = await fetchAllSupabaseRows(() => supabase
         .from('fixed_payments')
-        .select('id, name, amount, payment_method, frequency, next_due_on, status, notification_enabled, notes, categories(name), accounts(name), fixed_payment_records(id, period_key, due_on, paid_on, amount, transaction_id, accounts(name))')
+        .select('id, name, amount, amount_mode, merchant_patterns, payment_method, frequency, next_due_on, status, notification_enabled, notes, categories(name), accounts(name), fixed_payment_records(id, period_key, due_on, paid_on, amount, planned_amount, transaction_id, accounts(name))')
         .eq('user_id', user.id)
         .neq('status', 'cancelled')
         .order('next_due_on', { ascending: true })
@@ -52,6 +52,7 @@ export default async function handler(req, res) {
         const history = (row.fixed_payment_records || []).map((record) => ({
           id: record.id, periodo: record.period_key, vencimiento: record.due_on,
           fechaPago: record.paid_on, monto: Number(record.amount || 0),
+          montoPrevisto: record.planned_amount === null || record.planned_amount === undefined ? null : Number(record.planned_amount),
           transactionId: record.transaction_id, cuenta: record.accounts?.name || '',
         })).sort((a, b) => String(b.fechaPago).localeCompare(String(a.fechaPago)))
         const todayMadrid = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date())

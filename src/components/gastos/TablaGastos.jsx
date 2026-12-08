@@ -1,99 +1,107 @@
 import { apiFetch, getGastos } from '@/lib/api'
+import { supabase } from '@/lib/supabase'
+import { learnMerchantCategoryFromEdit } from '@/lib/merchant-rule-learning'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { EMPTY_MOVEMENTS, transactionQueryKeys } from '@/lib/transaction-queries'
-import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
-import FinanceSelect from '@/components/ui/FinanceSelect'
-import ExpenseFilters from '@/components/gastos/ExpenseFilters'
-import { useState, useMemo, useEffect, useCallback } from 'react';
-import { monthKeyFromDate } from '@/lib/finance-core';
+import {
+  EMPTY_MOVEMENTS,
+  transactionQueryKeys,
+} from '@/lib/transaction-queries'
+import ExpenseFormDialog from '@/components/gastos/ExpenseFormDialog'
+import ExpensePeriodHeader from '@/components/gastos/ExpensePeriodHeader'
+import ExpenseCategoryFilters from '@/components/gastos/ExpenseCategoryFilters'
+import ExpenseList from '@/components/gastos/ExpenseList'
+import { useMovementsExport } from '@/hooks/useMovementsExport'
+import { useState, useMemo, useEffect, useCallback } from 'react'
+import { monthKeyFromDate } from '@/lib/finance-core'
+import {
+  periodRange,
+  shiftPeriod,
+  inRange,
+  percentChange,
+  groupExpensesByDay,
+  categoriesBySpend,
+} from '@/lib/expense-periods'
 import { calculateExpenseSummary } from '@/lib/expense-analytics'
-import { useConfirmationDialog } from '@/components/ui/ConfirmationDialog';
-import { useDialogFocus } from '@/lib/useDialogFocus';
-import { uniqueCategoryNames } from '@/lib/category-utils';
-import { DEFAULT_EXPENSE_CATEGORIES } from '@/lib/category-catalog';
-import { 
-  Download, 
-  TrendingDown,
-  Bell,
-  FileText,
-  Wallet,
-  AlertCircle,
-  RefreshCw,
-  Lightbulb,
-  Clock,
-  TrendingUp,
-  PieChart,
-  Target,
-  BarChart3,
-  AlertTriangle,
-  DollarSign,
-  Percent,
-  Zap,
-  Shield,
-  Thermometer,
-  Repeat,
-  Calculator,
-  Receipt,
-  TrendingUp as TrendingUpIcon,
-  Plus,
-  Save,
-  X,
-  Pencil,
-  Trash2
-} from 'lucide-react';
+import { useConfirmationDialog } from '@/components/ui/ConfirmationDialog'
+import { useDialogFocus } from '@/lib/useDialogFocus'
+import { uniqueCategoryNames } from '@/lib/category-utils'
+import { DEFAULT_EXPENSE_CATEGORIES } from '@/lib/category-catalog'
+import { AlertCircle } from 'lucide-react'
 
 export default function TablaGastos() {
-  const confirm = useConfirmationDialog();
+  const confirm = useConfirmationDialog()
+  const { exporting, exportStatus, exportMovements, clearExportStatus } =
+    useMovementsExport('expense')
   // Movimientos de gasto contabilizados procedentes del libro mayor.
-  const queryClient = useQueryClient();
-  const gastosQuery = useQuery({ queryKey: transactionQueryKeys.expenses, queryFn: ({ signal }) => getGastos({ signal }) });
-  const gastosMensuales = Array.isArray(gastosQuery.data) ? gastosQuery.data : EMPTY_MOVEMENTS;
-  const [categoriasDisponibles, setCategoriasDisponibles] = useState(DEFAULT_EXPENSE_CATEGORIES);
-  const [cuentasUsuario, setCuentasUsuario] = useState([]);
-  const [cuentasLoading, setCuentasLoading] = useState(true);
-  const [cuentasError, setCuentasError] = useState('');
-  const loading = gastosQuery.isPending;
-  const error = gastosQuery.error?.message || null;
-  const [formOpen, setFormOpen] = useState(false);
-  const closeExpenseForm = useCallback(() => setFormOpen(false), []);
-  const formDialogRef = useDialogFocus(formOpen, closeExpenseForm);
-  const [editingGastoId, setEditingGastoId] = useState(null);
-  const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState('');
-  const [focusedExpense, setFocusedExpense] = useState(null);
+  const queryClient = useQueryClient()
+  const gastosQuery = useQuery({
+    queryKey: transactionQueryKeys.expenses,
+    queryFn: ({ signal }) => getGastos({ signal }),
+  })
+  const gastosMensuales = Array.isArray(gastosQuery.data)
+    ? gastosQuery.data
+    : EMPTY_MOVEMENTS
+  const [categoriasDisponibles, setCategoriasDisponibles] = useState(
+    DEFAULT_EXPENSE_CATEGORIES,
+  )
+  const [cuentasUsuario, setCuentasUsuario] = useState([])
+  const [cuentasLoading, setCuentasLoading] = useState(true)
+  const [cuentasError, setCuentasError] = useState('')
+  const loading = gastosQuery.isPending
+  const error = gastosQuery.error?.message || null
+  const [formOpen, setFormOpen] = useState(false)
+  const closeExpenseForm = useCallback(() => setFormOpen(false), [])
+  // Escape cierra el formulario (el foco no se gestiona aquí, igual que antes).
+  useDialogFocus(formOpen, closeExpenseForm)
+  const [editingGastoId, setEditingGastoId] = useState(null)
+  const [saving, setSaving] = useState(false)
+  const [formError, setFormError] = useState('')
+  const [focusedExpense, setFocusedExpense] = useState(null)
   const [nuevoGasto, setNuevoGasto] = useState({
     concepto: '',
     monto: '',
     fecha: new Date().toISOString().slice(0, 10),
     categoria: 'Otros',
     cuentaId: '',
-    metodo: 'Tarjeta'
-  });
+    metodo: 'Tarjeta',
+  })
 
   // Estados de filtros
-  const [filtroMes, setFiltroMes] = useState('');
-  const [filtroMetodo, setFiltroMetodo] = useState('');
-  const [filtroCategoria, setFiltroCategoria] = useState('');
+  const [periodType, setPeriodType] = useState('mes')
+  const [periodAnchor, setPeriodAnchor] = useState(() =>
+    new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' }),
+  )
+  const [filtroBusqueda, setFiltroBusqueda] = useState('')
+  const [busquedaAbierta, setBusquedaAbierta] = useState(false)
+  const [filtroMetodo, setFiltroMetodo] = useState('')
+  const [filtroCategoria, setFiltroCategoria] = useState('')
 
   useEffect(() => {
     if (!Array.isArray(gastosQuery.data)) return
-    setCategoriasDisponibles((current) => uniqueCategoryNames([
-      ...current,
-      ...gastosQuery.data.map((gasto) => gasto.categoria),
-    ]))
+    setCategoriasDisponibles((current) =>
+      uniqueCategoryNames([
+        ...current,
+        ...gastosQuery.data.map((gasto) => gasto.categoria),
+      ]),
+    )
   }, [gastosQuery.data])
   useEffect(() => {
     let cancelled = false
     apiFetch('/api/gastos?resource=categories', { cache: 'no-store' })
       .then((response) => {
-        if (!response.ok) throw new Error('No se pudieron cargar las categorías.')
+        if (!response.ok)
+          throw new Error('No se pudieron cargar las categorías.')
         return response.json()
       })
       .then((data) => {
         if (!cancelled && Array.isArray(data)) setCategoriasDisponibles(data)
       })
-      .catch((loadError) => console.error('No se pudieron cargar las categorías:', loadError))
-    return () => { cancelled = true }
+      .catch((loadError) =>
+        console.error('No se pudieron cargar las categorías:', loadError),
+      )
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   const cargarCuentasUsuario = useCallback(async () => {
@@ -103,12 +111,18 @@ export default function TablaGastos() {
       const response = await apiFetch('/api/cuentas', { cache: 'no-store' })
       if (!response.ok) throw new Error('No se pudieron cargar tus cuentas.')
       const data = await response.json()
-      if (!Array.isArray(data)) throw new Error('La lista de cuentas recibida no es válida.')
+      if (!Array.isArray(data))
+        throw new Error('La lista de cuentas recibida no es válida.')
       setCuentasUsuario(data)
     } catch (loadError) {
-      console.error('No se pudieron cargar las cuentas para registrar gastos:', loadError)
+      console.error(
+        'No se pudieron cargar las cuentas para registrar gastos:',
+        loadError,
+      )
       setCuentasUsuario([])
-      setCuentasError(loadError?.message || 'No se pudieron cargar tus cuentas.')
+      setCuentasError(
+        loadError?.message || 'No se pudieron cargar tus cuentas.',
+      )
     } finally {
       setCuentasLoading(false)
     }
@@ -123,8 +137,15 @@ export default function TablaGastos() {
     setNuevoGasto({
       concepto: '',
       monto: '',
-      fecha: new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' }),
-      categoria: categoriasDisponibles.find((category) => category.toLowerCase() === 'alimentación') || categoriasDisponibles[0] || 'Otros',
+      fecha: new Date().toLocaleDateString('sv-SE', {
+        timeZone: 'Europe/Madrid',
+      }),
+      categoria:
+        categoriasDisponibles.find(
+          (category) => category.toLowerCase() === 'alimentación',
+        ) ||
+        categoriasDisponibles[0] ||
+        'Otros',
       cuentaId: '',
       metodo: 'Tarjeta',
       idempotencyKey: crypto.randomUUID(),
@@ -136,38 +157,55 @@ export default function TablaGastos() {
   useEffect(() => {
     const handleQuickCreate = () => abrirNuevoGasto()
     window.addEventListener('finanzas:open-new-expense', handleQuickCreate)
-    return () => window.removeEventListener('finanzas:open-new-expense', handleQuickCreate)
+    return () =>
+      window.removeEventListener('finanzas:open-new-expense', handleQuickCreate)
   }, [abrirNuevoGasto])
   useEffect(() => {
     const applyFocus = (detail = {}) => {
       setFocusedExpense({
-        merchant: String(detail.merchant || '').trim().toLocaleLowerCase('es'),
+        merchant: String(detail.merchant || '')
+          .trim()
+          .toLocaleLowerCase('es'),
         amountCents: Number(detail.amountCents || 0),
       })
       window.__finanzasPendingExpenseFocus = null
     }
     const handleFocusExpense = (event) => applyFocus(event.detail || {})
     window.addEventListener('finanzas:focus-expense', handleFocusExpense)
-    if (window.__finanzasPendingExpenseFocus) applyFocus(window.__finanzasPendingExpenseFocus)
-    return () => window.removeEventListener('finanzas:focus-expense', handleFocusExpense)
+    if (window.__finanzasPendingExpenseFocus)
+      applyFocus(window.__finanzasPendingExpenseFocus)
+    return () =>
+      window.removeEventListener('finanzas:focus-expense', handleFocusExpense)
   }, [])
 
   useEffect(() => {
-    if (!focusedExpense?.merchant || !focusedExpense.amountCents || !gastosMensuales.length) return
+    if (
+      !focusedExpense?.merchant ||
+      !focusedExpense.amountCents ||
+      !gastosMensuales.length
+    )
+      return
     const match = gastosMensuales.find((expense) => {
-      const merchant = String(expense.concepto || '').trim().toLocaleLowerCase('es')
+      const merchant = String(expense.concepto || '')
+        .trim()
+        .toLocaleLowerCase('es')
       const amount = Math.round(Number(expense.monto || 0) * 100)
-      return merchant === focusedExpense.merchant && amount === focusedExpense.amountCents
+      return (
+        merchant === focusedExpense.merchant &&
+        amount === focusedExpense.amountCents
+      )
     })
     if (!match) return
     const month = monthKeyFromDate(match.fecha)
-    if (month) setFiltroMes(month)
+    if (month) {
+      setPeriodType('mes')
+      setPeriodAnchor(month + '-01')
+    }
     window.setTimeout(() => {
       const row = document.querySelector('[data-finanzas-expense-focus="true"]')
       row?.scrollIntoView({ behavior: 'smooth', block: 'center' })
     }, 180)
   }, [focusedExpense, gastosMensuales])
-
 
   const editarGasto = (gasto) => {
     setEditingGastoId(gasto.id)
@@ -186,15 +224,26 @@ export default function TablaGastos() {
   const guardarGasto = async (event) => {
     event.preventDefault()
     const amount = Number(nuevoGasto.monto)
-    if (!nuevoGasto.concepto.trim() || !Number.isFinite(amount) || amount <= 0 || !nuevoGasto.fecha) {
+    if (
+      !nuevoGasto.concepto.trim() ||
+      !Number.isFinite(amount) ||
+      amount <= 0 ||
+      !nuevoGasto.fecha
+    ) {
       setFormError('Completa el concepto, un importe positivo y la fecha.')
       return
     }
-    const cuentaSeleccionada = cuentasUsuario.find((account) => String(account.id) === String(nuevoGasto.cuentaId))
+    const cuentaSeleccionada = cuentasUsuario.find(
+      (account) => String(account.id) === String(nuevoGasto.cuentaId),
+    )
     // Al editar, el servidor valida que la cuenta pertenezca al usuario y siga activa.
     // No bloqueamos por una carrera de carga de la lista local si el movimiento ya
     // conserva un cuentaId válido; en altas nuevas sí exigimos una cuenta cargada y activa.
-    if (!nuevoGasto.cuentaId || (!editingGastoId && (!cuentaSeleccionada || cuentaSeleccionada.isActive === false))) {
+    if (
+      !nuevoGasto.cuentaId ||
+      (!editingGastoId &&
+        (!cuentaSeleccionada || cuentaSeleccionada.isActive === false))
+    ) {
       setFormError('Selecciona una cuenta activa desde la que salió el dinero.')
       return
     }
@@ -206,18 +255,42 @@ export default function TablaGastos() {
         method: editingGastoId ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          ...(editingGastoId ? { id: editingGastoId } : { idempotencyKey: nuevoGasto.idempotencyKey || crypto.randomUUID() }),
+          ...(editingGastoId
+            ? { id: editingGastoId }
+            : {
+                idempotencyKey:
+                  nuevoGasto.idempotencyKey || crypto.randomUUID(),
+              }),
           ...nuevoGasto,
           monto: amount,
         }),
       })
       const result = await response.json()
-      if (!response.ok) throw new Error(result.error || 'No se pudo guardar el gasto.')
+      if (!response.ok)
+        throw new Error(result.error || 'No se pudo guardar el gasto.')
 
-      queryClient.setQueryData(transactionQueryKeys.expenses, (current = []) => editingGastoId
-        ? current.map((item) => item.id === editingGastoId ? result : item)
-        : [result, ...current])
-      setFiltroMes(result.fecha.slice(0, 7))
+      if (editingGastoId) {
+        const previous = (gastosQuery.data || []).find(
+          (item) => item.id === editingGastoId,
+        )
+        // Aprende en segundo plano: no retrasa ni bloquea el guardado.
+        void learnMerchantCategoryFromEdit({
+          supabase,
+          merchant: nuevoGasto.concepto,
+          previousCategory: previous?.categoria,
+          nextCategory: nuevoGasto.categoria,
+        })
+      }
+
+      queryClient.setQueryData(transactionQueryKeys.expenses, (current = []) =>
+        editingGastoId
+          ? current.map((item) => (item.id === editingGastoId ? result : item))
+          : [result, ...current],
+      )
+      if (result.fecha) {
+        setPeriodType('mes')
+        setPeriodAnchor(String(result.fecha).slice(0, 10))
+      }
       setFormOpen(false)
       setEditingGastoId(null)
       setFormError('')
@@ -229,7 +302,11 @@ export default function TablaGastos() {
   }
 
   const eliminarGasto = async (gasto) => {
-    const amountLabel = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(gasto.monto)
+    const amountLabel = new Intl.NumberFormat('es-ES', {
+      style: 'currency',
+      useGrouping: 'always',
+      currency: 'EUR',
+    }).format(gasto.monto)
     const approved = await confirm({
       title: '¿Anular este gasto?',
       description: `«${gasto.concepto}» · ${amountLabel}. Se retirará del saldo y de los totales, pero permanecerá en el historial con estado anulado.`,
@@ -246,8 +323,11 @@ export default function TablaGastos() {
         body: JSON.stringify({ id: gasto.id }),
       })
       const result = await response.json()
-      if (!response.ok) throw new Error(result.error || 'No se pudo anular el gasto.')
-      queryClient.setQueryData(transactionQueryKeys.expenses, (current = []) => current.filter((item) => item.id !== gasto.id))
+      if (!response.ok)
+        throw new Error(result.error || 'No se pudo anular el gasto.')
+      queryClient.setQueryData(transactionQueryKeys.expenses, (current = []) =>
+        current.filter((item) => item.id !== gasto.id),
+      )
     } catch (err) {
       setFormError(err.message || 'No se pudo anular el gasto.')
     } finally {
@@ -255,358 +335,216 @@ export default function TablaGastos() {
     }
   }
 
-  // Los meses disponibles proceden únicamente de movimientos reales contabilizados.
-  const obtenerMesesDisponibles = useMemo(() => {
-    const months = new Set()
-    gastosMensuales.forEach((gasto) => {
-      const value = String(gasto.fecha || '').slice(0, 7)
-      if (/^[0-9]{4}-[0-9]{2}$/.test(value)) months.add(value)
-    })
-    return Array.from(months).sort((a, b) => b.localeCompare(a))
-  }, [gastosMensuales])
-  // 4. Función para formatear mes a texto
-  const formatearMesTexto = (mesFormato) => {
-    if (!mesFormato) return '';
-    const [año, mes] = mesFormato.split('-');
-    const fecha = new Date(año, parseInt(mes) - 1);
-    return fecha.toLocaleDateString('es-ES', { 
-      month: 'long', 
-      year: 'numeric' 
-    });
-  };
+  const today = new Date().toLocaleDateString('sv-SE', {
+    timeZone: 'Europe/Madrid',
+  })
+  const range = useMemo(
+    () => periodRange(periodType, periodAnchor),
+    [periodType, periodAnchor],
+  )
+  const previousRange = useMemo(
+    () => periodRange(periodType, shiftPeriod(periodType, periodAnchor, -1)),
+    [periodType, periodAnchor],
+  )
+  const isCurrentPeriod = range?.start === periodRange(periodType, today)?.start
+  const busqueda = filtroBusqueda.trim().toLocaleLowerCase('es')
 
-  // ========== COMBINAR Y FILTRAR DATOS ==========
-
-  // Combinar TODOS los gastos HISTÓRICOS
   // El histórico de gastos sale únicamente del libro mayor (movimientos contabilizados).
   // Pagos fijos y cuotas son compromisos/estados; no se convierten en cargos de caja.
-  const todosLosGastos = useMemo(() => (
-    gastosMensuales.map((gasto) => ({ ...gasto, origen: 'normal' }))
-  ), [gastosMensuales]);
+  const gastosDelPeriodo = useMemo(
+    () =>
+      gastosMensuales.filter(
+        (gasto) =>
+          inRange(gasto.fecha, range) &&
+          (!filtroMetodo || gasto.metodo === filtroMetodo),
+      ),
+    [gastosMensuales, range, filtroMetodo],
+  )
 
-  const categorias = useMemo(() => uniqueCategoryNames([
-    ...categoriasDisponibles,
-    ...gastosMensuales.map((gasto) => gasto.categoria),
-    nuevoGasto.categoria,
-    filtroCategoria,
-  ]), [categoriasDisponibles, gastosMensuales, nuevoGasto.categoria, filtroCategoria]);
+  const gastosPeriodoAnterior = useMemo(
+    () =>
+      gastosMensuales.filter(
+        (gasto) =>
+          inRange(gasto.fecha, previousRange) &&
+          (!filtroMetodo || gasto.metodo === filtroMetodo),
+      ),
+    [gastosMensuales, previousRange, filtroMetodo],
+  )
 
-  // Filtrar gastos combinados
-  const gastosFiltrados = useMemo(() => {
-    return todosLosGastos.filter(gasto => {
-      if (!gasto.fecha) return false;
-      
-      const mesGasto = monthKeyFromDate(gasto.fecha);
-      if (!mesGasto) return false;
-      
-      const cumpleMes = !filtroMes || mesGasto === filtroMes;
-      const cumpleMetodo = !filtroMetodo || gasto.metodo === filtroMetodo;
-      const cumpleCategoria = !filtroCategoria || gasto.categoria === filtroCategoria;
-      
-      return cumpleMes && cumpleMetodo && cumpleCategoria;
-    });
-  }, [todosLosGastos, filtroMes, filtroMetodo, filtroCategoria]);
+  const categorias = useMemo(
+    () =>
+      uniqueCategoryNames([
+        ...categoriasDisponibles,
+        ...gastosMensuales.map((gasto) => gasto.categoria),
+        nuevoGasto.categoria,
+      ]),
+    [categoriasDisponibles, gastosMensuales, nuevoGasto.categoria],
+  )
 
-  const expenseSummary = useMemo(
+  const categoriasDelPeriodo = useMemo(
+    () => categoriesBySpend(gastosDelPeriodo),
+    [gastosDelPeriodo],
+  )
+
+  const gastosFiltrados = useMemo(
+    () =>
+      gastosDelPeriodo.filter((gasto) => {
+        const categoria =
+          String(gasto.categoria || '').trim() || 'Sin categoría'
+        if (filtroCategoria && categoria !== filtroCategoria) return false
+        if (
+          busqueda &&
+          !String(gasto.concepto || '')
+            .toLocaleLowerCase('es')
+            .includes(busqueda)
+        )
+          return false
+        return true
+      }),
+    [gastosDelPeriodo, filtroCategoria, busqueda],
+  )
+
+  const { total: totalPeriodo, resumenCategorias } = useMemo(
+    () => calculateExpenseSummary(gastosDelPeriodo),
+    [gastosDelPeriodo],
+  )
+  const { total: totalListado } = useMemo(
     () => calculateExpenseSummary(gastosFiltrados),
     [gastosFiltrados],
   )
-  const { total, resumenCategorias, estadisticasPorTipo } = expenseSummary
-  const filtrosActivos = [filtroMes, filtroMetodo, filtroCategoria].filter(Boolean).length
+  const totalAnterior = useMemo(
+    () => calculateExpenseSummary(gastosPeriodoAnterior).total,
+    [gastosPeriodoAnterior],
+  )
+  const variacion = percentChange(totalPeriodo, totalAnterior)
+  const grupos = useMemo(
+    () => groupExpensesByDay(gastosFiltrados, today),
+    [gastosFiltrados, today],
+  )
 
-  // 3. Exportar CSV
-  const exportarCSV = () => {
-    const headers = ['Fecha', 'Concepto', 'Método', 'Categoría', 'Cuenta', 'Monto', 'Origen', 'Progreso'];
-    const filas = gastosFiltrados.map(g => [
-      g.fecha, 
-      g.concepto, 
-      g.metodo, 
-      g.categoria, 
-      g.cuenta, 
-      g.monto, 
-      g.origen || 'normal',
-      g.infoProgreso || ''
-    ].join(','));
-    
-    const csv = [headers.join(','), ...filas].join('\n');
-    
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `gastos_${filtroMes || 'todos'}_${new Date().toISOString().slice(0,10)}.csv`;
-    link.click();
-    
-    setTimeout(() => URL.revokeObjectURL(url), 100);
-  };
+  const cambiarTipoPeriodo = (type) => {
+    setPeriodType(type)
+    setPeriodAnchor(today)
+  }
+
+  // Exportar el periodo y los filtros visibles (informe de Excel o CSV).
+  const exportar = (format) => exportMovements(gastosFiltrados, range, format)
 
   // ========== ESTADOS DE CARGA ==========
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center">
-        <div className="text-center">
-          <RefreshCw className="h-12 w-12 text-red-400 animate-spin mx-auto mb-4" />
-          <p className="text-slate-400 text-lg">Cargando datos financieros...</p>
-          <p className="text-slate-400 text-sm mt-2">Movimientos reales registrados en tus cuentas</p>
-        </div>
+      <div
+        role="status"
+        className="mx-auto w-full max-w-3xl animate-pulse space-y-4 pt-2"
+      >
+        <div className="h-11 rounded-xl bg-slate-900" />
+        <div className="h-24 rounded-2xl bg-slate-900" />
+        <div className="h-64 rounded-2xl bg-slate-900" />
+        <span className="sr-only">Cargando tus gastos…</span>
       </div>
-    );
+    )
   }
 
   if (error) {
     return (
-      <div className="min-h-screen bg-slate-950 p-6">
-        <div className="max-w-2xl mx-auto mt-20">
-          <div className="bg-red-900/20 border border-red-800/30 rounded-xl p-6">
-            <div className="flex items-center gap-3 mb-4">
-              <AlertCircle className="h-8 w-8 text-red-400" />
-              <h2 className="text-xl font-bold text-white">Error al cargar datos</h2>
-            </div>
-            <p className="text-slate-300 mb-4">{error}</p>
-            <button
-              onClick={() => window.location.reload()}
-              className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium transition"
-            >
-              Reintentar
-            </button>
-          </div>
+      <div className="mx-auto mt-10 max-w-2xl rounded-2xl border border-rose-400/20 bg-rose-500/[0.06] p-6">
+        <div className="mb-3 flex items-center gap-3">
+          <AlertCircle className="h-6 w-6 text-rose-300" />
+          <h2 className="text-lg font-semibold text-slate-100">
+            No se pudieron cargar tus gastos
+          </h2>
         </div>
+        <p className="mb-4 text-sm text-slate-300">{error}</p>
+        <button
+          onClick={() => window.location.reload()}
+          className="min-h-11 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-950"
+        >
+          Reintentar
+        </button>
       </div>
-    );
+    )
+  }
+
+  const cerrarFormulario = () => {
+    setFormOpen(false)
+    setEditingGastoId(null)
   }
 
   // ========== RENDER ==========
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6 px-1 pb-10 sm:px-0">
+    <div className="mx-auto w-full max-w-3xl space-y-5 pb-10">
       {formError && !formOpen && (
-        <p role="alert" className="rounded-xl border border-rose-800/50 bg-rose-950/30 px-4 py-3 text-sm text-rose-200">{formError}</p>
-      )}
-      {/* CABECERA PREMIUM */}
-      <section className="relative isolate overflow-hidden rounded-[26px] border border-slate-800/90 bg-gradient-to-br from-[#101b2d] via-slate-900 to-[#271a2a] p-5 shadow-2xl shadow-black/20 sm:p-7">
-        <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-rose-500/10 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 left-1/3 h-48 w-48 rounded-full bg-emerald-500/5 blur-3xl" />
-        <div className="relative flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
-          <div className="min-w-0 flex-1">
-            <div className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-rose-300"><span className="h-2 w-2 rounded-full bg-rose-400 shadow-[0_0_12px_rgba(251,113,133,0.8)]" /> Control de salidas</div>
-            <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">Gastos</h1>
-            <p className="mt-1.5 max-w-xl text-sm text-slate-400">Una visión clara de cada salida de dinero y de cómo se distribuye.</p>
-            <div className="mt-6 flex flex-wrap items-end gap-x-8 gap-y-4">
-              <div>
-                <p className="mb-1 text-xs font-medium uppercase tracking-wider text-slate-400">{filtroMes ? formatearMesTexto(filtroMes) : 'Total histórico filtrado'}</p>
-                <p className="text-4xl font-bold tracking-tight tabular-nums text-rose-300 sm:text-5xl">−€{total.toFixed(2)}</p>
-              </div>
-              <div className="hidden h-12 w-px bg-slate-700 sm:block" />
-              <div className="pb-1">
-                <p className="text-xs font-medium uppercase tracking-wider text-slate-400">Movimientos</p>
-                <p className="mt-1 text-2xl font-semibold tabular-nums text-white">{gastosFiltrados.length}</p>
-              </div>
-              <div className="pb-1">
-                <p className="text-xs font-medium uppercase tracking-wider text-slate-400">Promedio por gasto</p>
-                <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-200">€{(gastosFiltrados.length ? total / gastosFiltrados.length : 0).toFixed(2)}</p>
-              </div>
-            </div>
-          </div>
-          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row xl:min-w-[250px] xl:flex-col">
-            <button onClick={abrirNuevoGasto} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 text-sm font-semibold text-white shadow-lg shadow-emerald-950/30 transition hover:-translate-y-0.5 hover:bg-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-400/50"><Plus className="h-4 w-4" />Nuevo gasto</button>
-            <button onClick={exportarCSV} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-700/80 bg-slate-950/40 px-5 py-3.5 text-sm font-semibold text-slate-200 transition hover:border-slate-500 hover:bg-slate-800"><Download className="h-4 w-4" />Exportar movimientos</button>
-          </div>
-        </div>
-        <div className="relative mt-6 flex flex-col gap-2 border-t border-slate-700/70 pt-4 text-xs leading-relaxed text-slate-400 sm:flex-row sm:items-center">
-          <span className="inline-flex shrink-0 items-center gap-2 font-semibold text-slate-300"><Shield className="h-3.5 w-3.5 text-emerald-400" /> Datos contabilizados</span>
-          <span className="hidden text-slate-400 sm:inline">·</span>
-          <span>Solo se muestran cargos reales registrados en tus cuentas. Los vencimientos y cuotas pendientes no se descuentan hasta contabilizarse.</span>
-        </div>
-      </section>
-
-      {formOpen && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/80 p-3 backdrop-blur-sm sm:p-6" role="presentation" onMouseDown={(event) => {
-          if (event.target === event.currentTarget && !saving) { setFormOpen(false); setEditingGastoId(null) }
-        }}>
-          <form onSubmit={guardarGasto} role="dialog" aria-modal="true" aria-labelledby="expense-dialog-title" className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl sm:p-6">
-            <div className="mb-5 flex items-start justify-between gap-4 border-b border-slate-800 pb-4">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-400">Libro de gastos</p>
-                <h2 id="expense-dialog-title" className="mt-1 text-xl font-semibold text-white">{editingGastoId ? 'Editar gasto' : 'Registrar gasto'}</h2>
-                <p className="mt-1 text-sm text-slate-400">El movimiento se reflejará en el saldo de la cuenta seleccionada.</p>
-              </div>
-              <button type="button" onClick={() => { setFormOpen(false); setEditingGastoId(null) }} className="rounded-xl border border-slate-700 p-2 text-slate-400 transition hover:bg-slate-800 hover:text-white" aria-label="Cerrar formulario"><X className="h-5 w-5" /></button>
-            </div>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <label className="text-sm font-medium text-slate-300 md:col-span-2">Concepto
-                <input required value={nuevoGasto.concepto} onChange={(e) => setNuevoGasto({ ...nuevoGasto, concepto: e.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" placeholder="Ej. Compra de comida" />
-              </label>
-              <label className="text-sm font-medium text-slate-300">Importe (€)
-                <input required type="number" min="0.01" step="0.01" value={nuevoGasto.monto} onChange={(e) => setNuevoGasto({ ...nuevoGasto, monto: e.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" />
-              </label>
-              <label className="text-sm font-medium text-slate-300">Fecha
-                <FinanceDatePicker required value={nuevoGasto.fecha} onChange={(e) => setNuevoGasto({ ...nuevoGasto, fecha: e.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"  type="date" />
-              </label>
-              <label className="text-sm font-medium text-slate-300">Categoría
-                <FinanceSelect value={nuevoGasto.categoria} onChange={(e) => setNuevoGasto({ ...nuevoGasto, categoria: e.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20">
-                  {categorias.map((category) => <option key={category} value={category}>{category}</option>)}
-                </FinanceSelect>
-              </label>
-              <label className="text-sm font-medium text-slate-300">¿De qué cuenta salió el dinero?
-                <FinanceSelect required value={nuevoGasto.cuentaId} onChange={(e) => setNuevoGasto({ ...nuevoGasto, cuentaId: e.target.value })} disabled={cuentasLoading || (!editingGastoId && !cuentasUsuario.some((account) => account.isActive !== false)) || (Boolean(editingGastoId) && cuentasUsuario.length === 0)} className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 disabled:opacity-60">
-                  <option value="">{cuentasLoading ? 'Cargando cuentas…' : cuentasUsuario.length ? 'Selecciona una cuenta' : 'No hay cuentas disponibles'}</option>
-                  {cuentasUsuario.filter((account) => account.isActive !== false || account.id === nuevoGasto.cuentaId).map((account) => <option key={account.id} value={account.id} disabled={account.isActive === false}>{account.name}{account.isActive === false ? ' · Desactivada' : ''} · {account.currencyCode || 'EUR'}</option>)}
-                </FinanceSelect>
-                <span className="mt-1 block text-xs font-normal text-slate-400">El importe se descontará del saldo de esta cuenta.</span>
-                {cuentasError && (
-                  <span role="alert" className="mt-2 flex flex-wrap items-center gap-2 text-xs font-normal text-rose-300">
-                    {cuentasError}
-                    <button type="button" onClick={() => void cargarCuentasUsuario()} className="rounded-lg border border-rose-700/60 px-2 py-1 font-semibold text-rose-200 hover:bg-rose-950/40">Volver a cargar</button>
-                  </span>
-                )}
-              </label>
-              <label className="text-sm font-medium text-slate-300">Método de pago
-                <FinanceSelect value={nuevoGasto.metodo} onChange={(e) => setNuevoGasto({ ...nuevoGasto, metodo: e.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"><option>Tarjeta</option><option>Transferencia</option><option>Bizum</option><option>Efectivo</option></FinanceSelect>
-              </label>
-            </div>
-            {formError && <p role="alert" className="mt-4 rounded-xl border border-rose-800/50 bg-rose-950/30 px-3 py-2.5 text-sm text-rose-200">{formError}</p>}
-            <div className="mt-6 flex flex-col-reverse gap-2 border-t border-slate-800 pt-4 sm:flex-row sm:justify-end">
-              <button type="button" onClick={() => { setFormOpen(false); setEditingGastoId(null); setFormError('') }} className="rounded-xl border border-slate-700 px-4 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-slate-800">Cancelar</button>
-              <button type="submit" disabled={saving} className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"><Save className="h-4 w-4" />{saving ? 'Guardando…' : editingGastoId ? 'Guardar cambios' : 'Registrar gasto'}</button>
-            </div>
-          </form>
-        </div>
+        <p
+          role="alert"
+          className="rounded-xl border border-rose-800/50 bg-rose-950/30 px-4 py-3 text-sm text-rose-200"
+        >
+          {formError}
+        </p>
       )}
 
-      <ExpenseFilters
-        filtrosActivos={filtrosActivos}
-        setFiltroMes={setFiltroMes}
-        setFiltroMetodo={setFiltroMetodo}
-        setFiltroCategoria={setFiltroCategoria}
-        filtroMes={filtroMes}
-        obtenerMesesDisponibles={obtenerMesesDisponibles}
-        formatearMesTexto={formatearMesTexto}
-        filtroMetodo={filtroMetodo}
-        filtroCategoria={filtroCategoria}
-        categorias={categorias}
+      <ExpensePeriodHeader
+        periodType={periodType}
+        periodAnchor={periodAnchor}
+        setPeriodAnchor={setPeriodAnchor}
+        cambiarTipoPeriodo={cambiarTipoPeriodo}
+        today={today}
+        isCurrentPeriod={isCurrentPeriod}
+        busquedaAbierta={busquedaAbierta}
+        setBusquedaAbierta={setBusquedaAbierta}
+        filtroBusqueda={filtroBusqueda}
+        setFiltroBusqueda={setFiltroBusqueda}
+        abrirNuevoGasto={abrirNuevoGasto}
+        totalPeriodo={totalPeriodo}
+        movimientos={gastosDelPeriodo.length}
+        variacion={variacion}
       />
 
-      {resumenCategorias.length > 0 && (
-        <section className="rounded-2xl border border-slate-800/90 bg-[#0f1a2a] p-4 shadow-lg shadow-black/10 sm:p-5">
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <div>
-              <h2 className="text-sm font-semibold text-white">En qué se va tu dinero</h2>
-              <p className="mt-1 text-xs text-slate-400">Categorías principales del periodo seleccionado</p>
-            </div>
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-500/10 text-rose-300"><PieChart className="h-4 w-4" /></span>
-          </div>
-          <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
-            {resumenCategorias.map((item) => {
-              const porcentaje = total > 0 ? Math.round((item.importe / total) * 100) : 0;
-              return (
-                <div key={item.categoria} className="min-w-0">
-                  <div className="mb-2 flex items-center justify-between gap-3 text-xs">
-                    <span className="truncate font-semibold text-slate-200">{item.categoria}</span>
-                    <span className="shrink-0 tabular-nums text-slate-400">
-                      {'€' + item.importe.toFixed(2)} <span className="text-slate-400">· {porcentaje}%</span>
-                    </span>
-                  </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-slate-800">
-                    <div className="h-full rounded-full bg-gradient-to-r from-rose-500 to-orange-400 transition-all duration-300" style={{ width: porcentaje + '%' }} />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
+      {formOpen && (
+        <ExpenseFormDialog
+          nuevoGasto={nuevoGasto}
+          setNuevoGasto={setNuevoGasto}
+          editingGastoId={editingGastoId}
+          saving={saving}
+          formError={formError}
+          categorias={categorias}
+          cuentasUsuario={cuentasUsuario}
+          cuentasLoading={cuentasLoading}
+          cuentasError={cuentasError}
+          cargarCuentasUsuario={cargarCuentasUsuario}
+          guardarGasto={guardarGasto}
+          onClose={cerrarFormulario}
+          onCancel={() => {
+            cerrarFormulario()
+            setFormError('')
+          }}
+        />
       )}
 
-      {/* HISTORIAL DE GASTOS */}
-      <section aria-label="Todos los gastos" className="min-w-0 overflow-hidden rounded-2xl border border-slate-800/90 bg-[#0f1a2a] shadow-xl shadow-black/10">
-        <div className="flex flex-col gap-3 border-b border-slate-800/80 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-base font-semibold text-white">
-                {filtroMes ? 'Gastos de ' + formatearMesTexto(filtroMes) : 'Todos los gastos'}
-              </h2>
-              <span className="rounded-full border border-slate-700 bg-slate-900 px-2.5 py-1 text-[10px] font-semibold tabular-nums text-slate-300">
-                {gastosFiltrados.length} {gastosFiltrados.length === 1 ? 'movimiento' : 'movimientos'}
-              </span>
-            </div>
-            <p className="mt-1 text-xs text-slate-400">Un listado claro de tus salidas registradas</p>
-          </div>
-          <div className="flex items-center justify-between gap-3 sm:justify-end">
-            <span className="text-xs text-slate-400">Total del listado</span>
-            <strong className="text-sm font-bold tabular-nums text-rose-300">−€{total.toFixed(2)}</strong>
-          </div>
-        </div>
+      <ExpenseCategoryFilters
+        categoriasDelPeriodo={categoriasDelPeriodo}
+        filtroCategoria={filtroCategoria}
+        setFiltroCategoria={setFiltroCategoria}
+        resumenCategorias={resumenCategorias}
+        totalPeriodo={totalPeriodo}
+      />
 
-        {gastosFiltrados.length === 0 ? (
-          <div className="px-5 py-12 text-center">
-            <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-800 text-slate-400">
-              <Receipt className="h-5 w-5" />
-            </span>
-            <p className="mt-3 text-sm font-semibold text-slate-200">No hay gastos para mostrar</p>
-            <p className="mt-1 text-xs text-slate-400">Prueba a cambiar los filtros o registra un nuevo gasto.</p>
-          </div>
-        ) : (
-          <div role="list" aria-label="Movimientos de gastos" className="divide-y divide-slate-800/80">
-            {gastosFiltrados.map((gasto) => {
-              const cuentaNombre = String(gasto.cuenta || '').trim();
-              const focused = focusedExpense
-                && String(gasto.concepto || '').trim().toLocaleLowerCase('es') === focusedExpense.merchant
-                && Math.round(Number(gasto.monto || 0) * 100) === focusedExpense.amountCents;
-              return (
-                <article
-                  role="listitem"
-                  key={gasto.id}
-                  data-finanzas-expense-focus={focused ? 'true' : undefined}
-                  className={`flex min-w-0 items-center gap-3 px-4 py-3.5 transition-colors sm:px-5 ${focused ? 'bg-emerald-500/10 ring-1 ring-inset ring-emerald-400/50' : 'hover:bg-slate-800/30'}`}
-                >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-rose-400/15 bg-rose-500/10 text-rose-300">
-                    <Receipt className="h-[18px] w-[18px]" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex min-w-0 flex-wrap items-center gap-2">
-                      <p className="max-w-full truncate text-sm font-semibold text-slate-100">{gasto.concepto}</p>
-                      <span className="max-w-full truncate rounded-md bg-slate-800 px-2 py-0.5 text-[10px] font-medium text-slate-300">{gasto.categoria || 'Sin categoría'}</span>
-                    </div>
-                    <p className="mt-1 truncate text-[11px] text-slate-400">
-                      <span>{String(gasto.fecha || '').slice(0, 10)}</span>
-                      <span className="px-1.5 text-slate-700">·</span>
-                      <span aria-label="Cuenta de salida">{cuentaNombre || 'Sin cuenta registrada'}</span>
-                      <span className="px-1.5 text-slate-700">·</span>
-                      <span>{gasto.metodo || 'Sin método'}</span>
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 flex-col items-end gap-2 sm:flex-row sm:items-center">
-                    <strong className="whitespace-nowrap text-sm font-bold tabular-nums text-rose-300">−€{Number(gasto.monto || 0).toFixed(2)}</strong>
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        disabled={saving}
-                        onClick={() => editarGasto(gasto)}
-                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700 text-slate-400 transition hover:border-sky-500/40 hover:bg-sky-500/10 hover:text-sky-300 disabled:opacity-40"
-                        title="Editar gasto"
-                        aria-label={`Editar gasto ${gasto.concepto || ''}`}
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        disabled={saving}
-                        onClick={() => eliminarGasto(gasto)}
-                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700 text-slate-400 transition hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-300 disabled:opacity-40"
-                        title="Anular gasto"
-                        aria-label={`Anular gasto ${gasto.concepto || ''}`}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
-        <div className="border-t border-slate-800/80 bg-slate-950/30 px-4 py-2.5 sm:px-5">
-          <p className="text-[11px] text-slate-400">Solo se muestran cargos contabilizados en tus cuentas. Las cuotas y vencimientos pendientes no aparecen como gastos.</p>
-        </div>
-      </section>
+      <ExpenseList
+        filtroMetodo={filtroMetodo}
+        setFiltroMetodo={setFiltroMetodo}
+        exportar={exportar}
+        exporting={exporting}
+        exportStatus={exportStatus}
+        clearExportStatus={clearExportStatus}
+        gastosFiltrados={gastosFiltrados}
+        grupos={grupos}
+        focusedExpense={focusedExpense}
+        saving={saving}
+        editarGasto={editarGasto}
+        eliminarGasto={eliminarGasto}
+        filtroCategoria={filtroCategoria}
+        busqueda={busqueda}
+        totalListado={totalListado}
+      />
     </div>
-  );
+  )
 }

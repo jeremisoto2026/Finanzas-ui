@@ -14,7 +14,9 @@ const ConfirmationDialogContext = createContext(null)
 export function useConfirmationDialog() {
   const context = useContext(ConfirmationDialogContext)
   if (!context) {
-    throw new Error('useConfirmationDialog debe utilizarse dentro de ConfirmationDialogProvider.')
+    throw new Error(
+      'useConfirmationDialog debe utilizarse dentro de ConfirmationDialogProvider.',
+    )
   }
   return context.confirm
 }
@@ -25,21 +27,26 @@ export function ConfirmationDialogProvider({ children }) {
   const cancelButtonRef = useRef(null)
   const previousFocusRef = useRef(null)
 
-  const confirm = useCallback((options = {}) => new Promise((resolve) => {
-    // Only one confirmation can be open at a time.
-    if (resolveRef.current) {
-      resolve(false)
-      return
-    }
+  const confirm = useCallback(
+    (options = {}) =>
+      new Promise((resolve) => {
+        // Only one confirmation can be open at a time.
+        if (resolveRef.current) {
+          resolve(false)
+          return
+        }
 
-    resolveRef.current = resolve
-    setDialog({
-      title: options.title || '¿Eliminar este registro?',
-      description: options.description || 'Esta acción no se puede deshacer.',
-      confirmLabel: options.confirmLabel || 'Eliminar',
-      cancelLabel: options.cancelLabel || 'Cancelar',
-    })
-  }), [])
+        resolveRef.current = resolve
+        setDialog({
+          title: options.title || '¿Eliminar este registro?',
+          description:
+            options.description || 'Esta acción no se puede deshacer.',
+          confirmLabel: options.confirmLabel || 'Eliminar',
+          cancelLabel: options.cancelLabel || 'Cancelar',
+        })
+      }),
+    [],
+  )
 
   const settle = useCallback((approved) => {
     const resolve = resolveRef.current
@@ -66,17 +73,23 @@ export function ConfirmationDialogProvider({ children }) {
     return () => {
       window.removeEventListener('keydown', onKeyDown)
       document.body.style.overflow = ''
-      if (previousFocusRef.current && typeof previousFocusRef.current.focus === 'function') {
+      if (
+        previousFocusRef.current &&
+        typeof previousFocusRef.current.focus === 'function'
+      ) {
         previousFocusRef.current.focus()
       }
     }
   }, [dialog, settle])
 
-  useEffect(() => () => {
-    const resolve = resolveRef.current
-    resolveRef.current = null
-    resolve?.(false)
-  }, [])
+  useEffect(
+    () => () => {
+      const resolve = resolveRef.current
+      resolveRef.current = null
+      resolve?.(false)
+    },
+    [],
+  )
 
   const value = useMemo(() => ({ confirm }), [confirm])
 
@@ -105,13 +118,19 @@ export function ConfirmationDialogProvider({ children }) {
                 <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-rose-300">
                   Confirmación
                 </p>
-                <h2 id="finance-confirmation-title" className="mt-1 text-lg font-semibold text-white">
+                <h2
+                  id="finance-confirmation-title"
+                  className="mt-1 text-lg font-semibold text-white"
+                >
                   {dialog.title}
                 </h2>
               </div>
             </div>
 
-            <p id="finance-confirmation-description" className="mt-4 text-sm leading-6 text-slate-300">
+            <p
+              id="finance-confirmation-description"
+              className="mt-4 text-sm leading-6 text-slate-300"
+            >
               {dialog.description}
             </p>
 

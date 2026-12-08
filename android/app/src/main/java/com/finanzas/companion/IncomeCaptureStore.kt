@@ -19,6 +19,7 @@ data class LocalIncomeCandidate(
 )
 
 class IncomeCaptureStore(context: Context) {
+    private val redactPeople = NotificationPrivacySettingsStore(context).shouldRedactPeople()
     private val encrypted = EncryptedPreferences(
         context = context,
         namespace = "finanzas_local_income_candidates",
@@ -47,13 +48,13 @@ class IncomeCaptureStore(context: Context) {
             id = candidateId,
             source = source,
             amountCents = classification.amountCents,
-            currencyCode = "EUR",
+            currencyCode = classification.currencyCode,
             occurredAtMillis = occurredAtMillis,
             reason = classification.reason.take(240),
             notificationKey = notificationKey,
             suggestedCategory = classification.suggestedCategory,
             classificationConfidence = classification.classificationConfidence.coerceIn(0.0, 1.0),
-            rawNotificationText = rawNotificationText.take(4_000)
+            rawNotificationText = NotificationRedactor.redact(rawNotificationText, redactPeople)
         ))
         persist(items)
         return true
@@ -62,7 +63,7 @@ class IncomeCaptureStore(context: Context) {
     @Synchronized
     fun readAll(): List<LocalIncomeCandidate> {
         val raw = encrypted.getString(KEY) ?: return emptyList()
-        return try {
+        val candidates = try {
             val array = JSONArray(raw)
             buildList {
                 for (index in 0 until array.length()) {
@@ -82,13 +83,18 @@ class IncomeCaptureStore(context: Context) {
                         notificationKey = item.optString("notificationKey").takeIf { it.isNotBlank() && it != "null" },
                         suggestedCategory = item.optString("suggestedCategory").takeIf { it.isNotBlank() && it != "null" },
                         classificationConfidence = item.optDouble("classificationConfidence", 0.0).coerceIn(0.0, 1.0),
-                        rawNotificationText = item.optString("rawNotificationText").take(4_000)
+                        rawNotificationText = NotificationRedactor.redact(item.optString("rawNotificationText"), redactPeople)
                     ))
                 }
-            }.sortedByDescending { it.occurredAtMillis }
+            }
         } catch (_: Exception) {
             emptyList()
         }
+
+        // Rewrite legacy encrypted queues so previously retained raw notification
+        // text is replaced by the current redacted representation on first read.
+        persist(candidates)
+        return candidates.sortedByDescending { it.occurredAtMillis }
     }
 
     @Synchronized

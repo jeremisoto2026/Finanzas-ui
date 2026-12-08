@@ -27,7 +27,7 @@ En Android el usuario concede el permiso de acceso a notificaciones y elige las 
 
 La sincronización autenticada transmite datos interpretados a Supabase. El texto original no se persiste como texto íntegro en la bandeja remota; no obstante, la versión actual de la función de sincronización puede recibir temporalmente el texto original para clasificarlo. Por ello, no debe afirmarse que el texto nunca sale del dispositivo.
 
-La tarea 7A del plan contempla añadir redacción determinista de datos sensibles antes de utilizar texto en el procesamiento de IA.
+Antes de cualquier uso del texto, el servidor aplica una redacción determinista (`notification-redactor.js`) que sustituye datos sensibles, como nombres de personas, números de cuenta o tarjeta y correos, por marcadores.
 
 ## 4. Procesamiento mediante inteligencia artificial
 
@@ -49,6 +49,7 @@ La IA genera sugerencias. **No registra ni contabiliza automáticamente movimien
 - **Cloudflare Workers AI / Google Gemini:** proveedores externos que pueden recibir los datos descritos en el apartado 4 cuando el consentimiento está activo.
 - **Firebase Cloud Messaging (FCM):** entrega de notificaciones push en Android. Se almacena el token técnico necesario para dirigir avisos al dispositivo.
 - **Web Push:** utiliza suscripciones del navegador y claves VAPID para entregar avisos en navegadores compatibles.
+- **Sentry (opcional, solo si el responsable lo configura):** recibe informes de errores técnicos de la app. El informe no incluye usuario, IP, correo, importes, clics ni direcciones con parámetros; estos datos se eliminan en el dispositivo antes del envío. Se recomienda la región de datos de la UE.
 
 Antes de publicar se deben confirmar los contratos de encargado del tratamiento, ubicación de tratamiento, transferencias internacionales, subencargados y garantías aplicables de cada proveedor.
 
@@ -78,7 +79,7 @@ Se aplican controles como autenticación, RLS en Supabase, separación entre Pre
 
 ## 9. Menores y uso permitido
 
-- Edad mínima y tratamiento de datos de menores: **[DETERMINAR JURÍDICAMENTE]**.
+- Edad mínima y tratamiento de datos de menores: **[DETERMINAR JURÍDICAMENTE]** (propuesta: 18 años, por tratarse de una app de finanzas).
 - La aplicación no debe solicitar contraseñas bancarias ni credenciales de acceso a la banca.
 - El usuario debe poder retirar el permiso de lectura de notificaciones desde Android y desactivar las aplicaciones bancarias autorizadas.
 

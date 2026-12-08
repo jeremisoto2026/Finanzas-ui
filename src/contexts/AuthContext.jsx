@@ -10,6 +10,8 @@ import NativeReminderSync from '@/components/NativeReminderSync'
 import FcmPushSync from '@/components/FcmPushSync'
 import FirstLoginPermissions from '@/components/FirstLoginPermissions'
 import FirstLoginWebSetup from '@/components/FirstLoginWebSetup'
+import { clearBalanceWidget } from '@/lib/native-widget'
+import FirstStepsSetup from '@/components/FirstStepsSetup'
 
 const AuthContext = createContext(null)
 const LocalCaptures = registerPlugin('LocalCaptures')
@@ -27,7 +29,9 @@ export function AuthProvider({ children }) {
       setLoading(false)
     })
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession)
       setLoading(false)
     })
@@ -38,38 +42,57 @@ export function AuthProvider({ children }) {
     }
   }, [])
 
-  const value = useMemo(() => ({
-    session,
-    user: session?.user || null,
-    loading,
-    signIn: (email, password) => supabase.auth.signInWithPassword({ email, password }),
-    signUp: (email, password) => supabase.auth.signUp({
-      email,
-      password,
-      options: { emailRedirectTo: window.location.origin },
-    }),
-    signInWithGoogle: async () => {
-      if (Capacitor.getPlatform() === 'android') {
-        const { idToken } = await LocalCaptures.signInWithGoogle()
-        if (!idToken) throw new Error('Google no devolvió un token de acceso.')
-        return supabase.auth.signInWithIdToken({ provider: 'google', token: idToken })
-      }
-      return supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo: window.location.origin },
-      })
-    },
-    signOut: async () => {
-      if (Capacitor.getPlatform() === 'android') {
-        const { data: { user } } = await supabase.auth.getUser()
-        if (user) {
-          const { error } = await supabase.from('fcm_push_tokens').delete().eq('user_id', user.id)
-          if (error) console.warn('No se pudo retirar el token FCM al cerrar sesión:', error.message)
+  const value = useMemo(
+    () => ({
+      session,
+      user: session?.user || null,
+      loading,
+      signIn: (email, password) =>
+        supabase.auth.signInWithPassword({ email, password }),
+      signUp: (email, password) =>
+        supabase.auth.signUp({
+          email,
+          password,
+          options: { emailRedirectTo: window.location.origin },
+        }),
+      signInWithGoogle: async () => {
+        if (Capacitor.getPlatform() === 'android') {
+          const { idToken } = await LocalCaptures.signInWithGoogle()
+          if (!idToken)
+            throw new Error('Google no devolvió un token de acceso.')
+          return supabase.auth.signInWithIdToken({
+            provider: 'google',
+            token: idToken,
+          })
         }
-      }
-      return supabase.auth.signOut()
-    },
-  }), [session, loading])
+        return supabase.auth.signInWithOAuth({
+          provider: 'google',
+          options: { redirectTo: window.location.origin },
+        })
+      },
+      signOut: async () => {
+        if (Capacitor.getPlatform() === 'android') {
+          await clearBalanceWidget()
+          const {
+            data: { user },
+          } = await supabase.auth.getUser()
+          if (user) {
+            const { error } = await supabase
+              .from('fcm_push_tokens')
+              .delete()
+              .eq('user_id', user.id)
+            if (error)
+              console.warn(
+                'No se pudo retirar el token FCM al cerrar sesión:',
+                error.message,
+              )
+          }
+        }
+        return supabase.auth.signOut()
+      },
+    }),
+    [session, loading],
+  )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
@@ -82,7 +105,13 @@ export function useAuth() {
 
 function AuthScreen() {
   const { signIn, signUp, signInWithGoogle } = useAuth()
-  return <LandingPage signIn={signIn} signUp={signUp} signInWithGoogle={signInWithGoogle} />
+  return (
+    <LandingPage
+      signIn={signIn}
+      signUp={signUp}
+      signInWithGoogle={signInWithGoogle}
+    />
+  )
 }
 
 function AuthenticatedFinanceApp() {
@@ -99,13 +128,16 @@ function AuthenticatedFinanceApp() {
       // The auth.users trigger creates profiles and seeds the default catalogue.
       // The client performs only a lightweight readiness check; it never
       // races other devices to create categories during each sign-in.
-      const { data: profile, error: profileError } = await supabase.from('profiles')
+      const { data: profile, error: profileError } = await supabase
+        .from('profiles')
         .select('id')
         .eq('id', user.id)
         .maybeSingle()
       if (profileError) throw profileError
       if (!profile?.id) {
-        throw new Error('Tu perfil todavía no está preparado. Cierra sesión e inténtalo de nuevo.')
+        throw new Error(
+          'Tu perfil todavía no está preparado. Cierra sesión e inténtalo de nuevo.',
+        )
       }
     }
     initializeProfile()
@@ -113,23 +145,38 @@ function AuthenticatedFinanceApp() {
         if (alive) setProfileReady(true)
       })
       .catch((error) => {
-        if (alive) setProfileError('No se pudo preparar tu perfil y las categorías: ' + error.message)
+        if (alive)
+          setProfileError(
+            'No se pudo preparar tu perfil y las categorías: ' + error.message,
+          )
       })
 
-    return () => { alive = false }
+    return () => {
+      alive = false
+    }
   }, [user.id])
 
   if (profileError) {
     return (
       <main className="min-h-screen bg-slate-950 p-8 text-center text-red-300">
         <p>{profileError}</p>
-        <button onClick={() => signOut()} className="mt-4 rounded-lg bg-slate-800 px-4 py-2 text-white">Cerrar sesión</button>
+        <button
+          onClick={() => signOut()}
+          className="mt-4 rounded-lg bg-slate-800 px-4 py-2 text-white"
+        >
+          Cerrar sesión
+        </button>
       </main>
     )
   }
 
   if (!profileReady) {
-    return <main className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-300"><Loader2 className="mr-2 h-5 w-5 animate-spin" /> Preparando tu espacio en Finanzas…</main>
+    return (
+      <main className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-300">
+        <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Preparando tu espacio
+        en Finanzas…
+      </main>
+    )
   }
 
   return (
@@ -139,6 +186,7 @@ function AuthenticatedFinanceApp() {
       <FcmPushSync userId={user.id} />
       <FirstLoginPermissions userId={user.id} />
       <FirstLoginWebSetup userId={user.id} />
+      <FirstStepsSetup userId={user.id} />
       <div className="relative">
         <Layout onSignOut={() => signOut()} />
       </div>
@@ -148,6 +196,11 @@ function AuthenticatedFinanceApp() {
 
 export function AuthGate() {
   const { user, loading } = useAuth()
-  if (loading) return <main className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-300"><Loader2 className="mr-2 h-5 w-5 animate-spin" /> Comprobando sesión…</main>
+  if (loading)
+    return (
+      <main className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-300">
+        <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Comprobando sesión…
+      </main>
+    )
   return user ? <AuthenticatedFinanceApp /> : <AuthScreen />
 }

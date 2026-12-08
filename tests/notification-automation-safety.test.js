@@ -3,10 +3,22 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
+import { createSourceReader } from './helpers/source-text.js'
 import { classifyIncomeNotice, classifyExplicitBankNotificationDirection } from '../supabase/functions/notification-capture-sync/finance-intelligence.js'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const read = (path) => readFileSync(resolve(root, path), 'utf8')
+const read = createSourceReader(root)
+
+// La pantalla de capturas reparte su lógica entre la página y sus hooks.
+const readCaptureScreen = () =>
+  [
+    'src/pages/CapturasAutomaticas.jsx',
+    'src/hooks/capturas/useCaptureInbox.js',
+    'src/hooks/capturas/usePurchaseReview.js',
+    'src/hooks/capturas/useIncomeReview.js',
+  ]
+    .map((path) => read(path))
+    .join(' ')
 
 test('una captura local antigua sin sources no bloquea el lote y solo recupera etiquetas BBVA/Revolut', () => {
   const edge = read('supabase/functions/notification-capture-sync/index.ts')
@@ -34,7 +46,7 @@ test('cada app bancaria se asigna a una cuenta y Google Wallet se rechaza', () =
   assert.doesNotMatch(source, /card_last4|cardLast4/)
 })
 test('la configuración bancaria unificada crea o reutiliza cuentas sin vinculación manual', () => {
-  const screen = read('src/pages/CapturasAutomaticas.jsx')
+  const screen = readCaptureScreen()
   const reviewUi = read('src/components/notifications/PendingMovementsReview.jsx')
   const setup = read('src/components/BankAppAuthorizationSetup.jsx')
   const provisioning = read('src/lib/bank-account-provisioning.js')
@@ -60,13 +72,14 @@ test('la configuración bancaria unificada crea o reutiliza cuentas sin vinculac
   assert.match(provisioning, /authorizedPackages\.map\(bankSourceKeyForPackage\)/)
   assert.match(provisioning, /onConflict: 'user_id,source_app'/)
   assert.match(provisioning, /authorizedPackages\.map\(bankSourceKeyForPackage\)/)
-  assert.match(reviewUi, /No se envía el texto completo del aviso ni se solicitan o almacenan datos de tarjetas bancarias/)
+  assert.match(reviewUi, /El texto del aviso solo se envía a Cloudflare cuando has dado consentimiento para IA/)
+  assert.match(reviewUi, /sin consentimiento, el texto no se envía/)
   assert.match(reviewUi, /Finanzas asocia cada app autorizada a su cuenta correspondiente/)
   assert.doesNotMatch([screen, setup, provisioning].join('\\n'), /mappingCardLast4|cardLast4|card_last4|Últimos 4 dígitos|últimos cuatro dígitos/)
 })
 
 test('los ingresos pendientes permiten introducir o corregir el importe antes de confirmar', () => {
-  const screen = read('src/pages/CapturasAutomaticas.jsx')
+  const screen = readCaptureScreen()
   const reviewUi = read('src/components/notifications/PendingMovementsReview.jsx')
   const parser = read('src/lib/income-amount.js')
   assert.match(reviewUi, /Importe del ingreso \(€\)/)
@@ -113,7 +126,7 @@ test('las apps autorizadas registran gastos salientes y mantienen los ingresos e
   const classifier = read('android/app/src/main/java/com/finanzas/companion/IncomeNotificationClassifier.kt')
   const parser = read('android/app/src/main/java/com/finanzas/companion/NotificationParser.kt')
   const service = read('android/app/src/main/java/com/finanzas/companion/NotificationCaptureService.kt')
-  const screen = read('src/pages/CapturasAutomaticas.jsx')
+  const screen = readCaptureScreen()
   const reviewUi = read('src/components/notifications/PendingMovementsReview.jsx')
 
   assert.match(classifier, /private val outgoingSignal = Regex/)
@@ -188,7 +201,7 @@ test('el módulo de capturas no figura como apartado principal y centraliza perm
   const settings = read('src/pages/Ajustes.jsx')
   const layout = read('src/components/layout/Layout.jsx')
   const automation = read('src/pages/Automatizaciones.jsx')
-  const captures = read('src/pages/CapturasAutomaticas.jsx')
+  const captures = readCaptureScreen()
   const review = read('src/components/notifications/PendingMovementsReview.jsx')
   assert.doesNotMatch(settings, /Capturas automáticas/)
   assert.match(layout, /Movimientos pendientes/)
@@ -334,19 +347,24 @@ test('la IA analiza el aviso bancario original para decidir ingreso, gasto o amb
   const edge = read('supabase/functions/notification-capture-sync/index.ts')
   const ai = read('supabase/functions/notification-capture-sync/finance-ai.js')
 
-  assert.match(service, /rawNotificationText = \(title\.orEmpty\(\)/)
+  assert.match(service, /rawNotificationText = NotificationRedactor\.redact/)
   assert.match(captureStore, /rawNotificationText: String = ""/)
   assert.match(captureStore, /put\("rawNotificationText"/)
   assert.match(incomeStore, /rawNotificationText: String = ""/)
   assert.match(incomeStore, /put\("rawNotificationText"/)
-  assert.match(worker, /put\("notificationText", capture\.rawNotificationText\)/)
-  assert.match(worker, /put\("notificationText", candidate\.rawNotificationText\)/)
+  // 7.11: consent, redaction and the payload format live in NotificationSyncPayload.kt and are
+  // exercised by NotificationSyncPayloadTest.kt; the worker only delegates to it.
+  assert.match(worker, /NotificationSyncPayload\.fromDevice\(applicationContext\)/)
+  assert.match(read("android/app/src/main/java/com/finanzas/companion/NotificationPrivacySettingsStore.kt"), /shouldRedactPeople\(\): Boolean[\s\S]*\?: true/)
   assert.match(edge, /classifyBankNotificationWithCloudflare/)
+  assert.match(edge, /redactNotificationText\(item\.notificationText, \{ redactPeople \}\)/)
+  assert.match(edge, /body\.redactTransferNames !== false/)
   assert.match(edge, /resolvedDirection === "income"/)
   assert.match(edge, /resolvedDirection === "expense"/)
   assert.match(edge, /classifyExplicitBankNotificationDirection/)
   assert.match(ai, /enum: \["income", "expense", "unknown"\]/)
-  assert.match(ai, /Bizum recibido es income y uno enviado es expense/)
+  assert.match(ai, /Bizum recibido=income/)
+  assert.match(ai, /Bizum enviado=expense/)
   assert.match(ai, /requiresReview: true/)
   assert.match(ai, /CLOUDFLARE_ACCOUNT_ID/)
   assert.doesNotMatch(ai, /OPENAI_ENABLED = true/)
@@ -421,7 +439,7 @@ test('las frases de abono recibidas se clasifican como ingreso y retiran la copi
 })
 
 test('el gasto de una notificación puede conciliarse con un pago fijo sin insertar otro gasto', () => {
-  const screen = read('src/pages/CapturasAutomaticas.jsx')
+  const screen = readCaptureScreen()
   const reviewUi = read('src/components/notifications/PendingMovementsReview.jsx')
   const migration = read('supabase/migrations/20261201203632_link_existing_fixed_payment.sql')
   const repairMigration = read('supabase/migrations/20261201203634_advance_recorded_fixed_payment_periods.sql')
@@ -437,4 +455,55 @@ test('el gasto de una notificación puede conciliarse con un pago fijo sin inser
   assert.match(screen, /fixed_payment_records\(period_key\)/)
   assert.match(repairMigration, /fr\.period_key = fp\.next_due_on/)
   assert.match(repairMigration, /when 'monthly' then \(fp\.next_due_on \+ interval '1 month'\)/i)
+})
+
+test('la migración guarda el importe real sin tocar las políticas ni las migraciones anteriores', () => {
+  const migration = read(
+    'supabase/migrations/20261208120000_fixed_payment_real_amounts.sql',
+  )
+  assert.match(migration, /p_amount numeric default null/)
+  assert.match(
+    migration,
+    /v_amount := round\(coalesce\(p_amount, v_payment\.amount\), 2\)/,
+  )
+  assert.match(migration, /planned_amount/)
+  assert.match(migration, /amount_mode text not null default 'fixed'/)
+  assert.match(migration, /merchant_patterns text\[\] not null default '\{\}'/)
+  assert.match(migration, /p_match_mode text default 'strict'/)
+  assert.match(
+    migration,
+    /drop function if exists public\.register_fixed_payment\(uuid, uuid, date, date\)/,
+  )
+  assert.match(
+    migration,
+    /drop function if exists public\.link_existing_fixed_payment\(uuid, uuid, date\)/,
+  )
+  assert.doesNotMatch(migration, /policy/i)
+  assert.doesNotMatch(migration, /disable row level security/i)
+  assert.doesNotMatch(migration, /security definer/i)
+
+  const edge = read('supabase/functions/finance-management-write/index.ts')
+  assert.match(edge, /p_amount: paidAmount/)
+  assert.match(edge, /amount_mode/)
+  const review = read('src/hooks/capturas/usePurchaseReview.js')
+  assert.match(review, /p_match_mode: 'manual'/)
+  assert.match(review, /p_merchant: pendingFixedLink\.merchant/)
+})
+
+test('las compras a cuotas guardan un precio al contado opcional sin tocar RLS', () => {
+  const migration = read(
+    'supabase/migrations/20261208150000_installment_plan_cash_price.sql',
+  )
+  assert.match(migration, /add column if not exists cash_price numeric\(14,2\)/)
+  assert.match(migration, /cash_price is null or cash_price > 0/)
+  assert.doesNotMatch(migration, /policy/i)
+
+  const write = read('supabase/functions/finance-management-write/index.ts')
+  assert.match(write, /cash_price: cashPriceFrom\(body\.precioContado\)/)
+  assert.match(write, /patch\.cash_price = cashPriceFrom\(body\.precioContado\)/)
+  assert.match(write, /precioContado: plan\.cash_price/)
+  assert.match(
+    read('supabase/functions/finance-dashboard-read/index.ts'),
+    /start_date_precision, cash_price, categories\(name\)/,
+  )
 })

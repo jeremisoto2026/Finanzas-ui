@@ -1,0 +1,132 @@
+[
+  {
+    "input": "Compra 12,50 EUR. IBAN ES9121000418450200051332. Tarjeta 4111 1111 1111 1111. Tel +34 612 345 678. user@example.com. Ref 1234567890",
+    "redactPeople": true,
+    "mustContain": [
+      "12,50 EUR",
+      "[CUENTA]",
+      "[TARJETA]",
+      "[TELÉFONO]",
+      "[EMAIL]"
+    ],
+    "mustNotContain": [
+      "ES9121000418450200051332",
+      "4111 1111 1111 1111",
+      "612 345 678",
+      "user@example.com",
+      "1234567890"
+    ]
+  },
+  {
+    "input": "Ana te ha enviado 25,00 EUR por Bizum\nSaldo disponible: 425,00 EUR",
+    "redactPeople": true,
+    "mustContain": [
+      "[PERSONA]",
+      "te ha enviado",
+      "25,00 EUR"
+    ],
+    "mustNotContain": [
+      "Ana",
+      "Saldo disponible",
+      "425,00"
+    ]
+  },
+  {
+    "input": "Has enviado un Bizum a Juan Pérez de 10,00 EUR",
+    "redactPeople": true,
+    "mustContain": [
+      "Has enviado",
+      "[PERSONA]",
+      "10,00 EUR"
+    ],
+    "mustNotContain": [
+      "Juan",
+      "Pérez"
+    ]
+  },
+  {
+    "input": "Has recibido 25,00 EUR de Ana García por Bizum",
+    "redactPeople": true,
+    "mustContain": [
+      "Has recibido 25,00 EUR de [PERSONA] por Bizum"
+    ],
+    "mustNotContain": [
+      "Ana",
+      "García"
+    ]
+  },
+  {
+    "input": "Transferencia recibida ES91 2100 0418 4502 0005 1332 de 500,00 EUR",
+    "redactPeople": true,
+    "mustContain": [
+      "[CUENTA] de 500,00 EUR"
+    ],
+    "mustNotContain": [
+      "ES91",
+      "1332"
+    ]
+  },
+  {
+    "input": "Movimiento de 45,00 EUR. Saldo disponible: 1.230,00 EUR",
+    "redactPeople": true,
+    "mustContain": [
+      "Movimiento de 45,00 EUR."
+    ],
+    "mustNotContain": [
+      "Saldo",
+      "1.230,00"
+    ]
+  },
+  {
+    "input": "Payment to Netflix 12,99 EUR",
+    "redactPeople": true,
+    "mustContain": [
+      "Payment to Netflix 12,99 EUR"
+    ],
+    "mustNotContain": [
+      "[PERSONA]"
+    ]
+  },
+  {
+    "input": "Compra 1.234,56 EUR el 06/12/2026 en IKEA",
+    "redactPeople": true,
+    "mustContain": [
+      "Compra 1.234,56 EUR el 06/12/2026 en IKEA"
+    ],
+    "mustNotContain": [
+      "[TELÉFONO]"
+    ]
+  },
+  {
+    "input": "John Smith sent you 20,00 EUR",
+    "redactPeople": true,
+    "mustContain": [
+      "[PERSONA] sent you 20,00 EUR"
+    ],
+    "mustNotContain": [
+      "John",
+      "Smith"
+    ]
+  },
+  {
+    "input": "Bizum a Laura López de 15,00 EUR",
+    "redactPeople": false,
+    "mustContain": [
+      "Bizum a Laura López de 15,00 EUR"
+    ],
+    "mustNotContain": [
+      "[PERSONA]"
+    ]
+  },
+  {
+    "input": "Llámanos al +34 612 345 678.",
+    "redactPeople": true,
+    "mustContain": [
+      "[TELÉFONO]."
+    ],
+    "mustNotContain": [
+      "612",
+      "678"
+    ]
+  }
+]
