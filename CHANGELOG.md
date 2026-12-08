@@ -4,6 +4,15 @@ Todos los cambios relevantes de Finanzas. Las versiones siguen el número de la 
 (`android/gradle.properties`) y el campo `version` de `package.json`.
 Las versiones marcadas como **Preview** aún no están en producción.
 
+## 1.0.57 · Preview
+
+### Nuevo
+- **Importe real de los pagos fijos**: al marcar un pago fijo como pagado se puede escribir lo que se pagó de verdad (por ejemplo 298,31 € en lugar de los 300 € previstos). El movimiento se guarda con el importe real y se avisa de la diferencia («1,69 € menos de lo previsto»). Funciona desde Ajustes y desde el calendario.
+- **Pagos fijos de importe variable**: nueva casilla «El importe cambia cada vez». El importe previsto pasa a ser la media de los tres últimos pagos reales y se marca con «≈».
+- **Historial previsto frente a real** en cada pago fijo: los últimos pagos con su diferencia, la media pagada y el total.
+- **La app recuerda el comercio**: cuando vinculas un gasto detectado con un pago fijo, la próxima vez ese comercio se reconoce solo aunque el importe cambie un poco. Se puede olvidar desde el historial del pago fijo.
+- Si un gasto detectado no encaja por importe pero sí por categoría o nombre, se ofrece igualmente vincularlo a mano con un aviso de la diferencia.
+
 ## 1.0.56 · Preview
 
 ### Mejorado

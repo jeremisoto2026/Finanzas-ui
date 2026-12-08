@@ -90,6 +90,8 @@ function fixedPaymentForUi(row: any) {
     activo: row.status === "active",
     notificacion: Boolean(row.notification_enabled),
     notas: row.notes || "",
+    montoVariable: row.amount_mode === "variable",
+    comerciosRecordados: Array.isArray(row.merchant_patterns) ? row.merchant_patterns : [],
   };
 }
 
@@ -122,7 +124,7 @@ Deno.serve(async (req) => {
         .select("id, name, total_amount, installments_total, start_on, frequency, status, payment_method, notes, start_date_precision, categories(name)")
         .eq("user_id", userId).neq("status", "cancelled").order("start_on", { ascending: true }).order("id", { ascending: true })),
       fetchAllRows(() => supabase.from("fixed_payments")
-        .select("id, name, amount, payment_method, frequency, next_due_on, status, notification_enabled, notes, categories(name), accounts(name)")
+        .select("id, name, amount, amount_mode, merchant_patterns, payment_method, frequency, next_due_on, status, notification_enabled, notes, categories(name), accounts(name)")
         .eq("user_id", userId).neq("status", "cancelled").order("next_due_on", { ascending: true }).order("id", { ascending: true })),
       fetchAllRows(() => supabase.from("budgets")
         .select("id, period_start, planned_amount, notes, categories(name)")

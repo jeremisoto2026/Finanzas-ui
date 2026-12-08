@@ -457,3 +457,35 @@ test('el gasto de una notificación puede conciliarse con un pago fijo sin inser
   assert.match(repairMigration, /when 'monthly' then \(fp\.next_due_on \+ interval '1 month'\)/i)
 })
 
+test('la migración guarda el importe real sin tocar las políticas ni las migraciones anteriores', () => {
+  const migration = read(
+    'supabase/migrations/20261208120000_fixed_payment_real_amounts.sql',
+  )
+  assert.match(migration, /p_amount numeric default null/)
+  assert.match(
+    migration,
+    /v_amount := round\(coalesce\(p_amount, v_payment\.amount\), 2\)/,
+  )
+  assert.match(migration, /planned_amount/)
+  assert.match(migration, /amount_mode text not null default 'fixed'/)
+  assert.match(migration, /merchant_patterns text\[\] not null default '\{\}'/)
+  assert.match(migration, /p_match_mode text default 'strict'/)
+  assert.match(
+    migration,
+    /drop function if exists public\.register_fixed_payment\(uuid, uuid, date, date\)/,
+  )
+  assert.match(
+    migration,
+    /drop function if exists public\.link_existing_fixed_payment\(uuid, uuid, date\)/,
+  )
+  assert.doesNotMatch(migration, /policy/i)
+  assert.doesNotMatch(migration, /disable row level security/i)
+  assert.doesNotMatch(migration, /security definer/i)
+
+  const edge = read('supabase/functions/finance-management-write/index.ts')
+  assert.match(edge, /p_amount: paidAmount/)
+  assert.match(edge, /amount_mode/)
+  const review = read('src/hooks/capturas/usePurchaseReview.js')
+  assert.match(review, /p_match_mode: 'manual'/)
+  assert.match(review, /p_merchant: pendingFixedLink\.merchant/)
+})

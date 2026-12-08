@@ -49,6 +49,8 @@ export function fixedPaymentForUi(row) {
     activo: row.status === 'active',
     notificacion: Boolean(row.notification_enabled),
     notas: row.notes || '',
+    montoVariable: row.amount_mode === 'variable',
+    comerciosRecordados: Array.isArray(row.merchant_patterns) ? row.merchant_patterns : [],
   }
 }
 

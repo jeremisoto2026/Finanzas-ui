@@ -314,6 +314,7 @@ export default function Configuracion() {
         onToggleActive={pagos.toggleActivoPagoFijo}
         onEdit={pagos.editarPagoFijo}
         onDelete={pagos.eliminarPagoFijo}
+        onForgetMerchants={pagos.olvidarComerciosPagoFijo}
       />
 
       <PresupuestosSection

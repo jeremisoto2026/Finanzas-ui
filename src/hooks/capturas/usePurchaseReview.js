@@ -180,7 +180,7 @@ export function usePurchaseReview(inbox) {
           await supabase
             .from('fixed_payments')
             .select(
-              'id, name, amount, next_due_on, account_id, category_id, status, fixed_payment_records(period_key)',
+              'id, name, amount, amount_mode, merchant_patterns, next_due_on, account_id, category_id, status, fixed_payment_records(period_key)',
             )
             .eq('user_id', userId)
             .eq('status', 'active')
@@ -194,6 +194,7 @@ export function usePurchaseReview(inbox) {
             accountId: recordedAccountId,
             categoryId: recordedCategoryId,
             description: transaction.description || item.merchant,
+            merchant: item.merchant,
           },
           fixedPayments || [],
         )
@@ -205,6 +206,8 @@ export function usePurchaseReview(inbox) {
               p_fixed_payment_id: match.automaticMatch.paymentId,
               p_transaction_id: transaction.id,
               p_period_key: match.automaticMatch.periodKey,
+              p_match_mode: match.automaticMatch.matchMode,
+              p_merchant: item.merchant || null,
             },
           )
           if (linkError) throw linkError
@@ -227,7 +230,7 @@ export function usePurchaseReview(inbox) {
         'la cuenta seleccionada'
       if (linkedPayment) {
         setNotice(
-          `Gasto de ${foreignCurrency ? formatAmount(amount, accountCurrency) : formatAmount(item.amount, item.currencyCode)} registrado en ${accountName} y vinculado a «${linkedPayment.name}». No se ha creado un segundo movimiento.`,
+          `Gasto de ${foreignCurrency ? formatAmount(amount, accountCurrency) : formatAmount(item.amount, item.currencyCode)} registrado en ${accountName} y vinculado a «${linkedPayment.name}»${linkedPayment.exactAmount ? '' : ` (previsto ${formatAmount(linkedPayment.amount, 'EUR')})`}. No se ha creado un segundo movimiento.`,
         )
       } else {
         setNotice(
@@ -239,6 +242,7 @@ export function usePurchaseReview(inbox) {
             occurredOn: transaction.occurred_on || occurredOn,
             amount: Number(transaction.amount ?? item.amount),
             description: transaction.description || item.merchant,
+            merchant: item.merchant || null,
             accountName,
             candidates: suggestions,
           })
@@ -263,6 +267,8 @@ export function usePurchaseReview(inbox) {
           p_fixed_payment_id: candidate.paymentId,
           p_transaction_id: pendingFixedLink.transactionId,
           p_period_key: candidate.periodKey,
+          p_match_mode: 'manual',
+          p_merchant: pendingFixedLink.merchant || null,
         },
       )
       if (linkError) throw linkError
@@ -270,7 +276,7 @@ export function usePurchaseReview(inbox) {
       setNotice(
         data?.alreadyRecorded
           ? `El gasto ya estaba vinculado a «${candidate.name}». No se ha duplicado.`
-          : `Gasto vinculado a «${candidate.name}». El calendario ya lo mostrará como pagado, sin crear otro movimiento.`,
+          : `Gasto vinculado a «${candidate.name}». El calendario ya lo mostrará como pagado, sin crear otro movimiento.${pendingFixedLink.merchant ? ' La próxima vez lo reconoceré solo.' : ''}`,
       )
     } catch (linkError) {
       setError(

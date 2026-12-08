@@ -5,6 +5,7 @@ import CalendarPaymentDialog from '@/components/calendario/CalendarPaymentDialog
 import { useEffect, useMemo, useState } from 'react'
 import { AlertCircle, CheckCircle2, Info, RefreshCw } from 'lucide-react'
 import { localDateInputValue } from '@/lib/finance-core'
+import { formatAmountInput, parsePaidAmount } from '@/lib/fixed-payment-amounts'
 import { buildCalendarEvents } from '@/lib/calendar-events'
 import {
   dateKey,
@@ -205,6 +206,7 @@ export default function CalendarioFinanciero() {
       accountId: data.accounts[0]?.id || '',
       paidOn: localDateInputValue(),
       existingTransactionId: '',
+      amount: event.type === 'fixed' ? formatAmountInput(event.amount) : '',
     })
   }
 
@@ -217,9 +219,16 @@ export default function CalendarioFinanciero() {
       accountId,
       paidOn,
       existingTransactionId,
+      amount,
     } = paymentDialog
     if (mode === 'nuevo' && (!accountId || !paidOn)) {
       setPaymentError('Selecciona la cuenta y la fecha real del pago.')
+      return
+    }
+    const paidAmount =
+      calendarEvent.type === 'fixed' ? parsePaidAmount(amount) : null
+    if (calendarEvent.type === 'fixed' && paidAmount === null) {
+      setPaymentError('Indica el importe que pagaste, mayor que cero.')
       return
     }
     if (mode === 'existente' && !existingTransactionId) {
@@ -241,6 +250,7 @@ export default function CalendarioFinanciero() {
             accountId,
             paidOn,
             periodKey: calendarEvent.periodKey,
+            amount: paidAmount,
           }),
         })
       } else {

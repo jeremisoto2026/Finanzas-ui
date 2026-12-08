@@ -25,6 +25,41 @@ function dayNumber(value) {
   return Math.floor(date.getTime() / DAY_MS)
 }
 
+/**
+ * Normaliza el nombre de un comercio igual que la base de datos
+ * (normalize_fixed_payment_merchant): minúsculas, espacios simples y 80 caracteres.
+ */
+export function normalizeMerchantName(value) {
+  const normalized = String(value ?? '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLowerCase()
+    .slice(0, 80)
+  return normalized || null
+}
+
+function isVariableAmount(payment) {
+  return payment.amount_mode === 'variable' || payment.montoVariable === true
+}
+
+function learnedMerchants(payment) {
+  const list = payment.merchant_patterns || payment.comerciosRecordados || []
+  return Array.isArray(list) ? list : []
+}
+
+/** Diferencia de importe aceptada, en céntimos, según cómo se vincula. */
+export function reconciliationToleranceCents(
+  paymentCents,
+  matchMode,
+  variable,
+) {
+  if (matchMode === 'manual')
+    return Math.max(1000, Math.round(paymentCents * 0.5))
+  if (matchMode === 'learned' || variable)
+    return Math.max(500, Math.round(paymentCents * 0.25))
+  return Math.max(50, Math.round(paymentCents * 0.02))
+}
+
 function nextDueDate(payment) {
   return String(
     payment.next_due_on || payment.nextDueOn || payment.fechaInicio || '',
@@ -41,7 +76,7 @@ function hasPeriodRecord(payment, periodKey) {
   )
 }
 
-function evaluateCandidate(transaction, payment, windowDays) {
+function evaluateCandidate(transaction, payment, windowDays, manual = false) {
   if (
     !payment ||
     (payment.status && payment.status !== 'active') ||
@@ -71,8 +106,19 @@ function evaluateCandidate(transaction, payment, windowDays) {
 
   const dayDistance = Math.abs(paidDay - dueDay)
   if (dayDistance > windowDays) return null
+  const merchant = normalizeMerchantName(
+    transaction.merchant || transaction.description || transaction.concepto,
+  )
+  const merchantMatches = Boolean(
+    merchant && learnedMerchants(payment).includes(merchant),
+  )
+  const matchMode = manual ? 'manual' : merchantMatches ? 'learned' : 'strict'
   const amountDifferenceCents = Math.abs(transactionCents - paymentCents)
-  const toleranceCents = Math.max(50, Math.round(paymentCents * 0.02))
+  const toleranceCents = reconciliationToleranceCents(
+    paymentCents,
+    matchMode,
+    isVariableAmount(payment),
+  )
   if (amountDifferenceCents > toleranceCents) return null
 
   const fixedAccountId =
@@ -103,7 +149,13 @@ function evaluateCandidate(transaction, payment, windowDays) {
   const accountScore =
     accountMatches === true ? 28 : accountMatches === false ? -24 : 8
   const categoryScore = categoryMatches ? 12 : 0
-  const score = amountScore + dateScore + accountScore + categoryScore
+  const merchantScore = merchantMatches ? 30 : 0
+  const paymentName = normalizeMerchantName(payment.name || payment.nombre)
+  const nameMentioned = Boolean(
+    paymentName && merchant && merchant.includes(paymentName),
+  )
+  const score =
+    amountScore + dateScore + accountScore + categoryScore + merchantScore
 
   return {
     paymentId: payment.id,
@@ -118,6 +170,9 @@ function evaluateCandidate(transaction, payment, windowDays) {
     categoryMatches,
     exactAmount: amountDifferenceCents === 0,
     accountMismatch: accountMatches === false,
+    merchantMatches,
+    nameMentioned,
+    matchMode,
   }
 }
 
@@ -151,10 +206,24 @@ export function findFixedPaymentReconciliation(
       ? first
       : null
 
-  return {
-    automaticMatch,
-    suggestions: automaticMatch
-      ? []
-      : candidates.filter((candidate) => candidate.score >= 52).slice(0, 3),
+  if (automaticMatch) return { automaticMatch, suggestions: [] }
+
+  let suggestions = candidates
+    .filter((candidate) => candidate.score >= 52)
+    .slice(0, 3)
+  if (suggestions.length === 0) {
+    // Importe muy distinto del previsto: solo se propone si la categoría
+    // coincide o el concepto menciona el pago fijo, y siempre lo elige la persona.
+    suggestions = (Array.isArray(fixedPayments) ? fixedPayments : [])
+      .map((payment) =>
+        evaluateCandidate(transaction || {}, payment, windowDays, true),
+      )
+      .filter(
+        (candidate) =>
+          candidate && (candidate.categoryMatches || candidate.nameMentioned),
+      )
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 3)
   }
+  return { automaticMatch: null, suggestions }
 }

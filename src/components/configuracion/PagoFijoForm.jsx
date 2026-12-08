@@ -170,6 +170,30 @@ export default function PagoFijoForm({
                 </label>
               </div>
 
+              <div className="md:col-span-2 flex items-center gap-3 rounded-lg border border-white/10 bg-slate-800/50 p-3">
+                <input
+                  id="pago-fijo-variable"
+                  type="checkbox"
+                  checked={Boolean(pagoFijo.montoVariable)}
+                  onChange={(e) =>
+                    setPagoFijo({
+                      ...pagoFijo,
+                      montoVariable: e.target.checked,
+                    })
+                  }
+                  className="h-4 w-4 rounded border-slate-600 bg-slate-900 text-emerald-500 focus:ring-emerald-500"
+                />
+                <label htmlFor="pago-fijo-variable" className="cursor-pointer">
+                  <span className="block text-sm font-medium text-slate-200">
+                    El importe cambia cada vez
+                  </span>
+                  <span className="block text-xs text-slate-400">
+                    Para luz, agua, envíos… El importe previsto pasará a ser la
+                    media de tus tres últimos pagos reales.
+                  </span>
+                </label>
+              </div>
+
               <div className="md:col-span-2">
                 <label className="block text-sm font-medium text-slate-300 mb-2">
                   Notas (opcional)

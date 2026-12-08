@@ -53,7 +53,14 @@ test('mapea transacciones y pagos fijos al modelo que consume la interfaz', () =
     id: 'fixed-1', nombre: 'Alquiler', monto: 385, metodo: 'Transferencia',
     categoria: 'Vivienda', frecuencia: 'mensual', fechaInicio: '2027-01-01',
     activo: true, notificacion: true, notas: 'Mensual',
+    montoVariable: false, comerciosRecordados: [],
   })
+  const variable = fixedPaymentForUi({
+    id: 'fixed-2', name: 'Luz', amount: '60.5', amount_mode: 'variable',
+    merchant_patterns: ['eléctrica sur'], frequency: 'monthly', status: 'active',
+  })
+  assert.equal(variable.montoVariable, true)
+  assert.deepEqual(variable.comerciosRecordados, ['eléctrica sur'])
 })
 
 test('ordena las cuotas y calcula el estado del plan a partir de sus movimientos', () => {
