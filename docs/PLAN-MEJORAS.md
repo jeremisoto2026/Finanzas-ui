@@ -423,13 +423,16 @@ Un agente no puede ni debe hacer esto: apúntalos aquí según vayan apareciendo
   - Laboratorio de IA: `VITE_FINANCE_AI_LAB_ENABLED=false` en Vercel Production. Correcto.
   - Supabase Producción está en el plan gratuito. La protección de contraseñas filtradas no está disponible en ese plan (el inicio de sesión es con Google). No hay copias descargables: el propietario exporta su JSON antes de publicar.
   - Cerrados los PR #4 (logo no usado), #79 y #91 (contenido ya incluido en `mejoras/ideas`) y #82 (nota interna).
-- **Para el paso a producción (lo hace el agente tras la orden «pasa a producción»):**
-  - Añadir `CORS_ALLOWED_ORIGINS` y `FINANCE_AI_PROVIDER` en Vercel Production; hoy solo existen en Preview.
-  - Añadir en Vercel Production `VITE_SENTRY_DSN` (el mismo DSN del proyecto `finanzas-web`) y `VITE_SENTRY_ENVIRONMENT=production`.
-  - Comparar el esquema de Producción con las migraciones del repositorio. Varias tienen otro nombre en Producción porque se aplicaron por separado. Aplicar solo las que falten, entre ellas las de privacidad e IA de la fase 7, reglas de comercio, índices, `fcm_tokens_rls_initplan` y las dos de metas de ahorro.
-  - Desplegar las Edge Functions modificadas y revisar la consola de la web tras publicar.
-  - **Pagos fijos con importe real (1.0.57):** aplicar la migración `20261208120000_fixed_payment_real_amounts.sql` y desplegar `finance-management-write` y `finance-dashboard-read` en Producción, en ese orden (primero la migración: las funciones leen las columnas nuevas). Ya está todo aplicado y probado en Preview. No cambia ninguna política RLS.
-  - **Compras a cuotas con precio al contado (1.0.58):** aplicar la migración `20261208150000_installment_plan_cash_price.sql` (añade la columna opcional `installment_plans.cash_price`) y después desplegar `finance-management-write` y `finance-dashboard-read` en Producción. Ya está aplicado y probado en Preview. No cambia ninguna política RLS.
+- **Paso a producción (hecho el 8 de diciembre de 2026, versión 1.0.58):**
+  - Copia de seguridad previa dentro de Supabase Producción: esquema `backup_20261208` con una copia de las 25 tablas de `public` (sin acceso desde la app). Copia de las funciones anteriores en el ordenador del propietario (`Documents/finanzas-prod-rollback`).
+  - Aplicadas en Producción las 16 migraciones que faltaban (consentimiento de IA, borrado de cuenta, caché de sugerencias, decisiones de captura, reglas de comercio, enriquecimiento, traspasos propios, índices, `fcm_tokens_rls_initplan`, metas de ahorro, pagos fijos con importe real y precio al contado de compras a cuotas). El esquema coincide con Preview y no se perdió ningún movimiento.
+  - Desplegadas en Producción `finance-dashboard-read`, `finance-management-write`, `notification-capture-sync` (mismo código que Preview) y `delete-account`. `finance-ai-lab` no se despliega en Producción.
+  - Añadidas en Vercel Production `CORS_ALLOWED_ORIGINS`, `FINANCE_AI_PROVIDER=cloudflare`, `VITE_SENTRY_DSN` y `VITE_SENTRY_ENVIRONMENT=production`.
+- **Pendiente tras el paso a producción (propietario):**
+  - Añadir en Supabase Producción (Edge Functions → Secrets) `CORS_ALLOWED_ORIGINS=https://finanzas-ui-seven.vercel.app`. Sin él, «Eliminar cuenta» desde la web del navegador falla por CORS; en la APK funciona.
+  - La política `notification_capture_decisions_owner_insert` existe en Preview pero no en ninguna migración ni en Producción. Sin ella el registro de decisiones de captura (solo telemetría) no se guarda; la captura funciona igual. Si se quiere, crear una migración nueva que la añada (cambio de RLS: requiere decisión del propietario).
+  - Borrar el esquema `backup_20261208` de Supabase Producción cuando la app lleve unos días funcionando bien (`drop schema backup_20261208 cascade;`).
+  - Descargar desde la app (Configuración → Descargar JSON) una copia propia ahora que Producción ya lo admite.
 
 ## Entregable final
 
