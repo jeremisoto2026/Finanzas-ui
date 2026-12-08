@@ -63,6 +63,16 @@ test('inicia sesión, crea, edita, filtra por mes y anula un gasto en Preview', 
     browserDiagnostics.push('requestfailed: ' + request.method() + ' ' + request.url() + ' ' + (request.failure()?.errorText || ''))
   })
 
+  // The one-time "Primeros pasos" assistant would change the test account (AI consent,
+  // cash account). Mark it as already seen in this browser only, before the app loads.
+  await page.addInitScript(() => {
+    const getItem = Storage.prototype.getItem
+    Storage.prototype.getItem = function (key) {
+      if (String(key).startsWith('finanzas:first-steps:v1:')) return 'skipped'
+      return getItem.call(this, key)
+    }
+  })
+
   await page.goto('/')
   await page.getByLabel('Correo electrónico').fill(email)
   await page.getByLabel('Contraseña').fill(password)
