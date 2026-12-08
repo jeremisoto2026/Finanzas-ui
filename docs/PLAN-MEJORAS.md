@@ -430,7 +430,7 @@ Un agente no puede ni debe hacer esto: apúntalos aquí según vayan apareciendo
   - Añadidas en Vercel Production `CORS_ALLOWED_ORIGINS`, `FINANCE_AI_PROVIDER=cloudflare`, `VITE_SENTRY_DSN` y `VITE_SENTRY_ENVIRONMENT=production`.
 - **Pendiente tras el paso a producción (propietario):**
   - Añadir en Supabase Producción (Edge Functions → Secrets) `CORS_ALLOWED_ORIGINS=https://finanzas-ui-seven.vercel.app`. Sin él, «Eliminar cuenta» desde la web del navegador falla por CORS; en la APK funciona.
-  - La política `notification_capture_decisions_owner_insert` existe en Preview pero no en ninguna migración ni en Producción. Sin ella el registro de decisiones de captura (solo telemetría) no se guarda; la captura funciona igual. Si se quiere, crear una migración nueva que la añada (cambio de RLS: requiere decisión del propietario).
+  - **Hecho (8 de diciembre de 2026, a petición del propietario):** migración `20261208170000_notification_capture_decisions_owner_insert.sql` aplicada en Preview y Producción. Cada usuario puede insertar solo sus propias filas de telemetría de captura y solo en las columnas de telemetría; los permisos sobrantes que Preview tenía añadidos a mano se han quitado, así que los dos entornos quedan iguales.
   - Borrar el esquema `backup_20261208` de Supabase Producción cuando la app lleve unos días funcionando bien (`drop schema backup_20261208 cascade;`).
   - Descargar desde la app (Configuración → Descargar JSON) una copia propia ahora que Producción ya lo admite.
 
