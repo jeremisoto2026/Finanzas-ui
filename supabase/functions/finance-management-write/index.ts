@@ -88,7 +88,9 @@ function mapFixed(row: any) {
   return { id: row.id, nombre: row.name, monto: Number(row.amount || 0), metodo: row.payment_method || "",
     categoria: row.categories?.name || "", frecuencia: frequencyFromDb(row.frequency),
     fechaInicio: dateOnly(row.next_due_on) || "", activo: row.status === "active",
-    notificacion: Boolean(row.notification_enabled), notas: row.notes || "" };
+    notificacion: Boolean(row.notification_enabled), notas: row.notes || "",
+    montoVariable: row.amount_mode === "variable",
+    comerciosRecordados: Array.isArray(row.merchant_patterns) ? row.merchant_patterns : [] };
 }
 function mapPlan(plan: any, items: any[]) {
   const history = items.slice().sort((a, b) => a.installment_number - b.installment_number).map((item) => ({
@@ -104,11 +106,12 @@ function mapPlan(plan: any, items: any[]) {
     tipoCuotas: history.length > 1 && history[0].monto !== history.at(-1).monto ? "decrecientes" : "fijas",
     fechaInicio: dateOnly(plan.start_on) || "", fechaInicioPrecision: plan.start_date_precision || "day",
     notas: plan.notes || "", metodo: plan.payment_method || "", categoria: plan.categories?.name || "",
-    frecuenciaPago: frequencyFromDb(plan.frequency), activo: plan.status === "active", historialCuotas: history };
+    frecuenciaPago: frequencyFromDb(plan.frequency), activo: plan.status === "active",
+    precioContado: plan.cash_price ? Number(plan.cash_price) : null, historialCuotas: history };
 }
 async function readOnePlan(db: any, userId: string, planId: string) {
   const { data: plan, error } = await db.from("installment_plans")
-    .select("id, name, total_amount, installments_total, start_on, frequency, status, payment_method, notes, start_date_precision, categories(name)")
+    .select("id, name, total_amount, installments_total, start_on, frequency, status, payment_method, notes, start_date_precision, cash_price, categories(name)")
     .eq("id", planId).eq("user_id", userId).maybeSingle();
   if (error) throw error;
   if (!plan) return null;
@@ -196,9 +199,15 @@ async function fixedPayments(db: any, userId: string, method: string, body: any)
     if (!body.id || !body.accountId || !dateIsValid(body.paidOn) || !dateIsValid(body.periodKey)) {
       throw new HttpError("Selecciona la cuenta y la fecha real del pago.");
     }
+    let paidAmount: number | null = null;
+    if (body.amount !== undefined && body.amount !== null && body.amount !== "") {
+      paidAmount = validateMoneyValue(body.amount);
+      if (!Number.isFinite(paidAmount) || paidAmount <= 0) throw new HttpError("Indica un importe pagado mayor que cero.");
+    }
     const { data, error } = await db.rpc("register_fixed_payment", {
       p_fixed_payment_id: body.id, p_account_id: body.accountId,
       p_paid_on: body.paidOn, p_period_key: body.periodKey,
+      p_amount: paidAmount,
     });
     if (error) throw error;
     return { status: 200, body: { success: true, ...data } };
@@ -230,6 +239,17 @@ async function fixedPayments(db: any, userId: string, method: string, body: any)
     if (body.metodo !== undefined) patch.payment_method = String(body.metodo || "").trim() || null;
     if (body.notificacion !== undefined) patch.notification_enabled = Boolean(body.notificacion);
     if (body.notas !== undefined) patch.notes = String(body.notas || "").trim() || null;
+    if (body.montoVariable !== undefined) {
+      if (typeof body.montoVariable !== "boolean") throw new HttpError("El tipo de importe no es válido.");
+      patch.amount_mode = body.montoVariable ? "variable" : "fixed";
+    }
+    if (body.comerciosRecordados !== undefined) {
+      if (!Array.isArray(body.comerciosRecordados) || body.comerciosRecordados.length > 10 ||
+        body.comerciosRecordados.some((item: unknown) => typeof item !== "string" || item.length > 80)) {
+        throw new HttpError("La lista de comercios recordados no es válida.");
+      }
+      patch.merchant_patterns = body.comerciosRecordados;
+    }
     return patch;
   };
   if (method === "POST") {
@@ -237,7 +257,7 @@ async function fixedPayments(db: any, userId: string, method: string, body: any)
     if (body.categoria) patch.category_id = await categoryId(db, userId, body.categoria);
     if (body.cuenta) patch.account_id = await accountId(db, userId, body.cuenta);
     const { data, error } = await db.from("fixed_payments").insert({ user_id: userId, ...patch, status: "active" })
-      .select("id, name, amount, payment_method, frequency, next_due_on, status, notification_enabled, notes, categories(name), accounts(name)").single();
+      .select("id, name, amount, amount_mode, merchant_patterns, payment_method, frequency, next_due_on, status, notification_enabled, notes, categories(name), accounts(name)").single();
     if (error) throw error;
     return { status: 201, body: mapFixed(data) };
   }
@@ -253,7 +273,7 @@ async function fixedPayments(db: any, userId: string, method: string, body: any)
     if (body.cuenta !== undefined) patch.account_id = body.cuenta ? await accountId(db, userId, body.cuenta) : null;
     if (!Object.keys(patch).length) throw new HttpError("No hay cambios para guardar.");
     const { data, error } = await db.from("fixed_payments").update(patch).eq("id", body.id).eq("user_id", userId)
-      .select("id, name, amount, payment_method, frequency, next_due_on, status, notification_enabled, notes, categories(name), accounts(name)").maybeSingle();
+      .select("id, name, amount, amount_mode, merchant_patterns, payment_method, frequency, next_due_on, status, notification_enabled, notes, categories(name), accounts(name)").maybeSingle();
     if (error) throw error;
     if (!data) throw new HttpError("No se encontró el pago fijo.", 404);
     return { status: 200, body: mapFixed(data) };
@@ -267,6 +287,12 @@ async function fixedPayments(db: any, userId: string, method: string, body: any)
     return { status: 200, body: { success: true, id: body.id } };
   }
   throw new HttpError("Método no permitido.", 405);
+}
+
+// Precio al contado opcional: vacío o null lo deja sin indicar.
+function cashPriceFrom(value: unknown) {
+  if (value === undefined || value === null || value === "") return null;
+  return validateMoneyValue(value);
 }
 
 async function installmentPlans(db: any, userId: string, method: string, body: any) {
@@ -321,6 +347,7 @@ async function installmentPlans(db: any, userId: string, method: string, body: a
       start_on: String(start).slice(0, 10), frequency, status: "active", category_id: category,
       payment_method: body.metodo || null, notes: String(body.notas || "").trim() || null,
       start_date_precision: body.fechaInicioPrecision || "day",
+      cash_price: cashPriceFrom(body.precioContado),
     }).select("id").single();
     if (planError) throw planError;
     try {
@@ -372,6 +399,7 @@ async function installmentPlans(db: any, userId: string, method: string, body: a
     if (body.metodo !== undefined) patch.payment_method = String(body.metodo || "").trim() || null;
     if (body.notas !== undefined) patch.notes = String(body.notas || "").trim() || null;
     if (body.fechaInicioPrecision !== undefined) patch.start_date_precision = body.fechaInicioPrecision || "day";
+    if (body.precioContado !== undefined) patch.cash_price = cashPriceFrom(body.precioContado);
 
     if (Array.isArray(body.historialCuotas)) {
       const { data: existing, error } = await db.from("installments").select("id, installment_number, amount, due_on, paid_on, status, transaction_id")

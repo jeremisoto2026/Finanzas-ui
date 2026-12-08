@@ -258,8 +258,8 @@ test('Google sign-in keeps the encrypted Android bank-notification session in sy
 test('Preview APK version is incremented and uses a persistent signing identity', () => {
   const gradle = read('android/app/build.gradle.kts')
   const workflow = read('.github/workflows/android-companion.yml')
-  assert.match(read('android/gradle.properties'), /finanzas\.versionCode=49/)
-  assert.match(read('android/gradle.properties'), /finanzas\.versionName=1\.0\.48/)
+  assert.match(read('android/gradle.properties'), /finanzas\.versionCode=59/)
+  assert.match(read('android/gradle.properties'), /finanzas\.versionName=1\.0\.58/)
   assert.match(gradle, /isMinifyEnabled = true/)
   assert.match(gradle, /isShrinkResources = true/)
   assert.match(gradle, /proguard-rules\.pro/)
@@ -447,8 +447,8 @@ test('Global quick-add lets users select expenses or income from every screen', 
 
 test('Global quick-add Preview APK version is incremented for in-place installation', () => {
   const gradle = read('android/app/build.gradle.kts')
-  assert.match(read('android/gradle.properties'), /finanzas\.versionCode=49/)
-  assert.match(read('android/gradle.properties'), /finanzas\.versionName=1\.0\.48/)
+  assert.match(read('android/gradle.properties'), /finanzas\.versionCode=59/)
+  assert.match(read('android/gradle.properties'), /finanzas\.versionName=1\.0\.58/)
 })
 
 
@@ -502,4 +502,24 @@ test('Android delega la eliminación de cuentas a la API común y conserva la pr
   assert.match(writer, /error\?\.code === "23503"/)
   assert.match(writer, /Desactívala para conservar todo su historial/)
   assert.match(api, /req\.method === 'DELETE'/)
+})
+
+test('el widget de saldo de Android está registrado, cifrado y se borra al cerrar sesión', () => {
+  const manifest = read('android/app/src/main/AndroidManifest.xml')
+  const activity = read('android/app/src/main/java/com/finanzas/companion/MainActivity.kt')
+  const store = read('android/app/src/main/java/com/finanzas/companion/BalanceWidgetStore.kt')
+  const auth = read('src/contexts/AuthContext.jsx')
+  assert.match(manifest, /android:name="\.BalanceWidgetProvider"/)
+  assert.match(manifest, /android:exported="false"/)
+  assert.match(activity, /registerPlugin\(BalanceWidgetPlugin::class\.java\)/)
+  assert.match(store, /EncryptedPreferences\(/)
+  assert.match(auth, /await clearBalanceWidget\(\)/)
+})
+
+test('el lector de PDF libera pdf.js con la tarea de carga y usa la versión compatible', () => {
+  const reader = read('src/lib/pdf-statement-reader.js')
+  assert.match(reader, /from 'pdfjs-dist\/legacy\/build\/pdf\.mjs'/)
+  assert.match(reader, /pdfjs-dist\/legacy\/build\/pdf\.worker\.min\.mjs\?url/)
+  assert.match(reader, /loadingTask\.destroy\(\)/)
+  assert.doesNotMatch(reader, /pdf\.destroy\(/, 'en pdf.js 6 el documento no tiene destroy()')
 })

@@ -1,13 +1,14 @@
-import { Download, Trash2, Wallet } from 'lucide-react'
+import { Trash2, Wallet } from 'lucide-react'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import ExportStatus from '@/components/ui/ExportStatus'
+import ExportMenu from '@/components/ui/ExportMenu'
 import { categoryIcon, formatEuros } from './income-format'
 
 export default function IncomeList({
   filtroMetodo,
   setFiltroMetodo,
   metodosDisponibles,
-  exportarCSV,
+  exportar,
   ingresosFiltrados,
   exporting,
   exportStatus,
@@ -37,17 +38,12 @@ export default function IncomeList({
               ))}
             </FinanceSelect>
           </label>
-          <button
-            type="button"
-            onClick={exportarCSV}
-            disabled={!ingresosFiltrados.length || exporting}
-            aria-busy={exporting}
-            aria-label="Exportar ingresos a CSV"
-            title="Exportar ingresos a CSV"
-            className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-900 hover:text-slate-100 disabled:opacity-30"
-          >
-            <Download className="h-4 w-4" />
-          </button>
+          <ExportMenu
+            kind="income"
+            onExport={exportar}
+            disabled={!ingresosFiltrados.length}
+            exporting={exporting}
+          />
         </div>
       </div>
       <ExportStatus status={exportStatus} onDismiss={clearExportStatus} />

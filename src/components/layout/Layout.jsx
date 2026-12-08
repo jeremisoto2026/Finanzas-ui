@@ -12,7 +12,6 @@ import {
   CalendarDays,
   CircleDollarSign,
   BellRing,
-  Settings,
   BrainCircuit,
   Inbox,
   PieChart,
@@ -119,8 +118,14 @@ const mobileSections = [
         tone: 'amber',
       },
       {
+        name: 'Recordatorios',
+        description: 'Pagos, cuotas y presupuestos',
+        icon: BellRing,
+        tone: 'amber',
+      },
+      {
         name: 'Importar extracto',
-        description: 'Sube el CSV de tu banco',
+        description: 'Sube el PDF o CSV de tu banco',
         icon: FileUp,
         tone: 'emerald',
       },
@@ -134,24 +139,6 @@ const mobileSections = [
             },
           ]
         : []),
-    ],
-  },
-  {
-    title: 'Ajustes',
-    items: [
-      {
-        name: 'Recordatorios',
-        description: 'Pagos, cuotas y presupuestos',
-        icon: BellRing,
-        tone: 'amber',
-      },
-      {
-        name: 'Ajustes',
-        label: 'Apps del banco, privacidad e IA',
-        description: 'Permisos, datos y bloqueo',
-        icon: Settings,
-        tone: 'slate',
-      },
     ],
   },
 ]
@@ -286,6 +273,15 @@ export default function Layout({ onSignOut }) {
     },
     [mobileMoreOpen, abrirMenuMas, cerrarMenuMas],
   )
+
+  // Otras partes de la app (por ejemplo, Primeros pasos) pueden abrir una pantalla.
+  useEffect(() => {
+    const openPage = (event) => {
+      if (typeof event.detail === 'string') cambiarPagina(event.detail)
+    }
+    window.addEventListener('finanzas:open-page', openPage)
+    return () => window.removeEventListener('finanzas:open-page', openPage)
+  }, [cambiarPagina])
   useEffect(() => {
     if (!isFinanzasAndroid()) return undefined
     let active = true
@@ -445,9 +441,24 @@ export default function Layout({ onSignOut }) {
                   {displayName || 'Tu perfil'}
                 </span>
                 <span className="block truncate text-xs text-slate-500">
-                  Perfil, privacidad y datos
+                  Perfil y ajustes · categorías, bancos y privacidad
                 </span>
               </span>
+              {Number(attentionCounts.Ajustes || 0) > 0 && (
+                <span
+                  aria-label={
+                    attentionCounts.Ajustes +
+                    (attentionCounts.Ajustes === 1
+                      ? ' pendiente sin revisar'
+                      : ' pendientes sin revisar')
+                  }
+                  className="inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-amber-400/15 px-2 text-xs font-semibold tabular-nums text-amber-300"
+                >
+                  {attentionCounts.Ajustes > 99
+                    ? '99+'
+                    : attentionCounts.Ajustes}
+                </span>
+              )}
               <ChevronRight className="h-4 w-4 shrink-0 text-slate-500" />
             </button>
             {mobileSections.map((section) => {

@@ -49,6 +49,8 @@ export function fixedPaymentForUi(row) {
     activo: row.status === 'active',
     notificacion: Boolean(row.notification_enabled),
     notas: row.notes || '',
+    montoVariable: row.amount_mode === 'variable',
+    comerciosRecordados: Array.isArray(row.merchant_patterns) ? row.merchant_patterns : [],
   }
 }
 
@@ -84,6 +86,7 @@ export function installmentPlanForUi(plan, installments = []) {
     categoria: plan.categories?.name || '',
     frecuenciaPago: frequencyFromDb(plan.frequency),
     activo: plan.status === 'active',
+    precioContado: plan.cash_price ? Number(plan.cash_price) : null,
     historialCuotas: history,
   }
 }

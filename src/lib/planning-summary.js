@@ -1,4 +1,5 @@
 import { sumMoney, sumMonthlyEquivalent } from './finance-core.js'
+import { PAID_BEFORE_TRACKING_NOTE } from './installment-plan-draft.js'
 
 /**
  * Computes the summary metrics shown by the financial planning screen.
@@ -40,7 +41,10 @@ export function calculatePlanningSummary({
     (cuota) => cuota.pagada,
   ).length
   const cuotasPagadasSinMovimiento = todasLasCuotas.filter(
-    (cuota) => cuota.pagada && !cuota.transactionId,
+    (cuota) =>
+      cuota.pagada &&
+      !cuota.transactionId &&
+      cuota.notas !== PAID_BEFORE_TRACKING_NOTE,
   ).length
   const totalCuotasTotales = todasLasCuotas.length
   const porcentajeCuotasPagadas =

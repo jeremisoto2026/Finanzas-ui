@@ -54,6 +54,8 @@ function mapReservationRow(row, accounts) {
     status: row.status,
     reservedOn: row.reserved_on,
     notes: row.notes || '',
+    goalAmount: row.goal_amount == null ? null : Number(row.goal_amount),
+    goalDate: row.goal_date || null,
   }
 }
 
@@ -66,7 +68,7 @@ async function handleReservations(req, res, supabase, user) {
   if (req.method === 'GET') {
     const [rows, accounts] = await Promise.all([
       fetchAllSupabaseRows(() => supabase.from('reservations')
-        .select('id, account_id, name, amount, status, reserved_on, notes')
+        .select('id, account_id, name, amount, status, reserved_on, notes, goal_amount, goal_date')
         .eq('user_id', user.id)
         .order('reserved_on', { ascending: false })
         .order('created_at', { ascending: false })
@@ -90,7 +92,7 @@ async function handleReservations(req, res, supabase, user) {
     let current = null
     if (isUpdate) {
       const { data, error } = await supabase.from('reservations')
-        .select('id, account_id, name, amount, status, reserved_on, notes')
+        .select('id, account_id, name, amount, status, reserved_on, notes, goal_amount, goal_date')
         .eq('user_id', user.id).eq('id', id).maybeSingle()
       if (error) throw error
       if (!data) return res.status(404).json({ error: 'No se encontró esa reserva.' })

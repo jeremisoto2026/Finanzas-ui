@@ -1,6 +1,11 @@
 import { useCallback, useRef, useState } from 'react'
 import { apiFetch } from '@/lib/api'
 import { localDateInputValue } from '@/lib/finance-core'
+import {
+  describeAmountDifference,
+  formatAmountInput,
+  parsePaidAmount,
+} from '@/lib/fixed-payment-amounts'
 import { useDialogFocus } from '@/lib/useDialogFocus'
 
 function emptyPagoFijo() {
@@ -13,6 +18,7 @@ function emptyPagoFijo() {
     fechaInicio: localDateInputValue(),
     notificacion: true,
     notas: '',
+    montoVariable: false,
   }
 }
 
@@ -57,6 +63,7 @@ export function usePagosFijos({
       fechaInicio: candidate.proximaFecha,
       notificacion: true,
       notas: 'Detectado a partir de tus gastos repetidos.',
+      montoVariable: false,
     })
     setMostrarFormPagoFijo(true)
   }
@@ -72,6 +79,7 @@ export function usePagosFijos({
       fechaInicio: pago.fechaInicio || '',
       notificacion: Boolean(pago.notificacion),
       notas: pago.notas || '',
+      montoVariable: Boolean(pago.montoVariable),
     })
     setMostrarFormPagoFijo(true)
   }
@@ -99,7 +107,7 @@ export function usePagosFijos({
       setPagosFijos((current) =>
         editingPagoFijoId
           ? current.map((item) =>
-              item.id === editingPagoFijoId ? result : item,
+              item.id === editingPagoFijoId ? { ...item, ...result } : item,
             )
           : [...current, result],
       )
@@ -126,6 +134,7 @@ export function usePagosFijos({
       pago,
       accountId: cuentasDisponibles[0]?.id || '',
       paidOn: localDateInputValue(),
+      amount: formatAmountInput(pago.monto),
     })
   }
 
@@ -134,6 +143,11 @@ export function usePagosFijos({
     if (guardandoPagoFijoRef.current || !pagoFijoDialog) return
     if (!pagoFijoDialog.accountId) {
       setError('Selecciona la cuenta desde la que pagaste.')
+      return
+    }
+    const paidAmount = parsePaidAmount(pagoFijoDialog.amount)
+    if (paidAmount === null) {
+      setError('Indica el importe que pagaste, mayor que cero.')
       return
     }
     guardandoPagoFijoRef.current = true
@@ -149,6 +163,7 @@ export function usePagosFijos({
           accountId: pagoFijoDialog.accountId,
           paidOn: pagoFijoDialog.paidOn,
           periodKey: pagoFijoDialog.pago.fechaInicio,
+          amount: paidAmount,
         }),
       })
       const result = await response.json()
@@ -158,12 +173,19 @@ export function usePagosFijos({
         cache: 'no-store',
       })
       if (refreshed.ok) setPagosFijos(await refreshed.json())
+      const difference = describeAmountDifference(
+        paidAmount,
+        pagoFijoDialog.pago.monto,
+      )
       setPagoFijoDialog(null)
       setMensaje({
         type: 'success',
         message: result.alreadyRecorded
           ? 'Este periodo ya estaba registrado. No se ha creado otro gasto.'
-          : 'Pago fijo registrado: el gasto ya está en el historial y se ha actualizado el saldo.',
+          : 'Pago fijo registrado: el gasto ya está en el historial y se ha actualizado el saldo.' +
+            (difference && difference.tone !== 'equal'
+              ? ' Pagaste ' + difference.text + '.'
+              : ''),
       })
     } catch (err) {
       setError(err.message || 'No se pudo registrar el pago fijo.')
@@ -191,6 +213,34 @@ export function usePagosFijos({
     } catch (error) {
       console.error('Error actualizando pago fijo:', error)
       setError('Error al actualizar el estado del pago fijo')
+    }
+  }
+
+  /** Deja de reconocer los comercios aprendidos para este pago fijo. */
+  const olvidarComerciosPagoFijo = async (pago) => {
+    const approved = await confirm({
+      title: '¿Olvidar los comercios de este pago fijo?',
+      description: `La app dejará de reconocer solos los cargos de «${pago.nombre}». Podrás volver a enseñárselo vinculando un gasto detectado.`,
+      confirmLabel: 'Olvidar comercios',
+    })
+    if (!approved) return
+    try {
+      setError(null)
+      const response = await apiFetch('/api/pagos-fijos', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: pago.id, comerciosRecordados: [] }),
+      })
+      const result = await response.json()
+      if (!response.ok)
+        throw new Error(result.error || 'No se pudieron olvidar los comercios.')
+      setPagosFijos((current) =>
+        current.map((item) =>
+          item.id === pago.id ? { ...item, comerciosRecordados: [] } : item,
+        ),
+      )
+    } catch (err) {
+      setError(err.message || 'No se pudieron olvidar los comercios.')
     }
   }
 
@@ -240,6 +290,7 @@ export function usePagosFijos({
     abrirPagoFijoDialog,
     registrarPagoFijo,
     toggleActivoPagoFijo,
+    olvidarComerciosPagoFijo,
     eliminarPagoFijo,
   }
 }

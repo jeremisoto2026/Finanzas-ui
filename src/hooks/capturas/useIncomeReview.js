@@ -1,4 +1,5 @@
 import { formatAmount } from '@/lib/capture-format'
+import { resolveDetectedAccountId } from '@/lib/capture-review-utils'
 import { supabase } from '@/lib/supabase'
 import { parsePositiveIncomeAmount } from '@/lib/income-amount'
 import {
@@ -27,10 +28,12 @@ export function useIncomeReview(inbox) {
   const registerPendingIncome = async (item) => {
     const accountId =
       incomeAccountSelections[item.id] ||
-      item.account_id ||
-      accountMappings.find((mapping) => mapping.source_app === item.source_app)
-        ?.account_id ||
-      ''
+      resolveDetectedAccountId({
+        detectedAccountId: item.account_id,
+        sources: [item.source_app],
+        accountMappings,
+        accounts,
+      })
     const categoryName =
       incomeCategorySelections[item.id] ||
       (incomeCategories.some(

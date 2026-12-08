@@ -83,6 +83,7 @@ export default function FirstLoginPermissions({ userId }) {
     (result = 'completed') => {
       saveHandled(storageKey, result)
       setVisible(false)
+      window.dispatchEvent(new Event('finanzas:first-login-step-done'))
     },
     [storageKey],
   )

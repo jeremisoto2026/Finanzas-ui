@@ -1,4 +1,5 @@
 import { merchantKeyFromName } from './merchant-normalizer.js'
+import { normalizeCategoryName } from './category-utils.js'
 
 /**
  * Tarea 7.4: refuerza (o crea) la regla del comercio cuando el usuario confirma un gasto
@@ -28,6 +29,42 @@ export async function reinforceMerchantRuleFromConfirmation({
     )
     if (error) return null
     return data || null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Cuando el usuario cambia a mano la categoría de un gasto, la app aprende que ese
+ * comercio va en la nueva categoría (mismo refuerzo que al confirmar una captura).
+ * Solo actúa si la categoría ha cambiado de verdad. Un fallo nunca bloquea el guardado.
+ */
+export async function learnMerchantCategoryFromEdit({
+  supabase,
+  merchant,
+  previousCategory,
+  nextCategory,
+}) {
+  const before = normalizeCategoryName(previousCategory)
+  const after = normalizeCategoryName(nextCategory)
+  if (!supabase || !after || before === after) return null
+  try {
+    const { data, error } = await supabase
+      .from('categories')
+      .select('id, name, direction')
+      .eq('is_active', true)
+    if (error || !Array.isArray(data)) return null
+    const category = data.find(
+      (item) =>
+        normalizeCategoryName(item.name) === after &&
+        item.direction !== 'income',
+    )
+    if (!category) return null
+    return await reinforceMerchantRuleFromConfirmation({
+      supabase,
+      merchant,
+      categoryId: category.id,
+    })
   } catch {
     return null
   }

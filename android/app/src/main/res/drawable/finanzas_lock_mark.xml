@@ -3,11 +3,22 @@
     android:height="128dp"
     android:viewportWidth="128"
     android:viewportHeight="128">
-    <path android:fillColor="#050B18" android:pathData="M64,64m-45,0a45,45 0,1 1,90 0a45,45 0,1 1,-90 0" />
-    <path android:fillColor="#00000000" android:pathData="M64,64m-54,0a54,54 0,1 1,108 0a54,54 0,1 1,-108 0"
-        android:strokeColor="#10B981" android:strokeWidth="9" android:strokeLineCap="round" />
-    <path android:fillColor="#00000000" android:pathData="M78,12 A54,54 0,0 1,108 33"
-        android:strokeColor="#FBBF24" android:strokeWidth="9" android:strokeLineCap="round" />
-    <path android:fillColor="#F8FAFC" android:pathData="M40,30 L92,30 L84,48 L58,48 L58,98 L40,98 Z" />
-    <path android:fillColor="#34D399" android:pathData="M64,58 L85,58 L77,76 L64,76 Z" />
+    <!-- Mismo emblema que el icono de la app: anillo en tres tramos y la F centrada ópticamente -->
+    <path android:fillColor="#050B18" android:pathData="M64,19 A45,45 0 1,1 64,109 A45,45 0 1,1 64,19 Z" />
+    <path android:fillColor="#00000000" android:strokeColor="#1AFFFFFF" android:strokeWidth="1"
+        android:pathData="M64,19.5 A44.5,44.5 0 1,1 64,108.5 A44.5,44.5 0 1,1 64,19.5 Z" />
+    <path android:fillColor="#00000000" android:pathData="M86.82,112.94 A54,54 0 1,1 59.29,10.21"
+        android:strokeColor="#10B981" android:strokeWidth="10" android:strokeLineCap="round" />
+    <path android:fillColor="#00000000" android:pathData="M77.98,11.84 A54,54 0 0,1 108.23,33.03"
+        android:strokeColor="#FBBF24" android:strokeWidth="10" android:strokeLineCap="round" />
+    <path android:fillColor="#00000000" android:pathData="M116.16,50.02 A54,54 0 0,1 102.18,102.18"
+        android:strokeColor="#34D399" android:strokeWidth="10" android:strokeLineCap="round" />
+    <group
+        android:pivotX="66"
+        android:pivotY="64"
+        android:scaleX="0.676"
+        android:scaleY="0.676">
+        <path android:fillColor="#F8FAFC" android:pathData="M40,30 H92 L84,48 H58 V98 H40 Z" />
+        <path android:fillColor="#34D399" android:pathData="M64,58 H85 L77,76 H64 Z" />
+    </group>
 </vector>

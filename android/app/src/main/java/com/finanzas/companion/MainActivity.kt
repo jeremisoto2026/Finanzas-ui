@@ -31,6 +31,7 @@ class MainActivity : BridgeActivity() {
         registerPlugin(BankAppAuthorizationPlugin::class.java)
         registerPlugin(AppLockPlugin::class.java)
         registerPlugin(AccountExportPlugin::class.java)
+        registerPlugin(BalanceWidgetPlugin::class.java)
         super.onCreate(savedInstanceState)
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = false
