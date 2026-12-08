@@ -386,53 +386,52 @@ _(rellenar al terminar, por función)_
 
 ## Pasos manuales para el propietario
 
-Un agente no puede ni debe hacer esto: apúntalos aquí según vayan apareciendo.
+Un agente no puede ni debe hacer esto: apúntalos aquí según vayan apareciendo. Lista revisada el 8 de diciembre de 2026, tras pasar la 1.0.58 a producción.
 
-- **Metas de ahorro (1.0.50):** las migraciones `20261207180000_reservation_goals.sql` y `20261207181000_set_reservation_goal.sql` ya están aplicadas en Preview. Antes de pasar la 1.0.50 a Producción hay que aplicarlas en Producción; si no, la lista de reservas falla porque lee las columnas nuevas. No cambian RLS ni el Edge Function.
-- **Widget de saldo (1.0.50):** muestra el dinero disponible en la pantalla de inicio; cualquiera que vea el móvil puede leerlo. Se añade a mano desde los widgets de Android y se borra al cerrar sesión.
-- **5.1 — APK Preview minificada:** instalarla y probar Google Sign-In, captura bancaria, bloqueo biométrico y push con la app cerrada. El propietario confirmó estas pruebas; la casilla 5.1 se mantiene sin marcar por su instrucción.
-- **5.4 — Firebase:** restringir la API key de Firebase en Google Cloud Console (paquetes `com.finanzas.mobile` y `com.finanzas.mobile.preview` + SHA-1 de ambos keystores). El propietario confirmó que lo hizo; la casilla 5.4 se mantiene sin marcar por su instrucción.
-- **5.3 — Variables GitHub Actions:** configurar `FINANZAS_PREVIEW_SUPABASE_URL`, `FINANZAS_PREVIEW_SUPABASE_PUBLISHABLE_KEY`, `FINANZAS_PROD_SUPABASE_URL`, `FINANZAS_PROD_SUPABASE_PUBLISHABLE_KEY` y `FINANZAS_GOOGLE_WEB_CLIENT_ID`, además de los secretos de firma existentes. El propietario confirmó que están configuradas; la casilla 5.3 se mantiene sin marcar por su instrucción.
-- La migración de consentimiento de IA y las funciones `finance-ai-lab` / `notification-capture-sync` ya están desplegadas en Preview. No volver a aplicarlas. Producción permanece intacta.
-- **6.3 — Exportación:** instalar la APK Preview del PR #77, abrir Ajustes → Privacidad y datos y descargar JSON y CSV. Comprobar que ambos archivos se abren y que el CSV contiene registros de cuentas, movimientos y demás tablas; no se debe probar el borrado sobre la cuenta real.
-- **6.3 — Eliminación:** no ejecutar la acción con la cuenta real. Si se desea validar el borrado end-to-end, crear una cuenta de prueba desechable en Preview y obtener autorización expresa antes de eliminarla.
-- Aplicar las migraciones nuevas de Fase 7 en Preview, validarlas y solo después decidir si corresponde Producción.
-- Configurar `supabase/config.toml`/secretos de las Edge Functions en cada entorno.
-- Decidir la visibilidad del repositorio y la rotación de claves.
-- Revisión legal de `docs/POLITICA-PRIVACIDAD-BORRADOR.md` y definición de plazos de conservación, responsable y procedimiento de derechos.
-- **Fase 7:** aportar ejemplos bancarios sintéticos o notificaciones reales completamente anonimizadas (sin nombres, IBAN ni cifras identificables) para ampliar el corpus de evaluación.
-- **Fase 7:** configurar `FINANCE_AI_MODEL` y los secretos de Cloudflare en Preview, y lanzar a mano el workflow de evaluación de la IA.
-- **Fase 7:** aplicar las migraciones nuevas (`capture_decisions`, importe y reglas de comercio) en Preview, validarlas y solo después en Producción.
-- **Fase 7:** aplicar en Preview las migraciones `20261206120000_merchant_rule_learning` y `20261206130000_capture_ai_enrichment`, desplegar `notification-capture-sync` en Preview y probar en la APK Preview: crear, editar y borrar reglas; confirmar dos veces un comercio; sincronizar con la app abierta y cerrada.
-- **Fase 7:** programar la purga de `notification_capture_decisions` con `pg_cron` en cada entorno (ver `docs/notification-ai-evaluation.md`).
-- **Fase 7:** cuando haya cuota de Workers AI, lanzar el workflow "Preview notification AI evaluation" y adjuntar el informe al PR #81 antes de cambiar el modelo por defecto.
-- **Fase 7:** la migración `20261206140000_own_transfer_hint` ya está aplicada en Preview. Falta desplegar `notification-capture-sync` en Preview; Producción, solo después de validar Preview.
-- **Fase 7:** probar en la APK Preview un pago en USD o GBP (por ejemplo con Revolut): debe aparecer el aviso de moneda, el botón Confirmar desactivado hasta escribir el importe en euros y la nota "Original: …" en el movimiento.
-- **Fase 7:** probar un aviso de traspaso entre tus cuentas con el consentimiento de IA activo: debe aparecer la pregunta "¿Es un traspaso entre tus cuentas?" y el botón *Abrir Transferencias* debe abrir esa sección.
-- **Fase 7:** probar en el dispositivo real los flujos de captura, revisión y reglas de comercio en la APK.
-- **Limpieza profesional (rama `mejoras/limpieza-profesional`):** activar en Supabase (Authentication → Policies/Settings) la **protección de contraseñas filtradas** en Preview y en Producción. No se puede activar por código.
-- **Limpieza profesional:** la migración `20261207100000_fcm_tokens_rls_initplan` ya está aplicada en Preview. Aplicarla en Producción solo cuando se fusione en `main`.
-- **Limpieza profesional:** tras el primer despliegue en Vercel con la nueva `Content-Security-Policy`, abrir la web, iniciar sesión con Google y comprobar en la consola del navegador que no aparece ningún aviso «Refused to…». Si aparece, añadir ese dominio a la CSP de `vercel.json`.
-- **Limpieza profesional:** queda un aviso de seguridad de `tar` (solo desarrollo, vía `@capacitor/cli` 8). Se resuelve actualizando a Capacitor 9 en una fase propia con pruebas en el dispositivo (push, captura de notificaciones, bloqueo biométrico, Google Sign-In).
-- **Limpieza profesional:** fusionar en `main` publica en producción (Vercel y la APK de producción). Requiere el OK expreso del propietario.
-- **Aviso de errores (hecho el 7 de diciembre de 2026):** cuenta de Sentry en la UE, organización `finanzas-preview-pruebas`, proyecto `finanzas-web` (React). Privacidad del proyecto: no guarda IP y el filtro de datos sensibles está activo. El DSN (público) está en la variable de GitHub Actions `FINANZAS_SENTRY_DSN` (la usan las APK de prueba y de producción) y en Vercel **Preview** (`VITE_SENTRY_DSN`, `VITE_SENTRY_ENVIRONMENT=preview`). Error de prueba recibido sin usuario, clics ni números. Opcional: para ver el código legible en los errores de producción hay que subir los source maps; necesita un token secreto `SENTRY_AUTH_TOKEN` que debe crear el propietario en Sentry (Settings → Auth Tokens) y guardar en Vercel/GitHub como secreto.
-- **Google Play (rama `mejoras/google-play`):** seguir `docs/GOOGLE-PLAY.md`: cuenta de desarrollador, política de privacidad publicada en una URL, página pública de borrado de cuenta, capturas, prueba cerrada de 12 personas durante 14 días (cuentas personales nuevas) y generar el App Bundle (.aab) en una fase propia.
-- **Capacitor 9 (rama `mejoras/capacitor-9`, APK 1.0.48):** probar en el móvil antes de producción: notificación push, recordatorio con la app cerrada, captura de un aviso del banco, bloqueo con huella, inicio de sesión con Google y exportar CSV. Si algo falla, no fusionar esa rama y avisar.
-- **Laboratorio de IA (revisado):** es una herramienta de pruebas, no una función para usuarios. Mantenerlo **desactivado en producción**: no definir `VITE_FINANCE_AI_LAB_ENABLED=true` en Vercel Production (compruébalo en Settings → Environment Variables) ni en `android-production.yml` (allí no está). La función `finance-ai-lab` exige sesión, consentimiento (bloquea si no puede verificarlo), límite de uso y 180 caracteres. Mejora pendiente opcional: enviar la clave de Gemini en la cabecera `x-goog-api-key` en lugar de en la URL; requiere desplegar la función.
-- **Revisión del 7 de diciembre de 2026 (hecha):**
-  - Laboratorio de IA: `VITE_FINANCE_AI_LAB_ENABLED=false` en Vercel Production. Correcto.
-  - Supabase Producción está en el plan gratuito. La protección de contraseñas filtradas no está disponible en ese plan (el inicio de sesión es con Google). No hay copias descargables: el propietario exporta su JSON antes de publicar.
-  - Cerrados los PR #4 (logo no usado), #79 y #91 (contenido ya incluido en `mejoras/ideas`) y #82 (nota interna).
-- **Paso a producción (hecho el 8 de diciembre de 2026, versión 1.0.58):**
-  - Copia de seguridad previa dentro de Supabase Producción: esquema `backup_20261208` con una copia de las 25 tablas de `public` (sin acceso desde la app). Copia de las funciones anteriores en el ordenador del propietario (`Documents/finanzas-prod-rollback`).
+### Pendiente
+
+- **Copia de seguridad de Supabase:** cuando la app lleve unos días funcionando bien, pedir al agente que borre el esquema `backup_20261208` de Supabase Producción (`drop schema backup_20261208 cascade;`).
+- **Guardar el JSON descargado** fuera del móvil (ordenador, Google Drive o correo propio).
+- **IA en Producción:** comprobar en Supabase Producción (Edge Functions → Secrets) que existen `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_API_TOKEN`. Sin ellos la IA no clasifica los avisos; la captura sigue funcionando con las reglas.
+- **Probar en el móvil con la APK de producción 1.0.58:**
+  - Captura de un aviso del banco con la app abierta y con la app cerrada.
+  - Reglas de comercio: crear, editar y borrar; confirmar dos veces un mismo comercio.
+  - Pago en otra moneda (USD o GBP, por ejemplo con Revolut): aviso de moneda, botón Confirmar desactivado hasta escribir el importe en euros y nota «Original: …».
+  - Traspaso entre tus cuentas con el consentimiento de IA activo: pregunta «¿Es un traspaso entre tus cuentas?» y botón *Abrir Transferencias*.
+  - Exportar también el CSV y comprobar que se abre.
+- **Web de producción:** iniciar sesión con Google en `finanzas-ui-seven.vercel.app` y comprobar en la consola del navegador que no aparece ningún aviso «Refused to…». Si aparece, añadir ese dominio a la CSP de `vercel.json`.
+- **Decidir** la visibilidad del repositorio y la rotación de claves.
+- **Revisión legal** de `docs/POLITICA-PRIVACIDAD-BORRADOR.md`: plazos de conservación, responsable y procedimiento de derechos.
+- **Google Play:** seguir `docs/GOOGLE-PLAY.md`: cuenta de desarrollador, política de privacidad publicada en una URL, página pública de borrado de cuenta, capturas, prueba cerrada de 12 personas durante 14 días (cuentas personales nuevas) y generar el App Bundle (.aab) en una fase propia.
+- **Opcional · Sentry:** para ver el código legible en los errores de producción hay que subir los source maps. Necesita un token secreto `SENTRY_AUTH_TOKEN` que debe crear el propietario en Sentry (Settings → Auth Tokens) y guardar en Vercel/GitHub como secreto.
+- **Opcional · IA (Fase 7):**
+  - Aportar ejemplos bancarios sintéticos o notificaciones reales completamente anonimizadas (sin nombres, IBAN ni cifras identificables) para ampliar el corpus de evaluación.
+  - Configurar `FINANCE_AI_MODEL` y los secretos de Cloudflare en Preview y, cuando haya cuota de Workers AI, lanzar a mano el workflow «Preview notification AI evaluation» y adjuntar el informe al PR #81 antes de cambiar el modelo por defecto.
+- **Opcional · Laboratorio de IA:** enviar la clave de Gemini en la cabecera `x-goog-api-key` en lugar de en la URL; requiere desplegar la función.
+
+### Normas que siguen vigentes
+
+- **Borrado de cuenta:** no ejecutarlo con la cuenta real. Para probarlo de principio a fin, crear una cuenta de prueba desechable en Preview y obtener autorización expresa antes de eliminarla.
+- **Laboratorio de IA:** es una herramienta de pruebas. Mantenerlo desactivado en producción: no definir `VITE_FINANCE_AI_LAB_ENABLED=true` en Vercel Production ni en `android-production.yml`. `finance-ai-lab` no se despliega en Producción.
+- **Widget de saldo:** muestra el dinero disponible en la pantalla de inicio; cualquiera que vea el móvil puede leerlo. Se añade a mano desde los widgets de Android y se borra al cerrar sesión.
+- Fusionar en `main` publica en producción (Vercel y la APK de producción). Requiere el OK expreso del propietario.
+
+### Hecho
+
+- **8 de diciembre de 2026 · Paso a producción de la 1.0.58:**
+  - Copia de seguridad previa dentro de Supabase Producción (esquema `backup_20261208`, 25 tablas, sin acceso desde la app) y copia de las funciones anteriores en `Documents/finanzas-prod-rollback`.
   - Aplicadas en Producción las 16 migraciones que faltaban (consentimiento de IA, borrado de cuenta, caché de sugerencias, decisiones de captura, reglas de comercio, enriquecimiento, traspasos propios, índices, `fcm_tokens_rls_initplan`, metas de ahorro, pagos fijos con importe real y precio al contado de compras a cuotas). El esquema coincide con Preview y no se perdió ningún movimiento.
-  - Desplegadas en Producción `finance-dashboard-read`, `finance-management-write`, `notification-capture-sync` (mismo código que Preview) y `delete-account`. `finance-ai-lab` no se despliega en Producción.
-  - Añadidas en Vercel Production `CORS_ALLOWED_ORIGINS`, `FINANCE_AI_PROVIDER=cloudflare`, `VITE_SENTRY_DSN` y `VITE_SENTRY_ENVIRONMENT=production`.
-- **Pendiente tras el paso a producción (propietario):**
-  - Añadir en Supabase Producción (Edge Functions → Secrets) `CORS_ALLOWED_ORIGINS=https://finanzas-ui-seven.vercel.app`. Sin él, «Eliminar cuenta» desde la web del navegador falla por CORS; en la APK funciona.
-  - **Hecho (8 de diciembre de 2026, a petición del propietario):** migración `20261208170000_notification_capture_decisions_owner_insert.sql` aplicada en Preview y Producción. Cada usuario puede insertar solo sus propias filas de telemetría de captura y solo en las columnas de telemetría; los permisos sobrantes que Preview tenía añadidos a mano se han quitado, así que los dos entornos quedan iguales.
-  - Borrar el esquema `backup_20261208` de Supabase Producción cuando la app lleve unos días funcionando bien (`drop schema backup_20261208 cascade;`).
-  - Descargar desde la app (Configuración → Descargar JSON) una copia propia ahora que Producción ya lo admite.
+  - Migración `20261208170000_notification_capture_decisions_owner_insert.sql` aplicada en Preview y Producción: cada usuario inserta solo sus propias filas de telemetría de captura; los dos entornos tienen los mismos permisos.
+  - Desplegadas en Producción `finance-dashboard-read`, `finance-management-write`, `notification-capture-sync` (mismo código que Preview) y `delete-account`.
+  - Vercel Production: añadidas `CORS_ALLOWED_ORIGINS`, `FINANCE_AI_PROVIDER=cloudflare`, `VITE_SENTRY_DSN` y `VITE_SENTRY_ENVIRONMENT=production`.
+  - Secreto `CORS_ALLOWED_ORIGINS` añadido por el propietario en Supabase Producción; comprobado que la web de producción ya puede llamar a `delete-account`.
+  - APK de producción 1.0.58 instalada por el propietario y copia JSON descargada desde ella.
+  - Purga diaria de `notification_capture_decisions` programada con `pg_cron` en Preview y Producción.
+- **Capacitor 9:** fusionado y en producción (Capacitor 9.1.0); el aviso de seguridad de `tar` quedó resuelto con la actualización.
+- **5.1, 5.3 y 5.4:** el propietario confirmó las pruebas de la APK Preview minificada, las variables de GitHub Actions y la restricción de la API key de Firebase. Las casillas se mantienen sin marcar por su instrucción.
+- **Aviso de errores (7 de diciembre de 2026):** Sentry en la UE, organización `finanzas-preview-pruebas`, proyecto `finanzas-web`. No guarda IP y el filtro de datos sensibles está activo. El DSN está en la variable de GitHub Actions `FINANZAS_SENTRY_DSN` y en Vercel Preview y Production.
+- **Revisión del 7 de diciembre de 2026:** Laboratorio de IA desactivado en Vercel Production. Cerrados los PR #4, #79, #91 y #82.
+- **Protección de contraseñas filtradas:** no aplica; Supabase Producción está en el plan gratuito, donde no está disponible, y el inicio de sesión es con Google.
 
 ## Entregable final
 
