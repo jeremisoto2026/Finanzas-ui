@@ -4,6 +4,16 @@ Todos los cambios relevantes de Finanzas. Las versiones siguen el número de la 
 (`android/gradle.properties`) y el campo `version` de `package.json`.
 Las versiones marcadas como **Preview** aún no están en producción.
 
+## 1.0.58 · Preview
+
+### Mejorado
+- **Formulario de compras a cuotas renovado**: se puede indicar el importe total o lo que cuesta cada cuota, con coma decimal, botones rápidos para el número de cuotas (3, 6, 10, 12, 18, 24, 36) y la domiciliación como método de pago.
+- **Vista previa del calendario mientras escribes**: muestra cuánto se paga en cada cuota, cuándo empieza y cuándo termina, y la lista completa de cuotas antes de guardar.
+- **Precio al contado opcional**: si lo indicas, la app calcula cuánto te cuesta financiar la compra (diferencia y porcentaje).
+- **Cuotas ya pagadas antes de usar la app**: al crear la compra puedes marcar las primeras cuotas como pagadas sin generar gastos repetidos.
+- Al editar una compra se conservan las cuotas ya pagadas y el importe pendiente se reparte entre las que faltan.
+- Las tarjetas avisan de las cuotas vencidas sin pagar, muestran lo pagado, lo que falta, la próxima cuota y la fecha de fin, y se ordenan por la próxima cuota. El calendario de cada compra se abre y cierra con un toque.
+
 ## 1.0.57 · Preview
 
 ### Nuevo

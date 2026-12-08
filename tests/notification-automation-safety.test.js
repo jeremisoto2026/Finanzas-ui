@@ -489,3 +489,21 @@ test('la migración guarda el importe real sin tocar las políticas ni las migra
   assert.match(review, /p_match_mode: 'manual'/)
   assert.match(review, /p_merchant: pendingFixedLink\.merchant/)
 })
+
+test('las compras a cuotas guardan un precio al contado opcional sin tocar RLS', () => {
+  const migration = read(
+    'supabase/migrations/20261208150000_installment_plan_cash_price.sql',
+  )
+  assert.match(migration, /add column if not exists cash_price numeric\(14,2\)/)
+  assert.match(migration, /cash_price is null or cash_price > 0/)
+  assert.doesNotMatch(migration, /policy/i)
+
+  const write = read('supabase/functions/finance-management-write/index.ts')
+  assert.match(write, /cash_price: cashPriceFrom\(body\.precioContado\)/)
+  assert.match(write, /patch\.cash_price = cashPriceFrom\(body\.precioContado\)/)
+  assert.match(write, /precioContado: plan\.cash_price/)
+  assert.match(
+    read('supabase/functions/finance-dashboard-read/index.ts'),
+    /start_date_precision, cash_price, categories\(name\)/,
+  )
+})

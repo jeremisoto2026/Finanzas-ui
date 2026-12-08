@@ -1,13 +1,17 @@
 import { useCallback, useRef, useState } from 'react'
 import { apiFetch } from '@/lib/api'
 import { localDateInputValue, sumMoney } from '@/lib/finance-core'
+import { formatAmountInput } from '@/lib/fixed-payment-amounts'
 import { buildInstallmentPlanDraft } from '@/lib/installment-plan-draft'
 import { useDialogFocus } from '@/lib/useDialogFocus'
 
 export function emptyCompraCuotas() {
   return {
     concepto: '',
+    modoImporte: 'total',
     montoTotal: '',
+    montoCuota: '',
+    precioContado: '',
     cuotasTotales: '12',
     cuotasPagadas: '0',
     montoPrimeraCuota: '',
@@ -50,16 +54,32 @@ export function useComprasCuotas({
 
   const abrirEdicionCompraCuotas = (compra) => {
     setEditingCompraCuotasId(compra.id)
+    const cuotas = compra.historialCuotas || []
+    const primera = cuotas[0]?.monto
+    const ultima = cuotas.at(-1)?.monto
+    const intermedia = cuotas[1]?.monto ?? primera
     setCompraCuotas({
       concepto: compra.concepto || '',
-      montoTotal: String(compra.montoTotal ?? ''),
-      cuotasTotales: String(compra.cuotasTotales ?? ''),
-      cuotasPagadas: String(compra.cuotasPagadas ?? 0),
-      montoPrimeraCuota: String(compra.montoPrimeraCuota ?? ''),
-      montoUltimaCuota: String(compra.montoUltimaCuota ?? ''),
+      modoImporte: 'total',
+      montoTotal: formatAmountInput(compra.montoTotal),
+      montoCuota: formatAmountInput(intermedia),
+      precioContado: compra.precioContado
+        ? formatAmountInput(compra.precioContado)
+        : '',
+      cuotasTotales: String(compra.cuotasTotales ?? cuotas.length ?? ''),
+      cuotasPagadas: '0',
+      // Solo se rellenan si de verdad son distintas de las demás cuotas.
+      montoPrimeraCuota:
+        cuotas.length > 1 && primera !== intermedia
+          ? formatAmountInput(primera)
+          : '',
+      montoUltimaCuota:
+        cuotas.length > 2 && ultima !== intermedia
+          ? formatAmountInput(ultima)
+          : '',
       fechaInicio: compra.fechaInicio || localDateInputValue(),
       metodo: compra.metodo || 'Tarjeta',
-      categoria: compra.categoria || 'Tecnología',
+      categoria: compra.categoria || 'Otros gastos',
       frecuenciaPago: compra.frecuenciaPago || 'mensual',
       notas: compra.notas || '',
     })
@@ -80,7 +100,7 @@ export function useComprasCuotas({
       setMensaje({ type: 'error', message: draft.error })
       return
     }
-    const { montoTotal, cuotasTotales, historialCuotas } = draft
+    const { montoTotal, cuotasTotales, historialCuotas, precioContado } = draft
 
     guardandoCompraCuotasRef.current = true
     setGuardandoCompraCuotas(true)
@@ -90,17 +110,16 @@ export function useComprasCuotas({
         method: editingCompraCuotasId ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          ...compraCuotas,
           ...(editingCompraCuotasId ? { id: editingCompraCuotasId } : {}),
+          concepto: compraCuotas.concepto.trim(),
           montoTotal,
           cuotasTotales,
-          cuotasPagadas: 0,
-          montoPrimeraCuota: compraCuotas.montoPrimeraCuota
-            ? Number(compraCuotas.montoPrimeraCuota)
-            : 0,
-          montoUltimaCuota: compraCuotas.montoUltimaCuota
-            ? Number(compraCuotas.montoUltimaCuota)
-            : 0,
+          fechaInicio: compraCuotas.fechaInicio,
+          frecuenciaPago: compraCuotas.frecuenciaPago,
+          categoria: compraCuotas.categoria,
+          metodo: compraCuotas.metodo,
+          notas: compraCuotas.notas || '',
+          precioContado,
           historialCuotas,
         }),
       })
@@ -121,11 +140,12 @@ export function useComprasCuotas({
       setCompraCuotas(emptyCompraCuotas())
       setMostrarFormCuotas(false)
       setEditingCompraCuotasId(null)
+      const yaPagadas = historialCuotas.filter((cuota) => cuota.pagada).length
       setMensaje({
         type: 'success',
         message: editingCompraCuotasId
           ? 'Compra a cuotas actualizada correctamente.'
-          : 'Compra a cuotas creada correctamente. El calendario coincide con el importe total.',
+          : `Compra a cuotas creada: ${cuotasTotales} cuotas por un total de ${formatAmountInput(montoTotal)} €${yaPagadas ? `, con ${yaPagadas} ya pagadas` : ''}.`,
       })
     } catch (err) {
       console.error('Error guardando compra a cuotas:', err)

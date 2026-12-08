@@ -74,6 +74,7 @@ function installmentPlanForUi(plan: any, installments: any[]) {
     categoria: plan.categories?.name || "",
     frecuenciaPago: frequencyFromDb(plan.frequency),
     activo: plan.status === "active",
+    precioContado: plan.cash_price ? Number(plan.cash_price) : null,
     historialCuotas: history,
   };
 }
@@ -121,7 +122,7 @@ Deno.serve(async (req) => {
   try {
     const [plans, fixedPayments, budgets, debts, replenishments, incomes, expenses] = await Promise.all([
       fetchAllRows(() => supabase.from("installment_plans")
-        .select("id, name, total_amount, installments_total, start_on, frequency, status, payment_method, notes, start_date_precision, categories(name)")
+        .select("id, name, total_amount, installments_total, start_on, frequency, status, payment_method, notes, start_date_precision, cash_price, categories(name)")
         .eq("user_id", userId).neq("status", "cancelled").order("start_on", { ascending: true }).order("id", { ascending: true })),
       fetchAllRows(() => supabase.from("fixed_payments")
         .select("id, name, amount, amount_mode, merchant_patterns, payment_method, frequency, next_due_on, status, notification_enabled, notes, categories(name), accounts(name)")

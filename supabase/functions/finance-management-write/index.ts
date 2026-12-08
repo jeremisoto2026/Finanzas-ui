@@ -106,11 +106,12 @@ function mapPlan(plan: any, items: any[]) {
     tipoCuotas: history.length > 1 && history[0].monto !== history.at(-1).monto ? "decrecientes" : "fijas",
     fechaInicio: dateOnly(plan.start_on) || "", fechaInicioPrecision: plan.start_date_precision || "day",
     notas: plan.notes || "", metodo: plan.payment_method || "", categoria: plan.categories?.name || "",
-    frecuenciaPago: frequencyFromDb(plan.frequency), activo: plan.status === "active", historialCuotas: history };
+    frecuenciaPago: frequencyFromDb(plan.frequency), activo: plan.status === "active",
+    precioContado: plan.cash_price ? Number(plan.cash_price) : null, historialCuotas: history };
 }
 async function readOnePlan(db: any, userId: string, planId: string) {
   const { data: plan, error } = await db.from("installment_plans")
-    .select("id, name, total_amount, installments_total, start_on, frequency, status, payment_method, notes, start_date_precision, categories(name)")
+    .select("id, name, total_amount, installments_total, start_on, frequency, status, payment_method, notes, start_date_precision, cash_price, categories(name)")
     .eq("id", planId).eq("user_id", userId).maybeSingle();
   if (error) throw error;
   if (!plan) return null;
@@ -288,6 +289,12 @@ async function fixedPayments(db: any, userId: string, method: string, body: any)
   throw new HttpError("Método no permitido.", 405);
 }
 
+// Precio al contado opcional: vacío o null lo deja sin indicar.
+function cashPriceFrom(value: unknown) {
+  if (value === undefined || value === null || value === "") return null;
+  return validateMoneyValue(value);
+}
+
 async function installmentPlans(db: any, userId: string, method: string, body: any) {
   if (method === "POST" && body.action === "pay_installment") {
     if (!body.installmentId || !body.planId) throw new HttpError("Falta el identificador del plan o de la cuota.");
@@ -340,6 +347,7 @@ async function installmentPlans(db: any, userId: string, method: string, body: a
       start_on: String(start).slice(0, 10), frequency, status: "active", category_id: category,
       payment_method: body.metodo || null, notes: String(body.notas || "").trim() || null,
       start_date_precision: body.fechaInicioPrecision || "day",
+      cash_price: cashPriceFrom(body.precioContado),
     }).select("id").single();
     if (planError) throw planError;
     try {
@@ -391,6 +399,7 @@ async function installmentPlans(db: any, userId: string, method: string, body: a
     if (body.metodo !== undefined) patch.payment_method = String(body.metodo || "").trim() || null;
     if (body.notas !== undefined) patch.notes = String(body.notas || "").trim() || null;
     if (body.fechaInicioPrecision !== undefined) patch.start_date_precision = body.fechaInicioPrecision || "day";
+    if (body.precioContado !== undefined) patch.cash_price = cashPriceFrom(body.precioContado);
 
     if (Array.isArray(body.historialCuotas)) {
       const { data: existing, error } = await db.from("installments").select("id, installment_number, amount, due_on, paid_on, status, transaction_id")

@@ -58,3 +58,27 @@ test('no inventa importes cuando no hay elementos de planificación', () => {
   assert.equal(result.totalPresupuestoMesProximo, 0)
   assert.deepEqual(result.cuotasPendientes, [])
 })
+
+test('las cuotas pagadas antes de registrar la compra no piden revisión', () => {
+  const result = calculatePlanningSummary({
+    today: new Date(2026, 11, 15),
+    comprasCuotas: [
+      {
+        activo: true,
+        concepto: 'Sofá',
+        historialCuotas: [
+          {
+            monto: 50,
+            fecha: '2026-10-01',
+            pagada: true,
+            notas: 'Pagada antes de registrar la compra',
+          },
+          { monto: 50, fecha: '2026-11-01', pagada: true },
+          { monto: 50, fecha: '2027-01-01', pagada: false },
+        ],
+      },
+    ],
+  })
+  assert.equal(result.totalCuotasPagadas, 2)
+  assert.equal(result.cuotasPagadasSinMovimiento, 1)
+})

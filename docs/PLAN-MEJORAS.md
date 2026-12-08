@@ -429,6 +429,7 @@ Un agente no puede ni debe hacer esto: apúntalos aquí según vayan apareciendo
   - Comparar el esquema de Producción con las migraciones del repositorio. Varias tienen otro nombre en Producción porque se aplicaron por separado. Aplicar solo las que falten, entre ellas las de privacidad e IA de la fase 7, reglas de comercio, índices, `fcm_tokens_rls_initplan` y las dos de metas de ahorro.
   - Desplegar las Edge Functions modificadas y revisar la consola de la web tras publicar.
   - **Pagos fijos con importe real (1.0.57):** aplicar la migración `20261208120000_fixed_payment_real_amounts.sql` y desplegar `finance-management-write` y `finance-dashboard-read` en Producción, en ese orden (primero la migración: las funciones leen las columnas nuevas). Ya está todo aplicado y probado en Preview. No cambia ninguna política RLS.
+  - **Compras a cuotas con precio al contado (1.0.58):** aplicar la migración `20261208150000_installment_plan_cash_price.sql` (añade la columna opcional `installment_plans.cash_price`) y después desplegar `finance-management-write` y `finance-dashboard-read` en Producción. Ya está aplicado y probado en Preview. No cambia ninguna política RLS.
 
 ## Entregable final
 
