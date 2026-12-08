@@ -92,8 +92,8 @@ select is(
     where schemaname = 'public'
       and tablename = 'notification_capture_decisions'
   ),
-  2,
-  'Las decisiones solo exponen SELECT y UPDATE por propietario; no hay INSERT ni DELETE del cliente'
+  3,
+  'Las decisiones solo exponen SELECT, INSERT y UPDATE por propietario; no hay DELETE del cliente'
 );
 
 select ok(
@@ -127,8 +127,11 @@ select ok(
   and has_column_privilege('authenticated', 'public.notification_capture_decisions', 'final_category', 'UPDATE')
   and has_column_privilege('authenticated', 'public.notification_capture_decisions', 'discarded', 'UPDATE')
   and not has_column_privilege('authenticated', 'public.notification_capture_decisions', 'ai_model', 'UPDATE')
-  and not has_table_privilege('authenticated', 'public.notification_capture_decisions', 'INSERT'),
-  'El cliente solo puede consultar su clave opaca y actualizar el resultado de revisión'
+  and has_column_privilege('authenticated', 'public.notification_capture_decisions', 'ai_direction', 'INSERT')
+  and not has_column_privilege('authenticated', 'public.notification_capture_decisions', 'final_direction', 'INSERT')
+  and not has_column_privilege('authenticated', 'public.notification_capture_decisions', 'ai_model', 'SELECT')
+  and not has_table_privilege('authenticated', 'public.notification_capture_decisions', 'DELETE'),
+  'El cliente solo inserta su telemetría, consulta su clave opaca y actualiza el resultado de revisión'
 );
 
 select ok(
