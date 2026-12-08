@@ -104,6 +104,18 @@ const sampleMovements = [
     amount: '−29,90 €',
     incoming: false,
   },
+  {
+    title: 'Recibo de la luz',
+    category: 'Hogar · 15 nov.',
+    amount: '−48,75 €',
+    incoming: false,
+  },
+  {
+    title: 'Devolución recibida',
+    category: 'Devoluciones · 12 nov.',
+    amount: '+19,99 €',
+    incoming: true,
+  },
 ]
 
 export default function LandingPage({ signIn, signUp, signInWithGoogle }) {
@@ -220,8 +232,8 @@ export default function LandingPage({ signIn, signUp, signInWithGoogle }) {
           <div className="absolute -right-40 top-28 h-96 w-96 rounded-full bg-sky-500/[0.05] blur-3xl" />
         </div>
 
-        <div className="mx-auto grid max-w-7xl items-start gap-10 px-4 pb-16 pt-12 sm:px-6 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(410px,0.88fr)] lg:gap-16 lg:px-8 lg:pb-24 lg:pt-20">
-          <div className="relative max-w-2xl lg:sticky lg:top-32">
+        <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 pb-12 pt-12 sm:px-6 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(400px,0.8fr)] lg:gap-16 lg:px-8 lg:pb-16 lg:pt-20">
+          <div className="relative max-w-2xl">
             <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/[0.08] px-3.5 py-2 text-[10px] font-bold tracking-[0.16em] text-emerald-200 shadow-[0_0_28px_rgba(16,185,129,0.08)] sm:text-xs">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
               TU DINERO, CON UNA VISIÓN COMPLETA
@@ -281,145 +293,6 @@ export default function LandingPage({ signIn, signUp, signInWithGoogle }) {
           </div>
 
           <div className="grid gap-5 lg:pt-1">
-            <div className="finance-panel relative overflow-hidden rounded-[28px] border border-slate-700/80 bg-[#12161c] p-4 shadow-[0_30px_85px_rgba(0,0,0,0.42)] ring-1 ring-white/[0.035] sm:p-5">
-              <div className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-slate-400/40 to-transparent" />
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-300">
-                    Vista de ejemplo
-                  </p>
-                  <p className="mt-1 text-xs text-slate-400">
-                    Así puedes organizar tu dinero
-                  </p>
-                </div>
-                <span className="rounded-full border border-slate-700 bg-slate-950/60 px-2.5 py-1 text-[10px] font-medium text-slate-400">
-                  Datos ilustrativos
-                </span>
-              </div>
-
-              <div className="relative overflow-hidden rounded-2xl border border-emerald-500/20 bg-[radial-gradient(ellipse_at_top_right,rgba(16,185,129,0.18),transparent_55%),linear-gradient(135deg,#102c2a,#0b1727_70%)] p-5 sm:p-6">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="text-xs font-medium text-slate-400">
-                    Total en tus cuentas
-                  </p>
-                  <span className="rounded-lg border border-emerald-500/15 bg-emerald-500/10 p-2 text-emerald-300">
-                    <Wallet className="h-4 w-4" />
-                  </span>
-                </div>
-                <p className="mt-2 text-3xl font-semibold tracking-[-0.04em] text-white sm:text-[2.65rem]">
-                  2.436,80 €
-                </p>
-                <div className="mt-3 flex items-center gap-2 text-xs text-slate-400">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-1 font-medium text-emerald-300">
-                    <ArrowUpRight className="h-3.5 w-3.5" /> Saldo de ejemplo
-                  </span>
-                  <span>Distribuido entre 3 cuentas</span>
-                </div>
-              </div>
-
-              <div className="mt-4 grid gap-2 sm:grid-cols-3">
-                {sampleAccounts.map((account) => {
-                  const Icon = account.icon
-                  return (
-                    <div
-                      key={account.name}
-                      className="rounded-xl border border-slate-800 bg-slate-950/55 p-3"
-                    >
-                      <div className="flex items-center gap-2 text-slate-400">
-                        <Icon className="h-4 w-4 text-emerald-300" />
-                        <span className="text-xs font-medium">
-                          {account.name}
-                        </span>
-                      </div>
-                      <p className="mt-3 text-base font-semibold tabular-nums text-white">
-                        {account.amount}
-                      </p>
-                      <p className="mt-0.5 text-[10px] text-slate-400">
-                        {account.detail}
-                      </p>
-                    </div>
-                  )
-                })}
-              </div>
-
-              <div className="mt-4 rounded-2xl border border-slate-800/90 bg-slate-950/55 p-4">
-                <div className="mb-3 flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-semibold text-white">
-                      Movimientos recientes
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-slate-400">
-                      Ingresos y gastos en contexto
-                    </p>
-                  </div>
-                  <Receipt className="h-4 w-4 text-slate-400" />
-                </div>
-                <div className="space-y-3">
-                  {sampleMovements.map((movement) => (
-                    <div
-                      key={movement.title}
-                      className="flex items-center gap-3"
-                    >
-                      <span
-                        className={
-                          'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ' +
-                          (movement.incoming
-                            ? 'bg-emerald-500/10 text-emerald-300'
-                            : 'bg-slate-800 text-slate-400')
-                        }
-                      >
-                        {movement.incoming ? (
-                          <ArrowDownLeft className="h-4 w-4" />
-                        ) : (
-                          <ArrowUpRight className="h-4 w-4" />
-                        )}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs font-medium text-slate-200">
-                          {movement.title}
-                        </p>
-                        <p className="mt-0.5 text-[10px] text-slate-400">
-                          {movement.category}
-                        </p>
-                      </div>
-                      <p
-                        className={
-                          'shrink-0 text-xs font-semibold tabular-nums ' +
-                          (movement.incoming
-                            ? 'text-emerald-300'
-                            : 'text-slate-200')
-                        }
-                      >
-                        {movement.amount}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="mt-4 rounded-2xl border border-amber-500/15 bg-amber-500/[0.045] p-4">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-xs font-semibold text-amber-200">
-                      Presupuesto reservado
-                    </p>
-                    <p className="mt-1 text-[11px] text-slate-400">
-                      Ejemplo de seguimiento mensual
-                    </p>
-                  </div>
-                  <p className="text-sm font-semibold tabular-nums text-white">
-                    68 %
-                  </p>
-                </div>
-                <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-800">
-                  <div className="h-full w-[68%] rounded-full bg-emerald-400" />
-                </div>
-                <p className="mt-2 text-[10px] text-slate-400">
-                  Planificado, gastado y todavía apartado.
-                </p>
-              </div>
-            </div>
-
             <div
               id="acceso"
               className="relative w-full overflow-hidden rounded-[26px] border border-emerald-500/20 bg-[#12161c] p-5 shadow-[0_28px_80px_rgba(0,0,0,0.42)] ring-1 ring-white/[0.035] sm:p-7"
@@ -600,12 +473,151 @@ export default function LandingPage({ signIn, signUp, signInWithGoogle }) {
                   : 'Ya tengo cuenta. Iniciar sesión'}
               </button>
             </div>
-
-            <p className="flex items-center justify-center gap-2 text-center text-[11px] text-slate-400">
-              <ShieldCheck className="h-4 w-4 text-emerald-400/80" />
-              La demostración no utiliza ni muestra datos de cuentas reales.
-            </p>
           </div>
+        </div>
+        <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8 lg:pb-24">
+          <div className="finance-panel relative overflow-hidden rounded-[28px] border border-slate-700/80 bg-[#12161c] p-4 shadow-[0_30px_85px_rgba(0,0,0,0.42)] ring-1 ring-white/[0.035] sm:p-5">
+            <div className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-slate-400/40 to-transparent" />
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-300">
+                  Vista de ejemplo
+                </p>
+                <p className="mt-1 text-xs text-slate-400">
+                  Así puedes organizar tu dinero
+                </p>
+              </div>
+              <span className="rounded-full border border-slate-700 bg-slate-950/60 px-2.5 py-1 text-[10px] font-medium text-slate-400">
+                Datos ilustrativos
+              </span>
+            </div>
+            <div className="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+              <div className="grid content-start gap-4">
+                <div className="relative overflow-hidden rounded-2xl border border-emerald-500/20 bg-[radial-gradient(ellipse_at_top_right,rgba(16,185,129,0.18),transparent_55%),linear-gradient(135deg,#102c2a,#0b1727_70%)] p-5 sm:p-6">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="text-xs font-medium text-slate-400">
+                      Total en tus cuentas
+                    </p>
+                    <span className="rounded-lg border border-emerald-500/15 bg-emerald-500/10 p-2 text-emerald-300">
+                      <Wallet className="h-4 w-4" />
+                    </span>
+                  </div>
+                  <p className="mt-2 text-3xl font-semibold tracking-[-0.04em] text-white sm:text-[2.65rem]">
+                    2.436,80 €
+                  </p>
+                  <div className="mt-3 flex items-center gap-2 text-xs text-slate-400">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-1 font-medium text-emerald-300">
+                      <ArrowUpRight className="h-3.5 w-3.5" /> Saldo de ejemplo
+                    </span>
+                    <span>Distribuido entre 3 cuentas</span>
+                  </div>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  {sampleAccounts.map((account) => {
+                    const Icon = account.icon
+                    return (
+                      <div
+                        key={account.name}
+                        className="rounded-xl border border-slate-800 bg-slate-950/55 p-3"
+                      >
+                        <div className="flex items-center gap-2 text-slate-400">
+                          <Icon className="h-4 w-4 text-emerald-300" />
+                          <span className="text-xs font-medium">
+                            {account.name}
+                          </span>
+                        </div>
+                        <p className="mt-3 text-base font-semibold tabular-nums text-white">
+                          {account.amount}
+                        </p>
+                        <p className="mt-0.5 text-[10px] text-slate-400">
+                          {account.detail}
+                        </p>
+                      </div>
+                    )
+                  })}
+                </div>
+                <div className="rounded-2xl border border-amber-500/15 bg-amber-500/[0.045] p-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-semibold text-amber-200">
+                        Presupuesto reservado
+                      </p>
+                      <p className="mt-1 text-[11px] text-slate-400">
+                        Ejemplo de seguimiento mensual
+                      </p>
+                    </div>
+                    <p className="text-sm font-semibold tabular-nums text-white">
+                      68 %
+                    </p>
+                  </div>
+                  <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-800">
+                    <div className="h-full w-[68%] rounded-full bg-emerald-400" />
+                  </div>
+                  <p className="mt-2 text-[10px] text-slate-400">
+                    Planificado, gastado y todavía apartado.
+                  </p>
+                </div>
+              </div>
+              <div className="rounded-2xl border border-slate-800/90 bg-slate-950/55 p-4">
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-semibold text-white">
+                      Movimientos recientes
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-slate-400">
+                      Ingresos y gastos en contexto
+                    </p>
+                  </div>
+                  <Receipt className="h-4 w-4 text-slate-400" />
+                </div>
+                <div className="space-y-3">
+                  {sampleMovements.map((movement) => (
+                    <div
+                      key={movement.title}
+                      className="flex items-center gap-3"
+                    >
+                      <span
+                        className={
+                          'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ' +
+                          (movement.incoming
+                            ? 'bg-emerald-500/10 text-emerald-300'
+                            : 'bg-slate-800 text-slate-400')
+                        }
+                      >
+                        {movement.incoming ? (
+                          <ArrowDownLeft className="h-4 w-4" />
+                        ) : (
+                          <ArrowUpRight className="h-4 w-4" />
+                        )}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-medium text-slate-200">
+                          {movement.title}
+                        </p>
+                        <p className="mt-0.5 text-[10px] text-slate-400">
+                          {movement.category}
+                        </p>
+                      </div>
+                      <p
+                        className={
+                          'shrink-0 text-xs font-semibold tabular-nums ' +
+                          (movement.incoming
+                            ? 'text-emerald-300'
+                            : 'text-slate-200')
+                        }
+                      >
+                        {movement.amount}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+          <p className="mt-4 flex items-center justify-center gap-2 text-center text-[11px] text-slate-400">
+            <ShieldCheck className="h-4 w-4 text-emerald-400/80" />
+            La demostración no utiliza ni muestra datos de cuentas reales.
+          </p>
         </div>
       </section>
 

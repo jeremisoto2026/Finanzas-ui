@@ -27,6 +27,22 @@ function decodeVapidKey(value) {
   return Uint8Array.from(raw, (character) => character.charCodeAt(0))
 }
 
+/**
+ * Explains in Spanish why the browser refused a push subscription. Browsers report
+ * these failures in English ("Registration failed - push service error").
+ */
+export function describePushSubscribeError(error) {
+  const name = error?.name || ''
+  const text = String(error?.message || '').toLowerCase()
+  if (name === 'NotAllowedError')
+    return 'El navegador no permite los avisos de Finanzas. Cambia el permiso de notificaciones en los ajustes del sitio.'
+  if (name === 'InvalidStateError' || text.includes('applicationserverkey'))
+    return 'Este navegador ya tenía una suscripción antigua. Borra los datos del sitio de Finanzas y vuelve a activar los avisos.'
+  if (name === 'AbortError' || text.includes('push service'))
+    return 'El servicio de avisos de tu navegador rechazó la activación. Si usas Brave, activa «Usar servicios de Google para mensajería push» en brave://settings/privacy y vuelve a intentarlo. Las ventanas de incógnito tampoco admiten avisos.'
+  return 'No se pudieron activar los avisos en este navegador. Prueba con Chrome o Edge actualizado.'
+}
+
 /** Must be called directly from a user click because browsers restrict permission prompts. */
 export async function enableBrowserPush(userId) {
   if (!userId) throw new Error('Inicia sesión para activar las notificaciones.')
@@ -54,10 +70,16 @@ export async function enableBrowserPush(userId) {
 
   let subscription = await registration.pushManager.getSubscription()
   if (!subscription) {
-    subscription = await registration.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: decodeVapidKey(publicKey),
-    })
+    try {
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: decodeVapidKey(publicKey),
+      })
+    } catch (subscribeError) {
+      throw new Error(describePushSubscribeError(subscribeError), {
+        cause: subscribeError,
+      })
+    }
   }
 
   const keys = subscription.toJSON().keys || {}

@@ -12,6 +12,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
+import { describePushSubscribeError } from '@/lib/web-push-setup'
 
 const DEFAULT_PREFERENCES = {
   fixed_payments_enabled: true,
@@ -227,10 +228,16 @@ function WebPushNotificationSettings() {
       await navigator.serviceWorker.ready
       let subscription = await registration.pushManager.getSubscription()
       if (!subscription) {
-        subscription = await registration.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: decodeBase64Url(publicKey),
-        })
+        try {
+          subscription = await registration.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: decodeBase64Url(publicKey),
+          })
+        } catch (subscribeError) {
+          throw new Error(describePushSubscribeError(subscribeError), {
+            cause: subscribeError,
+          })
+        }
       }
 
       const keys = subscription.toJSON().keys || {}
