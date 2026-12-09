@@ -1240,3 +1240,16 @@ details[open]::details-content {
 .finance-chevron {
   transition: transform 220ms var(--finance-ease-out);
 }
+
+/* ── Interruptores: la bolita llega con un pequeño rebote y se estira al pulsar ── */
+[role='switch'] > span {
+  transition: transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  transform-origin: left center;
+}
+[role='switch'][aria-checked='true'] > span {
+  transform-origin: right center;
+}
+[role='switch']:not(:disabled):active > span {
+  --tw-scale-x: 1.2;
+  transition-duration: 140ms;
+}

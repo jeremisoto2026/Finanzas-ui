@@ -75,6 +75,11 @@ Criterio: solo donde ayuda (respuesta, continuidad espacial o evitar un salto br
 - Barra superior: al bajar se compacta (título al 90 %, sombra y «Añadir» queda en solo el + en el móvil).
 - Tocar un movimiento: su formulario crece desde la fila (380 ms).
 - Calendario: el día de hoy late suave y la agenda del día sube al elegir otro.
+- Revisar: al confirmar o descartar un movimiento, su tarjeta se pliega (240 ms) y abajo sale el aviso con ✓.
+- Cambiar de periodo en Gastos e Ingresos: la lista entra desde el lado hacia el que vas (14 px y fundido, 200 ms).
+- Desplegables (`Collapsible` y `<details>`): se abren y se cierran en 220 ms; la flecha gira.
+- Totales de Cuentas y Reservas: pasan al nuevo valor en 500 ms, como «Dinero disponible».
+- Interruptores: la bolita llega con un pequeño rebote (280 ms) y se estira al pulsar.
 - No animar gráficos ni datos que el usuario está leyendo, salvo el paso suave de un valor a otro.
 
 ## Patrones de interfaz
