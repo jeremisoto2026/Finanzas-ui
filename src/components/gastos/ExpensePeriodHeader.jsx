@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Plus, Search } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
 import {
   PERIOD_TYPES,
   periodLabel,
@@ -21,7 +21,6 @@ export default function ExpensePeriodHeader({
   setBusquedaAbierta,
   filtroBusqueda,
   setFiltroBusqueda,
-  abrirNuevoGasto,
   totalPeriodo,
   movimientos,
   variacion,
@@ -60,14 +59,6 @@ export default function ExpensePeriodHeader({
           className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-slate-900 text-slate-300 transition hover:bg-slate-800"
         >
           <Search className="h-[18px] w-[18px]" />
-        </button>
-        <button
-          type="button"
-          onClick={abrirNuevoGasto}
-          aria-label="Nuevo gasto"
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-400 text-emerald-950 transition hover:bg-emerald-300"
-        >
-          <Plus className="h-5 w-5" strokeWidth={2.4} />
         </button>
       </div>
 
@@ -115,7 +106,12 @@ export default function ExpensePeriodHeader({
             </button>
           </div>
         </div>
-        <p className="mt-1 text-[2.25rem] font-bold leading-none tracking-[-0.03em] tabular-nums text-rose-400">
+        <p
+          className={
+            'mt-1 text-[2.25rem] font-bold leading-none tracking-[-0.03em] tabular-nums ' +
+            (totalPeriodo > 0 ? 'text-rose-400' : 'text-slate-100')
+          }
+        >
           {formatEuros(totalPeriodo)}
         </p>
         <p className="mt-2 text-[13px] text-slate-400">

@@ -5,6 +5,7 @@ import { getBankSourceLabel } from '@/lib/account-notification-mapping'
 import {
   AlertCircle,
   Check,
+  ChevronDown,
   Landmark,
   Link2,
   Loader2,
@@ -714,9 +715,13 @@ export default function PendingMovementsReview({
         </div>
       )}
 
-      <div className="flex gap-2.5 px-1 pt-1 text-xs leading-5 text-slate-400">
-        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
-        <p>
+      <details className="group px-1 pt-1 text-xs leading-5 text-slate-400">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 font-medium text-slate-300 marker:hidden [&::-webkit-details-marker]:hidden">
+          <ShieldCheck className="h-4 w-4 shrink-0" />
+          Cómo se protegen tus avisos
+          <ChevronDown className="ml-auto h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
+        </summary>
+        <p className="pb-2 pl-[26px]">
           El texto del aviso solo se envía a Cloudflare cuando has dado
           consentimiento para IA y siempre después de redactar identificadores
           sensibles. La anonimización de nombres de Bizum y transferencias está
@@ -726,7 +731,7 @@ export default function PendingMovementsReview({
           autorizada a su cuenta correspondiente. Los casos ambiguos quedan
           pendientes de revisión. Todo se guarda bajo tu sesión y RLS.
         </p>
-      </div>
+      </details>
     </section>
   )
 }

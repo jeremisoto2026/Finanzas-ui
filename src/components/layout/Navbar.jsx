@@ -271,7 +271,8 @@ export default function Navbar({ onAdd, onSignOut, activePage = 'Dashboard' }) {
           <button
             type="button"
             onClick={onSignOut}
-            className="topbar-signout inline-flex h-11 w-11 items-center justify-center rounded-xl text-xs font-medium transition sm:w-auto sm:gap-2 sm:px-3"
+            /* En móvil, «Cerrar sesión» vive en el menú Más, lejos de «Añadir». */
+            className="topbar-signout hidden h-11 w-11 lg:inline-flex items-center justify-center rounded-xl text-xs font-medium transition sm:w-auto sm:gap-2 sm:px-3"
             aria-label="Cerrar sesión"
             title="Cerrar sesión"
           >

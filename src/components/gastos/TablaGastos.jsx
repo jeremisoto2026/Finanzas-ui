@@ -493,7 +493,6 @@ export default function TablaGastos() {
         setBusquedaAbierta={setBusquedaAbierta}
         filtroBusqueda={filtroBusqueda}
         setFiltroBusqueda={setFiltroBusqueda}
-        abrirNuevoGasto={abrirNuevoGasto}
         totalPeriodo={totalPeriodo}
         movimientos={gastosDelPeriodo.length}
         variacion={variacion}
