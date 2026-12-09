@@ -420,6 +420,8 @@ Un agente no puede ni debe hacer esto: apúntalos aquí según vayan apareciendo
 
 ### Normas que siguen vigentes
 
+- **CORS de las Edge Functions:** en la web, los gastos se guardan llamando directamente a `finance-management-write`, así que el secreto `CORS_ALLOWED_ORIGINS` de cada proyecto de Supabase debe incluir las direcciones de esa web. Preview (9 de diciembre de 2026): `https://finanzas-ui-preview.vercel.app,https://finanzas-*-jeremis-projects-53da5f18.vercel.app,capacitor://localhost,https://localhost,http://localhost:5173,http://localhost:4173`. Si se cambia de dominio, actualizarlo con `npx.cmd -y supabase secrets set ...`.
+
 - **Borrado de cuenta:** no ejecutarlo con la cuenta real. Para probarlo de principio a fin, crear una cuenta de prueba desechable en Preview y obtener autorización expresa antes de eliminarla.
 - **Laboratorio de IA:** es una herramienta de pruebas. Mantenerlo desactivado en producción: no definir `VITE_FINANCE_AI_LAB_ENABLED=true` en Vercel Production ni en `android-production.yml`. `finance-ai-lab` no se despliega en Producción.
 - **Widget de saldo:** muestra el dinero disponible en la pantalla de inicio; cualquiera que vea el móvil puede leerlo. Se añade a mano desde los widgets de Android y se borra al cerrar sesión.
