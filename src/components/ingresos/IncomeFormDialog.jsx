@@ -20,6 +20,7 @@ export default function IncomeFormDialog({
   cargarCuentasUsuario,
   formError,
   setFormError,
+  repaymentSlot = null,
 }) {
   return (
     <>
@@ -212,6 +213,7 @@ export default function IncomeFormDialog({
                 </FinanceSelect>
               </label>
             </div>
+            {repaymentSlot}
             {formError && (
               <p
                 key={formError}

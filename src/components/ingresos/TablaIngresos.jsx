@@ -10,6 +10,8 @@ import {
   transactionQueryKeys,
 } from '@/lib/transaction-queries'
 import IncomeFormDialog from '@/components/ingresos/IncomeFormDialog'
+import DebtRepaymentSuggestion from '@/components/ingresos/DebtRepaymentSuggestion'
+import { findRepaymentDebt, repaymentProblem } from '@/lib/debt-repayment'
 import IncomePeriodHeader from '@/components/ingresos/IncomePeriodHeader'
 import IncomeCategoryBreakdown from '@/components/ingresos/IncomeCategoryBreakdown'
 import IncomeList from '@/components/ingresos/IncomeList'
@@ -57,6 +59,19 @@ export default function TablaIngresos() {
   const [editingIngresoId, setEditingIngresoId] = useState(null)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
+  // Si el concepto nombra a alguien que te debe dinero, se propone restarlo.
+  const [asRepayment, setAsRepayment] = useState(false)
+  const deudasQuery = useQuery({
+    queryKey: ['debts', 'for-income-form'],
+    queryFn: async () => {
+      const response = await apiFetch('/api/deudas', { cache: 'no-store' })
+      if (!response.ok) return []
+      const data = await response.json()
+      return Array.isArray(data) ? data : []
+    },
+    enabled: formOpen,
+    staleTime: 60_000,
+  })
   const [nuevoIngreso, setNuevoIngreso] = useState({
     concepto: '',
     monto: '',
@@ -168,9 +183,96 @@ export default function TablaIngresos() {
     setFormOpen(true)
   }
 
+  const deudaDevuelta = useMemo(
+    () =>
+      editingIngresoId
+        ? null
+        : findRepaymentDebt(nuevoIngreso.concepto, deudasQuery.data),
+    [editingIngresoId, nuevoIngreso.concepto, deudasQuery.data],
+  )
+  useEffect(() => {
+    if (!deudaDevuelta || !formOpen) setAsRepayment(false)
+  }, [deudaDevuelta, formOpen])
+
+  // Una devolución se guarda como cobro de la deuda: crea el ingreso y baja lo
+  // pendiente en una sola operación, sin apuntar el dinero dos veces.
+  const guardarDevolucion = async (amount) => {
+    const debt = deudaDevuelta
+    const problem = repaymentProblem(amount, debt)
+    if (problem || !nuevoIngreso.fecha) {
+      setFormError(
+        problem === 'exceeds'
+          ? `${debt.personName} te debe menos de lo que has escrito. Ajusta el importe o desmarca «Restarlo de lo que te debe».`
+          : problem || 'Completa un importe positivo y la fecha.',
+      )
+      notifyError()
+      return
+    }
+    const cuenta = cuentasUsuario.find(
+      (account) => account.id === nuevoIngreso.cuentaId,
+    )
+    if (!cuenta || cuenta.isActive === false) {
+      setFormError('Selecciona una cuenta activa donde recibiste el dinero.')
+      notifyError()
+      return
+    }
+    try {
+      setSaving(true)
+      setFormError('')
+      const response = await apiFetch('/api/deudas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'settle',
+          id: debt.id,
+          accountId: nuevoIngreso.cuentaId,
+          amount,
+          occurredOn: nuevoIngreso.fecha,
+          idempotencyKey: nuevoIngreso.idempotencyKey || crypto.randomUUID(),
+        }),
+      })
+      const result = await response.json()
+      if (!response.ok)
+        throw new Error(result.error || 'No se pudo registrar la devolución.')
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: transactionQueryKeys.incomes,
+        }),
+        queryClient.invalidateQueries({ queryKey: ['debts'] }),
+      ])
+      setPeriodType('mes')
+      setPeriodAnchor(String(nuevoIngreso.fecha).slice(0, 10))
+      notifySuccess(
+        result.debt?.status === 'settled'
+          ? `${debt.personName} ya no te debe nada`
+          : 'Devolución registrada',
+      )
+      setNuevoIngreso({
+        concepto: '',
+        monto: '',
+        fecha: localDateInputValue(),
+        categoria: 'Nómina',
+        cuentaId: '',
+        metodo: 'Transferencia',
+        idempotencyKey: crypto.randomUUID(),
+      })
+      setAsRepayment(false)
+      setFormOpen(false)
+    } catch (err) {
+      notifyError()
+      setFormError(err.message || 'No se pudo registrar la devolución.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
   const guardarIngreso = async (event) => {
     event.preventDefault()
     const amount = Number(nuevoIngreso.monto)
+    if (asRepayment && deudaDevuelta && !editingIngresoId) {
+      await guardarDevolucion(amount)
+      return
+    }
     if (
       !nuevoIngreso.concepto.trim() ||
       !Number.isFinite(amount) ||
@@ -497,6 +599,14 @@ export default function TablaIngresos() {
         cargarCuentasUsuario={cargarCuentasUsuario}
         formError={formError}
         setFormError={setFormError}
+        repaymentSlot={
+          <DebtRepaymentSuggestion
+            debt={deudaDevuelta}
+            amount={nuevoIngreso.monto}
+            accepted={asRepayment}
+            onToggle={setAsRepayment}
+          />
+        }
       />
 
       <IncomeCategoryBreakdown
