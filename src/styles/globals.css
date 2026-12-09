@@ -1071,3 +1071,40 @@ html {
     transform: scaleX(0);
   }
 }
+
+/* ── Barra inferior: la pestaña elegida salta, se rellena y su fondo crece ── */
+.mobile-nav-item.is-active > span:first-child {
+  animation: finance-nav-pill 320ms var(--finance-ease-out);
+}
+.mobile-nav-item.is-active > span:first-child > svg {
+  fill: rgba(62, 207, 142, 0.16);
+  animation: finance-nav-pop 460ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.mobile-nav-item > span:first-child > svg {
+  transition: fill 200ms ease;
+}
+@keyframes finance-nav-pill {
+  from {
+    background-color: rgba(62, 207, 142, 0);
+    transform: scaleX(0.6);
+  }
+}
+@keyframes finance-nav-pop {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  35% {
+    transform: translateY(-3px) scale(1.12);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ── Filtros de categoría: el fondo del elegido se desliza al nuevo ───────── */
+.finance-chip-indicator {
+  transition:
+    transform 320ms cubic-bezier(0.32, 0.72, 0, 1),
+    width 320ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 150ms ease;
+}
