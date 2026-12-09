@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { GastosProvider } from '@/contexts/GastosContext'
 import Layout from '@/components/layout/Layout'
 import LandingPage from '@/components/auth/LandingPage'
+import AppLoginScreen from '@/components/auth/AppLoginScreen'
 import NotificationCaptureSync from '@/components/NotificationCaptureSync'
 import NativeReminderSync from '@/components/NativeReminderSync'
 import FcmPushSync from '@/components/FcmPushSync'
@@ -128,6 +129,16 @@ export function useAuth() {
 
 function AuthScreen() {
   const { signIn, signUp, signInWithGoogle } = useAuth()
+  // En la APK no tiene sentido la página de presentación: va directa al acceso.
+  if (Capacitor.isNativePlatform()) {
+    return (
+      <AppLoginScreen
+        signIn={signIn}
+        signUp={signUp}
+        signInWithGoogle={signInWithGoogle}
+      />
+    )
+  }
   return (
     <LandingPage
       signIn={signIn}

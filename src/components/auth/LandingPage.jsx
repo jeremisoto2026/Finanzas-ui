@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useEffect } from 'react'
+import GoogleMark from '@/components/auth/GoogleMark'
+import { useAuthForm } from '@/components/auth/useAuthForm'
 import {
   ArrowDownLeft,
   ArrowRight,
@@ -118,54 +120,54 @@ const sampleMovements = [
   },
 ]
 
+/**
+ * Las secciones de más abajo aparecen al llegar a ellas. Lo que ya se ve al
+ * cargar no se oculta, y sin JavaScript todo queda visible.
+ */
+function useRevealOnScroll() {
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined
+    const reduced = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches
+    if (reduced || !('IntersectionObserver' in window)) return undefined
+    const items = [...document.querySelectorAll('[data-reveal]')].filter(
+      (item) => item.getBoundingClientRect().top > window.innerHeight * 0.9,
+    )
+    items.forEach((item) => item.setAttribute('data-reveal', 'hidden'))
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue
+          entry.target.setAttribute('data-reveal', 'shown')
+          observer.unobserve(entry.target)
+        }
+      },
+      { rootMargin: '0px 0px -10% 0px' },
+    )
+    items.forEach((item) => observer.observe(item))
+    return () => {
+      observer.disconnect()
+      items.forEach((item) => item.setAttribute('data-reveal', 'shown'))
+    }
+  }, [])
+}
+
 export default function LandingPage({ signIn, signUp, signInWithGoogle }) {
-  const [mode, setMode] = useState('signin')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
-
-  const changeMode = (nextMode) => {
-    setMode(nextMode)
-    setError('')
-    setNotice('')
-  }
-
-  async function submit(event) {
-    event.preventDefault()
-    setError('')
-    setNotice('')
-
-    if (!email.trim() || password.length < 8) {
-      setError(
-        'Introduce un correo válido y una contraseña de al menos 8 caracteres.',
-      )
-      return
-    }
-
-    setBusy(true)
-    try {
-      const { data, error: authError } =
-        mode === 'signin'
-          ? await signIn(email.trim(), password)
-          : await signUp(email.trim(), password)
-
-      if (authError) throw authError
-
-      if (mode === 'signup' && !data.session) {
-        setNotice(
-          'Cuenta creada. Revisa tu correo para confirmar la dirección antes de iniciar sesión.',
-        )
-      } else if (mode === 'signup') {
-        setNotice('Cuenta creada correctamente.')
-      }
-    } catch (authError) {
-      setError(authError.message || 'No se pudo completar la autenticación.')
-    } finally {
-      setBusy(false)
-    }
-  }
+  const {
+    mode,
+    changeMode,
+    email,
+    setEmail,
+    password,
+    setPassword,
+    busy,
+    error,
+    notice,
+    submit,
+    continueWithGoogle,
+  } = useAuthForm({ signIn, signUp, signInWithGoogle })
+  useRevealOnScroll()
 
   return (
     <main className="landing-page relative bg-[#0b0e12] text-slate-100">
@@ -234,26 +236,26 @@ export default function LandingPage({ signIn, signUp, signInWithGoogle }) {
 
         <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 pb-12 pt-12 sm:px-6 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(400px,0.8fr)] lg:gap-16 lg:px-8 lg:pb-16 lg:pt-20">
           <div className="relative max-w-2xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/[0.08] px-3.5 py-2 text-xs font-bold tracking-[0.16em] text-emerald-200 shadow-[0_0_28px_rgba(16,185,129,0.08)] sm:text-xs">
+            <div className="landing-rise [--step:0] inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/[0.08] px-3.5 py-2 text-xs font-bold tracking-[0.16em] text-emerald-200 shadow-[0_0_28px_rgba(16,185,129,0.08)] sm:text-xs">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
               TU DINERO, CON UNA VISIÓN COMPLETA
             </div>
 
-            <h1 className="mt-7 max-w-2xl text-[2.65rem] font-semibold leading-[1.06] tracking-[-0.045em] text-white sm:text-6xl lg:text-[4.35rem]">
+            <h1 className="landing-rise [--step:1] mt-7 max-w-2xl text-[2.65rem] font-semibold leading-[1.06] tracking-[-0.045em] text-white sm:text-6xl lg:text-[4.35rem]">
               Tus cuentas claras.
               <span className="mt-2 block text-emerald-300">
                 Tus decisiones, más tranquilas.
               </span>
             </h1>
 
-            <p className="mt-7 max-w-xl text-base leading-8 text-slate-300/80 sm:text-lg sm:leading-8">
+            <p className="landing-rise [--step:2] mt-7 max-w-xl text-base leading-8 text-slate-300/80 sm:text-lg sm:leading-8">
               Deja de revisar tus finanzas en distintos sitios. Reúne cuentas,
               movimientos y compromisos en un espacio claro para saber qué
               tienes, qué debes cubrir y cuánto puedes utilizar con
               tranquilidad.
             </p>
 
-            <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+            <div className="landing-rise [--step:3] mt-9 flex flex-col gap-3 sm:flex-row">
               <a
                 href="#acceso"
                 onClick={() => changeMode('signup')}
@@ -272,7 +274,7 @@ export default function LandingPage({ signIn, signUp, signInWithGoogle }) {
               </a>
             </div>
 
-            <div className="mt-10 grid grid-cols-1 gap-3 border-t border-slate-800/80 pt-6 text-xs font-medium text-slate-300 sm:grid-cols-2">
+            <div className="landing-rise [--step:4] mt-10 grid grid-cols-1 gap-3 border-t border-slate-800/80 pt-6 text-xs font-medium text-slate-300 sm:grid-cols-2">
               <span className="inline-flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 text-emerald-400" /> Todas tus
                 cuentas, en un lugar
@@ -292,7 +294,7 @@ export default function LandingPage({ signIn, signUp, signInWithGoogle }) {
             </div>
           </div>
 
-          <div className="grid gap-5 lg:pt-1">
+          <div className="landing-rise [--step:3] grid gap-5 lg:pt-1">
             <div
               id="acceso"
               className="relative w-full overflow-hidden rounded-[26px] border border-emerald-500/20 bg-[#12161c] p-5 shadow-[0_28px_80px_rgba(0,0,0,0.42)] ring-1 ring-white/[0.035] sm:p-7"
@@ -347,47 +349,10 @@ export default function LandingPage({ signIn, signUp, signInWithGoogle }) {
               <button
                 type="button"
                 disabled={busy}
-                onClick={async () => {
-                  setError('')
-                  setNotice('')
-                  setBusy(true)
-                  try {
-                    const { error: authError } = await signInWithGoogle()
-                    if (authError) throw authError
-                  } catch (authError) {
-                    setError(
-                      authError.message ||
-                        'No se pudo iniciar sesión con Google.',
-                    )
-                  } finally {
-                    setBusy(false)
-                  }
-                }}
+                onClick={continueWithGoogle}
                 className="group inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border border-slate-500/80 bg-slate-100 px-4 py-3 text-sm font-semibold text-slate-900 shadow-md shadow-black/20 transition hover:border-white hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 active:scale-[0.99] disabled:cursor-wait disabled:opacity-60"
               >
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 48 48"
-                  className="h-5 w-5 shrink-0"
-                >
-                  <path
-                    fill="#EA4335"
-                    d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"
-                    transform="translate(0 4)"
-                  />
-                  <path
-                    fill="#4285F4"
-                    d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.73 7.18l7.66 5.94c4.48-4.14 7.11-10.24 7.11-17.59Z"
-                  />
-                  <path
-                    fill="#FBBC05"
-                    d="M10.53 28.59a14.4 14.4 0 0 1 0-9.18l-7.98-6.19a23.9 23.9 0 0 0 0 21.56l7.98-6.19Z"
-                  />
-                  <path
-                    fill="#34A853"
-                    d="M24 48c6.48 0 11.93-2.13 15.91-5.86l-7.66-5.94c-2.13 1.43-4.86 2.27-8.25 2.27-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"
-                  />
-                </svg>
+                <GoogleMark />
                 <span>Continuar con Google</span>
               </button>
               <div className="relative my-6 flex items-center">
@@ -476,7 +441,10 @@ export default function LandingPage({ signIn, signUp, signInWithGoogle }) {
           </div>
         </div>
         <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8 lg:pb-24">
-          <div className="finance-panel relative overflow-hidden rounded-[28px] border border-slate-700/80 bg-[#12161c] p-4 shadow-[0_30px_85px_rgba(0,0,0,0.42)] ring-1 ring-white/[0.035] sm:p-5">
+          <div
+            data-reveal=""
+            className="finance-panel relative overflow-hidden rounded-[28px] border border-slate-700/80 bg-[#12161c] p-4 shadow-[0_30px_85px_rgba(0,0,0,0.42)] ring-1 ring-white/[0.035] sm:p-5"
+          >
             <div className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-slate-400/40 to-transparent" />
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
               <div>
@@ -626,7 +594,7 @@ export default function LandingPage({ signIn, signUp, signInWithGoogle }) {
         className="border-y border-slate-800/70 bg-gradient-to-b from-slate-900/35 to-slate-950/15 py-20 sm:py-24"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-3xl text-center">
+          <div data-reveal="" className="mx-auto max-w-3xl text-center">
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-300">
               Todo conectado
             </p>
@@ -646,6 +614,8 @@ export default function LandingPage({ signIn, signUp, signInWithGoogle }) {
               return (
                 <article
                   key={feature.title}
+                  data-reveal=""
+                  style={{ transitionDelay: (index % 3) * 70 + 'ms' }}
                   className="group rounded-[22px] border border-slate-800/90 bg-gradient-to-br from-slate-900/90 to-slate-900/55 p-6 shadow-[0_12px_34px_rgba(0,0,0,0.12)] transition duration-300 hover:-translate-y-1 hover:border-emerald-500/30 hover:shadow-[0_20px_45px_rgba(0,0,0,0.24)]"
                 >
                   <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-emerald-500/15 bg-emerald-500/[0.08] text-emerald-300">
@@ -672,7 +642,10 @@ export default function LandingPage({ signIn, signUp, signInWithGoogle }) {
 
       <section id="organizacion" className="py-20 sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
+          <div
+            data-reveal=""
+            className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-center"
+          >
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-300">
                 Más claridad, menos dudas
