@@ -19,7 +19,10 @@ export default function CalendarSidePanel({
   const availableForSelectedDate = selectedEvents.length > 0
   return (
     <aside className="space-y-4">
-      <div className="rounded-2xl border border-white/[0.06] bg-slate-900 p-4 ">
+      <div
+        key={String(selectedDate)}
+        className="finance-agenda-in rounded-2xl border border-white/[0.06] bg-slate-900 p-4"
+      >
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
             <p className="text-xs font-medium text-slate-400">Agenda del día</p>

@@ -261,10 +261,8 @@ export default function Navbar({ onAdd, onSignOut, activePage = 'Dashboard' }) {
   return (
     <>
       <header
-        className={
-          'app-topbar sticky top-0 flex items-center justify-between gap-3 px-3 sm:px-5 lg:px-8' +
-          (scrolled ? ' is-scrolled' : '')
-        }
+        data-scrolled={scrolled ? '' : undefined}
+        className="app-topbar sticky top-0 flex items-center justify-between gap-3 px-3 sm:px-5 lg:px-8"
       >
         <div className="min-w-0 flex-1">
           <p className="sr-only">Finanzas · {currentPage.section}</p>

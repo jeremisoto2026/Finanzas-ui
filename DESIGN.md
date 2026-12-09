@@ -69,6 +69,12 @@ Criterio: solo donde ayuda (respuesta, continuidad espacial o evitar un salto br
 - Listas vacías: el icono flota despacio y salen ondas suaves.
 - Barras de categorías y metas: crecen desde la izquierda al aparecer.
 - Celebración (solo meta conseguida y deuda saldada): confeti breve de 1,4 s. No se usa para el día a día ni para el cierre de mes.
+- Resumen de Gastos e Ingresos: deslizarlo a la derecha o a la izquierda cambia de periodo (sigue al dedo con resistencia); el total pasa al nuevo valor en 500 ms. Si el cambio supera el 200 %, se dice en euros («▲ 332,42 € más que el mes anterior»).
+- Filtros de categoría: el fondo blanco del elegido se desliza al nuevo (320 ms).
+- Barra inferior: la pestaña elegida salta un poco, su icono se rellena y su fondo crece.
+- Barra superior: al bajar se compacta (título al 90 %, sombra y «Añadir» queda en solo el + en el móvil).
+- Tocar un movimiento: su formulario crece desde la fila (380 ms).
+- Calendario: el día de hoy late suave y la agenda del día sube al elegir otro.
 - No animar gráficos ni datos que el usuario está leyendo, salvo el paso suave de un valor a otro.
 
 ## Patrones de interfaz
@@ -77,7 +83,7 @@ Criterio: solo donde ayuda (respuesta, continuidad espacial o evitar un salto br
 - En el móvil, «Cerrar sesión» solo en el menú Más, nunca junto a «Añadir».
 - Diálogos: `role="dialog"` y `aria-modal="true"` dentro de un contenedor `fixed inset-0 flex`. En el móvil (< 640 px) se convierten solos en hoja inferior: ancho completo, esquinas superiores redondeadas, asa y subida de 320 ms (`cubic-bezier(0.32, 0.72, 0, 1)`). En escritorio son ventanas centradas.
 - Filtros en cabeceras de listas: `FinanceSelect` con `compact` (píldora de una línea, sin icono).
-- Cargas: silueta (`animate-pulse` sobre `bg-slate-800`) con el texto para lector de pantalla, no un texto suelto.
+- Cargas: esqueleto con la forma de la pantalla (`Skeleton`, clase `finance-skeleton`: un brillo lo recorre) y el texto para lector de pantalla, no un texto suelto.
 - Estados vacíos: frase que explica qué falta y cómo resolverlo, con su botón cuando aplica.
 - Textos largos de privacidad o explicación: plegados en un `<details>` con un título claro.
 - Interfaz y mensajes en español.

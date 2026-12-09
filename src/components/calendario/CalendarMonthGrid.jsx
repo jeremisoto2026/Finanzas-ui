@@ -121,7 +121,7 @@ export default function CalendarMonthGrid({
                   className={
                     'inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ' +
                     (key === todayKey
-                      ? 'bg-emerald-500 text-white'
+                      ? 'finance-today bg-emerald-500 text-white'
                       : active
                         ? 'bg-emerald-500/15 text-emerald-200'
                         : 'text-slate-300')

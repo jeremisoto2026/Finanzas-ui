@@ -1143,7 +1143,7 @@ html {
     background-color 240ms ease,
     border-color 240ms ease;
 }
-.app-topbar.is-scrolled {
+.app-topbar[data-scrolled] {
   background-color: rgba(11, 14, 18, 0.98);
   border-bottom-color: rgba(255, 255, 255, 0.09);
   box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.7);
@@ -1152,7 +1152,7 @@ html {
   transform-origin: left center;
   transition: transform 260ms var(--finance-ease-out);
 }
-.app-topbar.is-scrolled .topbar-title {
+.app-topbar[data-scrolled] .topbar-title {
   transform: scale(0.9);
 }
 .topbar-add-label {
@@ -1165,11 +1165,40 @@ html {
     opacity 180ms ease;
 }
 @media (max-width: 1023px) {
-  .app-topbar.is-scrolled .topbar-add-label {
+  .app-topbar[data-scrolled] .topbar-add-label {
     max-width: 0;
     opacity: 0;
   }
-  .app-topbar.is-scrolled .topbar-add-button {
+  .app-topbar[data-scrolled] .topbar-add-button {
     gap: 0;
+  }
+}
+
+/* ── Calendario: hoy late suave y la agenda del día sube al elegir otro ───── */
+.finance-today {
+  animation: finance-today-pulse 2.8s ease-out infinite;
+}
+@keyframes finance-today-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(62, 207, 142, 0.45);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 7px rgba(62, 207, 142, 0);
+  }
+}
+.finance-agenda-in {
+  animation: finance-agenda-in 320ms var(--finance-ease-out);
+}
+@keyframes finance-agenda-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .finance-today,
+  .finance-agenda-in {
+    animation: none;
   }
 }
