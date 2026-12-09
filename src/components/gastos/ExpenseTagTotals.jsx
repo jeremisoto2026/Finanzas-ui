@@ -15,7 +15,7 @@ export default function ExpenseTagTotals({ totals, activeTag, onSelect }) {
       >
         Por etiqueta
       </h2>
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+      <div className="relative -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
         {totals.map(({ tag, cents, count }) => {
           const active = activeTag === tag
           return (
