@@ -1,11 +1,9 @@
+import { usePeriodSwipe } from '@/hooks/usePeriodSwipe'
+import TweenedEuros from '@/components/ui/TweenedEuros'
+import PeriodChange from '@/components/ui/PeriodChange'
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
-import {
-  PERIOD_TYPES,
-  periodLabel,
-  previousPeriodName,
-  shiftPeriod,
-} from '@/lib/expense-periods'
-import { formatEuros, PERIOD_NAMES } from './income-format'
+import { PERIOD_TYPES, periodLabel, shiftPeriod } from '@/lib/expense-periods'
+import { PERIOD_NAMES } from './income-format'
 
 export default function IncomePeriodHeader({
   periodType,
@@ -22,6 +20,12 @@ export default function IncomePeriodHeader({
   variacion,
   ingresosDelPeriodo,
 }) {
+  const swipe = usePeriodSwipe({
+    onPrevious: () =>
+      setPeriodAnchor(shiftPeriod(periodType, periodAnchor, -1)),
+    onNext: () => setPeriodAnchor(shiftPeriod(periodType, periodAnchor, 1)),
+    canGoNext: !isCurrentPeriod,
+  })
   return (
     <>
       <div className="flex items-center gap-2">
@@ -82,7 +86,11 @@ export default function IncomePeriodHeader({
         </label>
       )}
 
-      <section aria-label="Resumen del periodo">
+      <section
+        aria-label="Resumen del periodo"
+        {...swipe.handlers}
+        style={swipe.style}
+      >
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs font-medium text-slate-400">
             Recibido · {periodLabel(periodType, periodAnchor, today)}
@@ -112,23 +120,14 @@ export default function IncomePeriodHeader({
           </div>
         </div>
         <p className="mt-1 text-[2.25rem] font-bold leading-none tracking-[-0.03em] tabular-nums text-emerald-400">
-          +{formatEuros(totalPeriodo)}
+          <TweenedEuros value={totalPeriodo} prefix="+" />
         </p>
         <p className="mt-2 text-[13px] text-slate-400">
           {variacion === null ? (
             ingresosDelPeriodo.length +
             (ingresosDelPeriodo.length === 1 ? ' ingreso' : ' ingresos')
           ) : (
-            <>
-              <span
-                className={
-                  variacion >= 0 ? 'text-emerald-400' : 'text-rose-300'
-                }
-              >
-                {variacion >= 0 ? '▲' : '▼'} {Math.abs(variacion)} %
-              </span>{' '}
-              respecto {previousPeriodName(periodType)}
-            </>
+            <PeriodChange change={variacion} periodType={periodType} upIsGood />
           )}
         </p>
       </section>

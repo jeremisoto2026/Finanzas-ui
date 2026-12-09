@@ -114,6 +114,32 @@ export function percentChange(current, previous) {
   return Math.round(((now - before) / before) * 100)
 }
 
+/** Por encima de esta subida un porcentaje no se entiende (33409 %): se dice en euros. */
+export const MAX_READABLE_PERCENT = 200
+
+/**
+ * Cómo contar el cambio respecto al periodo anterior: en porcentaje si es
+ * razonable y, si se dispara porque antes casi no hubo nada, con la diferencia
+ * en euros (céntimos enteros). Null si no hay con qué comparar.
+ */
+export function describeChange(current, previous) {
+  const before = Math.round(Number(previous || 0) * 100)
+  const now = Math.round(Number(current || 0) * 100)
+  if (before <= 0) return null
+  const diffCents = now - before
+  const percent = Math.round((diffCents / before) * 100)
+  const up = diffCents > 0
+  if (Math.abs(percent) > MAX_READABLE_PERCENT) {
+    return { up, kind: 'amount', cents: Math.abs(diffCents) }
+  }
+  return { up, kind: 'percent', percent: Math.abs(percent) }
+}
+
+/** «al mes anterior» → «el mes anterior», para «… más que el mes anterior». */
+export function previousPeriodSubject(type) {
+  return previousPeriodName(type).replace(/^al /, 'el ')
+}
+
 function dayLabel(key, today) {
   const yesterday = utcDate(today)
   if (yesterday) yesterday.setUTCDate(yesterday.getUTCDate() - 1)

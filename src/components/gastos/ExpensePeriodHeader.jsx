@@ -1,11 +1,8 @@
+import { usePeriodSwipe } from '@/hooks/usePeriodSwipe'
+import TweenedEuros from '@/components/ui/TweenedEuros'
+import PeriodChange from '@/components/ui/PeriodChange'
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
-import {
-  PERIOD_TYPES,
-  periodLabel,
-  previousPeriodName,
-  shiftPeriod,
-} from '@/lib/expense-periods'
-import { formatEuros } from '@/components/gastos/expense-format'
+import { PERIOD_TYPES, periodLabel, shiftPeriod } from '@/lib/expense-periods'
 
 const PERIOD_NAMES = { semana: 'Semana', mes: 'Mes', ano: 'Año' }
 
@@ -25,6 +22,12 @@ export default function ExpensePeriodHeader({
   movimientos,
   variacion,
 }) {
+  const swipe = usePeriodSwipe({
+    onPrevious: () =>
+      setPeriodAnchor(shiftPeriod(periodType, periodAnchor, -1)),
+    onNext: () => setPeriodAnchor(shiftPeriod(periodType, periodAnchor, 1)),
+    canGoNext: !isCurrentPeriod,
+  })
   return (
     <>
       <div className="flex items-center gap-2">
@@ -85,7 +88,11 @@ export default function ExpensePeriodHeader({
         </label>
       )}
 
-      <section aria-label="Resumen del periodo">
+      <section
+        aria-label="Resumen del periodo"
+        {...swipe.handlers}
+        style={swipe.style}
+      >
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs font-medium text-slate-400">
             Gastado · {periodLabel(periodType, periodAnchor, today)}
@@ -120,22 +127,17 @@ export default function ExpensePeriodHeader({
             (totalPeriodo > 0 ? 'text-rose-400' : 'text-slate-100')
           }
         >
-          {formatEuros(totalPeriodo)}
+          <TweenedEuros value={totalPeriodo} />
         </p>
         <p className="mt-2 text-[13px] text-slate-400">
           {variacion === null ? (
             movimientos + (movimientos === 1 ? ' movimiento' : ' movimientos')
           ) : (
-            <>
-              <span
-                className={
-                  variacion <= 0 ? 'text-emerald-400' : 'text-rose-300'
-                }
-              >
-                {variacion <= 0 ? '▼' : '▲'} {Math.abs(variacion)} %
-              </span>{' '}
-              respecto {previousPeriodName(periodType)}
-            </>
+            <PeriodChange
+              change={variacion}
+              periodType={periodType}
+              upIsGood={false}
+            />
           )}
         </p>
       </section>

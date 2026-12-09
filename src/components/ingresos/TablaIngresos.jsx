@@ -20,7 +20,7 @@ import {
   periodRange,
   shiftPeriod,
   inRange,
-  percentChange,
+  describeChange,
   groupExpensesByDay,
   categoriesBySpend,
 } from '@/lib/expense-periods'
@@ -382,7 +382,7 @@ export default function TablaIngresos() {
     () => sumMoney(ingresosPeriodoAnterior, (ingreso) => ingreso.monto || 0),
     [ingresosPeriodoAnterior],
   )
-  const variacion = percentChange(totalPeriodo, totalAnterior)
+  const variacion = describeChange(totalPeriodo, totalAnterior)
   const grupos = useMemo(
     () => groupExpensesByDay(ingresosFiltrados, today),
     [ingresosFiltrados, today],
