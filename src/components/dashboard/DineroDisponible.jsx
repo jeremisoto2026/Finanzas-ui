@@ -1,3 +1,4 @@
+import { Skeleton } from '@/components/ui/Skeleton'
 import { useTweenedNumber } from '@/hooks/useTweenedNumber'
 import { apiFetch } from '@/lib/api'
 import { useEffect, useMemo, useState } from 'react'
@@ -8,7 +9,6 @@ import {
   ChevronRight,
   Loader2,
   Pencil,
-  RefreshCw,
   Save,
   X,
 } from 'lucide-react'
@@ -278,10 +278,11 @@ export default function DineroDisponible({ children, onNavigate }) {
   let hero
   if (loading) {
     hero = (
-      <p className="mt-3 flex items-center gap-2 text-sm text-slate-400">
-        <RefreshCw className="h-4 w-4 animate-spin text-emerald-400" />
-        Consultando saldos…
-      </p>
+      <div role="status" className="mt-2 space-y-3">
+        <Skeleton className="h-11 w-56 rounded-xl" />
+        <Skeleton className="h-3.5 w-44 rounded-full" />
+        <span className="sr-only">Consultando saldos…</span>
+      </div>
     )
   } else if (error) {
     hero = (

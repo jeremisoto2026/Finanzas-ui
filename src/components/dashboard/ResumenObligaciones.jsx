@@ -128,10 +128,7 @@ export default function ResumenObligaciones() {
         aria-label="Cargando próximos pagos"
       >
         {[1, 2, 3].map((item) => (
-          <div
-            key={item}
-            className="h-12 animate-pulse rounded-xl bg-slate-900"
-          />
+          <div key={item} className="finance-skeleton h-12 rounded-xl" />
         ))}
       </div>
     )

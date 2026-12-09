@@ -73,10 +73,7 @@ export default function GastoPorCategoria({ month, onNavigate }) {
           className="mt-3 space-y-3"
         >
           {[1, 2, 3].map((item) => (
-            <div
-              key={item}
-              className="h-8 animate-pulse rounded-lg bg-slate-900"
-            />
+            <div key={item} className="h-8 finance-skeleton rounded-lg" />
           ))}
         </div>
       ) : expensesQuery.error ? (

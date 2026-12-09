@@ -1,3 +1,4 @@
+import { MovementsScreenSkeleton } from '@/components/ui/Skeleton'
 import { scheduleWithUndo } from '@/lib/undo'
 import { collapseRow, highlightRow } from '@/lib/collapse'
 import { notifyError, notifySuccess, notifyFailure } from '@/lib/feedback'
@@ -461,17 +462,7 @@ export default function TablaGastos() {
 
   // ========== ESTADOS DE CARGA ==========
   if (loading) {
-    return (
-      <div
-        role="status"
-        className="mx-auto w-full max-w-3xl animate-pulse space-y-4 pt-2"
-      >
-        <div className="h-11 rounded-xl bg-slate-900" />
-        <div className="h-24 rounded-2xl bg-slate-900" />
-        <div className="h-64 rounded-2xl bg-slate-900" />
-        <span className="sr-only">Cargando tus gastos…</span>
-      </div>
-    )
+    return <MovementsScreenSkeleton label="Cargando tus gastos…" />
   }
 
   if (error) {
