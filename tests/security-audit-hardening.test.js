@@ -83,3 +83,8 @@ test('Los workflows fijan las acciones por SHA y limitan los secretos al paso qu
   }
   assert.match(read('playwright.config.js'), /trace: process\.env\.CI \? 'off'/)
 })
+
+test('Los comodines CORS de las Edge Functions tampoco abarcan subdominios anidados', () => {
+  const cors = read('supabase/functions/_shared/cors.ts')
+  assert.ok(cors.includes('.replace(/\\*/g, "[^/.]+")'))
+})
