@@ -1,3 +1,4 @@
+import SwipeRow from '@/components/ui/SwipeRow'
 import { ChevronRight, Receipt } from 'lucide-react'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import ExportStatus from '@/components/ui/ExportStatus'
@@ -17,6 +18,7 @@ export default function ExpenseList({
   focusedExpense,
   saving,
   editarGasto,
+  anularGasto,
   filtroCategoria,
   busqueda,
   totalListado,
@@ -85,11 +87,17 @@ export default function ExpenseList({
                     focusedExpense.amountCents
                 const CategoryIcon = categoryIcon(gasto.categoria)
                 return (
-                  <article
+                  <SwipeRow
                     role="listitem"
                     key={gasto.id}
+                    rowId={'expense-' + gasto.id}
+                    disabled={saving}
+                    onEdit={() => editarGasto(gasto)}
+                    onAnular={
+                      anularGasto ? () => anularGasto(gasto) : undefined
+                    }
                     data-finanzas-expense-focus={focused ? 'true' : undefined}
-                    className={`flex min-w-0 items-center gap-3 py-3 ${index > 0 ? 'border-t border-white/[0.06]' : ''} ${focused ? '-mx-2 rounded-xl bg-emerald-500/10 px-2 ring-1 ring-inset ring-emerald-400/50' : ''}`}
+                    className={`min-w-0 ${index > 0 ? 'border-t border-white/[0.06]' : ''} ${focused ? '-mx-2 rounded-xl ring-1 ring-inset ring-emerald-400/50 [&>div:last-child]:bg-emerald-950 [&>div:last-child]:px-2' : ''}`}
                   >
                     <button
                       type="button"
@@ -125,7 +133,7 @@ export default function ExpenseList({
                         aria-hidden="true"
                       />
                     </button>
-                  </article>
+                  </SwipeRow>
                 )
               })}
             </div>

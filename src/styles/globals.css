@@ -567,3 +567,112 @@ html {
     overscroll-behavior: contain;
   }
 }
+
+/* ── Onda de Android al tocar ─────────────────────────────────────────────── */
+.finance-ripple-host {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.finance-ripple {
+  position: absolute;
+  border-radius: 9999px;
+  background: currentColor;
+  opacity: 0.12;
+  transform: scale(0);
+  animation: finance-ripple-grow 420ms var(--finance-ease-out) forwards;
+}
+.finance-ripple.is-released {
+  transition: opacity 360ms ease;
+  opacity: 0;
+}
+@keyframes finance-ripple-grow {
+  to {
+    transform: scale(1);
+  }
+}
+
+/* ── Menús y desplegables que nacen de su botón ───────────────────────────── */
+.finance-pop-in {
+  animation: finance-pop-in 160ms var(--finance-ease-out);
+}
+@keyframes finance-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+/* ── Pestañas Semana / Mes / Año: el fondo se desliza ─────────────────────── */
+.finance-seg-thumb {
+  transition: transform 260ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* ── Cambio de pantalla: corto y en la dirección de la navegación ─────────── */
+.finance-page--forward {
+  animation: finance-page-forward 200ms var(--finance-ease-out);
+}
+.finance-page--back {
+  animation: finance-page-back 200ms var(--finance-ease-out);
+}
+@keyframes finance-page-forward {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+}
+@keyframes finance-page-back {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+}
+
+/* ── Barra inferior: indicador que se desliza a la pestaña activa ─────────── */
+.mobile-nav-indicator {
+  position: absolute;
+  top: -1px;
+  left: 0.65rem;
+  width: calc((100% - 1.3rem - 1rem) / 5);
+  height: 2px;
+  pointer-events: none;
+  transform: translateX(calc(var(--nav-index, 0) * (100% + 0.25rem)));
+  transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.mobile-nav-indicator::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 1.75rem;
+  height: 2px;
+  border-radius: 2px;
+  background: #3ecf8e;
+  transform: translateX(-50%);
+}
+@media (max-width: 380px) {
+  .mobile-nav-indicator {
+    left: 0.35rem;
+    width: calc((100% - 0.7rem - 0.48rem) / 5);
+    transform: translateX(calc(var(--nav-index, 0) * (100% + 0.12rem)));
+  }
+}
+
+/* ── Secciones que se despliegan con suavidad (navegadores que lo admiten) ── */
+@supports (interpolate-size: allow-keywords) {
+  :root {
+    interpolate-size: allow-keywords;
+  }
+  details::details-content {
+    height: 0;
+    overflow: clip;
+    transition:
+      height 260ms cubic-bezier(0.32, 0.72, 0, 1),
+      content-visibility 260ms allow-discrete;
+  }
+  details[open]::details-content {
+    height: auto;
+  }
+}

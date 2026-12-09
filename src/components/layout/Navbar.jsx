@@ -133,7 +133,9 @@ export default function Navbar({ onAdd, onSignOut, activePage = 'Dashboard' }) {
           id="finanzas-quick-add-menu"
           role="menu"
           aria-label="Añadir movimiento"
+          className="finance-pop-in"
           style={{
+            transformOrigin: 'top right',
             position: 'fixed',
             top: menuPosition.top,
             right: menuPosition.right,

@@ -61,6 +61,13 @@ const primaryPages = [
   'Calendario',
 ]
 
+// Orden para decidir si una transición avanza o vuelve: las pantallas del menú
+// «Más» van después de las de la barra inferior.
+const pageOrder = (page) => {
+  const index = primaryPages.indexOf(page)
+  return index === -1 ? primaryPages.length : index
+}
+
 // Menú «Más» del móvil. Inicio, Gastos, Revisar y Calendario ya están en la barra
 // inferior, así que aquí solo aparece el resto, agrupado y con una línea de ayuda.
 const ICON_TONES = {
@@ -195,6 +202,7 @@ function LoadingView() {
 export default function Layout({ onSignOut }) {
   const [activePage, setActivePage] = useState('Dashboard')
   const activePageRef = useRef(activePage)
+  const [pageDirection, setPageDirection] = useState('none')
   activePageRef.current = activePage
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false)
   const {
@@ -261,7 +269,14 @@ export default function Layout({ onSignOut }) {
           ? 'Deudas y reposiciones'
           : page
 
-      if (targetPage !== activePageRef.current) haptic('selection')
+      if (targetPage !== activePageRef.current) {
+        haptic('selection')
+        setPageDirection(
+          pageOrder(targetPage) >= pageOrder(activePageRef.current)
+            ? 'forward'
+            : 'back',
+        )
+      }
       setActivePage(targetPage)
       window.scrollTo({ top: 0, behavior: 'smooth' })
 
@@ -394,14 +409,19 @@ export default function Layout({ onSignOut }) {
         </div>
 
         <main className="app-main mx-auto min-w-0 w-full max-w-[1760px] px-3 pb-28 pt-5 sm:px-5 md:px-7 md:pt-7 lg:px-8 lg:pb-10 2xl:px-10">
-          <Suspense fallback={<LoadingView />}>
-            <PageContent
-              activePage={activePage}
-              onNavigate={cambiarPagina}
-              attentionCounts={attentionCounts}
-              onAdd={abrirNuevoMovimiento}
-            />
-          </Suspense>
+          <div
+            key={activePage}
+            className={'finance-page finance-page--' + pageDirection}
+          >
+            <Suspense fallback={<LoadingView />}>
+              <PageContent
+                activePage={activePage}
+                onNavigate={cambiarPagina}
+                attentionCounts={attentionCounts}
+                onAdd={abrirNuevoMovimiento}
+              />
+            </Suspense>
+          </div>
         </main>
       </div>
 
@@ -553,6 +573,16 @@ export default function Layout({ onSignOut }) {
       <FeedbackToaster />
 
       <nav aria-label="Navegación móvil" className="app-bottom-nav lg:hidden">
+        <span
+          aria-hidden="true"
+          className="mobile-nav-indicator"
+          style={{
+            '--nav-index':
+              mobileMoreOpen || !primaryPages.includes(activePage)
+                ? 4
+                : primaryPages.indexOf(activePage),
+          }}
+        />
         {primaryItems.map((item) => {
           const Icon = item.icon
           const active =

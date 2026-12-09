@@ -31,8 +31,16 @@ export default function ExpensePeriodHeader({
         <div
           role="tablist"
           aria-label="Periodo"
-          className="grid flex-1 grid-cols-3 rounded-xl bg-slate-900 p-1"
+          className="relative grid flex-1 grid-cols-3 rounded-xl bg-slate-900 p-1"
         >
+          <span
+            aria-hidden="true"
+            className="finance-seg-thumb absolute inset-y-1 left-1 rounded-[9px] bg-slate-700"
+            style={{
+              width: 'calc((100% - 0.5rem) / 3)',
+              transform: `translateX(${Math.max(0, PERIOD_TYPES.indexOf(periodType)) * 100}%)`,
+            }}
+          />
           {PERIOD_TYPES.map((type) => (
             <button
               key={type}
@@ -41,9 +49,9 @@ export default function ExpensePeriodHeader({
               aria-selected={periodType === type}
               onClick={() => cambiarTipoPeriodo(type)}
               className={
-                'min-h-10 rounded-[9px] text-[13px] font-semibold transition-colors ' +
+                'relative min-h-10 rounded-[9px] text-[13px] font-semibold transition-colors ' +
                 (periodType === type
-                  ? 'bg-slate-700 text-slate-100'
+                  ? 'text-slate-100'
                   : 'text-slate-400 hover:text-slate-200')
               }
             >

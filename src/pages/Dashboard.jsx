@@ -106,7 +106,7 @@ export default function Dashboard({ onNavigate, onAdd, pendingCount = 0 }) {
             <div
               role="menu"
               aria-label="Añadir movimiento"
-              className="absolute right-0 top-full z-50 mt-2 w-60 rounded-2xl border border-white/10 bg-slate-900 p-2 shadow-2xl shadow-black/60"
+              className="finance-pop-in absolute right-0 top-full z-50 mt-2 w-60 origin-top-right rounded-2xl border border-white/10 bg-slate-900 p-2 shadow-2xl shadow-black/60"
             >
               <button
                 type="button"

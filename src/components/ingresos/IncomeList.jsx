@@ -1,3 +1,4 @@
+import SwipeRow from '@/components/ui/SwipeRow'
 import { ChevronRight, Wallet } from 'lucide-react'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import ExportStatus from '@/components/ui/ExportStatus'
@@ -16,6 +17,7 @@ export default function IncomeList({
   grupos,
   saving,
   editarIngreso,
+  anularIngreso,
 }) {
   return (
     <section aria-label="Todos los ingresos" className="min-w-0">
@@ -74,10 +76,16 @@ export default function IncomeList({
                 const cuentaNombre = String(ingreso.cuenta || '').trim()
                 const CategoryIcon = categoryIcon(ingreso.categoria)
                 return (
-                  <article
+                  <SwipeRow
                     role="listitem"
                     key={ingreso.id}
-                    className={`flex min-w-0 items-center gap-3 py-3 ${index > 0 ? 'border-t border-white/[0.06]' : ''}`}
+                    rowId={'income-' + ingreso.id}
+                    disabled={saving}
+                    onEdit={() => editarIngreso(ingreso)}
+                    onAnular={
+                      anularIngreso ? () => anularIngreso(ingreso) : undefined
+                    }
+                    className={`min-w-0 ${index > 0 ? 'border-t border-white/[0.06]' : ''}`}
                   >
                     <button
                       type="button"
@@ -113,7 +121,7 @@ export default function IncomeList({
                         aria-hidden="true"
                       />
                     </button>
-                  </article>
+                  </SwipeRow>
                 )
               })}
             </div>

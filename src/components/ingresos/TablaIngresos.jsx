@@ -1,3 +1,4 @@
+import { collapseRow } from '@/lib/collapse'
 import { notifyError, notifySuccess } from '@/lib/feedback'
 import { apiFetch, getIngresos } from '@/lib/api'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -264,6 +265,7 @@ export default function TablaIngresos() {
       const result = await response.json()
       if (!response.ok)
         throw new Error(result.error || 'No se pudo anular el ingreso.')
+      await collapseRow('income-' + ingreso.id)
       queryClient.setQueryData(transactionQueryKeys.incomes, (current = []) =>
         current.filter((item) => item.id !== ingreso.id),
       )
@@ -508,6 +510,7 @@ export default function TablaIngresos() {
         grupos={grupos}
         saving={saving}
         editarIngreso={editarIngreso}
+        anularIngreso={eliminarIngreso}
       />
     </div>
   )

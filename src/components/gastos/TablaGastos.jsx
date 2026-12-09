@@ -1,3 +1,4 @@
+import { collapseRow } from '@/lib/collapse'
 import { notifyError, notifySuccess } from '@/lib/feedback'
 import { apiFetch, getGastos } from '@/lib/api'
 import { supabase } from '@/lib/supabase'
@@ -328,6 +329,7 @@ export default function TablaGastos() {
       const result = await response.json()
       if (!response.ok)
         throw new Error(result.error || 'No se pudo anular el gasto.')
+      await collapseRow('expense-' + gasto.id)
       queryClient.setQueryData(transactionQueryKeys.expenses, (current = []) =>
         current.filter((item) => item.id !== gasto.id),
       )
@@ -555,6 +557,7 @@ export default function TablaGastos() {
         focusedExpense={focusedExpense}
         saving={saving}
         editarGasto={editarGasto}
+        anularGasto={eliminarGasto}
         filtroCategoria={filtroCategoria}
         busqueda={busqueda}
         totalListado={totalListado}

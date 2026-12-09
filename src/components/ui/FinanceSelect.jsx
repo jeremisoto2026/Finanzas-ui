@@ -436,8 +436,10 @@ export default function FinanceSelect({
             role="listbox"
             aria-label={ariaLabel || 'Opciones'}
             aria-labelledby={ariaLabelledBy}
-            className="finance-select-menu overflow-y-auto rounded-2xl p-2 shadow-2xl"
+            className="finance-select-menu finance-pop-in overflow-y-auto rounded-2xl p-2 shadow-2xl"
             style={{
+              transformOrigin:
+                menuPosition.bottom != null ? 'bottom center' : 'top center',
               position: 'fixed',
               left: menuPosition.left,
               width: menuPosition.width,
