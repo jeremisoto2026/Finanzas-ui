@@ -92,3 +92,11 @@ Criterio: solo donde ayuda (respuesta, continuidad espacial o evitar un salto br
 - Estados vacíos: frase que explica qué falta y cómo resolverlo, con su botón cuando aplica.
 - Textos largos de privacidad o explicación: plegados en un `<details>` con un título claro.
 - Interfaz y mensajes en español.
+
+## Propuestas y etiquetas
+
+- **Propuesta en un formulario** (devolución de préstamo): tarjeta `sky` suave (`border-sky-400/25 bg-sky-500/[0.07]`) con icono, una pregunta en negrita y una casilla de al menos 44 px. Nunca se aplica sola: el usuario la marca.
+- **Sugerencia de importe** (presupuesto): píldora esmeralda «Usar 20,00 €» con `Sparkles` y, al lado, los datos en que se basa. Se calcula en céntimos.
+- **Etiquetas**: se escriben con `#` en el concepto; en la fila aparecen en `text-emerald-300/80` tras el método. La tira «Por etiqueta» es una fila con scroll horizontal de píldoras (min 44 px); su contenedor lleva `relative` para que el texto `sr-only` no se salga.
+- **Gasto compartido**: sección plegable opcional (`details`) al final del formulario de gasto nuevo, con el reparto explicado en una frase (`aria-live`).
+- **Revisar varios gastos**: diálogo con una tarjeta por gasto; concepto a todo el ancho, importe y fecha en dos columnas, categoría y cuenta a todo el ancho. Los que fallan quedan en rojo con su error.
