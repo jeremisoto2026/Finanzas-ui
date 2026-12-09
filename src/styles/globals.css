@@ -503,3 +503,16 @@ html {
 .fixed.inset-0.z-\[120\]:has(> [aria-modal='true']) {
   z-index: 140 !important;
 }
+
+/* Zona táctil mínima de 44 px en pantallas táctiles sin cambiar el aspecto:
+   los botones compactos (32–36 px) amplían su área pulsable con un ::after invisible. */
+@media (pointer: coarse) {
+  button:is(.min-h-8, .min-h-9, .h-8, .h-9):not(.absolute, .fixed, .sticky) {
+    position: relative;
+  }
+  button:is(.min-h-8, .min-h-9, .h-8, .h-9)::after {
+    content: '';
+    position: absolute;
+    inset: -6px -2px;
+  }
+}

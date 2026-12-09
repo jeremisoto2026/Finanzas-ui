@@ -50,6 +50,18 @@ function money(value, currency) {
   }).format(Number(value || 0))
 }
 
+const transferDateFormatter = new Intl.DateTimeFormat('es-ES', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+})
+
+/** Muestra «2026-12-08» como «8 dic 2026»; deja intacto cualquier otro formato. */
+function formatTransferDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ''))) return value
+  return transferDateFormatter.format(new Date(`${value}T00:00:00`))
+}
+
 export default function Transferencias() {
   const confirm = useConfirmationDialog()
   const [accounts, setAccounts] = useState([])
@@ -421,7 +433,7 @@ export default function Transferencias() {
                       {transfer.toAccount}
                     </p>
                     <p className="truncate text-xs text-slate-400">
-                      {transfer.date}
+                      {formatTransferDate(transfer.date)}
                       {transfer.description ? ' · ' + transfer.description : ''}
                       {cancelled ? ' · Anulada' : ''}
                     </p>

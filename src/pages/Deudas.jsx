@@ -676,7 +676,11 @@ export default function Deudas() {
                           Fecha prevista:{' '}
                           {new Date(
                             `${debt.dueOn}T00:00:00`,
-                          ).toLocaleDateString('es-ES')}
+                          ).toLocaleDateString('es-ES', {
+                            day: 'numeric',
+                            month: 'short',
+                            year: 'numeric',
+                          })}
                         </p>
                       )}
                     </div>
