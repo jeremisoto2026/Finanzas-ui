@@ -1,4 +1,4 @@
-import { Receipt, Trash2 } from 'lucide-react'
+import { ChevronRight, Receipt } from 'lucide-react'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import ExportStatus from '@/components/ui/ExportStatus'
 import ExportMenu from '@/components/ui/ExportMenu'
@@ -17,7 +17,6 @@ export default function ExpenseList({
   focusedExpense,
   saving,
   editarGasto,
-  eliminarGasto,
   filtroCategoria,
   busqueda,
   totalListado,
@@ -121,16 +120,10 @@ export default function ExpenseList({
                       <strong className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-slate-100">
                         −{formatEuros(gasto.monto)}
                       </strong>
-                    </button>
-                    <button
-                      type="button"
-                      disabled={saving}
-                      onClick={() => eliminarGasto(gasto)}
-                      className="flex h-11 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-300 disabled:opacity-40"
-                      title="Anular gasto"
-                      aria-label={`Anular gasto ${gasto.concepto || ''}`}
-                    >
-                      <Trash2 className="h-4 w-4" />
+                      <ChevronRight
+                        className="h-4 w-4 shrink-0 text-white/25"
+                        aria-hidden="true"
+                      />
                     </button>
                   </article>
                 )

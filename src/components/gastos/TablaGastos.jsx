@@ -312,7 +312,7 @@ export default function TablaGastos() {
       description: `«${gasto.concepto}» · ${amountLabel}. Se retirará del saldo y de los totales, pero permanecerá en el historial con estado anulado.`,
       confirmLabel: 'Anular gasto',
     })
-    if (!approved) return
+    if (!approved) return false
 
     try {
       setSaving(true)
@@ -328,8 +328,10 @@ export default function TablaGastos() {
       queryClient.setQueryData(transactionQueryKeys.expenses, (current = []) =>
         current.filter((item) => item.id !== gasto.id),
       )
+      return true
     } catch (err) {
       setFormError(err.message || 'No se pudo anular el gasto.')
+      return false
     } finally {
       setSaving(false)
     }
@@ -511,6 +513,16 @@ export default function TablaGastos() {
           cuentasError={cuentasError}
           cargarCuentasUsuario={cargarCuentasUsuario}
           guardarGasto={guardarGasto}
+          onAnular={
+            editingGastoId
+              ? async () => {
+                  const gasto = gastosMensuales.find(
+                    (item) => item.id === editingGastoId,
+                  )
+                  if (gasto && (await eliminarGasto(gasto))) cerrarFormulario()
+                }
+              : undefined
+          }
           onClose={cerrarFormulario}
           onCancel={() => {
             cerrarFormulario()
@@ -539,7 +551,6 @@ export default function TablaGastos() {
         focusedExpense={focusedExpense}
         saving={saving}
         editarGasto={editarGasto}
-        eliminarGasto={eliminarGasto}
         filtroCategoria={filtroCategoria}
         busqueda={busqueda}
         totalListado={totalListado}

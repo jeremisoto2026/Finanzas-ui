@@ -375,11 +375,6 @@ export default function ResumenMensual({ month, onMonthChange, onNavigate }) {
                       <Metric
                         label="Debes este mes"
                         value={euro(debtSummary.payableDue)}
-                        tone={
-                          debtSummary.payableDue > 0
-                            ? 'text-rose-300'
-                            : 'text-slate-100'
-                        }
                       />
                       <Metric
                         label="Te deben este mes"
@@ -431,7 +426,7 @@ export default function ResumenMensual({ month, onMonthChange, onNavigate }) {
                         {debtSummary.undatedPayableCount > 0 && (
                           <>
                             Debes{' '}
-                            <span className="font-semibold tabular-nums text-rose-300">
+                            <span className="font-semibold tabular-nums text-slate-100">
                               {euro(debtSummary.undatedPayable)}
                             </span>
                           </>

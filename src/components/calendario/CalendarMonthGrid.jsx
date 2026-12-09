@@ -60,18 +60,18 @@ export default function CalendarMonthGrid({
           {Array.from({ length: 35 }, (_, index) => (
             <div
               key={index}
-              className="h-20 animate-pulse rounded-xl bg-slate-800/70 sm:h-24"
+              className="h-14 animate-pulse rounded-xl bg-slate-800/70 sm:h-24"
             />
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-7 gap-1.5">
+        <div className="grid grid-cols-7 gap-0.5 sm:gap-1.5">
           {days.map((date, index) => {
             if (!date)
               return (
                 <div
                   key={'empty-' + index}
-                  className="min-h-20 rounded-xl bg-slate-950/25 sm:min-h-24"
+                  className="min-h-14 rounded-xl sm:min-h-24 sm:bg-slate-950/25"
                 />
               )
             const key = dateKey(date)
@@ -94,10 +94,11 @@ export default function CalendarMonthGrid({
                 onClick={() => onSelectDay(key)}
                 aria-pressed={active}
                 className={
-                  'min-h-20 rounded-xl border p-1.5 text-left transition sm:min-h-24 sm:p-2 ' +
+                  // Móvil: días sin caja, como un calendario de Android. Escritorio: casillas.
+                  'flex min-h-14 flex-col items-center rounded-xl p-1 transition sm:block sm:min-h-24 sm:border sm:p-2 sm:text-left ' +
                   (active
-                    ? 'border-emerald-400/80 bg-emerald-500/[0.10] '
-                    : 'border-white/[0.06] bg-slate-950/35 hover:border-slate-600 hover:bg-slate-800/60')
+                    ? 'bg-emerald-500/[0.10] sm:border-emerald-400/80 '
+                    : 'hover:bg-slate-800/60 sm:border-white/[0.06] sm:bg-slate-950/35 sm:hover:border-slate-600')
                 }
               >
                 <span
@@ -112,7 +113,7 @@ export default function CalendarMonthGrid({
                 >
                   {date.getDate()}
                 </span>
-                <span className="mt-1.5 flex flex-wrap items-center gap-1">
+                <span className="mt-1.5 flex flex-wrap items-center justify-center gap-1 sm:justify-start">
                   {dayEvents.slice(0, 4).map((item) => (
                     <span
                       key={item.id}

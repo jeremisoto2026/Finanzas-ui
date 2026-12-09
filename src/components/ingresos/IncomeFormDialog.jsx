@@ -1,6 +1,6 @@
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
-import { Save, X } from 'lucide-react'
+import { Save, Trash2, X } from 'lucide-react'
 
 export default function IncomeFormDialog({
   formOpen,
@@ -9,6 +9,7 @@ export default function IncomeFormDialog({
   saving,
   setEditingIngresoId,
   guardarIngreso,
+  onAnular,
   editingIngresoId,
   nuevoIngreso,
   setNuevoIngreso,
@@ -220,6 +221,17 @@ export default function IncomeFormDialog({
               </p>
             )}
             <div className="mt-6 flex flex-col-reverse gap-2 border-t border-slate-800 pt-4 sm:flex-row sm:justify-end">
+              {onAnular && (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={onAnular}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium text-rose-300 transition hover:bg-rose-500/10 disabled:opacity-50 sm:mr-auto"
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  Anular ingreso
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {

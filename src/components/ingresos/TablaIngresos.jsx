@@ -246,7 +246,7 @@ export default function TablaIngresos() {
       description: `«${ingreso.concepto}» · ${amountLabel}. Se retirará del saldo y de los totales, pero permanecerá en el historial con estado anulado.`,
       confirmLabel: 'Anular ingreso',
     })
-    if (!approved) return
+    if (!approved) return false
 
     try {
       setSaving(true)
@@ -262,8 +262,10 @@ export default function TablaIngresos() {
       queryClient.setQueryData(transactionQueryKeys.incomes, (current = []) =>
         current.filter((item) => item.id !== ingreso.id),
       )
+      return true
     } catch (err) {
       setFormError(err.message || 'No se pudo anular el ingreso.')
+      return false
     } finally {
       setSaving(false)
     }
@@ -455,6 +457,19 @@ export default function TablaIngresos() {
         saving={saving}
         setEditingIngresoId={setEditingIngresoId}
         guardarIngreso={guardarIngreso}
+        onAnular={
+          editingIngresoId
+            ? async () => {
+                const ingreso = ingresosMensuales.find(
+                  (item) => item.id === editingIngresoId,
+                )
+                if (ingreso && (await eliminarIngreso(ingreso))) {
+                  setFormOpen(false)
+                  setEditingIngresoId(null)
+                }
+              }
+            : undefined
+        }
         editingIngresoId={editingIngresoId}
         nuevoIngreso={nuevoIngreso}
         setNuevoIngreso={setNuevoIngreso}
@@ -487,7 +502,6 @@ export default function TablaIngresos() {
         grupos={grupos}
         saving={saving}
         editarIngreso={editarIngreso}
-        eliminarIngreso={eliminarIngreso}
       />
     </div>
   )
