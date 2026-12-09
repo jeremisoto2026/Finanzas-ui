@@ -26,18 +26,16 @@ jobs:
     name: Preview expense lifecycle (Playwright)
     runs-on: ubuntu-24.04
     env:
-      PREVIEW_E2E_EMAIL: ${{ secrets.PREVIEW_E2E_EMAIL }}
-      PREVIEW_E2E_PASSWORD: ${{ secrets.PREVIEW_E2E_PASSWORD }}
       VITE_SUPABASE_URL: https://brkckgaicoqkqdcwwftm.supabase.co
       VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_4aTVOdrHyro5iyDctv1mjg__yI6jqh-
       SUPABASE_URL: https://brkckgaicoqkqdcwwftm.supabase.co
       SUPABASE_PUBLISHABLE_KEY: sb_publishable_4aTVOdrHyro5iyDctv1mjg__yI6jqh-
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
           cache: npm
@@ -47,6 +45,9 @@ jobs:
 
       - name: Require a dedicated Preview test user
         shell: bash
+        env:
+          PREVIEW_E2E_EMAIL: ${{ secrets.PREVIEW_E2E_EMAIL }}
+          PREVIEW_E2E_PASSWORD: ${{ secrets.PREVIEW_E2E_PASSWORD }}
         run: |
           set -euo pipefail
           if [[ -z "$PREVIEW_E2E_EMAIL" || -z "$PREVIEW_E2E_PASSWORD" ]]; then
@@ -77,10 +78,15 @@ jobs:
 
       - name: Run the expense create, edit, filter and void journey
         run: npx playwright test
+        # Credentials only for the test step; traces are off in CI so the uploaded
+        # diagnostics never contain the typed password.
+        env:
+          PREVIEW_E2E_EMAIL: ${{ secrets.PREVIEW_E2E_EMAIL }}
+          PREVIEW_E2E_PASSWORD: ${{ secrets.PREVIEW_E2E_PASSWORD }}
 
       - name: Upload Playwright diagnostics
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: preview-e2e-diagnostics
           if-no-files-found: warn

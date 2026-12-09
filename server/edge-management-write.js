@@ -16,11 +16,13 @@ export async function forwardManagementWrite(req, res, path) {
     throw error
   }
 
-  const query = { ...(req.query || {}) }
+  // Writes take their fields from the body. The only value accepted from the query string
+  // is the record id (DELETE /api/x?id=…), so URLs cannot inject other write fields.
   const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body)
     ? req.body
     : {}
-  const payload = { ...query, ...body }
+  const queryId = typeof req.query?.id === 'string' ? req.query.id : undefined
+  const payload = queryId !== undefined && body.id === undefined ? { ...body, id: queryId } : body
 
   let response
   try {

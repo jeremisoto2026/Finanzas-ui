@@ -25,14 +25,22 @@ class BalanceWidgetProvider : AppWidgetProvider() {
             val store = BalanceWidgetStore(context)
             val amount = store.amount()
             val views = RemoteViews(context.packageName, R.layout.widget_balance)
+            // With the app lock on, the home screen must not reveal what the lock protects.
+            val locked = AppLockStore.isEnabled(context)
             views.setTextViewText(
                 R.id.widget_amount,
-                amount ?: context.getString(R.string.widget_empty_amount)
+                when {
+                    locked && amount != null -> context.getString(R.string.widget_locked_amount)
+                    else -> amount ?: context.getString(R.string.widget_empty_amount)
+                }
             )
             views.setTextViewText(
                 R.id.widget_updated,
-                if (amount == null) context.getString(R.string.widget_empty_hint)
-                else store.updated() ?: ""
+                when {
+                    amount == null -> context.getString(R.string.widget_empty_hint)
+                    locked -> context.getString(R.string.widget_locked_hint)
+                    else -> store.updated() ?: ""
+                }
             )
             val launch = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP

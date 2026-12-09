@@ -407,7 +407,16 @@ Un agente no puede ni debe hacer esto: apúntalos aquí según vayan apareciendo
 - **Opcional · IA (Fase 7):**
   - Aportar ejemplos bancarios sintéticos o notificaciones reales completamente anonimizadas (sin nombres, IBAN ni cifras identificables) para ampliar el corpus de evaluación.
   - Configurar `FINANCE_AI_MODEL` y los secretos de Cloudflare en Preview y, cuando haya cuota de Workers AI, lanzar a mano el workflow «Preview notification AI evaluation» y adjuntar el informe al PR #81 antes de cambiar el modelo por defecto.
-- **Opcional · Laboratorio de IA:** enviar la clave de Gemini en la cabecera `x-goog-api-key` en lugar de en la URL; requiere desplegar la función.
+- **Auditoría de seguridad (9 de diciembre de 2026) · desplegar las funciones en Preview:** la migración `20261209100000_security_audit_hardening.sql` ya está aplicada en Preview. Faltan las Edge Functions, que el agente no puede subir sin la CLI de Supabase. Con `SUPABASE_ACCESS_TOKEN` definido en tu terminal (nunca en el chat), ejecuta:
+  `npx -y supabase functions deploy delete-account send-reminders notification-capture-sync finance-ai-lab finance-management-write finance-dashboard-read --project-ref brkckgaicoqkqdcwwftm`
+  En Producción, lo mismo con la migración y el project-ref de Producción, solo tras «pasa a producción».
+- **Auditoría de seguridad · ajustes de los paneles (no se pueden hacer desde el código):**
+  - Supabase (Preview y Producción) → Authentication → Sign In / Providers → Email: **Confirm email** activado, para que nadie pueda registrar antes que tú una cuenta con tu correo. En Authentication → Settings, **Allow manual linking** desactivado.
+  - Supabase → Authentication → URL Configuration: dejar en *Redirect URLs* solo los dominios propios (Vercel de producción, Preview y `capacitor://localhost`), sin comodines amplios.
+  - Supabase → Authentication → Providers → Google: en *Authorized Client IDs* solo los IDs de cliente de Google propios (web y Android).
+  - GitHub → Settings → Environments: crear un entorno `production` con aprobación obligatoria y mover allí los secretos de firma `FINANZAS_PROD_*`.
+  - GitHub → Actions: borrar los artefactos antiguos «preview-e2e-diagnostics» (podían contener trazas con la contraseña del usuario de prueba) y cambiar la contraseña de `PREVIEW_E2E_PASSWORD` en Supabase Preview y en el secreto.
+  - Cloudflare → Workers AI: poner un límite de gasto o de uso diario a la cuenta.
 
 ### Normas que siguen vigentes
 
@@ -417,6 +426,8 @@ Un agente no puede ni debe hacer esto: apúntalos aquí según vayan apareciendo
 - Fusionar en `main` publica en producción (Vercel y la APK de producción). Requiere el OK expreso del propietario.
 
 ### Hecho
+
+- **Auditoría de seguridad (9 de diciembre de 2026):** corregidos los 10 hallazgos y las mejoras de endurecimiento (cuota de IA por llamada, límites de búsquedas de comercios y de borrado de cuenta, suscripciones push solo a servicios conocidos, caché y push borrados al cerrar sesión, recientes y widget ocultos con el bloqueo, desactivar el bloqueo pide huella, nonce de Google, errores genéricos, clave de Gemini en cabecera, acciones de GitHub fijadas por SHA y secretos limitados al paso que los usa).
 
 - **8 de diciembre de 2026 · Paso a producción de la 1.0.58:**
   - Copia de seguridad previa dentro de Supabase Producción (esquema `backup_20261208`, 25 tablas, sin acceso desde la app) y copia de las funciones anteriores en `Documents/finanzas-prod-rollback`.

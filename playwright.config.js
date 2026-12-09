@@ -12,7 +12,8 @@ export default defineConfig({
     // Using 127.0.0.1 here causes the browser's CORS preflight to be rejected.
     baseURL: 'http://localhost:5173',
     headless: true,
-    trace: 'retain-on-failure',
+    // Traces record every typed value (including the test password): local runs only.
+    trace: process.env.CI ? 'off' : 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
 })

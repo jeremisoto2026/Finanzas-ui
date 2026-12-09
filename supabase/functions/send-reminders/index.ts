@@ -184,6 +184,28 @@ function daysBetween(fromDate: string, toDate: string) {
   return Math.round((to - from) / 86400000)
 }
 
+// Browsers only hand out endpoints on these push services. Anything else is never contacted,
+// so a stored subscription cannot make this worker send requests to a host of the user's choice.
+const KNOWN_PUSH_ENDPOINT = /^https:\/\/(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com|[a-z0-9-]+\.push\.apple\.com)\//
+
+export function isKnownPushEndpoint(endpoint: string) {
+  return typeof endpoint === 'string' && endpoint.length <= 2048 && KNOWN_PUSH_ENDPOINT.test(endpoint)
+}
+
+const PUSH_REQUEST_TIMEOUT_MS = 10_000
+const MAX_NOTIFICATIONS_PER_USER_PER_RUN = 10
+const MAX_OVERDUE_INSTALLMENT_ALERTS_PER_USER = 10
+const DELIVERY_BATCH_SIZE = 100
+
+/** Spanish, provider-neutral reason stored in notifications.last_error (readable by the owner). */
+function deliveryErrorLabel(channel: 'web' | 'android', error: unknown) {
+  const statusCode = Number((error as { statusCode?: number })?.statusCode || 0)
+  const prefix = channel === 'web' ? 'Navegador' : 'Android'
+  return statusCode > 0
+    ? prefix + ': el servicio de avisos respondió con el código ' + statusCode + '.'
+    : prefix + ': no se pudo contactar con el servicio de avisos.'
+}
+
 function safeEqual(left: string, right: string) {
   let difference = left.length ^ right.length
   const length = Math.max(left.length, right.length)
@@ -347,7 +369,13 @@ Deno.serve(async (request) => {
       }
 
       if (remindersAllowed && preference.overdue_installments_enabled) {
-        for (const installment of (installments || []).filter((row) => row.user_id === userId && row.due_on < local.date)) {
+        // Only the most recent overdue installments: one plan with hundreds of past-due rows
+        // must not flood the shared delivery batch.
+        const overdue = (installments || [])
+          .filter((row) => row.user_id === userId && row.due_on < local.date)
+          .sort((a, b) => String(b.due_on).localeCompare(String(a.due_on)))
+          .slice(0, MAX_OVERDUE_INSTALLMENT_ALERTS_PER_USER)
+        for (const installment of overdue) {
           candidates.push({ user_id: userId, reminder_key: 'overdue-installment:' + installment.id + ':' + installment.due_on, source_type: 'overdue_installment', source_id: installment.id, title: 'Cuota vencida: ' + (installment.installment_plans?.name || 'Compra a cuotas'), body: 'La cuota ' + installment.installment_number + ' de ' + Number(installment.amount).toFixed(2) + ' € venció el ' + installment.due_on + ' y sigue pendiente.', due_on: installment.due_on, amount: Number(installment.amount), currency_code: 'EUR' })
         }
       }
@@ -400,41 +428,62 @@ Deno.serve(async (request) => {
       .lt('created_at', pendingSince)
     if (expireError) throw expireError
 
-    const { data: pending, error: pendingError } = await supabase.from('notifications')
-      .select('id, user_id, reminder_key, source_type, title, body, due_on, amount, currency_code')
-      .in('push_status', ['pending', 'failed'])
-      .gte('created_at', pendingSince)
-      .order('created_at', { ascending: true })
-      .limit(100)
-    if (pendingError) throw pendingError
+    // Only people with at least one registered device compete for the delivery batch, and
+    // each person gets a fair share of it, so nobody's backlog can delay everyone else.
+    const canUseWebPush = Boolean(config.vapid_public_key && config.vapid_private_key)
+    let subscriptions: Array<{ id: string; user_id: string; endpoint: string; p256dh: string; auth: string }> = []
+    if (canUseWebPush) {
+      webpush.setVapidDetails(
+        'https://finanzas-ui-seven.vercel.app',
+        config.vapid_public_key,
+        config.vapid_private_key,
+      )
+      const { data, error } = await supabase
+        .from('push_subscriptions')
+        .select('id, user_id, endpoint, p256dh, auth')
+      if (error) throw error
+      subscriptions = []
+      for (const row of data || []) {
+        if (isKnownPushEndpoint(row.endpoint)) subscriptions.push(row)
+        else await supabase.from('push_subscriptions').delete().eq('id', row.id)
+      }
+    }
 
-    const userIdsPending = [...new Set((pending || []).map((row) => row.user_id))]
+    const { data: fcmRows, error: fcmError } = await supabase
+      .from('fcm_push_tokens')
+      .select('id, user_id, token')
+    if (fcmError) throw fcmError
+
+    const usersWithDevice = [...new Set([
+      ...subscriptions.map((row) => row.user_id),
+      ...(fcmRows || []).map((row) => row.user_id),
+    ])]
+
+    let pending: Array<{ id: string; user_id: string; reminder_key: string; source_type: string; title: string; body: string; due_on: string; amount: number; currency_code: string }> = []
+    if (usersWithDevice.length > 0) {
+      const { data: pendingRows, error: pendingError } = await supabase.from('notifications')
+        .select('id, user_id, reminder_key, source_type, title, body, due_on, amount, currency_code')
+        .in('push_status', ['pending', 'failed'])
+        .in('user_id', usersWithDevice)
+        .gte('created_at', pendingSince)
+        .order('created_at', { ascending: true })
+        .limit(DELIVERY_BATCH_SIZE * 5)
+      if (pendingError) throw pendingError
+      const perUser = new Map<string, number>()
+      for (const row of pendingRows || []) {
+        const count = perUser.get(row.user_id) || 0
+        if (count >= MAX_NOTIFICATIONS_PER_USER_PER_RUN) continue
+        perUser.set(row.user_id, count + 1)
+        pending.push(row)
+        if (pending.length >= DELIVERY_BATCH_SIZE) break
+      }
+    }
+
     let sent = 0
     let failed = 0
     let withoutDevice = 0
 
-    if ((pending || []).length > 0) {
-      const canUseWebPush = Boolean(config.vapid_public_key && config.vapid_private_key)
-      let subscriptions: Array<{ id: string; user_id: string; endpoint: string; p256dh: string; auth: string }> = []
-      if (canUseWebPush) {
-        webpush.setVapidDetails(
-          'https://finanzas-ui-seven.vercel.app',
-          config.vapid_public_key,
-          config.vapid_private_key,
-        )
-        const { data, error } = await supabase
-          .from('push_subscriptions')
-          .select('id, user_id, endpoint, p256dh, auth')
-          .in('user_id', userIdsPending)
-        if (error) throw error
-        subscriptions = data || []
-      }
-
-      const { data: fcmRows, error: fcmError } = await supabase
-        .from('fcm_push_tokens')
-        .select('id, user_id, token')
-        .in('user_id', userIdsPending)
-      if (fcmError) throw fcmError
+    if (pending.length > 0) {
 
       const subscriptionsByUser = new Map<string, typeof subscriptions>()
       for (const subscription of subscriptions) {
@@ -480,12 +529,12 @@ Deno.serve(async (request) => {
                 tag: notification.reminder_key,
                 notificationId: notification.id,
               }),
-              { TTL: 86400 },
+              { TTL: 86400, timeout: PUSH_REQUEST_TIMEOUT_MS },
             )
             delivered = true
           } catch (pushError) {
             const statusCode = Number((pushError as { statusCode?: number })?.statusCode || 0)
-            errors.push(pushError instanceof Error ? pushError.message : String(pushError))
+            errors.push(deliveryErrorLabel('web', pushError))
             if (statusCode === 404 || statusCode === 410) {
               await supabase.from('push_subscriptions').delete().eq('id', subscription.id)
             }
@@ -499,7 +548,7 @@ Deno.serve(async (request) => {
           } catch (pushError) {
             const statusCode = Number((pushError as { statusCode?: number })?.statusCode || 0)
             const fcmErrorCode = String((pushError as { fcmErrorCode?: string })?.fcmErrorCode || '')
-            errors.push(pushError instanceof Error ? pushError.message : String(pushError))
+            errors.push(deliveryErrorLabel('android', pushError))
             if (statusCode === 404 || fcmErrorCode === 'UNREGISTERED') {
               await supabase.from('fcm_push_tokens').delete().eq('id', device.id)
             }
@@ -533,10 +582,11 @@ Deno.serve(async (request) => {
       checkedAt: now.toISOString(),
     })
   } catch (error) {
-    console.error('send-reminders error:', error)
+    // Log only the error kind and code: database errors can quote row values.
+    console.error('send-reminders error:', error instanceof Error ? error.name : 'unknown', (error as { code?: string })?.code || '')
     return Response.json({
       success: false,
-      error: error instanceof Error ? error.message : 'Unknown reminder error',
+      error: 'No se pudieron procesar los recordatorios.',
     }, { status: 500 })
   }
 })

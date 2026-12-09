@@ -12,7 +12,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
-import { describePushSubscribeError } from '@/lib/web-push-setup'
+import { enableBrowserPush } from '@/lib/web-push-setup'
 
 const DEFAULT_PREFERENCES = {
   fixed_payments_enabled: true,
@@ -44,18 +44,6 @@ const dateLabel = (value) => {
     year: 'numeric',
     timeZone: 'Europe/Madrid',
   }).format(date)
-}
-
-function decodeBase64Url(value) {
-  const normalized = String(value || '')
-    .replace(/-/g, '+')
-    .replace(/_/g, '/')
-  const padded = normalized.padEnd(
-    normalized.length + ((4 - (normalized.length % 4)) % 4),
-    '=',
-  )
-  const raw = window.atob(padded)
-  return Uint8Array.from(raw, (character) => character.charCodeAt(0))
 }
 
 function Switch({ checked, onChange, disabled = false, label }) {
@@ -215,35 +203,12 @@ function WebPushNotificationSettings() {
           'La clave pública de notificaciones todavía no está configurada.',
         )
 
+      // Ask first, while the click still counts as a user gesture.
       const result = await Notification.requestPermission()
       setPermission(result)
       if (result !== 'granted')
         throw new Error(
           'No se ha concedido permiso. Activa las notificaciones de Finanzas en los ajustes del navegador.',
-        )
-
-      const registration = await navigator.serviceWorker.register('/sw.js', {
-        scope: '/',
-      })
-      await navigator.serviceWorker.ready
-      let subscription = await registration.pushManager.getSubscription()
-      if (!subscription) {
-        try {
-          subscription = await registration.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: decodeBase64Url(publicKey),
-          })
-        } catch (subscribeError) {
-          throw new Error(describePushSubscribeError(subscribeError), {
-            cause: subscribeError,
-          })
-        }
-      }
-
-      const keys = subscription.toJSON().keys || {}
-      if (!keys.p256dh || !keys.auth)
-        throw new Error(
-          'El navegador no devolvió las claves necesarias para crear la suscripción.',
         )
 
       const {
@@ -253,24 +218,7 @@ function WebPushNotificationSettings() {
       if (userError) throw userError
       if (!user) throw new Error('Inicia sesión antes de activar los avisos.')
 
-      const { error: saveError } = await supabase
-        .from('push_subscriptions')
-        .upsert(
-          {
-            user_id: user.id,
-            endpoint: subscription.endpoint,
-            p256dh: keys.p256dh,
-            auth: keys.auth,
-            device_label: 'Este dispositivo',
-            expiration_time: subscription.expirationTime
-              ? new Date(subscription.expirationTime).toISOString()
-              : null,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: 'endpoint' },
-        )
-
-      if (saveError) throw saveError
+      await enableBrowserPush(user.id)
       setIsSubscribed(true)
       setNotice('Notificaciones activadas en este dispositivo.')
     } catch (err) {

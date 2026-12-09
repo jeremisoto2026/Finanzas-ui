@@ -19,7 +19,13 @@ export const MERCHANT_RESOURCES = Object.freeze([
 ])
 
 const CACHE_DAYS = 30
+const MAX_MERCHANT_NAME_LENGTH = 160
 let lastNominatimRequestAt = 0
+
+// ilike treats % and _ as wildcards: escape them so a name only matches itself.
+function escapeLikePattern(value) {
+  return String(value ?? '').replace(/[\\%_]/g, (character) => '\\' + character)
+}
 
 const reply = (status, body, headers) =>
   headers ? { status, body, headers } : { status, body }
@@ -207,6 +213,14 @@ async function lookupMerchant({ method, body, supabase, userId, fetchImpl }) {
   if (merchantName.length < 2 || !queryName || !merchantKey) {
     return reply(400, { error: 'Escribe el nombre del establecimiento.' })
   }
+  if (merchantName.length > MAX_MERCHANT_NAME_LENGTH) {
+    return reply(400, {
+      error:
+        'El nombre del establecimiento es demasiado largo (máximo ' +
+        MAX_MERCHANT_NAME_LENGTH +
+        ' caracteres).',
+    })
+  }
 
   const categories = await getExpenseCategories(supabase, userId)
   const ruleState = await readMerchantRule(supabase, userId, merchantKey)
@@ -233,6 +247,19 @@ async function lookupMerchant({ method, body, supabase, userId, fetchImpl }) {
   let lookupWarning = ''
 
   if (!results) {
+    // Every lookup that reaches OpenStreetMap counts against the user's own allowance, so
+    // nobody can spend the shared Nominatim quota of the app.
+    const { data: lookupAllowed, error: lookupLimitError } = await supabase.rpc(
+      'consume_user_rate_limit',
+      { p_scope: 'merchant-lookup' },
+    )
+    if (lookupLimitError) throw lookupLimitError
+    if (lookupAllowed !== true) {
+      return reply(429, {
+        error:
+          'Has hecho muchas búsquedas de comercios seguidas. Espera un poco e inténtalo de nuevo.',
+      })
+    }
     try {
       const osmResults = await searchOpenStreetMap(queryName, fetchImpl)
       results = osmResults.map((item) => normalizeOsmResult(item, categories))
@@ -339,7 +366,7 @@ async function merchantRules({ method, body, supabase, userId }) {
       .eq('user_id', userId)
       .eq('is_active', true)
       .in('direction', ['expense', 'both'])
-      .ilike('name', categoryName)
+      .ilike('name', escapeLikePattern(categoryName))
       .maybeSingle()
 
     if (categoryError) throw categoryError
@@ -489,7 +516,7 @@ async function notificationCaptures({ method, body, supabase, userId }) {
         .eq('user_id', userId)
         .eq('is_active', true)
         .in('direction', ['expense', 'both'])
-        .ilike('name', parsed.categorySuggestion)
+        .ilike('name', escapeLikePattern(parsed.categorySuggestion))
         .maybeSingle()
       if (categoryError) throw categoryError
       categoryId = category?.id || null

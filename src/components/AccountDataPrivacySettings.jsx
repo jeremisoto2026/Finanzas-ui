@@ -8,6 +8,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
+import { clearDeviceStateAfterSignOut } from '@/lib/sign-out-cleanup'
 import { downloadAccountExport } from '@/lib/account-export-download'
 import { fetchAllSupabaseRows } from '@/lib/supabase-pagination'
 import {
@@ -149,6 +150,7 @@ export default function AccountDataPrivacySettings() {
           data?.error || 'No se pudo confirmar la eliminación de la cuenta.',
         )
       await supabase.auth.signOut({ scope: 'local' })
+      await clearDeviceStateAfterSignOut({ wipeCaptures: true })
       window.location.assign('/login')
     } catch (deleteError) {
       setError(

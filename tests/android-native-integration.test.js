@@ -225,10 +225,13 @@ test('Android expense and income history exposes edit and void actions', () => {
 
 test('Web Push VAPID key, subscription, storage, and service worker are wired', () => {
   const settings = read('src/components/NotificationSettings.jsx')
+  const setup = read('src/lib/web-push-setup.js')
   const worker = read('public/sw.js')
 
   assert.match(settings, /import\.meta\.env\.VITE_WEB_PUSH_PUBLIC_KEY/)
-  assert.match(settings, /applicationServerKey: decodeBase64Url\(publicKey\)/)
+  assert.match(settings, /await enableBrowserPush\(user\.id\)/)
+  assert.match(setup, /applicationServerKey: decodeVapidKey\(publicKey\)/)
+  assert.match(setup, /push_subscriptions/)
   assert.match(settings, /push_subscriptions/)
   assert.match(worker, /self\.addEventListener\('push'/)
   assert.match(worker, /showNotification/)
@@ -243,7 +246,9 @@ test('Google sign-in keeps the encrypted Android bank-notification session in sy
   const worker = read('android/app/src/main/java/com/finanzas/companion/NotificationCaptureSyncWorker.kt')
   const service = read('android/app/src/main/java/com/finanzas/companion/NotificationCaptureService.kt')
 
-  assert.ok(auth.includes("signInWithIdToken({ provider: 'google', token: idToken })"))
+  assert.ok(auth.includes("signInWithIdToken({ provider: 'google', token: idToken, nonce })"))
+  assert.match(plugin, /setNonce\(hashedNonce\)/)
+  assert.match(plugin, /put\("nonce", rawNonce\)/)
   assert.ok(captureSync.includes('supabase.auth.onAuthStateChange'))
   assert.ok(captureSync.includes('updateNativeAuthSession(session)'))
   assert.ok(captureSync.includes('clearNativeAuthSession()'))
@@ -474,6 +479,8 @@ test('Android app lock uses biometric authentication with secure device-credenti
   assert.match(activity, /Authenticators\.BIOMETRIC_STRONG/)
   assert.match(activity, /Authenticators\.DEVICE_CREDENTIAL/)
   assert.match(activity, /AppLockStore\.isEnabled/)
+  assert.match(activity, /setRecentsScreenshotEnabled\(!lockEnabled\)/)
+  assert.match(plugin, /confirmOwnerThenDisable\(call\)/)
   assert.match(activity, /coverProtectedContent\(\)/)
   assert.match(activity, /Color\.rgb\(8, 15, 28\)/)
   assert.match(activity, /Tu información financiera, protegida/)
@@ -513,7 +520,8 @@ test('el widget de saldo de Android está registrado, cifrado y se borra al cerr
   assert.match(manifest, /android:exported="false"/)
   assert.match(activity, /registerPlugin\(BalanceWidgetPlugin::class\.java\)/)
   assert.match(store, /EncryptedPreferences\(/)
-  assert.match(auth, /await clearBalanceWidget\(\)/)
+  assert.match(auth, /await clearDeviceStateAfterSignOut\(\)/)
+  assert.match(read('src/lib/sign-out-cleanup.js'), /await clearBalanceWidget\(\)/)
 })
 
 test('el lector de PDF libera pdf.js con la tarea de carga y usa la versión compatible', () => {

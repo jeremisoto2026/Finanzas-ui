@@ -3,6 +3,9 @@ package com.finanzas.companion
 import android.app.KeyguardManager
 import android.os.Build
 import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
@@ -62,10 +65,56 @@ class AppLockPlugin : Plugin() {
             }
         }
 
+        if (!enabled && AppLockStore.isEnabled(getContext())) {
+            confirmOwnerThenDisable(call)
+            return
+        }
+
         AppLockStore.setEnabled(getContext(), enabled)
+        resolveEnabled(call, enabled)
+    }
+
+    private fun resolveEnabled(call: PluginCall, enabled: Boolean) {
         call.resolve(JSObject().apply {
             put("enabled", enabled)
             put("success", true)
         })
+    }
+
+    /** Someone holding the unlocked phone must not be able to switch the lock off silently. */
+    private fun confirmOwnerThenDisable(call: PluginCall) {
+        val activity = getActivity() as? FragmentActivity
+            ?: return call.reject("No se pudo confirmar tu identidad para desactivar el bloqueo.")
+        activity.runOnUiThread {
+            val main = activity as? MainActivity
+            main?.appLockPromptShowing = true
+            val prompt = BiometricPrompt(
+                activity,
+                ContextCompat.getMainExecutor(activity),
+                object : BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                        main?.appLockPromptShowing = false
+                        AppLockStore.setEnabled(getContext(), false)
+                        resolveEnabled(call, false)
+                    }
+
+                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                        main?.appLockPromptShowing = false
+                        call.reject("Confirma tu identidad para desactivar el bloqueo.")
+                    }
+                },
+            )
+            val info = BiometricPrompt.PromptInfo.Builder()
+                .setTitle("Desactivar el bloqueo")
+                .setSubtitle("Confirma tu identidad para dejar Finanzas sin protección")
+                .setAllowedAuthenticators(authenticators)
+                .build()
+            try {
+                prompt.authenticate(info)
+            } catch (_: Exception) {
+                main?.appLockPromptShowing = false
+                call.reject("No se pudo confirmar tu identidad para desactivar el bloqueo.")
+            }
+        }
     }
 }

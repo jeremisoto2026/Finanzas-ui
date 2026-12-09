@@ -82,13 +82,44 @@ export async function enableBrowserPush(userId) {
     }
   }
 
+  let { error } = await saveBrowserSubscription(userId, subscription)
+
+  // The endpoint is unique across all users. If a previous account on this browser still
+  // owns it (row-level security blocks the update), drop the old browser subscription and
+  // create a new one so the reminders of that account stop arriving here.
+  if (error && isOwnedByAnotherAccount(error)) {
+    await subscription.unsubscribe().catch(() => {})
+    try {
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: decodeVapidKey(publicKey),
+      })
+    } catch (subscribeError) {
+      throw new Error(describePushSubscribeError(subscribeError), {
+        cause: subscribeError,
+      })
+    }
+    ;({ error } = await saveBrowserSubscription(userId, subscription))
+  }
+
+  if (error) throw error
+  return { permission, subscription }
+}
+
+function isOwnedByAnotherAccount(error) {
+  return (
+    error?.code === '42501' ||
+    /row-level security/i.test(String(error?.message || ''))
+  )
+}
+
+function saveBrowserSubscription(userId, subscription) {
   const keys = subscription.toJSON().keys || {}
   if (!keys.p256dh || !keys.auth)
     throw new Error(
       'El navegador no devolvió las claves necesarias para activar los avisos.',
     )
-
-  const { error } = await supabase.from('push_subscriptions').upsert(
+  return supabase.from('push_subscriptions').upsert(
     {
       user_id: userId,
       endpoint: subscription.endpoint,
@@ -102,9 +133,26 @@ export async function enableBrowserPush(userId) {
     },
     { onConflict: 'endpoint' },
   )
+}
 
-  if (error) throw error
-  return { permission, subscription }
+/**
+ * Called before signing out on the web: removes this browser's push subscription so the
+ * reminders of the account that leaves stop arriving on a shared browser.
+ */
+export async function revokeBrowserPush() {
+  if (!supportsWebPush()) return
+  const subscription = await getBrowserPushSubscription()
+  if (!subscription) return
+  const { error } = await supabase
+    .from('push_subscriptions')
+    .delete()
+    .eq('endpoint', subscription.endpoint)
+  if (error)
+    console.warn(
+      'No se pudo retirar la suscripción de avisos al cerrar sesión:',
+      error.message,
+    )
+  await subscription.unsubscribe().catch(() => {})
 }
 
 export async function getBrowserPushSubscription() {

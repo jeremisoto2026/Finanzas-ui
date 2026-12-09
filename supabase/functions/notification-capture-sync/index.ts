@@ -258,7 +258,7 @@ function validateIncomeCandidate(value: unknown, redactPeople = true): ValidInco
 
   const sourceApp = String(item.sourceApp || "").trim()
   const packageName = String(item.packageName || "").trim()
-  const sourceLabel = String(item.sourceLabel || "").trim().replace(/\\s+/g, " ").slice(0, 100)
+  const sourceLabel = String(item.sourceLabel || "").trim().replace(/\s+/g, " ").slice(0, 100)
   const known = KNOWN_SOURCES[sourceApp]
   const validKnown = Boolean(known && !known.isWallet && known.packageName === packageName)
   const validDynamic = sourceApp === "android:" + packageName && PACKAGE_PATTERN.test(packageName)
@@ -278,7 +278,7 @@ function validateIncomeCandidate(value: unknown, redactPeople = true): ValidInco
     occurredAtMillis > Date.now() + 10 * 60 * 1000) {
     throw new Error("La fecha del posible ingreso no es válida.")
   }
-  const reason = String(item.reason || "").trim().slice(0, 240)
+  const reason = redactNotificationText(String(item.reason || "").trim().slice(0, 240), { redactPeople })
   if (reason.length < 2) throw new Error("Falta el motivo de revisión del posible ingreso.")
   const suggestedCategory = String(item.suggestedCategory || "").trim().slice(0, 80) || null
   const classificationConfidence = Number(item.classificationConfidence || 0)
@@ -312,7 +312,7 @@ function validateCapture(value: unknown, redactPeople = true): ValidCapture {
     throw new Error("Una captura no tiene un identificador válido.")
   }
 
-  const merchant = String(item.merchant || "").trim().slice(0, 160)
+  const merchant = redactNotificationText(String(item.merchant || "").trim().slice(0, 160), { redactPeople })
   if (merchant.length < 2) {
     throw new Error("Una captura no contiene un comercio válido.")
   }
@@ -482,7 +482,17 @@ Deno.serve(async (req: Request) => {
         )
       }
     }
-    const incomeCandidates = rawIncomeCandidates.map((item) => validateIncomeCandidate(item, redactTransferNames))
+    const incomeCandidates: ValidIncomeCandidate[] = []
+    for (const rawCandidate of rawIncomeCandidates) {
+      try {
+        incomeCandidates.push(validateIncomeCandidate(rawCandidate, redactTransferNames))
+      } catch (candidateError) {
+        console.warn(
+          "Se omitió un posible ingreso no válido; el resto del lote seguirá sincronizándose.",
+          candidateError instanceof Error ? candidateError.message : "Error de validación",
+        )
+      }
+    }
     const userId = authData.user.id
 
     const { data: categories, error: categoryError } = await supabase
@@ -563,8 +573,25 @@ Deno.serve(async (req: Request) => {
       ...captures.map((capture) => ({ id: capture.id, notificationText: capture.notificationText })),
       ...incomeCandidates.map((candidate) => ({ id: candidate.id, notificationText: candidate.notificationText })),
     ].filter((item) => aiProcessingConsent && Boolean(item.notificationText) && !ownTransferIds.has(item.id))
+    // Paid AI calls are charged one by one against the user's own daily AI allowance
+    // ("notification-ai"), not per synchronization request. When it is spent, the
+    // deterministic rules handle the rest of the batch.
+    const reserveAiCalls = async (wanted: number) => {
+      const requested = Math.max(0, Math.min(MAX_AI_CLASSIFICATIONS_PER_SYNC, Math.floor(wanted)))
+      if (requested === 0) return 0
+      const { data, error } = await supabase.rpc("consume_user_rate_limit_units", {
+        p_scope: "notification-ai",
+        p_units: requested,
+      })
+      if (error) {
+        console.warn("No se pudo reservar cupo de IA; se usan las reglas sin IA.", error.code || "")
+        return 0
+      }
+      return Math.max(0, Math.min(requested, Number(data) || 0))
+    }
+    const directionAllowance = await reserveAiCalls(aiDirectionTasks.length)
     const directionBatch = await runWithConcurrencyBudget(
-      aiDirectionTasks.slice(0, MAX_AI_CLASSIFICATIONS_PER_SYNC),
+      aiDirectionTasks.slice(0, directionAllowance),
       async (item) => {
         const startedAt = Date.now()
         const result = await classifyBankNotificationWithCloudflare({
@@ -575,18 +602,30 @@ Deno.serve(async (req: Request) => {
         })
         return result ? { ...result, latencyMs: Date.now() - startedAt } : null
       },
-      { concurrency: 3, maxCalls: MAX_AI_CLASSIFICATIONS_PER_SYNC, deadlineAt: aiDeadlineAt, minimumRemainingMs: 8_100 },
+      { concurrency: 3, maxCalls: directionAllowance, deadlineAt: aiDeadlineAt, minimumRemainingMs: 8_100 },
     )
     const directionById = new Map<string, (NonNullable<Awaited<ReturnType<typeof classifyBankNotificationWithCloudflare>>> & { latencyMs?: number })>()
     aiDirectionTasks.forEach((item, index) => {
-      if (directionBatch.results[index]) directionById.set(item.id, directionBatch.results[index])
+      const result = directionBatch.results[index]
+      if (!result) return
+      // The model can echo names, IBANs or phone numbers: apply the same redaction as the
+      // notification text before anything it returns is stored.
+      directionById.set(item.id, {
+        ...result,
+        counterparty: result.counterparty
+          ? (redactTransferNames ? "[PERSONA]" : redactNotificationText(result.counterparty, { redactPeople: false }))
+          : result.counterparty,
+        description: result.description
+          ? redactNotificationText(result.description, { redactPeople: redactTransferNames })
+          : result.description,
+      })
     })
     let aiClassificationsUsed = directionBatch.started
     const attemptedAiIds = new Set(aiDirectionTasks.slice(0, directionBatch.started).map((item) => item.id))
     const decisionRows: Record<string, unknown>[] = []
 
     const merchantCacheKeys = [...new Set(captures.map((capture) =>
-      normalizeMerchantKey(directionById.get(capture.id)?.description || capture.merchant)
+      normalizeMerchantKey(capture.merchant)
     ).filter((key) => key.length >= 2))]
     const { data: cachedMerchantSuggestions, error: cacheReadError } = merchantCacheKeys.length > 0
       ? await supabase.from("ai_merchant_suggestion_cache")
@@ -611,7 +650,7 @@ Deno.serve(async (req: Request) => {
       if (ownTransferIds.has(capture.id)) return []
       const analysis = directionById.get(capture.id)
       const direction = classifyExplicitBankNotificationDirection(capture.notificationText) || analysis?.direction || null
-      const merchantKey = normalizeMerchantKey(analysis?.description || capture.merchant)
+      const merchantKey = normalizeMerchantKey(capture.merchant)
       const savedRule = findSavedMerchantRule(rulesByKey, [capture.merchant, merchantKey])
       const hasConfirmedRule = savedRule &&
         Number(savedRule.confidence || 0) >= 0.9 &&
@@ -635,12 +674,15 @@ Deno.serve(async (req: Request) => {
       scheduledMerchantKeys.add(merchantKey)
       return [{ id: capture.id, merchantKey, merchant: capture.merchant }]
     })
+    const merchantAllowance = await reserveAiCalls(
+      Math.min(merchantTasks.length, MAX_AI_CLASSIFICATIONS_PER_SYNC - aiClassificationsUsed),
+    )
     const merchantBatch = await runWithConcurrencyBudget(
       merchantTasks,
       (item) => classifyUnknownMerchantWithCloudflare({ merchant: item.merchant, categories: categories || [], userExamples: userCategoryExamples }),
       {
         concurrency: 3,
-        maxCalls: Math.max(0, MAX_AI_CLASSIFICATIONS_PER_SYNC - aiClassificationsUsed),
+        maxCalls: merchantAllowance,
         deadlineAt: aiDeadlineAt,
         minimumRemainingMs: 8_100,
       },
@@ -699,6 +741,7 @@ Deno.serve(async (req: Request) => {
           .in("idempotency_key", [pairKey, capture.id])
           .eq("kind", "expense")
           .eq("status", "posted")
+          .limit(1)
           .maybeSingle()
         if (existingExpenseError) throw existingExpenseError
 
@@ -762,7 +805,7 @@ Deno.serve(async (req: Request) => {
         }
         continue
       }
-      const merchantKey = normalizeMerchantKey(notificationAnalysis?.description || capture.merchant)
+      const merchantKey = normalizeMerchantKey(capture.merchant)
       const savedRule = findSavedMerchantRule(rulesByKey, [capture.merchant, merchantKey])
       const ruleCategoryId = savedRule &&
         Number(savedRule.confidence || 0) >= 0.9 &&
@@ -1185,11 +1228,12 @@ Deno.serve(async (req: Request) => {
       pendingReview,
     }, 200, origin)
   } catch (error) {
-    console.error("notification-capture-sync error:", error)
-    return json({
-      error: error instanceof Error
-        ? error.message
-        : "No se pudieron sincronizar las capturas.",
-    }, 500, origin)
+    // Database errors can quote row values: log only their kind and code.
+    console.error(
+      "notification-capture-sync error:",
+      error instanceof Error ? error.name : "unknown",
+      (error as { code?: string })?.code || "",
+    )
+    return json({ error: "No se pudieron sincronizar las capturas. Inténtalo de nuevo más tarde." }, 500, origin)
   }
 })

@@ -118,10 +118,19 @@ class SupabaseAuthRepository(context: Context) {
             return null
         }
 
-        val refreshed = request(
-            path = "/auth/v1/token?grant_type=refresh_token",
-            payload = JSONObject().put("refresh_token", refreshToken)
-        )
+        val refreshed = try {
+            request(
+                path = "/auth/v1/token?grant_type=refresh_token",
+                payload = JSONObject().put("refresh_token", refreshToken)
+            )
+        } catch (error: AuthHttpException) {
+            // Revoked or already-used refresh token: retrying forever cannot succeed.
+            if (error.status == 400 || error.status == 401) {
+                signOut()
+                return null
+            }
+            throw error
+        }
         val newAccess = refreshed.optString("access_token")
         val newRefresh = refreshed.optString("refresh_token")
         if (newAccess.isBlank() || newRefresh.isBlank()) {
@@ -187,7 +196,8 @@ class SupabaseAuthRepository(context: Context) {
                 } catch (_: Exception) {
                     ""
                 }
-                throw IllegalStateException(
+                throw AuthHttpException(
+                    status,
                     detail.ifBlank { "No se pudo iniciar sesión (HTTP $status)." }
                 )
             }
@@ -202,3 +212,5 @@ class SupabaseAuthRepository(context: Context) {
         private const val SESSION_KEY = "supabase_session"
     }
 }
+
+internal class AuthHttpException(val status: Int, message: String) : IllegalStateException(message)

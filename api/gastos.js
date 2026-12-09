@@ -25,6 +25,11 @@ export default async function handler(req, res) {
 
   try {
     const { supabase, user } = await createAuthenticatedClient(req)
+    // Merchant rules and captured notices are writes like any other: same quota.
+    // Merchant lookups have their own allowance, charged only when they reach OpenStreetMap.
+    const resource = String(req.query?.resource || '')
+    if (req.method !== 'GET' && (resource === 'merchant-rules' || resource === 'notification-captures'))
+      await enforceUserRateLimit(supabase)
     if (await handleMerchantResource(req, res, supabase, user)) return
     if (await forwardManagementWrite(req, res, '/api/gastos')) return
     if (req.method !== 'GET') await enforceUserRateLimit(supabase)

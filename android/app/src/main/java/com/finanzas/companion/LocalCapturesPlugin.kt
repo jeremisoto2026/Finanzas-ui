@@ -22,6 +22,9 @@ import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 import org.json.JSONObject
+import java.security.MessageDigest
+import java.security.SecureRandom
+import java.util.Base64
 
 @CapacitorPlugin(name = "LocalCaptures")
 class LocalCapturesPlugin : Plugin() {
@@ -129,6 +132,14 @@ class LocalCapturesPlugin : Plugin() {
         val activity = getActivity()
         val credentialManager = CredentialManager.create(activity)
 
+        // One-time nonce: Google signs its SHA-256 into the ID token and Supabase checks the
+        // raw value, so a captured token cannot be replayed in another sign-in.
+        val rawNonce = ByteArray(32).also { SecureRandom().nextBytes(it) }
+            .let { Base64.getUrlEncoder().withoutPadding().encodeToString(it) }
+        val hashedNonce = MessageDigest.getInstance("SHA-256")
+            .digest(rawNonce.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+
         CoroutineScope(SupervisorJob() + Dispatchers.Main).launch {
             try {
                 val result = try {
@@ -137,6 +148,7 @@ class LocalCapturesPlugin : Plugin() {
                     val googleOption = GetGoogleIdOption.Builder()
                         .setFilterByAuthorizedAccounts(false)
                         .setServerClientId(BuildConfig.GOOGLE_WEB_CLIENT_ID)
+                        .setNonce(hashedNonce)
                         .build()
                     val request = GetCredentialRequest.Builder()
                         .addCredentialOption(googleOption)
@@ -147,7 +159,7 @@ class LocalCapturesPlugin : Plugin() {
                     // documented button flow is a separate Credential Manager request.
                     val buttonOption = GetSignInWithGoogleOption.Builder(
                         BuildConfig.GOOGLE_WEB_CLIENT_ID
-                    ).build()
+                    ).setNonce(hashedNonce).build()
                     val buttonRequest = GetCredentialRequest.Builder()
                         .addCredentialOption(buttonOption)
                         .build()
@@ -169,7 +181,10 @@ class LocalCapturesPlugin : Plugin() {
                     return@launch
                 }
                 // The ID token is passed directly to Supabase Auth and is never logged or stored.
-                call.resolve(JSObject().apply { put("idToken", idToken) })
+                call.resolve(JSObject().apply {
+                    put("idToken", idToken)
+                    put("nonce", rawNonce)
+                })
             } catch (error: GetCredentialCancellationException) {
                 // Do not automatically retry after an explicit user cancellation.
                 call.reject("Se canceló el inicio de sesión con Google. Puedes intentarlo de nuevo.", error)

@@ -15,5 +15,7 @@ internal object AppLockStore {
             .edit()
             .putBoolean(KEY_ENABLED, enabled)
             .apply()
+        // The home-screen widget hides the balance while the lock is on.
+        runCatching { BalanceWidgetProvider.refreshAll(context.applicationContext) }
     }
 }

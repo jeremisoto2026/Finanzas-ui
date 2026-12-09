@@ -9,6 +9,9 @@ const AMOUNT_PATTERN =
   /-?\d{1,3}(?:[.\s]\d{3})*(?:,\d{1,2})?\s?€|€\s?-?\d+(?:[.,]\d{1,2})?/g
 const EMAIL_PATTERN = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi
 const LONG_NUMBER_PATTERN = /\b\d{8,}\b/g
+// Importes sin símbolo de moneda ("1234,56", "-12.50", "1.234,56").
+const BARE_DECIMAL_PATTERN =
+  /(?<![\w.:])-?\d{1,3}(?:(?:[.\s]\d{3})+|\d*)[.,]\d{1,2}\b(?![.:]\d)/g
 const UUID_PATTERN =
   /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi
 
@@ -18,6 +21,7 @@ export function scrubText(value) {
     .replace(EMAIL_PATTERN, '[correo]')
     .replace(UUID_PATTERN, '[id]')
     .replace(AMOUNT_PATTERN, '[importe]')
+    .replace(BARE_DECIMAL_PATTERN, '[importe]')
     .replace(LONG_NUMBER_PATTERN, '[número]')
 }
 

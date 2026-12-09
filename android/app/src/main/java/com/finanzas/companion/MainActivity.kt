@@ -4,6 +4,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -19,7 +20,8 @@ import com.getcapacitor.BridgeActivity
 
 class MainActivity : BridgeActivity() {
     private var appLockAuthenticated = false
-    private var appLockPromptShowing = false
+    /** Also set by AppLockPlugin while its own confirmation prompt is open. */
+    internal var appLockPromptShowing = false
     private var appLockCover: View? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -42,6 +44,22 @@ class MainActivity : BridgeActivity() {
     override fun onResume() {
         super.onResume()
         enforceAppLock()
+    }
+
+    override fun onPause() {
+        // Before Android 13 the Recents thumbnail is captured while pausing: cover the
+        // financial screens first. Android 13+ uses setRecentsScreenshotEnabled instead.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU &&
+            AppLockStore.isEnabled(this) && !appLockPromptShowing) {
+            coverProtectedContent()
+        }
+        super.onPause()
+    }
+
+    private fun updateRecentsPrivacy(lockEnabled: Boolean) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            setRecentsScreenshotEnabled(!lockEnabled)
+        }
     }
 
     override fun onStop() {
@@ -131,6 +149,7 @@ class MainActivity : BridgeActivity() {
     }
 
     private fun enforceAppLock() {
+        updateRecentsPrivacy(AppLockStore.isEnabled(this))
         if (!AppLockStore.isEnabled(this)) {
             appLockAuthenticated = true
             revealProtectedContent()
@@ -150,11 +169,17 @@ class MainActivity : BridgeActivity() {
             // Avoid permanently locking the owner out if the device security method
             // was removed after app lock had been enabled. The owner can enable it again.
             AppLockStore.setEnabled(this, false)
+            updateRecentsPrivacy(false)
             appLockAuthenticated = true
             revealProtectedContent()
             return
         }
-        if (appLockAuthenticated || appLockPromptShowing) return
+        if (appLockAuthenticated) {
+            // The cover may have been added in onPause for the Recents thumbnail.
+            revealProtectedContent()
+            return
+        }
+        if (appLockPromptShowing) return
 
         // Cover the WebView before Android displays its biometric sheet so no part
         // of the financial dashboard can remain visible behind the system prompt.

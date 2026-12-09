@@ -6,4 +6,6 @@
     <string name="widget_description">Muestra tu dinero disponible en la pantalla de inicio. Cualquiera que vea tu móvil podrá verlo.</string>
     <string name="widget_empty_amount">—</string>
     <string name="widget_empty_hint">Abre Finanzas para actualizar</string>
+    <string name="widget_locked_amount">•••• €</string>
+    <string name="widget_locked_hint">Oculto por el bloqueo de la app</string>
 </resources>

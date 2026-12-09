@@ -40,8 +40,29 @@ test('la autenticación reciente solo acepta sesiones de hasta 15 minutos', () =
   assert.equal(hasRecentAuthentication(now - 60, now), true)
   assert.equal(hasRecentAuthentication(now - 900, now), true)
   assert.equal(hasRecentAuthentication(now - 901, now), false)
+  assert.equal(hasRecentAuthentication(now + 30, now), true)
   assert.equal(hasRecentAuthentication(now + 61, now), false)
   assert.equal(hasRecentAuthentication(null, now), false)
+})
+
+function fakeToken(claims) {
+  const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url')
+  return encode({ alg: 'none' }) + '.' + encode(claims) + '.firma'
+}
+
+test('la hora de autenticación sale del último inicio de sesión real (amr), no de auth_time ni del refresco', () => {
+  const now = 1_800_000_000
+  // A refreshed token keeps the old sign-in timestamp, so it is not recent.
+  const refreshed = fakeToken({ iat: now, auth_time: now, amr: [{ method: 'password', timestamp: now - 3600 }] })
+  assert.equal(getTokenAuthTime(refreshed), now - 3600)
+  assert.equal(hasRecentAuthentication(getTokenAuthTime(refreshed), now), false)
+
+  const fresh = fakeToken({ amr: [{ method: 'oauth', timestamp: now - 120 }, { method: 'password', timestamp: now - 9000 }] })
+  assert.equal(getTokenAuthTime(fresh), now - 120)
+  assert.equal(hasRecentAuthentication(getTokenAuthTime(fresh), now), true)
+
+  assert.equal(getTokenAuthTime(fakeToken({ auth_time: now })), null)
+  assert.equal(getTokenAuthTime('no-es-un-token'), null)
 })
 
 test('la eliminación exige frase exacta y correo de la cuenta sin distinguir mayúsculas', () => {

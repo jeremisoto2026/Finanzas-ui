@@ -107,7 +107,7 @@ Deno.serve(async (req) => {
   if (!authorization) return json({ error: "Falta la sesión del usuario." }, 401);
 
   const url = Deno.env.get("SUPABASE_URL")!;
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+  const anonKey = (Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY"))!;
   if (!url || !anonKey) return json({ error: "Falta la configuración de Supabase." }, 500);
 
   const supabase = createClient(url, anonKey, {
@@ -195,7 +195,11 @@ Deno.serve(async (req) => {
       })),
     });
   } catch (error) {
-    console.error("finance-dashboard-read failed", error);
-    return json({ error: error instanceof Error ? error.message : "No se pudo leer el resumen financiero." }, 500);
+    console.error(
+      "finance-dashboard-read failed",
+      error instanceof Error ? error.name : "unknown",
+      (error as { code?: string })?.code || "",
+    );
+    return json({ error: "No se pudo leer el resumen financiero. Inténtalo de nuevo." }, 500);
   }
 });

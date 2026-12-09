@@ -11,6 +11,8 @@ const replyForOrigin = (origin: string) => (body: unknown, status = 200) =>
     },
   });
 
+const MAX_INSTALLMENTS = 600;
+
 class HttpError extends Error {
   status: number;
   constructor(message: string, status = 400) { super(message); this.status = status; }
@@ -319,7 +321,7 @@ async function installmentPlans(db: any, userId: string, method: string, body: a
     const total = validateMoneyValue(body.montoTotal);
     const count = Number(body.cuotasTotales);
     const start = body.fechaInicio;
-    if (!name || !Number.isFinite(total) || total <= 0 || !Number.isInteger(count) || count < 1 || !dateIsValid(start)) {
+    if (!name || !Number.isFinite(total) || total <= 0 || !Number.isInteger(count) || count < 1 || count > MAX_INSTALLMENTS || !dateIsValid(start)) {
       throw new HttpError("Revisa concepto, importe, número de cuotas y fecha de inicio.");
     }
     const history = Array.isArray(body.historialCuotas) ? body.historialCuotas : [];
@@ -370,7 +372,10 @@ async function installmentPlans(db: any, userId: string, method: string, body: a
     if (currentError) throw currentError;
     if (!current) throw new HttpError("No se encontró la compra a cuotas.", 404);
     const patch: any = {};
-    if (body.activo !== undefined) patch.status = body.activo ? "active" : "paused";
+    if (body.activo !== undefined) {
+      if (typeof body.activo !== "boolean") throw new HttpError("El estado activo no es válido.");
+      patch.status = body.activo ? "active" : "paused";
+    }
     if (body.concepto !== undefined) {
       const name = String(body.concepto || "").trim();
       if (!name) throw new HttpError("El concepto no puede estar vacío.");
@@ -383,7 +388,7 @@ async function installmentPlans(db: any, userId: string, method: string, body: a
     }
     if (body.cuotasTotales !== undefined) {
       const n = Number(body.cuotasTotales);
-      if (!Number.isInteger(n) || n < 1) throw new HttpError("El número de cuotas no es válido.");
+      if (!Number.isInteger(n) || n < 1 || n > MAX_INSTALLMENTS) throw new HttpError("El número de cuotas no es válido (máximo " + MAX_INSTALLMENTS + ").");
       patch.installments_total = n;
     }
     if (body.fechaInicio !== undefined) {
@@ -1102,7 +1107,17 @@ Deno.serve(async (req: Request) => {
     return reply(result.body, result.status);
   } catch (error) {
     const status = error instanceof HttpError ? error.status : 500;
-    if (status >= 500) console.error("finance-management-write failed", error);
-    return reply({ error: error instanceof Error ? error.message : "No se pudo completar la operación financiera." }, status);
+    // Only messages written for the user leave the function; database errors can name
+    // constraints, columns or row values, so they are logged by kind and code only.
+    if (status >= 500) {
+      console.error(
+        "finance-management-write failed",
+        error instanceof Error ? error.name : "unknown",
+        (error as { code?: string })?.code || "",
+      );
+    }
+    return reply({
+      error: error instanceof HttpError ? error.message : "No se pudo completar la operación financiera. Inténtalo de nuevo.",
+    }, status);
   }
 });
