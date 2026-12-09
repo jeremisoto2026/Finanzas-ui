@@ -1,3 +1,4 @@
+import TweenedEuros from '@/components/ui/TweenedEuros'
 import EmptyState from '@/components/ui/EmptyState'
 import { apiFetch } from '@/lib/api'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
@@ -389,7 +390,7 @@ export default function ReservasPanel() {
                 key={currency}
                 className="mt-1 text-2xl font-bold tabular-nums text-white"
               >
-                {money(amount, currency)}
+                <TweenedEuros value={amount} currency={currency} />
               </p>
             ))
           ) : (
