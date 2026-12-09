@@ -463,7 +463,6 @@ export default function TablaIngresos() {
         cambiarTipoPeriodo={cambiarTipoPeriodo}
         busquedaAbierta={busquedaAbierta}
         setBusquedaAbierta={setBusquedaAbierta}
-        abrirNuevoIngreso={abrirNuevoIngreso}
         filtroBusqueda={filtroBusqueda}
         setFiltroBusqueda={setFiltroBusqueda}
         periodAnchor={periodAnchor}
