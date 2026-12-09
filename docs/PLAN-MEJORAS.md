@@ -390,6 +390,8 @@ Un agente no puede ni debe hacer esto: apúntalos aquí según vayan apareciendo
 
 ### Pendiente
 
+- **Etiquetas (#viaje) al pasar a producción:** aplicar primero en Supabase Producción la migración `20261209200000_transaction_tags.sql` y solo después desplegar la API. La API de gastos ya pide la columna `tags`; sin la migración, la lista de gastos fallaría. El agente lo hace en ese orden cuando digas «pasa a producción».
+- **Dictado en el móvil:** la primera vez que pulses el micrófono, Android puede pedir permiso al reconocedor de voz de Google. El texto se interpreta en el teléfono; el audio lo procesa el reconocedor del sistema (Google), que puede funcionar sin conexión si tienes descargado el idioma español.
 - **Copia de seguridad de Supabase:** cuando la app lleve unos días funcionando bien, pedir al agente que borre el esquema `backup_20261208` de Supabase Producción (`drop schema backup_20261208 cascade;`).
 - **Guardar el JSON descargado** fuera del móvil (ordenador, Google Drive o correo propio).
 - **IA en Producción:** comprobar en Supabase Producción (Edge Functions → Secrets) que existen `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_API_TOKEN`. Sin ellos la IA no clasifica los avisos; la captura sigue funcionando con las reglas.

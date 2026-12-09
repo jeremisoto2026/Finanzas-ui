@@ -117,6 +117,14 @@ export default function ExpenseList({
                             {cuentaNombre || 'Sin cuenta registrada'}
                           </span>
                           {gasto.metodo ? ' · ' + gasto.metodo : ''}
+                          {gasto.etiquetas?.length ? (
+                            <span className="text-emerald-300/80">
+                              {' · ' +
+                                gasto.etiquetas
+                                  .map((tag) => '#' + tag)
+                                  .join(' ')}
+                            </span>
+                          ) : null}
                         </span>
                       </span>
                       <strong className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-rose-400">

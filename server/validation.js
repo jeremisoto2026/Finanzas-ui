@@ -119,3 +119,31 @@ export function validateFrequency(value, options = {}) {
   }
   return frequency
 }
+
+const TAG_PATTERN = /^[a-z0-9ñáéíóúü][a-z0-9ñáéíóúü_-]{0,39}$/
+
+/** Etiquetas de un movimiento: lista de hasta 10 textos válidos, sin repetir. */
+export function validateTags(value, options = {}) {
+  const { field = 'Las etiquetas' } = options
+  if (value === undefined || value === null) return []
+  if (!Array.isArray(value)) {
+    throw new ApiValidationError(`${field} deben ser una lista.`)
+  }
+  const tags = []
+  for (const item of value) {
+    if (typeof item !== 'string') {
+      throw new ApiValidationError(`${field} deben ser textos.`)
+    }
+    const tag = item.normalize('NFC').trim().replace(/^#+/, '').toLocaleLowerCase('es')
+    if (!TAG_PATTERN.test(tag)) {
+      throw new ApiValidationError(
+        `La etiqueta «${tag.slice(0, 40)}» no es válida: usa letras, números y guiones (máximo 40).`,
+      )
+    }
+    if (!tags.includes(tag)) tags.push(tag)
+  }
+  if (tags.length > 10) {
+    throw new ApiValidationError(`${field} no pueden ser más de 10.`)
+  }
+  return tags
+}

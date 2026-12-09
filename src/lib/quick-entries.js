@@ -1,4 +1,5 @@
 import { parseQuickEntry } from './quick-entry-parser.js'
+import { extractHashtags, joinConceptAndTags } from './tags.js'
 
 /** Como mucho, cuántos gastos se sacan de una frase. */
 export const MAX_ENTRIES = 10
@@ -70,10 +71,19 @@ export function splitEntries(input, context) {
 export function parseQuickEntries(input, context = {}) {
   const normalized = normalizeSpokenAmounts(input)
   const segments = splitEntries(normalized, context)
-  const entries = segments.map((segment) => ({
-    text: segment,
-    ...parseQuickEntry(segment, context),
-  }))
+  const entries = segments.map((segment) => {
+    // Las etiquetas (#viaje) no pasan por el intérprete: se devuelven al final
+    // del concepto para que el formulario las guarde como etiquetas.
+    const { text, tags } = extractHashtags(segment)
+    const parsed = parseQuickEntry(text, context)
+    return {
+      text: segment,
+      ...parsed,
+      concepto: tags.length
+        ? joinConceptAndTags(parsed.concepto, tags)
+        : parsed.concepto,
+    }
+  })
   if (entries.length < 2) return entries
 
   for (const field of ['fecha', 'cuentaId']) {

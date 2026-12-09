@@ -16,6 +16,8 @@ import MultiExpenseReviewDialog from '@/components/gastos/MultiExpenseReviewDial
 import ExpensePeriodHeader from '@/components/gastos/ExpensePeriodHeader'
 import ExpenseCategoryFilters from '@/components/gastos/ExpenseCategoryFilters'
 import ExpenseList from '@/components/gastos/ExpenseList'
+import ExpenseTagTotals from '@/components/gastos/ExpenseTagTotals'
+import { extractHashtags, joinConceptAndTags, totalsByTag } from '@/lib/tags'
 import { useMovementsExport } from '@/hooks/useMovementsExport'
 import { useState, useMemo, useEffect, useCallback } from 'react'
 import { monthKeyFromDate } from '@/lib/finance-core'
@@ -226,7 +228,7 @@ export default function TablaGastos() {
   const editarGasto = (gasto) => {
     setEditingGastoId(gasto.id)
     setNuevoGasto({
-      concepto: gasto.concepto || '',
+      concepto: joinConceptAndTags(gasto.concepto, gasto.etiquetas),
       monto: String(gasto.monto ?? ''),
       fecha: String(gasto.fecha || '').slice(0, 10),
       categoria: gasto.categoria || 'Otros',
@@ -240,8 +242,12 @@ export default function TablaGastos() {
   const guardarGasto = async (event) => {
     event.preventDefault()
     const amount = Number(nuevoGasto.monto)
+    // «Cena #viaje-madrid» se guarda como concepto «Cena» y etiqueta «viaje-madrid».
+    const { text: conceptoLimpio, tags: etiquetas } = extractHashtags(
+      nuevoGasto.concepto,
+    )
     if (
-      !nuevoGasto.concepto.trim() ||
+      !conceptoLimpio ||
       !Number.isFinite(amount) ||
       amount <= 0 ||
       !nuevoGasto.fecha
@@ -278,6 +284,8 @@ export default function TablaGastos() {
                   nuevoGasto.idempotencyKey || crypto.randomUUID(),
               }),
           ...nuevoGasto,
+          concepto: conceptoLimpio,
+          etiquetas,
           monto: amount,
         }),
       })
@@ -434,7 +442,12 @@ export default function TablaGastos() {
         const categoria =
           String(gasto.categoria || '').trim() || 'Sin categoría'
         if (filtroCategoria && categoria !== filtroCategoria) return false
-        if (
+        if (busqueda.startsWith('#')) {
+          // «#viaje» busca por etiqueta.
+          const tag = busqueda.slice(1)
+          if (!(gasto.etiquetas || []).some((item) => item.startsWith(tag)))
+            return false
+        } else if (
           busqueda &&
           !String(gasto.concepto || '')
             .toLocaleLowerCase('es')
@@ -445,6 +458,12 @@ export default function TablaGastos() {
       }),
     [gastosDelPeriodo, filtroCategoria, busqueda],
   )
+
+  const totalesEtiquetas = useMemo(
+    () => totalsByTag(gastosDelPeriodo),
+    [gastosDelPeriodo],
+  )
+  const etiquetaActiva = busqueda.startsWith('#') ? busqueda.slice(1) : ''
 
   const { total: totalPeriodo, resumenCategorias } = useMemo(
     () => calculateExpenseSummary(gastosDelPeriodo),
@@ -527,13 +546,16 @@ export default function TablaGastos() {
         (item) => String(item.id) === String(entry.cuentaId),
       )
       let problem = ''
-      if (!entry.concepto.trim()) problem = 'Falta el concepto.'
+      const { text: concepto, tags: etiquetas } = extractHashtags(
+        entry.concepto,
+      )
+      if (!concepto) problem = 'Falta el concepto.'
       else if (!Number.isFinite(amount) || amount <= 0)
         problem = 'El importe debe ser positivo.'
       else if (!entry.fecha) problem = 'Falta la fecha.'
       else if (!account || account.isActive === false)
         problem = 'Elige la cuenta de la que salió el dinero.'
-      return { ...entry, amount, error: problem }
+      return { ...entry, amount, concepto, etiquetas, error: problem }
     })
     if (checked.some((entry) => entry.error)) {
       setMultiEntries(checked)
@@ -552,7 +574,8 @@ export default function TablaGastos() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             idempotencyKey: entry.key,
-            concepto: entry.concepto.trim(),
+            concepto: entry.concepto,
+            etiquetas: entry.etiquetas,
             monto: entry.amount,
             fecha: entry.fecha,
             categoria: entry.categoria,
@@ -684,6 +707,15 @@ export default function TablaGastos() {
         setFiltroCategoria={setFiltroCategoria}
         resumenCategorias={resumenCategorias}
         totalPeriodo={totalPeriodo}
+      />
+
+      <ExpenseTagTotals
+        totals={totalesEtiquetas}
+        activeTag={etiquetaActiva}
+        onSelect={(tag) => {
+          setFiltroBusqueda(tag ? '#' + tag : '')
+          setBusquedaAbierta(Boolean(tag))
+        }}
       />
 
       <div

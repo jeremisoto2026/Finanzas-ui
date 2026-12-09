@@ -59,3 +59,17 @@ test('un solo gasto sigue funcionando como antes', () => {
   assert.equal(entry.fecha, '2026-12-09')
   assert.equal(entry.cuentaId, 'bbva')
 })
+
+test('las etiquetas con # se conservan en cada gasto', () => {
+  const entries = parseQuickEntries(
+    '15 cena #viaje-madrid y 4 taxi #Viaje-Madrid',
+    context,
+  )
+  assert.deepEqual(
+    entries.map((entry) => [entry.concepto, entry.monto]),
+    [
+      ['Cena #viaje-madrid', 15],
+      ['Taxi #viaje-madrid', 4],
+    ],
+  )
+})

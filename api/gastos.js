@@ -6,7 +6,7 @@ import { handleMerchantResource } from '../server/merchant-capture.js'
 import { uniqueCategoryNames } from '../src/lib/category-utils.js'
 import { fetchAllSupabaseRows } from '../server/supabase-pagination.js'
 import { forwardManagementWrite } from '../server/edge-management-write.js'
-import { validateDateOnly, validateIdempotencyKey, validateMoney, validateText } from '../server/validation.js'
+import { validateDateOnly, validateIdempotencyKey, validateMoney, validateTags, validateText } from '../server/validation.js'
 
 async function isInstallmentLinked(supabase, userId, transactionId) {
   const { data, error } = await supabase.from('installments')
@@ -51,7 +51,7 @@ export default async function handler(req, res) {
 
       const data = await fetchAllSupabaseRows(() => supabase
         .from('transactions')
-        .select('id, account_id, amount, occurred_on, description, payment_method, categories(name), accounts(name)')
+        .select('id, account_id, amount, occurred_on, description, payment_method, tags, categories(name), accounts(name)')
         .eq('user_id', user.id)
         .eq('kind', 'expense')
         .eq('status', 'posted')
@@ -82,8 +82,9 @@ export default async function handler(req, res) {
         occurred_on: occurredOn,
         description,
         payment_method: paymentMethod,
+        tags: validateTags(body.etiquetas),
         idempotency_key: idempotencyKey,
-      }).select('id, account_id, amount, occurred_on, description, payment_method, categories(name), accounts(name)').single()
+      }).select('id, account_id, amount, occurred_on, description, payment_method, tags, categories(name), accounts(name)').single()
 
       if (error) throw error
       return res.status(201).json(transactionForUi(data))
@@ -106,11 +107,12 @@ export default async function handler(req, res) {
       }
       if (body.cuentaId !== undefined) patch.account_id = await findOwnedAccountId(supabase, user.id, validateText(body.cuentaId, { field: 'La cuenta', required: true, maxLength: 128 }))
       if (body.metodo !== undefined) patch.payment_method = validateText(body.metodo, { field: 'El método de pago', maxLength: 80 })
+      if (body.etiquetas !== undefined) patch.tags = validateTags(body.etiquetas)
       if (!Object.keys(patch).length) return res.status(400).json({ error: 'No hay cambios para guardar.' })
 
       const { data, error } = await supabase.from('transactions').update(patch)
         .eq('id', id).eq('user_id', user.id).eq('kind', 'expense').eq('status', 'posted')
-        .select('id, account_id, amount, occurred_on, description, payment_method, categories(name), accounts(name)').maybeSingle()
+        .select('id, account_id, amount, occurred_on, description, payment_method, tags, categories(name), accounts(name)').maybeSingle()
       if (error) throw error
       if (!data) return res.status(404).json({ error: 'No se encontró el gasto.' })
       return res.status(200).json(transactionForUi(data))
