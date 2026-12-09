@@ -2,7 +2,13 @@ import { formatEuros } from '@/components/gastos/expense-format'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import { sumMoney } from '@/lib/finance-core'
-import { Wallet, Plus, Pencil, Trash2 } from 'lucide-react'
+import { suggestBudget } from '@/lib/budget-suggestions'
+import { Wallet, Plus, Pencil, Trash2, Sparkles } from 'lucide-react'
+
+const nombreMes = (month) =>
+  new Date(month + '-01T12:00:00').toLocaleDateString('es-ES', {
+    month: 'short',
+  })
 
 const formatEuro = (value) =>
   new Intl.NumberFormat('es-ES', {
@@ -32,6 +38,14 @@ export default function PresupuestosSection({
   editarPresupuesto,
   eliminarPresupuesto,
 }) {
+  // Al crear, se propone lo habitual en esa categoría los meses anteriores.
+  const sugerencia = editingPresupuestoId
+    ? null
+    : suggestBudget(
+        gastosRegistrados,
+        presupuestoForm.category,
+        presupuestoForm.month,
+      )
   return (
     <>
       {/* PRESUPUESTOS VARIABLES: SON PLANIFICACIÓN, NO PAGOS CONFIRMADOS */}
@@ -113,6 +127,34 @@ export default function PresupuestosSection({
                 }
                 className="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white"
               />
+              {sugerencia && (
+                <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPresupuestoForm({
+                        ...presupuestoForm,
+                        amount: String(sugerencia.cents / 100),
+                      })
+                    }
+                    className="finance-spring inline-flex min-h-9 items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 font-semibold text-emerald-200 transition hover:bg-emerald-500/20"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                    Usar {formatEuros(sugerencia.cents / 100)}
+                  </button>
+                  <span>
+                    Lo habitual en{' '}
+                    {sugerencia.months
+                      .map(
+                        (item) =>
+                          nombreMes(item.month) +
+                          ' ' +
+                          formatEuros(item.cents / 100),
+                      )
+                      .join(' · ')}
+                  </span>
+                </span>
+              )}
             </label>
             <label className="text-sm text-slate-300">
               Notas
