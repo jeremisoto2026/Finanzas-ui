@@ -70,7 +70,7 @@ export default function ExpenseList({
             <div key={grupo.key} role="presentation">
               <p className="mb-0.5 mt-5 flex justify-between text-xs font-semibold text-slate-400">
                 <span>{grupo.label}</span>
-                <span className="tabular-nums text-slate-300">
+                <span className="tabular-nums text-rose-400">
                   −{formatEuros(grupo.total)}
                 </span>
               </p>
@@ -117,7 +117,7 @@ export default function ExpenseList({
                           {gasto.metodo ? ' · ' + gasto.metodo : ''}
                         </span>
                       </span>
-                      <strong className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-slate-100">
+                      <strong className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-rose-400">
                         −{formatEuros(gasto.monto)}
                       </strong>
                       <ChevronRight
@@ -133,7 +133,7 @@ export default function ExpenseList({
           {(filtroCategoria || busqueda) && (
             <p className="mt-4 flex justify-between border-t border-white/[0.06] pt-3 text-xs text-slate-400">
               <span>Total del listado</span>
-              <span className="font-semibold tabular-nums text-slate-100">
+              <span className="font-semibold tabular-nums text-rose-400">
                 −{formatEuros(totalListado)}
               </span>
             </p>

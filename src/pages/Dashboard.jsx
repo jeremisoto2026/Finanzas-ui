@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ArrowDownLeft,
   ArrowLeftRight,
@@ -6,6 +6,8 @@ import {
   Bell,
   ChevronRight,
   Plus,
+  Receipt,
+  Wallet,
 } from 'lucide-react'
 import { useDisplayName } from '@/hooks/useDisplayName'
 import DineroDisponible from '@/components/dashboard/DineroDisponible'
@@ -24,6 +26,29 @@ const quickActions = [
 export default function Dashboard({ onNavigate, onAdd, pendingCount = 0 }) {
   const displayName = useDisplayName()
   const [selectedMonth, setSelectedMonth] = useState(getMadridMonth)
+  const [addMenuOpen, setAddMenuOpen] = useState(false)
+  const addMenuRef = useRef(null)
+
+  useEffect(() => {
+    if (!addMenuOpen) return undefined
+    const cerrarFuera = (event) => {
+      if (!addMenuRef.current?.contains(event.target)) setAddMenuOpen(false)
+    }
+    const cerrarConEscape = (event) => {
+      if (event.key === 'Escape') setAddMenuOpen(false)
+    }
+    document.addEventListener('pointerdown', cerrarFuera)
+    document.addEventListener('keydown', cerrarConEscape)
+    return () => {
+      document.removeEventListener('pointerdown', cerrarFuera)
+      document.removeEventListener('keydown', cerrarConEscape)
+    }
+  }, [addMenuOpen])
+
+  const elegirMovimiento = (tipo) => {
+    setAddMenuOpen(false)
+    onAdd?.(tipo)
+  }
   const dateLabel = new Date().toLocaleDateString('es-ES', {
     weekday: 'long',
     day: 'numeric',
@@ -59,15 +84,59 @@ export default function Dashboard({ onNavigate, onAdd, pendingCount = 0 }) {
         >
           <Bell className="h-[18px] w-[18px]" strokeWidth={1.8} />
         </button>
-        <button
-          type="button"
-          onClick={() => onAdd?.('expense')}
-          aria-label="Registrar gasto"
-          title="Registrar gasto"
-          className="flex h-11 w-11 lg:hidden shrink-0 items-center justify-center rounded-xl bg-emerald-400 text-emerald-950 transition-colors hover:bg-emerald-300"
-        >
-          <Plus className="h-5 w-5" strokeWidth={2.4} />
-        </button>
+        <div ref={addMenuRef} className="relative shrink-0 lg:hidden">
+          <button
+            type="button"
+            onClick={() => setAddMenuOpen((open) => !open)}
+            aria-haspopup="menu"
+            aria-expanded={addMenuOpen}
+            aria-label="Añadir movimiento"
+            title="Añadir movimiento"
+            className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-400 text-emerald-950 transition-colors hover:bg-emerald-300"
+          >
+            <Plus
+              className={
+                'h-5 w-5 transition-transform ' +
+                (addMenuOpen ? 'rotate-45' : '')
+              }
+              strokeWidth={2.4}
+            />
+          </button>
+          {addMenuOpen && (
+            <div
+              role="menu"
+              aria-label="Añadir movimiento"
+              className="absolute right-0 top-full z-50 mt-2 w-60 rounded-2xl border border-white/10 bg-slate-900 p-2 shadow-2xl shadow-black/60"
+            >
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => elegirMovimiento('expense')}
+                className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-slate-800"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-500/15 text-rose-300">
+                  <Receipt className="h-[18px] w-[18px]" />
+                </span>
+                <span className="text-sm font-semibold text-slate-100">
+                  Registrar gasto
+                </span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => elegirMovimiento('income')}
+                className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-slate-800"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-300">
+                  <Wallet className="h-[18px] w-[18px]" />
+                </span>
+                <span className="text-sm font-semibold text-slate-100">
+                  Registrar ingreso
+                </span>
+              </button>
+            </div>
+          )}
+        </div>
       </header>
 
       {/* Móvil: una columna. Escritorio: saldo y mes a la izquierda; pagos y categorías a la derecha. */}

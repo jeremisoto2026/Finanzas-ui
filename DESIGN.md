@@ -18,7 +18,7 @@ Una herramienta de uso diario para dinero propio y familiar: tranquila, precisa 
 | Texto secundario | `#9aa4b2` (`text-slate-400`) | Descripciones, etiquetas |
 | Texto terciario | `#7d8796` (`text-slate-500`) | Solo texto de apoyo; contraste 5,2:1, no bajar de aquí |
 | Acción | `#3ecf8e` / `emerald-400` | Botón principal, enlaces, estado activo |
-| Problema | `rose-400` / `rose-300` | Saldos negativos, disponible en negativo y errores. Los gastos normales van en texto neutro con «−», no en rojo |
+| Problema | `rose-400` / `rose-300` | Saldos negativos, disponible en negativo, errores y los importes de la pantalla Gastos (cada gasto, total del día y total del periodo) |
 | Atención | `amber-300` / `amber-400` | Pendientes por revisar, reservado, vencimientos |
 | Ingreso | `emerald-300` / `emerald-400` | Importes de ingreso |
 
