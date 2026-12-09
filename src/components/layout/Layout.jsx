@@ -1,4 +1,6 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import FeedbackToaster from '@/components/ui/FeedbackToaster'
+import { haptic } from '@/lib/feedback'
 import {
   Home,
   Receipt,
@@ -192,6 +194,8 @@ function LoadingView() {
 
 export default function Layout({ onSignOut }) {
   const [activePage, setActivePage] = useState('Dashboard')
+  const activePageRef = useRef(activePage)
+  activePageRef.current = activePage
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false)
   const {
     counts: attentionCounts,
@@ -257,6 +261,7 @@ export default function Layout({ onSignOut }) {
           ? 'Deudas y reposiciones'
           : page
 
+      if (targetPage !== activePageRef.current) haptic('selection')
       setActivePage(targetPage)
       window.scrollTo({ top: 0, behavior: 'smooth' })
 
@@ -544,6 +549,8 @@ export default function Layout({ onSignOut }) {
           </section>
         </div>
       )}
+
+      <FeedbackToaster />
 
       <nav aria-label="Navegación móvil" className="app-bottom-nav lg:hidden">
         {primaryItems.map((item) => {

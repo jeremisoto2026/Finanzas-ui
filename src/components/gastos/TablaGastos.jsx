@@ -1,3 +1,4 @@
+import { notifyError, notifySuccess } from '@/lib/feedback'
 import { apiFetch, getGastos } from '@/lib/api'
 import { supabase } from '@/lib/supabase'
 import { learnMerchantCategoryFromEdit } from '@/lib/merchant-rule-learning'
@@ -291,10 +292,12 @@ export default function TablaGastos() {
         setPeriodType('mes')
         setPeriodAnchor(String(result.fecha).slice(0, 10))
       }
+      notifySuccess(editingGastoId ? 'Gasto actualizado' : 'Gasto registrado')
       setFormOpen(false)
       setEditingGastoId(null)
       setFormError('')
     } catch (err) {
+      notifyError()
       setFormError(err.message || 'No se pudo guardar el gasto.')
     } finally {
       setSaving(false)
@@ -328,6 +331,7 @@ export default function TablaGastos() {
       queryClient.setQueryData(transactionQueryKeys.expenses, (current = []) =>
         current.filter((item) => item.id !== gasto.id),
       )
+      notifySuccess('Gasto anulado')
       return true
     } catch (err) {
       setFormError(err.message || 'No se pudo anular el gasto.')

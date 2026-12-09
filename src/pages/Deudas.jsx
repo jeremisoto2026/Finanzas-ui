@@ -1,3 +1,4 @@
+import { notifyError, notifySuccess } from '@/lib/feedback'
 import { apiFetch } from '@/lib/api'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
@@ -191,6 +192,7 @@ export default function Deudas() {
       setForm(emptyForm)
       setEditingId(null)
       setFormOpen(false)
+      notifySuccess('Deuda guardada')
       setNotice(
         result.alreadyRecorded
           ? 'Este préstamo ya estaba registrado. No se ha duplicado el movimiento.'
@@ -260,6 +262,11 @@ export default function Deudas() {
         ),
       )
       setSettlement(null)
+      notifySuccess(
+        settlement.debt.direction === 'receivable'
+          ? 'Cobro registrado'
+          : 'Pago registrado',
+      )
       setNotice(
         result.alreadyRecorded
           ? 'Este movimiento ya estaba registrado. No se ha creado otro cargo o ingreso.'
@@ -268,6 +275,7 @@ export default function Deudas() {
             : 'Pago registrado como gasto en la cuenta seleccionada.',
       )
     } catch (err) {
+      notifyError()
       setError(err.message || 'No se pudo registrar el movimiento.')
     } finally {
       setSettling(false)

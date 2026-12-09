@@ -1,3 +1,4 @@
+import { notifyError, notifySuccess } from '@/lib/feedback'
 import { apiFetch } from '@/lib/api'
 import CalendarMonthGrid from '@/components/calendario/CalendarMonthGrid'
 import CalendarSidePanel from '@/components/calendario/CalendarSidePanel'
@@ -279,6 +280,7 @@ export default function CalendarioFinanciero() {
       }
 
       setPaymentDialog(null)
+      notifySuccess('Pago registrado')
       const refreshed = await load(true)
       const message = result.alreadyRecorded
         ? 'Este pago ya estaba registrado. No se ha creado otro gasto.'
@@ -292,6 +294,7 @@ export default function CalendarioFinanciero() {
             : ' Actualiza el calendario para comprobar los datos.'),
       )
     } catch (paymentSaveError) {
+      notifyError()
       setPaymentError(
         paymentSaveError.message || 'No se pudo registrar el pago.',
       )

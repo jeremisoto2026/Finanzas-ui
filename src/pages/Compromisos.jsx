@@ -1,3 +1,4 @@
+import { notifySuccess } from '@/lib/feedback'
 import { apiFetch } from '@/lib/api'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
@@ -216,6 +217,7 @@ export default function Compromisos() {
         current.map((row) => (row.id === result.item.id ? result.item : row)),
       )
       setSettlement(null)
+      notifySuccess('Reposición registrada')
       setNotice(
         result.alreadyRecorded
           ? 'Esta reposición ya estaba registrada. No se ha creado otro ingreso.'

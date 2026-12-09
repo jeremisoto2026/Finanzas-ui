@@ -1,3 +1,4 @@
+import { haptic, notifyError, notifySuccess } from '@/lib/feedback'
 import { apiFetch } from '@/lib/api'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
@@ -167,8 +168,10 @@ export default function Transferencias() {
       setAmount('')
       setDescription('')
       setNotice('Transferencia registrada. Los dos saldos se han actualizado.')
+      notifySuccess('Transferencia registrada')
       await load()
     } catch (err) {
+      notifyError()
       setError(err.message || 'No se pudo registrar la transferencia.')
     } finally {
       setSaving(false)
@@ -196,6 +199,7 @@ export default function Transferencias() {
       if (!response.ok)
         throw new Error(result.error || 'No se pudo anular la transferencia.')
       setNotice('Transferencia anulada. Los saldos se han recalculado.')
+      haptic('success')
       await load()
     } catch (err) {
       setError(err.message || 'No se pudo anular la transferencia.')

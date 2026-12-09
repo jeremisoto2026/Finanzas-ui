@@ -516,3 +516,54 @@ html {
     inset: -6px -2px;
   }
 }
+
+/* ── Aviso de confirmación («✓ Gasto registrado») ─────────────────────────── */
+.finance-toast-region {
+  bottom: calc(var(--finance-safe-area-bottom) + 5.75rem);
+}
+@media (min-width: 1024px) {
+  .finance-toast-region {
+    bottom: 1.75rem;
+  }
+}
+.finance-toast {
+  animation: finance-toast-in 340ms var(--finance-ease-out) both;
+}
+.finance-toast.is-leaving {
+  animation: finance-toast-out 200ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+.finance-toast-check {
+  stroke-dasharray: 22;
+  stroke-dashoffset: 22;
+  animation: finance-check-draw 320ms 160ms var(--finance-ease-out) forwards;
+}
+@keyframes finance-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+}
+@keyframes finance-toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+@keyframes finance-check-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .finance-toast-check {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Hojas que se arrastran: el navegador no debe desplazar la página detrás. */
+@media (max-width: 639px) {
+  .fixed.inset-0.flex > [aria-modal='true'],
+  .mobile-more-sheet {
+    overscroll-behavior: contain;
+  }
+}

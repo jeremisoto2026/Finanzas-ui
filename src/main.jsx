@@ -3,6 +3,9 @@ import ReactDOM from 'react-dom/client'
 import '@fontsource-variable/inter'
 import './styles/globals.css'
 import { initErrorReporting, reportError } from './lib/error-reporting'
+import { installSheetGestures } from './lib/sheet-gestures'
+
+installSheetGestures()
 
 initErrorReporting({
   dsn: import.meta.env.VITE_SENTRY_DSN,

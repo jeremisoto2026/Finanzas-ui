@@ -138,6 +138,7 @@ export function ConfirmationDialogProvider({ children }) {
               <button
                 ref={cancelButtonRef}
                 type="button"
+                data-sheet-close
                 onClick={() => settle(false)}
                 className="rounded-xl border border-slate-700 bg-slate-800/70 px-4 py-2.5 text-sm font-medium text-slate-200 transition hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 focus:ring-offset-slate-900"
               >

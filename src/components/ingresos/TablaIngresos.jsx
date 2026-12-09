@@ -1,3 +1,4 @@
+import { notifyError, notifySuccess } from '@/lib/feedback'
 import { apiFetch, getIngresos } from '@/lib/api'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -226,9 +227,13 @@ export default function TablaIngresos() {
         metodo: 'Transferencia',
         idempotencyKey: crypto.randomUUID(),
       })
+      notifySuccess(
+        editingIngresoId ? 'Ingreso actualizado' : 'Ingreso registrado',
+      )
       setEditingIngresoId(null)
       setFormOpen(false)
     } catch (err) {
+      notifyError()
       setFormError(err.message || 'No se pudo guardar el ingreso.')
     } finally {
       setSaving(false)
@@ -262,6 +267,7 @@ export default function TablaIngresos() {
       queryClient.setQueryData(transactionQueryKeys.incomes, (current = []) =>
         current.filter((item) => item.id !== ingreso.id),
       )
+      notifySuccess('Ingreso anulado')
       return true
     } catch (err) {
       setFormError(err.message || 'No se pudo anular el ingreso.')
