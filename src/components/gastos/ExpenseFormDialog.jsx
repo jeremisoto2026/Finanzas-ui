@@ -19,6 +19,7 @@ export default function ExpenseFormDialog({
   onAnular,
   onClose,
   onCancel,
+  onApplyMany,
 }) {
   return (
     <div
@@ -66,6 +67,7 @@ export default function ExpenseFormDialog({
             onApply={(fields) =>
               setNuevoGasto((current) => ({ ...current, ...fields }))
             }
+            onApplyMany={onApplyMany}
           />
         )}
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

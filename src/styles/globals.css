@@ -1253,3 +1253,8 @@ details[open]::details-content {
   --tw-scale-x: 1.2;
   transition-duration: 140ms;
 }
+
+/* ── Dictado: el micrófono late mientras escucha ──────────────────────────── */
+.finance-mic-listening {
+  animation: finance-today-pulse 1.4s ease-out infinite;
+}

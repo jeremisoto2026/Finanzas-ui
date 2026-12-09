@@ -324,6 +324,8 @@ export default function Layout({ onSignOut }) {
     window.addEventListener('finanzas:open-page', openPage)
     return () => window.removeEventListener('finanzas:open-page', openPage)
   }, [cambiarPagina])
+  // Los accesos rápidos del icono y del widget abren un movimiento nuevo.
+  const abrirNuevoRef = useRef(null)
   useEffect(() => {
     if (!isFinanzasAndroid()) return undefined
     let active = true
@@ -335,7 +337,18 @@ export default function Layout({ onSignOut }) {
       try {
         const payload = await consumePendingNotificationNavigation()
         if (!active || !payload?.route) return
-        if (payload.route === 'income-review') {
+        if (payload.route === 'new-expense') {
+          void abrirNuevoRef.current?.('expense')
+        } else if (payload.route === 'new-income') {
+          void abrirNuevoRef.current?.('income')
+        } else if (payload.route === 'voice-expense') {
+          // El formulario empieza a escuchar en cuanto aparece.
+          window.__finanzasStartVoiceEntry = true
+          void abrirNuevoRef.current?.('expense')
+        } else if (
+          payload.route === 'income-review' ||
+          payload.route === 'review'
+        ) {
           cambiarPagina('Movimientos pendientes')
         } else if (payload.route === 'budgets') {
           cambiarPagina('Gestión financiera')
@@ -407,6 +420,8 @@ export default function Layout({ onSignOut }) {
       }),
     )
   }
+
+  abrirNuevoRef.current = abrirNuevoMovimiento
 
   return (
     <div className="app-shell min-h-screen text-slate-100 lg:flex">

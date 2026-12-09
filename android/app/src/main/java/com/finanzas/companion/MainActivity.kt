@@ -34,7 +34,10 @@ class MainActivity : BridgeActivity() {
         registerPlugin(AppLockPlugin::class.java)
         registerPlugin(AccountExportPlugin::class.java)
         registerPlugin(BalanceWidgetPlugin::class.java)
+        registerPlugin(VoiceInputPlugin::class.java)
         super.onCreate(savedInstanceState)
+        AppShortcuts.publish(this)
+        reportShortcutRoute(intent)
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = false
             isAppearanceLightNavigationBars = false
@@ -228,5 +231,14 @@ class MainActivity : BridgeActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         NotificationNavigationStore.save(this, intent)
+        reportShortcutRoute(intent)
+    }
+
+    private fun reportShortcutRoute(intent: Intent?) {
+        val route = intent?.getStringExtra("finanzas_route") ?: return
+        if (intent.action?.startsWith("com.finanzas.companion.OPEN_") == true ||
+            intent.action == Intent.ACTION_VIEW) {
+            AppShortcuts.reportUsed(this, route)
+        }
     }
 }

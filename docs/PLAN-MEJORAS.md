@@ -162,10 +162,10 @@ Fase completada y fusionada en `main` mediante el PR #73 (commit squash `bf07e51
 
 Objetivo: build de release más seguro y configuración sin valores fijados. Riesgo medio.
 
-- [ ] **5.1 Activar R8.** R8 y resource shrinking activos en los builds Preview y Production release. Reglas de conservación para Capacitor, Firebase Messaging, Credential Manager, Google Identity y plugins nativos. CI compiló y verificó la firma de las APK minificadas. El propietario confirmó Google Sign-In, captura bancaria, bloqueo biométrico y notificaciones push con la aplicación cerrada en Preview.
+- [x] **5.1 Activar R8.** R8 y resource shrinking activos en los builds Preview y Production release. Reglas de conservación para Capacitor, Firebase Messaging, Credential Manager, Google Identity y plugins nativos. CI compiló y verificó la firma de las APK minificadas. El propietario confirmó Google Sign-In, captura bancaria, bloqueo biométrico y notificaciones push con la aplicación cerrada en Preview.
 - [x] **5.2 Versionado único.** `finanzas.versionCode` y `finanzas.versionName` centralizados en `android/gradle.properties`.
-- [ ] **5.3 Configuración sin literales.** Gradle y los workflows usan variables GitHub Actions para URL/Publishable Key Supabase y Google Web Client ID. El propietario confirmó que las cinco variables requeridas están configuradas; builds Preview y Production completados.
-- [ ] **5.4 Clave de Firebase.** Firebase se inicializa mediante `google-services.json`; el propietario confirmó las restricciones de la API key por paquete Android y SHA-1 para Preview y Producción. Huellas verificadas en `docs/ANDROID-SECURITY.md`.
+- [x] **5.3 Configuración sin literales.** Gradle y los workflows usan variables GitHub Actions para URL/Publishable Key Supabase y Google Web Client ID. El propietario confirmó que las cinco variables requeridas están configuradas; builds Preview y Production completados.
+- [x] **5.4 Clave de Firebase.** Firebase se inicializa mediante `google-services.json`; el propietario confirmó las restricciones de la API key por paquete Android y SHA-1 para Preview y Producción. Huellas verificadas en `docs/ANDROID-SECURITY.md`.
 - [x] **5.5 Tests Kotlin.** `IncomeNotificationClassifierTest` y `NotificationParserTest` cubren OTP/códigos de seguridad e importes europeos, y pasan en CI Android.
 - [x] **5.6 Superficie nativa.** Lista de paquetes autorizados, exclusión de Google Wallet, almacenamiento cifrado AES-256-GCM con Android Keystore y revisión de logs sin texto/importe de notificaciones.
 

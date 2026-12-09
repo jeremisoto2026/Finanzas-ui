@@ -12,6 +12,7 @@ import {
   transactionQueryKeys,
 } from '@/lib/transaction-queries'
 import ExpenseFormDialog from '@/components/gastos/ExpenseFormDialog'
+import MultiExpenseReviewDialog from '@/components/gastos/MultiExpenseReviewDialog'
 import ExpensePeriodHeader from '@/components/gastos/ExpensePeriodHeader'
 import ExpenseCategoryFilters from '@/components/gastos/ExpenseCategoryFilters'
 import ExpenseList from '@/components/gastos/ExpenseList'
@@ -58,6 +59,15 @@ export default function TablaGastos() {
   const closeExpenseForm = useCallback(() => setFormOpen(false), [])
   // Escape cierra el formulario (el foco no se gestiona aquí, igual que antes).
   useDialogFocus(formOpen, closeExpenseForm)
+  // Varios gastos sacados de una frase o del dictado, para revisarlos juntos.
+  const [multiEntries, setMultiEntries] = useState(null)
+  const [multiSaving, setMultiSaving] = useState(false)
+  const [multiError, setMultiError] = useState('')
+  const closeMulti = useCallback(() => {
+    setMultiEntries(null)
+    setMultiError('')
+  }, [])
+  useDialogFocus(multiEntries !== null && !multiSaving, closeMulti)
   const [editingGastoId, setEditingGastoId] = useState(null)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
@@ -487,6 +497,109 @@ export default function TablaGastos() {
     )
   }
 
+  const abrirVariosGastos = (entries) => {
+    const today = new Date().toLocaleDateString('sv-SE', {
+      timeZone: 'Europe/Madrid',
+    })
+    setMultiEntries(
+      entries.map((entry) => ({
+        key: crypto.randomUUID(),
+        concepto: entry.concepto || '',
+        monto: entry.monto
+          ? Number(entry.monto).toFixed(2).replace('.', ',')
+          : '',
+        fecha: entry.fecha || nuevoGasto.fecha || today,
+        categoria: entry.categoria || nuevoGasto.categoria || categorias[0],
+        cuentaId: entry.cuentaId || nuevoGasto.cuentaId || '',
+        metodo: nuevoGasto.metodo || 'Tarjeta',
+        error: '',
+      })),
+    )
+    setMultiError('')
+    setFormOpen(false)
+  }
+
+  const guardarVariosGastos = async () => {
+    const pending = multiEntries || []
+    const checked = pending.map((entry) => {
+      const amount = Number(String(entry.monto).replace(',', '.'))
+      const account = cuentasUsuario.find(
+        (item) => String(item.id) === String(entry.cuentaId),
+      )
+      let problem = ''
+      if (!entry.concepto.trim()) problem = 'Falta el concepto.'
+      else if (!Number.isFinite(amount) || amount <= 0)
+        problem = 'El importe debe ser positivo.'
+      else if (!entry.fecha) problem = 'Falta la fecha.'
+      else if (!account || account.isActive === false)
+        problem = 'Elige la cuenta de la que salió el dinero.'
+      return { ...entry, amount, error: problem }
+    })
+    if (checked.some((entry) => entry.error)) {
+      setMultiEntries(checked)
+      setMultiError('Revisa los gastos marcados en rojo.')
+      notifyError()
+      return
+    }
+    setMultiSaving(true)
+    setMultiError('')
+    const saved = []
+    const failed = []
+    for (const entry of checked) {
+      try {
+        const response = await apiFetch('/api/gastos', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            idempotencyKey: entry.key,
+            concepto: entry.concepto.trim(),
+            monto: entry.amount,
+            fecha: entry.fecha,
+            categoria: entry.categoria,
+            cuentaId: entry.cuentaId,
+            metodo: entry.metodo,
+          }),
+        })
+        const result = await response.json()
+        if (!response.ok)
+          throw new Error(result.error || 'No se pudo guardar este gasto.')
+        saved.push(result)
+      } catch (err) {
+        failed.push({ ...entry, error: err.message || 'No se pudo guardar.' })
+      }
+    }
+    if (saved.length) {
+      queryClient.setQueryData(
+        transactionQueryKeys.expenses,
+        (current = []) => [...saved, ...current],
+      )
+      const latest = saved[0]?.fecha
+      if (latest) {
+        setPeriodType('mes')
+        setPeriodAnchor(String(latest).slice(0, 10))
+      }
+      saved.forEach((item) => highlightRow('expense-' + item.id, 'expense'))
+      notifySuccess(
+        saved.length === 1
+          ? 'Gasto registrado'
+          : `${saved.length} gastos registrados`,
+      )
+    }
+    setMultiSaving(false)
+    if (failed.length) {
+      // El mismo idempotencyKey evita duplicar si se reintenta.
+      setMultiEntries(failed)
+      setMultiError(
+        saved.length
+          ? `Se guardaron ${saved.length}. Estos no se pudieron guardar.`
+          : 'No se pudo guardar ninguno. Revisa la conexión y prueba otra vez.',
+      )
+      notifyError()
+    } else {
+      closeMulti()
+    }
+  }
+
   const cerrarFormulario = () => {
     setFormOpen(false)
     setEditingGastoId(null)
@@ -548,6 +661,20 @@ export default function TablaGastos() {
             cerrarFormulario()
             setFormError('')
           }}
+          onApplyMany={abrirVariosGastos}
+        />
+      )}
+
+      {multiEntries && (
+        <MultiExpenseReviewDialog
+          entries={multiEntries}
+          setEntries={setMultiEntries}
+          categorias={categorias}
+          cuentasUsuario={cuentasUsuario}
+          saving={multiSaving}
+          error={multiError}
+          onSave={guardarVariosGastos}
+          onClose={closeMulti}
         />
       )}
 
