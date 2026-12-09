@@ -241,7 +241,7 @@ export default function LandingPage({ signIn, signUp, signInWithGoogle }) {
 
             <h1 className="mt-7 max-w-2xl text-[2.65rem] font-semibold leading-[1.06] tracking-[-0.045em] text-white sm:text-6xl lg:text-[4.35rem]">
               Tus cuentas claras.
-              <span className="mt-2 block bg-gradient-to-r from-emerald-200 via-emerald-300 to-teal-400 bg-clip-text text-transparent">
+              <span className="mt-2 block text-emerald-300">
                 Tus decisiones, más tranquilas.
               </span>
             </h1>

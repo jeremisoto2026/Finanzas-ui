@@ -376,13 +376,76 @@
   }
 }
 
+/* Movimiento reducido: nada se desplaza, escala ni gira, pero los cambios de
+   estado (color, opacidad) siguen viéndose con un fundido breve, y el indicador
+   de carga sigue girando porque es la única señal de que la app trabaja. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
+    transition-property:
+      color, background-color, border-color, opacity, box-shadow !important;
+    transition-duration: 150ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
+
+  .animate-spin {
+    animation-duration: 1s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+
+/* Movimiento con propósito (criterio de Emil Kowalski: solo donde ayuda).
+   1. Respuesta al pulsar: los botones ceden un poco bajo el dedo.
+   2. Entrada de ventanas y formularios: aparecen con un fundido corto en vez de
+      saltar a la pantalla. Solo la entrada; el cierre sigue siendo inmediato. */
+:root {
+  --finance-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* :where() deja la especificidad en 0: las clases de cada botón siguen mandando. */
+:where(button:not(:disabled), [role='button']) {
+  transition-property:
+    color, background-color, border-color, opacity, box-shadow, transform;
+  transition-duration: 160ms;
+  transition-timing-function: var(--finance-ease-out);
+}
+
+:where(button:not(:disabled), [role='button']):active {
+  transform: scale(0.97);
+}
+
+@keyframes finance-backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes finance-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+.fixed.inset-0:has([aria-modal='true']) {
+  animation: finance-backdrop-in 200ms var(--finance-ease-out);
+}
+
+[aria-modal='true'] {
+  animation: finance-dialog-in 220ms var(--finance-ease-out);
+}
+
+/* Toques en el móvil (web y APK): sin el destello gris/azul del navegador, ya que
+   los botones tienen su propia respuesta al pulsar, y sin seleccionar el texto de
+   un botón con una pulsación larga. */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:where(button, [role='button'], .mobile-nav-item) {
+  -webkit-user-select: none;
+  user-select: none;
 }

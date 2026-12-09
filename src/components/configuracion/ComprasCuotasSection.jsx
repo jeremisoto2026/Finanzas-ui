@@ -153,7 +153,7 @@ export default function ComprasCuotasSection({
               </div>
               <div className="w-full bg-slate-700 rounded-full h-2">
                 <div
-                  className="h-2 rounded-full bg-gradient-to-r from-purple-500 to-pink-500"
+                  className="h-2 rounded-full bg-emerald-400"
                   style={{ width: `${porcentajeCuotasPagadas}%` }}
                 ></div>
               </div>
@@ -258,7 +258,7 @@ export default function ComprasCuotasSection({
                           </div>
                           <div className="h-1.5 w-full rounded-full bg-slate-700">
                             <div
-                              className="h-1.5 rounded-full bg-gradient-to-r from-purple-500 to-pink-500"
+                              className="h-1.5 rounded-full bg-emerald-400"
                               style={{ width: `${resumen.porcentaje}%` }}
                             ></div>
                           </div>
