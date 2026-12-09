@@ -18,7 +18,7 @@ Una herramienta de uso diario para dinero propio y familiar: tranquila, precisa 
 | Texto secundario | `#9aa4b2` (`text-slate-400`) | Descripciones, etiquetas |
 | Texto terciario | `#7d8796` (`text-slate-500`) | Solo texto de apoyo; contraste 5,2:1, no bajar de aquí |
 | Acción | `#3ecf8e` / `emerald-400` | Botón principal, enlaces, estado activo |
-| Gasto | `rose-400` / `rose-300` | Importes de gasto (solo si son mayores que cero) y errores |
+| Problema | `rose-400` / `rose-300` | Saldos negativos, disponible en negativo y errores. Los gastos normales van en texto neutro con «−», no en rojo |
 | Atención | `amber-300` / `amber-400` | Pendientes por revisar, reservado, vencimientos |
 | Ingreso | `emerald-300` / `emerald-400` | Importes de ingreso |
 
@@ -56,7 +56,9 @@ Criterio: solo donde ayuda (respuesta, continuidad espacial o evitar un salto br
 
 - Un solo botón de añadir por pantalla (en la cabecera: «Añadir»).
 - En el móvil, «Cerrar sesión» solo en el menú Más, nunca junto a «Añadir».
-- Diálogos: `role="dialog"` y `aria-modal="true"` (de ahí sale su animación de entrada).
+- Diálogos: `role="dialog"` y `aria-modal="true"` dentro de un contenedor `fixed inset-0 flex`. En el móvil (< 640 px) se convierten solos en hoja inferior: ancho completo, esquinas superiores redondeadas, asa y subida de 320 ms (`cubic-bezier(0.32, 0.72, 0, 1)`). En escritorio son ventanas centradas.
+- Filtros en cabeceras de listas: `FinanceSelect` con `compact` (píldora de una línea, sin icono).
+- Cargas: silueta (`animate-pulse` sobre `bg-slate-800`) con el texto para lector de pantalla, no un texto suelto.
 - Estados vacíos: frase que explica qué falta y cómo resolverlo, con su botón cuando aplica.
 - Textos largos de privacidad o explicación: plegados en un `<details>` con un título claro.
 - Interfaz y mensajes en español.

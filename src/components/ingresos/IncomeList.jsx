@@ -27,8 +27,9 @@ export default function IncomeList({
             <span className="sr-only">Método de recepción</span>
             <FinanceSelect
               value={filtroMetodo}
+              compact
               onChange={(e) => setFiltroMetodo(e.target.value)}
-              className="min-h-9 rounded-lg border border-white/10 bg-slate-900 px-2.5 text-xs text-slate-300 outline-none"
+              className="border-white/10 bg-slate-900 text-slate-300"
             >
               <option value="">Todos los métodos</option>
               {metodosDisponibles.map((metodo) => (

@@ -302,6 +302,9 @@ export default function Deudas() {
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4">
           <form
             onSubmit={submitSettlement}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="deudas-settlement-title"
             className="w-full max-w-lg space-y-4 rounded-2xl border border-white/10 bg-slate-900 p-5 "
           >
             <div className="flex items-start justify-between gap-4">
@@ -309,7 +312,10 @@ export default function Deudas() {
                 <p className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
                   Registrar movimiento bancario
                 </p>
-                <h2 className="mt-1 text-lg font-bold text-white">
+                <h2
+                  id="deudas-settlement-title"
+                  className="mt-1 text-lg font-bold text-white"
+                >
                   {settlement.debt.direction === 'receivable'
                     ? 'Registrar cobro'
                     : 'Registrar pago'}

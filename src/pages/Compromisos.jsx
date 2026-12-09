@@ -260,6 +260,9 @@ export default function Compromisos() {
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4">
           <form
             onSubmit={submitSettlement}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="compromisos-settlement-title"
             className="w-full max-w-lg space-y-4 rounded-2xl border border-white/10 bg-slate-900 p-5 "
           >
             <div className="flex items-start justify-between gap-4">
@@ -267,7 +270,10 @@ export default function Compromisos() {
                 <p className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
                   Registrar ingreso
                 </p>
-                <h2 className="mt-1 text-lg font-bold text-white">
+                <h2
+                  id="compromisos-settlement-title"
+                  className="mt-1 text-lg font-bold text-white"
+                >
                   Marcar dinero como repuesto
                 </h2>
                 <p className="mt-1 text-sm text-slate-400">

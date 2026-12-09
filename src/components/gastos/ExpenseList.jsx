@@ -31,8 +31,9 @@ export default function ExpenseList({
             <span className="sr-only">Método de pago</span>
             <FinanceSelect
               value={filtroMetodo}
+              compact
               onChange={(e) => setFiltroMetodo(e.target.value)}
-              className="min-h-9 rounded-lg border border-white/10 bg-slate-900 px-2.5 text-xs text-slate-300 outline-none"
+              className="border-white/10 bg-slate-900 text-slate-300"
             >
               <option value="">Todos los métodos</option>
               <option value="Tarjeta">Tarjeta</option>
@@ -70,7 +71,7 @@ export default function ExpenseList({
             <div key={grupo.key} role="presentation">
               <p className="mb-0.5 mt-5 flex justify-between text-xs font-semibold text-slate-400">
                 <span>{grupo.label}</span>
-                <span className="tabular-nums text-rose-400">
+                <span className="tabular-nums text-slate-300">
                   −{formatEuros(grupo.total)}
                 </span>
               </p>
@@ -117,7 +118,7 @@ export default function ExpenseList({
                           {gasto.metodo ? ' · ' + gasto.metodo : ''}
                         </span>
                       </span>
-                      <strong className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-rose-400">
+                      <strong className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-slate-100">
                         −{formatEuros(gasto.monto)}
                       </strong>
                     </button>
@@ -139,7 +140,7 @@ export default function ExpenseList({
           {(filtroCategoria || busqueda) && (
             <p className="mt-4 flex justify-between border-t border-white/[0.06] pt-3 text-xs text-slate-400">
               <span>Total del listado</span>
-              <span className="font-semibold tabular-nums text-rose-400">
+              <span className="font-semibold tabular-nums text-slate-100">
                 −{formatEuros(totalListado)}
               </span>
             </p>

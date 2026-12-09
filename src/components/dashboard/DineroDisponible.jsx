@@ -297,7 +297,11 @@ export default function DineroDisponible({ children, onNavigate }) {
     )
   } else if (reservationsLoading) {
     hero = (
-      <p className="mt-3 text-sm text-slate-300">Calculando tu dinero libre…</p>
+      <div className="mt-2.5 space-y-3" role="status">
+        <span className="sr-only">Calculando tu dinero libre…</span>
+        <div className="h-11 w-52 animate-pulse rounded-xl bg-slate-800" />
+        <div className="h-3.5 w-64 max-w-full animate-pulse rounded-lg bg-slate-800/80" />
+      </div>
     )
   } else if (reservationsError) {
     hero = (
@@ -308,7 +312,15 @@ export default function DineroDisponible({ children, onNavigate }) {
   } else {
     hero = (
       <>
-        <p className="mt-1.5 break-words text-[2.75rem] font-bold leading-none tracking-[-0.03em] tabular-nums text-slate-100">
+        <p
+          className={
+            'mt-1.5 break-words text-[2.75rem] font-bold leading-none tracking-[-0.03em] tabular-nums ' +
+            // En rojo solo si lo comprometido supera lo que hay: es un problema real.
+            (Number(availableByCurrency[mainCurrency]) < 0
+              ? 'text-rose-300'
+              : 'text-slate-100')
+          }
+        >
           <MoneyFigure
             value={formatMoney(availableByCurrency[mainCurrency], mainCurrency)}
           />
