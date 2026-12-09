@@ -485,7 +485,7 @@ export default function Automatizaciones({ onNavigate }) {
               type="text"
               value={merchant}
               onChange={(event) => setMerchant(event.target.value)}
-              placeholder="Ejemplo: Mercadona, Consum, Farmacia..."
+              placeholder="Ejemplo: Mercadona, Consum, Farmacia…"
               maxLength={100}
               className="min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white outline-none placeholder:text-slate-600 focus:border-sky-500"
             />

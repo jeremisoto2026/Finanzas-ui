@@ -49,7 +49,7 @@ export default function PagoFijoForm({
                     setPagoFijo({ ...pagoFijo, nombre: e.target.value })
                   }
                   className="w-full px-4 py-3 bg-slate-800 border border-white/10 rounded-lg text-white placeholder-slate-500 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition"
-                  placeholder="Ej: Netflix, Alquiler..."
+                  placeholder="Ej: Netflix, Alquiler…"
                 />
               </div>
 

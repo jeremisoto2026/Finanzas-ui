@@ -1,3 +1,4 @@
+import { formatEuros } from '@/components/gastos/expense-format'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import PaidAmountField from '@/components/ui/PaidAmountField'
@@ -153,8 +154,8 @@ export default function PlanPaymentDialogs({
                   {pagoCuotaDialog.compra.concepto}
                 </h2>
                 <p className="mt-1 text-sm text-slate-400">
-                  Cuota {pagoCuotaDialog.cuota.numero} · €
-                  {Number(pagoCuotaDialog.cuota.monto).toFixed(2)}
+                  Cuota {pagoCuotaDialog.cuota.numero} ·{' '}
+                  {formatEuros(pagoCuotaDialog.cuota.monto)}
                 </p>
               </div>
               <button
@@ -262,8 +263,8 @@ export default function PlanPaymentDialogs({
                     )
                     .map((gasto) => (
                       <option key={gasto.id} value={gasto.id}>
-                        {gasto.fecha} · {gasto.concepto} · {gasto.cuenta} · €
-                        {Number(gasto.monto).toFixed(2)}
+                        {gasto.fecha} · {gasto.concepto} · {gasto.cuenta} ·{' '}
+                        {formatEuros(gasto.monto)}
                       </option>
                     ))}
                 </FinanceSelect>
