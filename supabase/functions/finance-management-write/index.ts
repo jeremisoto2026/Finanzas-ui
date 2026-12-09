@@ -700,12 +700,31 @@ function mapTransaction(row: any) {
     id: row.id, concepto: row.description || "", monto: Number(row.amount || 0),
     fecha: dateOnly(row.occurred_on), categoria: row.categories?.name || "",
     metodo: row.payment_method || "", cuenta: row.accounts?.name || "",
-    cuentaId: row.account_id || null, origen: "normal",
+    cuentaId: row.account_id || null, etiquetas: Array.isArray(row.tags) ? row.tags : [],
+    origen: "normal",
   };
 }
+// Etiquetas (#viaje): las mismas reglas que la restricción de la base de datos.
+const TAG_PATTERN = /^[a-z0-9ñáéíóúü][a-z0-9ñáéíóúü_-]{0,39}$/;
+function parseTags(value: unknown): string[] {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value)) throw new HttpError("Las etiquetas deben ser una lista.");
+  const tags: string[] = [];
+  for (const item of value) {
+    if (typeof item !== "string") throw new HttpError("Las etiquetas deben ser textos.");
+    const tag = item.normalize("NFC").trim().replace(/^#+/, "").toLocaleLowerCase("es");
+    if (!TAG_PATTERN.test(tag)) {
+      throw new HttpError(`La etiqueta «${tag.slice(0, 40)}» no es válida: usa letras, números y guiones (máximo 40).`);
+    }
+    if (!tags.includes(tag)) tags.push(tag);
+  }
+  if (tags.length > 10) throw new HttpError("Las etiquetas no pueden ser más de 10.");
+  return tags;
+}
 async function transactions(db: any, userId: string, method: string, body: any, kind: "expense" | "income") {
-  const select = "id, account_id, amount, occurred_on, description, payment_method, categories(name), accounts(name)";
+  const select = "id, account_id, amount, occurred_on, description, payment_method, tags, categories(name), accounts(name)";
   if (method === "POST") {
+    const tags = parseTags(body.etiquetas);
     const description = String(body.concepto || "").trim();
     const amount = validateMoneyValue(body.monto);
     const occurredOn = String(body.fecha || "").slice(0, 10);
@@ -735,7 +754,7 @@ async function transactions(db: any, userId: string, method: string, body: any, 
     const { data, error } = await db.from("transactions").insert({
       user_id: userId, account_id: account.id, category_id: resolvedCategoryId,
       kind, status: "posted", amount, occurred_on: occurredOn, description,
-      payment_method: paymentMethod, idempotency_key: idempotencyKey,
+      payment_method: paymentMethod, tags, idempotency_key: idempotencyKey,
     }).select(select).single();
     if (error?.code === "23505" && idempotencyKey) {
       const { data: replay, error: replayError } = await db.from("transactions").select(select)
@@ -790,6 +809,7 @@ async function transactions(db: any, userId: string, method: string, body: any, 
       if (value.length > 80) throw new HttpError("El método de pago no es válido.");
       patch.payment_method = value || null;
     }
+    if (body.etiquetas !== undefined) patch.tags = parseTags(body.etiquetas);
     if (!Object.keys(patch).length) throw new HttpError("No hay cambios para guardar.");
     const { data, error } = await db.from("transactions").update(patch).eq("id", id)
       .eq("user_id", userId).eq("kind", kind).eq("status", "posted")

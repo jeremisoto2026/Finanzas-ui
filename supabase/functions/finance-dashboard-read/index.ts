@@ -42,6 +42,7 @@ function transactionForUi(row: any) {
     metodo: row.payment_method || "",
     cuenta: row.accounts?.name || "",
     cuentaId: row.account_id || null,
+    etiquetas: Array.isArray(row.tags) ? row.tags : [],
     origen: "normal",
   };
 }
@@ -137,11 +138,11 @@ Deno.serve(async (req) => {
         .select("id, item_kind, title, amount, outstanding_amount, status, beneficiary, effective_on, due_on, notes")
         .eq("user_id", userId).eq("item_kind", "replenishment").order("title", { ascending: true }).order("id", { ascending: true })),
       fetchAllRows(() => supabase.from("transactions")
-        .select("id, account_id, amount, occurred_on, description, payment_method, categories(name), accounts(name)")
+        .select("id, account_id, amount, occurred_on, description, payment_method, tags, categories(name), accounts(name)")
         .eq("user_id", userId).eq("kind", "income").eq("status", "posted")
         .order("occurred_on", { ascending: false }).order("id", { ascending: true })),
       fetchAllRows(() => supabase.from("transactions")
-        .select("id, account_id, amount, occurred_on, description, payment_method, categories(name), accounts(name)")
+        .select("id, account_id, amount, occurred_on, description, payment_method, tags, categories(name), accounts(name)")
         .eq("user_id", userId).eq("kind", "expense").eq("status", "posted")
         .order("occurred_on", { ascending: false }).order("id", { ascending: true })),
     ]);
