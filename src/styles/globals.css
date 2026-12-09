@@ -1202,3 +1202,41 @@ html {
     animation: none;
   }
 }
+
+/* ── Desplegables: se abren y se cierran con suavidad ─────────────────────── */
+.finance-collapsible {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 220ms var(--finance-ease-out),
+    opacity 160ms ease;
+}
+.finance-collapsible.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.finance-collapsible__inner {
+  min-height: 0;
+  overflow: hidden;
+}
+/* Los <details> nativos también se abren suaves donde el navegador lo permite. */
+details {
+  interpolate-size: allow-keywords;
+}
+details::details-content {
+  block-size: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    block-size 220ms var(--finance-ease-out),
+    opacity 160ms ease,
+    content-visibility 220ms allow-discrete;
+}
+details[open]::details-content {
+  block-size: auto;
+  opacity: 1;
+}
+.finance-chevron {
+  transition: transform 220ms var(--finance-ease-out);
+}

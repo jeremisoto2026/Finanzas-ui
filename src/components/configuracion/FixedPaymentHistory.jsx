@@ -1,3 +1,4 @@
+import Collapsible from '@/components/ui/Collapsible'
 import { useState } from 'react'
 import { summarizeFixedPaymentHistory } from '@/lib/fixed-payment-amounts'
 
@@ -38,26 +39,32 @@ export default function FixedPaymentHistory({ pago, onForgetMerchants }) {
   const merchants = Array.isArray(pago.comerciosRecordados)
     ? pago.comerciosRecordados
     : []
-  const visibleRows = expanded ? summary.rows : summary.rows.slice(0, 3)
+
+  const renderRow = (row) => (
+    <div key={row.id} className="text-xs leading-5">
+      <span className="text-emerald-400">
+        Pagado {formatEuro(row.paid)} · {formatDay(row.paidOn)}
+        {row.account ? ` · ${row.account}` : ''}
+      </span>
+      {row.difference && row.difference.tone !== 'equal' && (
+        <span className={'block ' + TONE_CLASS[row.difference.tone]}>
+          {row.difference.text} ({formatEuro(row.planned)}
+          {row.plannedEstimated ? ' aprox.' : ''})
+        </span>
+      )}
+    </div>
+  )
 
   if (summary.count === 0 && merchants.length === 0) return null
 
   return (
     <div className="mt-2 max-w-xs space-y-1 whitespace-normal">
-      {visibleRows.map((row) => (
-        <div key={row.id} className="text-xs leading-5">
-          <span className="text-emerald-400">
-            Pagado {formatEuro(row.paid)} · {formatDay(row.paidOn)}
-            {row.account ? ` · ${row.account}` : ''}
-          </span>
-          {row.difference && row.difference.tone !== 'equal' && (
-            <span className={'block ' + TONE_CLASS[row.difference.tone]}>
-              {row.difference.text} ({formatEuro(row.planned)}
-              {row.plannedEstimated ? ' aprox.' : ''})
-            </span>
-          )}
-        </div>
-      ))}
+      {summary.rows.slice(0, 3).map(renderRow)}
+      {summary.rows.length > 3 && (
+        <Collapsible open={expanded} className="space-y-1">
+          {summary.rows.slice(3).map(renderRow)}
+        </Collapsible>
+      )}
 
       {summary.count > 3 && (
         <button
