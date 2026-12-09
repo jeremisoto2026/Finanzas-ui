@@ -1,30 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createServer } from 'vite'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
-
-const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-
-async function loadWidgetModule() {
-  const vite = await createServer({
-    configFile: resolve(projectRoot, 'vite.config.js'),
-    root: projectRoot,
-    server: { middlewareMode: true },
-    appType: 'custom',
-    logLevel: 'silent',
-  })
-  try {
-    return await vite.ssrLoadModule('/src/lib/native-widget.js')
-  } finally {
-    await vite.close()
-  }
-}
+import { availableWidgetText } from '../src/lib/balance-widget-text.js'
 
 const normalize = (text) => text.replace(/\s/g, ' ')
 
-test('el widget muestra lo mismo que Inicio: cuentas activas menos reservas activas', async () => {
-  const { availableWidgetText } = await loadWidgetModule()
+test('el widget muestra lo mismo que Inicio: cuentas activas menos reservas activas', () => {
   const accounts = [
     { balance: 1000.1, currencyCode: 'EUR' },
     { balance: 0.2, currencyCode: 'eur ' },
@@ -48,8 +28,7 @@ test('el widget muestra lo mismo que Inicio: cuentas activas menos reservas acti
   )
 })
 
-test('sin euros usa la otra moneda y sin cuentas no muestra nada', async () => {
-  const { availableWidgetText } = await loadWidgetModule()
+test('sin euros usa la otra moneda y sin cuentas no muestra nada', () => {
   assert.match(
     normalize(availableWidgetText([{ balance: 120, currencyCode: 'USD' }], [])),
     /^120,00 US\$$/,
