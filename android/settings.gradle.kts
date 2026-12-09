@@ -24,6 +24,9 @@ rootProject.name = "FinanzasMobile"
 include(":app", ":capacitor-android")
 project(":capacitor-android").projectDir = file("../node_modules/@capacitor/android/capacitor")
 
+include(":capacitor-haptics")
+project(":capacitor-haptics").projectDir = file("../node_modules/@capacitor/haptics/android")
+
 include(":capacitor-local-notifications")
 project(":capacitor-local-notifications").projectDir = file("../node_modules/@capacitor/local-notifications/android")
 
