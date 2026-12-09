@@ -236,7 +236,7 @@ export default function Transferencias() {
       {notice && (
         <p
           role="status"
-          className="rounded-xl border border-emerald-400/20 bg-emerald-400/[0.06] px-4 py-3 text-sm text-emerald-200"
+          className="finance-drop-in rounded-xl border border-emerald-400/20 bg-emerald-400/[0.06] px-4 py-3 text-sm text-emerald-200"
         >
           {notice}
         </p>

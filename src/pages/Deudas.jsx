@@ -473,7 +473,7 @@ export default function Deudas() {
       {notice && (
         <div
           role="status"
-          className="rounded-lg border border-emerald-800 bg-emerald-950/30 p-3 text-sm text-emerald-200"
+          className="finance-drop-in rounded-lg border border-emerald-800 bg-emerald-950/30 p-3 text-sm text-emerald-200"
         >
           {notice}
         </div>

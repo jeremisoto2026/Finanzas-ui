@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { dateKey } from '@/components/calendario/calendar-format'
 
@@ -14,6 +15,15 @@ export default function CalendarMonthGrid({
   todayKey,
   loading,
 }) {
+  // Al cambiar de mes, los días entran desde el lado hacia el que se avanza.
+  const monthIndex = month.getFullYear() * 12 + month.getMonth()
+  const previousMonth = useRef(monthIndex)
+  const direction = useRef('none')
+  if (previousMonth.current !== monthIndex) {
+    direction.current = monthIndex > previousMonth.current ? 'forward' : 'back'
+    previousMonth.current = monthIndex
+  }
+
   return (
     <div className="min-w-0 rounded-2xl border border-white/[0.06] bg-slate-900 p-3 sm:p-5">
       <div className="mb-5 flex items-center justify-between gap-3">
@@ -65,7 +75,13 @@ export default function CalendarMonthGrid({
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-7 gap-0.5 sm:gap-1.5">
+        <div
+          key={monthIndex}
+          className={
+            'grid grid-cols-7 gap-0.5 sm:gap-1.5 finance-page--' +
+            direction.current
+          }
+        >
           {days.map((date, index) => {
             if (!date)
               return (

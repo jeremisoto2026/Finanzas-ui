@@ -676,3 +676,41 @@ html {
     height: auto;
   }
 }
+
+/* ── Barras de progreso: al cambiar de mes se rellenan hasta su nuevo valor ── */
+.rounded-full > [style*='width:'] {
+  transition: width 600ms var(--finance-ease-out);
+}
+
+/* ── Error al guardar: un temblor breve, como al fallar un código ─────────── */
+.finance-shake,
+[aria-modal='true'] [role='alert'] {
+  animation: finance-shake 360ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+@keyframes finance-shake {
+  15%,
+  85% {
+    transform: translateX(-2px);
+  }
+  30%,
+  70% {
+    transform: translateX(4px);
+  }
+  45% {
+    transform: translateX(-5px);
+  }
+  55% {
+    transform: translateX(5px);
+  }
+}
+
+/* ── Avisos que aparecen: bajan desde arriba en vez de saltar ─────────────── */
+.finance-drop-in {
+  animation: finance-drop-in 280ms var(--finance-ease-out);
+}
+@keyframes finance-drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}

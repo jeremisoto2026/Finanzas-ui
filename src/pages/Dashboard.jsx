@@ -168,7 +168,7 @@ export default function Dashboard({ onNavigate, onAdd, pendingCount = 0 }) {
               <button
                 type="button"
                 onClick={() => onNavigate?.('Movimientos pendientes')}
-                className="!mt-4 flex w-full items-center gap-3 rounded-[14px] border border-amber-400/20 bg-amber-400/[0.06] px-3.5 py-3 text-left transition-colors hover:bg-amber-400/[0.1]"
+                className="finance-drop-in !mt-4 flex w-full items-center gap-3 rounded-[14px] border border-amber-400/20 bg-amber-400/[0.06] px-3.5 py-3 text-left transition-colors hover:bg-amber-400/[0.1]"
               >
                 <span className="flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full bg-amber-400 px-1.5 text-xs font-bold tabular-nums text-amber-950">
                   {pendingCount > 99 ? '99+' : pendingCount}

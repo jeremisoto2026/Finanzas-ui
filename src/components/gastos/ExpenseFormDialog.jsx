@@ -1,4 +1,4 @@
-import { Save, Trash2, X } from 'lucide-react'
+import { LoaderCircle, Save, Trash2, X } from 'lucide-react'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import QuickEntryBox from '@/components/gastos/QuickEntryBox'
@@ -203,8 +203,9 @@ export default function ExpenseFormDialog({
         </div>
         {formError && (
           <p
+            key={formError}
             role="alert"
-            className="mt-4 rounded-xl border border-rose-800/50 bg-rose-950/30 px-3 py-2.5 text-sm text-rose-200"
+            className="finance-shake mt-4 rounded-xl border border-rose-800/50 bg-rose-950/30 px-3 py-2.5 text-sm text-rose-200"
           >
             {formError}
           </p>
@@ -233,7 +234,14 @@ export default function ExpenseFormDialog({
             disabled={saving}
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <Save className="h-4 w-4" />
+            {saving ? (
+              <LoaderCircle
+                className="h-4 w-4 animate-spin"
+                aria-hidden="true"
+              />
+            ) : (
+              <Save className="h-4 w-4" aria-hidden="true" />
+            )}
             {saving
               ? 'Guardando…'
               : editingGastoId
