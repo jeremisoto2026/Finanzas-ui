@@ -6,12 +6,10 @@ const darkSurfaces = ['#020617', '#0f172a', '#0f1a2a', '#1e293b']
 const mutedForeground = '#94a3b8'
 
 function luminance(hex) {
-  const values = hex
-    .match(/[a-f0-9]{2}/gi)
-    .map((value) => parseInt(value, 16) / 255)
-  const linear = values.map((value) =>
-    value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4,
-  )
+  const values = hex.match(/[a-f0-9]{2}/gi).map((value) => parseInt(value, 16) / 255)
+  const linear = values.map((value) => (
+    value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+  ))
   return linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722
 }
 

@@ -19,22 +19,8 @@ test('una cuota o pago fijo de la misma categoría no se suma encima del presupu
     month: '2026-12',
     budgets: [{ month: '2026-12', category: 'Alimentación', amount: 200 }],
     expenses: [{ fecha: '2026-12-01', categoria: 'Alimentación', monto: 80 }],
-    fixedPayments: [
-      {
-        activo: true,
-        fechaInicio: '2026-12-10',
-        frecuencia: 'mensual',
-        monto: 40,
-        categoria: 'Alimentación',
-      },
-    ],
-    installmentPlans: [
-      {
-        activo: true,
-        categoria: 'Alimentación',
-        historialCuotas: [{ fecha: '2026-12-15', monto: 30, pagada: false }],
-      },
-    ],
+    fixedPayments: [{ activo: true, fechaInicio: '2026-12-10', frecuencia: 'mensual', monto: 40, categoria: 'Alimentación' }],
+    installmentPlans: [{ activo: true, categoria: 'Alimentación', historialCuotas: [{ fecha: '2026-12-15', monto: 30, pagada: false }] }],
   })
   assert.equal(result.budgetRemaining, 120)
   assert.equal(result.fixedPending, 40)
@@ -45,22 +31,8 @@ test('una cuota o pago fijo de la misma categoría no se suma encima del presupu
 test('obligaciones sin presupuesto de su categoría se añaden aparte', () => {
   const result = calculateMonthForecast({
     month: '2026-12',
-    fixedPayments: [
-      {
-        activo: true,
-        fechaInicio: '2026-12-10',
-        frecuencia: 'mensual',
-        monto: 40,
-        categoria: 'Internet',
-      },
-    ],
-    installmentPlans: [
-      {
-        activo: true,
-        categoria: 'Electrónica',
-        historialCuotas: [{ fecha: '2026-12-15', monto: 30, pagada: false }],
-      },
-    ],
+    fixedPayments: [{ activo: true, fechaInicio: '2026-12-10', frecuencia: 'mensual', monto: 40, categoria: 'Internet' }],
+    installmentPlans: [{ activo: true, categoria: 'Electrónica', historialCuotas: [{ fecha: '2026-12-15', monto: 30, pagada: false }] }],
   })
   assert.equal(result.pendingTotal, 70)
 })
@@ -68,23 +40,8 @@ test('obligaciones sin presupuesto de su categoría se añaden aparte', () => {
 test('no vuelve a contar cuotas pagadas ni pagos fijos ya registrados en el periodo', () => {
   const result = calculateMonthForecast({
     month: '2026-12',
-    fixedPayments: [
-      {
-        activo: true,
-        fechaInicio: '2026-12-10',
-        frecuencia: 'mensual',
-        monto: 40,
-        categoria: 'Internet',
-        historialPagos: [{ periodo: '2026-12-10' }],
-      },
-    ],
-    installmentPlans: [
-      {
-        activo: true,
-        categoria: 'Electrónica',
-        historialCuotas: [{ fecha: '2026-12-15', monto: 30, pagada: true }],
-      },
-    ],
+    fixedPayments: [{ activo: true, fechaInicio: '2026-12-10', frecuencia: 'mensual', monto: 40, categoria: 'Internet', historialPagos: [{ periodo: '2026-12-10' }] }],
+    installmentPlans: [{ activo: true, categoria: 'Electrónica', historialCuotas: [{ fecha: '2026-12-15', monto: 30, pagada: true }] }],
   })
   assert.equal(result.pendingTotal, 0)
 })
@@ -92,29 +49,18 @@ test('no vuelve a contar cuotas pagadas ni pagos fijos ya registrados en el peri
 test('una cuota vinculada a un gasto registrado no vuelve a figurar como pendiente aunque el estado llegue desactualizado', () => {
   const result = calculateMonthForecast({
     month: '2026-12',
-    expenses: [
-      {
-        id: 'expense-1',
+    expenses: [{ id: 'expense-1', fecha: '2026-12-15', categoria: 'Electrónica', monto: 30 }],
+    installmentPlans: [{
+      activo: true,
+      categoria: 'Electrónica',
+      historialCuotas: [{
+        installmentId: 'installment-1',
         fecha: '2026-12-15',
-        categoria: 'Electrónica',
         monto: 30,
-      },
-    ],
-    installmentPlans: [
-      {
-        activo: true,
-        categoria: 'Electrónica',
-        historialCuotas: [
-          {
-            installmentId: 'installment-1',
-            fecha: '2026-12-15',
-            monto: 30,
-            pagada: false,
-            transactionId: 'expense-1',
-          },
-        ],
-      },
-    ],
+        pagada: false,
+        transactionId: 'expense-1',
+      }],
+    }],
   })
   assert.equal(result.installmentPending, 0)
   assert.equal(result.pendingTotal, 0)
@@ -126,18 +72,8 @@ test('las deudas no afectan la previsión mensual', () => {
     budgets: [{ month: '2026-12', category: 'Alimentación', amount: 200 }],
     expenses: [{ fecha: '2026-12-01', categoria: 'Alimentación', monto: 80 }],
     debts: [
-      {
-        direction: 'payable',
-        status: 'active',
-        dueOn: '2026-12-10',
-        outstandingAmount: 450,
-      },
-      {
-        direction: 'receivable',
-        status: 'active',
-        dueOn: '2026-12-12',
-        outstandingAmount: 30,
-      },
+      { direction: 'payable', status: 'active', dueOn: '2026-12-10', outstandingAmount: 450 },
+      { direction: 'receivable', status: 'active', dueOn: '2026-12-12', outstandingAmount: 30 },
     ],
   })
   assert.equal(result.pendingTotal, 120)
@@ -146,13 +82,7 @@ test('las deudas no afectan la previsión mensual', () => {
 
 test('marcar un pago fijo como pagado mueve el importe de pendiente a registrado sin duplicarlo', () => {
   const budgets = [{ month: '2026-12', category: 'Vivienda', amount: 40 }]
-  const fixedPayment = {
-    activo: true,
-    fechaInicio: '2026-12-10',
-    frecuencia: 'mensual',
-    monto: 40,
-    categoria: 'Vivienda',
-  }
+  const fixedPayment = { activo: true, fechaInicio: '2026-12-10', frecuencia: 'mensual', monto: 40, categoria: 'Vivienda' }
 
   const before = calculateMonthForecast({
     month: '2026-12',
@@ -162,27 +92,16 @@ test('marcar un pago fijo como pagado mueve el importe de pendiente a registrado
   const after = calculateMonthForecast({
     month: '2026-12',
     budgets,
-    expenses: [
-      {
-        id: 'fixed-expense-1',
-        fecha: '2026-12-10',
-        categoria: 'Vivienda',
+    expenses: [{ id: 'fixed-expense-1', fecha: '2026-12-10', categoria: 'Vivienda', monto: 40 }],
+    fixedPayments: [{
+      ...fixedPayment,
+      historialPagos: [{
+        periodo: '2026-12-10',
+        vencimiento: '2026-12-10',
         monto: 40,
-      },
-    ],
-    fixedPayments: [
-      {
-        ...fixedPayment,
-        historialPagos: [
-          {
-            periodo: '2026-12-10',
-            vencimiento: '2026-12-10',
-            monto: 40,
-            transactionId: 'fixed-expense-1',
-          },
-        ],
-      },
-    ],
+        transactionId: 'fixed-expense-1',
+      }],
+    }],
   })
 
   assert.equal(before.pendingTotal, 40)
@@ -196,14 +115,7 @@ test('marcar una cuota como pagada mueve el importe de pendiente a registrado si
   const plan = {
     activo: true,
     categoria: 'Electrónica',
-    historialCuotas: [
-      {
-        installmentId: 'installment-1',
-        fecha: '2026-12-15',
-        monto: 30,
-        pagada: false,
-      },
-    ],
+    historialCuotas: [{ installmentId: 'installment-1', fecha: '2026-12-15', monto: 30, pagada: false }],
   }
 
   const before = calculateMonthForecast({
@@ -214,28 +126,17 @@ test('marcar una cuota como pagada mueve el importe de pendiente a registrado si
   const after = calculateMonthForecast({
     month: '2026-12',
     budgets,
-    expenses: [
-      {
-        id: 'installment-expense-1',
+    expenses: [{ id: 'installment-expense-1', fecha: '2026-12-15', categoria: 'Electrónica', monto: 30 }],
+    installmentPlans: [{
+      ...plan,
+      historialCuotas: [{
+        installmentId: 'installment-1',
         fecha: '2026-12-15',
-        categoria: 'Electrónica',
         monto: 30,
-      },
-    ],
-    installmentPlans: [
-      {
-        ...plan,
-        historialCuotas: [
-          {
-            installmentId: 'installment-1',
-            fecha: '2026-12-15',
-            monto: 30,
-            pagada: true,
-            transactionId: 'installment-expense-1',
-          },
-        ],
-      },
-    ],
+        pagada: true,
+        transactionId: 'installment-expense-1',
+      }],
+    }],
   })
 
   assert.equal(before.pendingTotal, 30)
@@ -243,3 +144,4 @@ test('marcar una cuota como pagada mueve el importe de pendiente a registrado si
   assert.equal(after.pendingTotal, 0)
   assert.equal(0 + before.pendingTotal, 30 + after.pendingTotal)
 })
+

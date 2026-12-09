@@ -41,9 +41,7 @@ test('scrubEvent elimina usuario, migas, extra y cabeceras', () => {
           type: 'Error',
           value: 'Saldo 2.000,00 € insuficiente',
           stacktrace: {
-            frames: [
-              { abs_path: 'https://app.example.com/a.js?x=1', vars: { a: 1 } },
-            ],
+            frames: [{ abs_path: 'https://app.example.com/a.js?x=1', vars: { a: 1 } }],
           },
         },
       ],
@@ -57,24 +55,15 @@ test('scrubEvent elimina usuario, migas, extra y cabeceras', () => {
   assert.deepEqual(clean.request, { url: 'https://app.example.com/x' })
   assert.doesNotMatch(clean.message, /50,00/)
   assert.doesNotMatch(clean.exception.values[0].value, /2\.000,00/)
-  assert.equal(
-    clean.exception.values[0].stacktrace.frames[0].abs_path,
-    'https://app.example.com/a.js',
-  )
+  assert.equal(clean.exception.values[0].stacktrace.frames[0].abs_path, 'https://app.example.com/a.js')
   assert.equal(clean.exception.values[0].stacktrace.frames[0].vars, undefined)
   assert.ok(event.user, 'no modifica el evento original')
 })
 
 test('el aviso de errores solo se activa con DSN y sin datos personales', () => {
   const source = [
-    readFileSync(
-      new URL('../src/lib/error-reporting.js', import.meta.url),
-      'utf8',
-    ),
-    readFileSync(
-      new URL('../src/lib/error-reporting-sdk.js', import.meta.url),
-      'utf8',
-    ),
+    readFileSync(new URL('../src/lib/error-reporting.js', import.meta.url), 'utf8'),
+    readFileSync(new URL('../src/lib/error-reporting-sdk.js', import.meta.url), 'utf8'),
   ].join(' ')
   assert.match(source, /if \(!dsn\) return null/)
   assert.match(source, /beforeBreadcrumb: \(\) => null/)
@@ -88,9 +77,7 @@ test('el aviso de errores solo se activa con DSN y sin datos personales', () => 
 })
 
 test('la CSP permite enviar errores solo a Sentry', () => {
-  const vercel = JSON.parse(
-    readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'),
-  )
+  const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'))
   const csp = vercel.headers
     .flatMap((entry) => entry.headers)
     .find((header) => header.key === 'Content-Security-Policy').value
@@ -99,8 +86,7 @@ test('la CSP permite enviar errores solo a Sentry', () => {
 })
 
 test('sin DSN no se carga Sentry y reportError no hace nada', async () => {
-  const { initErrorReporting, reportError } =
-    await import('../src/lib/error-reporting.js')
+  const { initErrorReporting, reportError } = await import('../src/lib/error-reporting.js')
   assert.equal(initErrorReporting({ dsn: '' }), null)
   assert.equal(initErrorReporting(), null)
   assert.doesNotThrow(() => reportError(new Error('x')))

@@ -3,55 +3,13 @@ import assert from 'node:assert/strict'
 import { summarizeDebtsForMonth } from '../src/lib/dashboard-debts.js'
 
 const debts = [
-  {
-    id: 'a',
-    direction: 'payable',
-    outstandingAmount: 100.1,
-    dueOn: '2026-12-20',
-    status: 'open',
-  },
-  {
-    id: 'b',
-    direction: 'payable',
-    outstandingAmount: 50.2,
-    dueOn: '2026-11-10',
-    status: 'partially_settled',
-  },
-  {
-    id: 'c',
-    direction: 'payable',
-    outstandingAmount: 999,
-    dueOn: null,
-    status: 'open',
-  },
-  {
-    id: 'd',
-    direction: 'payable',
-    outstandingAmount: 80,
-    dueOn: '2027-01-05',
-    status: 'open',
-  },
-  {
-    id: 'e',
-    direction: 'payable',
-    outstandingAmount: 70,
-    dueOn: '2026-12-02',
-    status: 'settled',
-  },
-  {
-    id: 'f',
-    direction: 'receivable',
-    outstandingAmount: 30,
-    dueOn: '2026-12-15',
-    status: 'open',
-  },
-  {
-    id: 'g',
-    direction: 'receivable',
-    outstandingAmount: 0,
-    dueOn: '2026-12-15',
-    status: 'open',
-  },
+  { id: 'a', direction: 'payable', outstandingAmount: 100.1, dueOn: '2026-12-20', status: 'open' },
+  { id: 'b', direction: 'payable', outstandingAmount: 50.2, dueOn: '2026-11-10', status: 'partially_settled' },
+  { id: 'c', direction: 'payable', outstandingAmount: 999, dueOn: null, status: 'open' },
+  { id: 'd', direction: 'payable', outstandingAmount: 80, dueOn: '2027-01-05', status: 'open' },
+  { id: 'e', direction: 'payable', outstandingAmount: 70, dueOn: '2026-12-02', status: 'settled' },
+  { id: 'f', direction: 'receivable', outstandingAmount: 30, dueOn: '2026-12-15', status: 'open' },
+  { id: 'g', direction: 'receivable', outstandingAmount: 0, dueOn: '2026-12-15', status: 'open' },
 ]
 
 test('suma en céntimos las deudas del mes actual e incluye las vencidas pendientes', () => {
@@ -76,27 +34,11 @@ test('ignora deudas sin fecha, saldadas o sin importe pendiente', () => {
 })
 
 test('las deudas sin fecha se separan y no cuentan en el mes', () => {
-  const summary = summarizeDebtsForMonth(
-    [
-      ...debts,
-      {
-        id: 'h',
-        direction: 'receivable',
-        outstandingAmount: 80.05,
-        dueOn: '',
-        status: 'open',
-      },
-      {
-        id: 'i',
-        direction: 'payable',
-        outstandingAmount: 1,
-        dueOn: null,
-        status: 'settled',
-      },
-    ],
-    '2026-12',
-    '2026-12-06',
-  )
+  const summary = summarizeDebtsForMonth([
+    ...debts,
+    { id: 'h', direction: 'receivable', outstandingAmount: 80.05, dueOn: '', status: 'open' },
+    { id: 'i', direction: 'payable', outstandingAmount: 1, dueOn: null, status: 'settled' },
+  ], '2026-12', '2026-12-06')
   assert.equal(summary.undatedPayable, 999)
   assert.equal(summary.undatedPayableCount, 1)
   assert.equal(summary.undatedReceivable, 80.05)

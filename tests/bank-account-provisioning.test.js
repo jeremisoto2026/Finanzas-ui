@@ -7,35 +7,10 @@ import {
 } from '../src/lib/bank-account-provisioning.js'
 
 const accounts = [
-  {
-    id: 'bbva-id',
-    name: 'BBVA',
-    institution: 'BBVA',
-    is_active: true,
-    opening_balance: 125.5,
-    balance: 310.75,
-  },
-  {
-    id: 'revolut-id',
-    name: 'Revolut',
-    institution: 'Revolut',
-    is_active: true,
-    opening_balance: 284,
-  },
-  {
-    id: 'cash-id',
-    name: 'Efectivo',
-    institution: null,
-    is_active: true,
-    opening_balance: 40,
-  },
-  {
-    id: 'bank-old-id',
-    name: 'Cuenta principal',
-    institution: 'CaixaBank',
-    is_active: false,
-    opening_balance: 73,
-  },
+  { id: 'bbva-id', name: 'BBVA', institution: 'BBVA', is_active: true, opening_balance: 125.5, balance: 310.75 },
+  { id: 'revolut-id', name: 'Revolut', institution: 'Revolut', is_active: true, opening_balance: 284 },
+  { id: 'cash-id', name: 'Efectivo', institution: null, is_active: true, opening_balance: 40 },
+  { id: 'bank-old-id', name: 'Cuenta principal', institution: 'CaixaBank', is_active: false, opening_balance: 73 },
 ]
 
 test('BBVA y Revolut reutilizan sus cuentas manuales y no proponen duplicados', () => {
@@ -59,15 +34,7 @@ test('BBVA y Revolut reutilizan sus cuentas manuales y no proponen duplicados', 
 test('el plan conserva el saldo actual calculado para prellenar la cuenta reutilizada', () => {
   const plan = buildBankAccountProvisioningPlan({
     apps: [{ packageName: 'com.bbva.bbvacontigo', label: 'BBVA' }],
-    accounts: [
-      {
-        id: 'bbva-id',
-        name: 'BBVA',
-        institution: 'BBVA',
-        balance: 742.35,
-        isActive: true,
-      },
-    ],
+    accounts: [{ id: 'bbva-id', name: 'BBVA', institution: 'BBVA', balance: 742.35, isActive: true }],
   })
 
   assert.equal(plan[0].account.balance, 742.35)
@@ -87,12 +54,7 @@ test('una vinculación existente tiene prioridad sobre los nombres de las cuenta
 
 test('reutiliza una coincidencia única por entidad incluso si la cuenta está inactiva', () => {
   const plan = buildBankAccountProvisioningPlan({
-    apps: [
-      {
-        packageName: 'es.lacaixa.mobile.android.newwapicon',
-        label: 'CaixaBank',
-      },
-    ],
+    apps: [{ packageName: 'es.lacaixa.mobile.android.newwapicon', label: 'CaixaBank' }],
     accounts,
   })
 
@@ -113,13 +75,10 @@ test('crea el descriptor bancario de otras apps financieras autorizadas', () => 
 })
 
 test('no convierte apps desconocidas en fuentes financieras sin autorización', () => {
-  assert.equal(
-    getBankAppDescriptor({
-      packageName: 'com.example.social',
-      label: 'Social',
-    }),
-    null,
-  )
+  assert.equal(getBankAppDescriptor({
+    packageName: 'com.example.social',
+    label: 'Social',
+  }), null)
   const plan = buildBankAccountProvisioningPlan({
     apps: [{ packageName: 'com.example.social', label: 'Social' }],
     accounts,
@@ -130,8 +89,5 @@ test('no convierte apps desconocidas en fuentes financieras sin autorización', 
 test('los identificadores de origen mantienen compatibilidad con BBVA y Revolut', () => {
   assert.equal(bankSourceKeyForPackage('com.bbva.bbvacontigo'), 'bbva')
   assert.equal(bankSourceKeyForPackage('com.revolut.revolut'), 'revolut')
-  assert.equal(
-    bankSourceKeyForPackage('com.example.bank'),
-    'android:com.example.bank',
-  )
+  assert.equal(bankSourceKeyForPackage('com.example.bank'), 'android:com.example.bank')
 })

@@ -10,18 +10,7 @@ test('accepts positive euro amounts with dot or comma decimals', () => {
 })
 
 test('rejects blank, zero, negative and malformed income amounts', () => {
-  for (const value of [
-    '',
-    ' ',
-    null,
-    undefined,
-    '0',
-    '0,00',
-    '-5',
-    '12,345',
-    'abc',
-    '1.2.3',
-  ]) {
+  for (const value of ['', ' ', null, undefined, '0', '0,00', '-5', '12,345', 'abc', '1.2.3']) {
     assert.equal(parsePositiveIncomeAmount(value), null, String(value))
   }
 })

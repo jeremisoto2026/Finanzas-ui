@@ -1,9 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {
-  fetchAllSupabaseRows,
-  SUPABASE_PAGE_SIZE,
-} from '../server/supabase-pagination.js'
+import { fetchAllSupabaseRows, SUPABASE_PAGE_SIZE } from '../server/supabase-pagination.js'
 
 function queryForRows(rows, ranges, error = null) {
   return () => ({
@@ -22,11 +19,7 @@ test('fetchAllSupabaseRows recupera más de 1000 filas sin truncar ni duplicar',
 
   assert.equal(result.length, 2505)
   assert.deepEqual(result, rows)
-  assert.deepEqual(ranges, [
-    [0, 999],
-    [1000, 1999],
-    [2000, 2999],
-  ])
+  assert.deepEqual(ranges, [[0, 999], [1000, 1999], [2000, 2999]])
 })
 
 test('fetchAllSupabaseRows hace una sola consulta cuando hay menos de una página', async () => {
@@ -50,15 +43,9 @@ test('fetchAllSupabaseRows conserva el error de Supabase', async () => {
 
 test('fetchAllSupabaseRows valida límites para evitar bucles sin fin', async () => {
   assert.equal(SUPABASE_PAGE_SIZE, 1000)
+  await assert.rejects(fetchAllSupabaseRows(() => ({}), { pageSize: 0 }), RangeError)
   await assert.rejects(
-    fetchAllSupabaseRows(() => ({}), { pageSize: 0 }),
-    RangeError,
-  )
-  await assert.rejects(
-    fetchAllSupabaseRows(queryForRows([{ id: 1 }], []), {
-      pageSize: 1,
-      maxPages: 1,
-    }),
+    fetchAllSupabaseRows(queryForRows([{ id: 1 }], []), { pageSize: 1, maxPages: 1 }),
     /límite de páginas/,
   )
 })

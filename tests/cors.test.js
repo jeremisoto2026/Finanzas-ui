@@ -7,28 +7,18 @@ function createResponse() {
     headers: {},
     statusCode: 200,
     ended: false,
-    setHeader(name, value) {
-      this.headers[name.toLowerCase()] = value
-    },
-    status(code) {
-      this.statusCode = code
-      return this
-    },
-    end() {
-      this.ended = true
-    },
+    setHeader(name, value) { this.headers[name.toLowerCase()] = value },
+    status(code) { this.statusCode = code; return this },
+    end() { this.ended = true },
   }
 }
 
 test('allows Capacitor Android origin and handles preflight', () => {
   const res = createResponse()
-  const handled = handleCors(
-    {
-      method: 'OPTIONS',
-      headers: { origin: 'https://localhost' },
-    },
-    res,
-  )
+  const handled = handleCors({
+    method: 'OPTIONS',
+    headers: { origin: 'https://localhost' },
+  }, res)
 
   assert.equal(handled, true)
   assert.equal(res.statusCode, 204)
@@ -39,13 +29,10 @@ test('allows Capacitor Android origin and handles preflight', () => {
 
 test('rejects unknown origins without reflecting them', () => {
   const res = createResponse()
-  const handled = handleCors(
-    {
-      method: 'GET',
-      headers: { origin: 'https://untrusted.example' },
-    },
-    res,
-  )
+  const handled = handleCors({
+    method: 'GET',
+    headers: { origin: 'https://untrusted.example' },
+  }, res)
 
   assert.equal(handled, true)
   assert.equal(res.statusCode, 403)
@@ -61,44 +48,15 @@ test('allows exact and constrained wildcard origins configured by environment', 
 
   try {
     const exact = createResponse()
-    handleCors(
-      {
-        method: 'GET',
-        headers: { origin: 'https://finanzas-ui-preview.vercel.app' },
-      },
-      exact,
-    )
-    assert.equal(
-      exact.headers['access-control-allow-origin'],
-      'https://finanzas-ui-preview.vercel.app',
-    )
+    handleCors({ method: 'GET', headers: { origin: 'https://finanzas-ui-preview.vercel.app' } }, exact)
+    assert.equal(exact.headers['access-control-allow-origin'], 'https://finanzas-ui-preview.vercel.app')
 
     const preview = createResponse()
-    handleCors(
-      {
-        method: 'GET',
-        headers: {
-          origin:
-            'https://finanzas-git-feature-jeremis-projects-53da5f18.vercel.app',
-        },
-      },
-      preview,
-    )
-    assert.equal(
-      preview.headers['access-control-allow-origin'],
-      'https://finanzas-git-feature-jeremis-projects-53da5f18.vercel.app',
-    )
+    handleCors({ method: 'GET', headers: { origin: 'https://finanzas-git-feature-jeremis-projects-53da5f18.vercel.app' } }, preview)
+    assert.equal(preview.headers['access-control-allow-origin'], 'https://finanzas-git-feature-jeremis-projects-53da5f18.vercel.app')
 
     const otherProject = createResponse()
-    const handled = handleCors(
-      {
-        method: 'GET',
-        headers: {
-          origin: 'https://finanzas-git-feature-other-project.vercel.app',
-        },
-      },
-      otherProject,
-    )
+    const handled = handleCors({ method: 'GET', headers: { origin: 'https://finanzas-git-feature-other-project.vercel.app' } }, otherProject)
     assert.equal(handled, true)
     assert.equal(otherProject.statusCode, 403)
   } finally {

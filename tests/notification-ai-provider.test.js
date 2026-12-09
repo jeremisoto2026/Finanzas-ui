@@ -10,30 +10,22 @@ function installProviderMock(t, replies, delayMs = 0) {
   const previousFetch = globalThis.fetch
   const previousDeno = globalThis.Deno
   let calls = 0
-  globalThis.Deno = {
-    env: {
-      get: (name) =>
-        ({
-          CLOUDFLARE_ACCOUNT_ID: 'test-account',
-          CLOUDFLARE_API_TOKEN: 'test-token',
-        })[name],
-    },
-  }
+  globalThis.Deno = { env: { get: (name) => ({
+    CLOUDFLARE_ACCOUNT_ID: 'test-account',
+    CLOUDFLARE_API_TOKEN: 'test-token',
+  })[name] } }
   globalThis.fetch = async (_url, options) => {
     calls += 1
     if (delayMs > 0) {
       await new Promise((resolve) => setTimeout(resolve, delayMs))
     }
     const reply = replies[Math.min(calls - 1, replies.length - 1)]
-    return new Response(
-      JSON.stringify({
-        result: { response: JSON.stringify(reply) },
-      }),
-      {
-        status: 200,
-        headers: { 'content-type': 'application/json' },
-      },
-    )
+    return new Response(JSON.stringify({
+      result: { response: JSON.stringify(reply) },
+    }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    })
   }
   t.after(() => {
     globalThis.fetch = previousFetch
@@ -97,11 +89,7 @@ test('merchant fallback makes a second fetch only when notification AI has no ca
       confidence: 0.9,
       evidence: 'Compra realizada 12,50 EUR',
     },
-    {
-      category: 'Alimentación',
-      confidence: 0.8,
-      evidence: 'Tienda desconocida',
-    },
+    { category: 'Alimentación', confidence: 0.8, evidence: 'Tienda desconocida' },
   ])
   const analysis = await classifyBankNotificationWithCloudflare({
     notificationText: 'Compra realizada 12,50 EUR en TIENDA DESCONOCIDA',

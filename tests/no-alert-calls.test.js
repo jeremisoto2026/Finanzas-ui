@@ -10,15 +10,11 @@ const sourceExtensions = /\.(?:[cm]?js|jsx|ts|tsx)$/
 
 async function listSourceFiles(directory) {
   const entries = await readdir(directory, { withFileTypes: true })
-  const nested = await Promise.all(
-    entries.map(async (entry) => {
-      const fullPath = resolve(directory, entry.name)
-      if (entry.isDirectory()) return listSourceFiles(fullPath)
-      return entry.isFile() && sourceExtensions.test(entry.name)
-        ? [fullPath]
-        : []
-    }),
-  )
+  const nested = await Promise.all(entries.map(async (entry) => {
+    const fullPath = resolve(directory, entry.name)
+    if (entry.isDirectory()) return listSourceFiles(fullPath)
+    return entry.isFile() && sourceExtensions.test(entry.name) ? [fullPath] : []
+  }))
   return nested.flat()
 }
 

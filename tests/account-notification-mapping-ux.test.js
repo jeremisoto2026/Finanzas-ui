@@ -9,24 +9,15 @@ import {
 
 test('el selector evita repetir la institución si coincide con la cuenta o la app', () => {
   assert.equal(
-    getAccountOptionLabel(
-      { name: 'Revolut', institution: 'Revolut' },
-      'Revolut',
-    ),
+    getAccountOptionLabel({ name: 'Revolut', institution: 'Revolut' }, 'Revolut'),
     'Revolut',
   )
   assert.equal(
-    getAccountOptionLabel(
-      { name: 'Cuenta diaria', institution: 'Revolut' },
-      'Revolut',
-    ),
+    getAccountOptionLabel({ name: 'Cuenta diaria', institution: 'Revolut' }, 'Revolut'),
     'Cuenta diaria',
   )
   assert.equal(
-    getAccountOptionLabel(
-      { name: 'Revolut', institution: 'Revolut Bank UAB' },
-      'Revolut',
-    ),
+    getAccountOptionLabel({ name: 'Revolut', institution: 'Revolut Bank UAB' }, 'Revolut'),
     'Revolut',
   )
   assert.equal(
@@ -34,10 +25,7 @@ test('el selector evita repetir la institución si coincide con la cuenta o la a
     'BBVA',
   )
   assert.equal(
-    getAccountOptionLabel(
-      { name: 'Cuenta de ahorros', institution: 'BBVA' },
-      'Revolut',
-    ),
+    getAccountOptionLabel({ name: 'Cuenta de ahorros', institution: 'BBVA' }, 'Revolut'),
     'Cuenta de ahorros · BBVA',
   )
 })
@@ -45,10 +33,7 @@ test('el selector evita repetir la institución si coincide con la cuenta o la a
 test('conserva la cuenta ya vinculada cuando sigue activa', () => {
   assert.deepEqual(
     getAccountMappingSuggestion(
-      [
-        { id: 'a', name: 'Cuenta diaria' },
-        { id: 'b', name: 'Revolut' },
-      ],
+      [{ id: 'a', name: 'Cuenta diaria' }, { id: 'b', name: 'Revolut' }],
       [{ source_app: 'revolut', account_id: 'a', is_active: true }],
       'revolut',
       'Revolut',
@@ -60,10 +45,7 @@ test('conserva la cuenta ya vinculada cuando sigue activa', () => {
 test('preselecciona una cuenta cuyo nombre o institución coincide con la app', () => {
   assert.deepEqual(
     getAccountMappingSuggestion(
-      [
-        { id: 'a', name: 'Revolut', institution: 'Revolut' },
-        { id: 'b', name: 'BBVA' },
-      ],
+      [{ id: 'a', name: 'Revolut', institution: 'Revolut' }, { id: 'b', name: 'BBVA' }],
       [],
       'revolut',
       'Revolut',
@@ -72,10 +54,7 @@ test('preselecciona una cuenta cuyo nombre o institución coincide con la app', 
   )
   assert.deepEqual(
     getAccountMappingSuggestion(
-      [
-        { id: 'a', name: 'Cuenta principal', institution: 'BBVA' },
-        { id: 'b', name: 'Revolut' },
-      ],
+      [{ id: 'a', name: 'Cuenta principal', institution: 'BBVA' }, { id: 'b', name: 'Revolut' }],
       [],
       'bbva',
       'BBVA',
@@ -86,12 +65,7 @@ test('preselecciona una cuenta cuyo nombre o institución coincide con la app', 
 
 test('preselecciona la única cuenta activa disponible', () => {
   assert.deepEqual(
-    getAccountMappingSuggestion(
-      [{ id: 'only', name: 'Mi cuenta' }],
-      [],
-      'revolut',
-      'Revolut',
-    ),
+    getAccountMappingSuggestion([{ id: 'only', name: 'Mi cuenta' }], [], 'revolut', 'Revolut'),
     { accountId: 'only', reason: 'single' },
   )
 })
@@ -99,10 +73,7 @@ test('preselecciona la única cuenta activa disponible', () => {
 test('no adivina entre varias cuentas si no hay una coincidencia única', () => {
   assert.deepEqual(
     getAccountMappingSuggestion(
-      [
-        { id: 'a', name: 'Cuenta diaria' },
-        { id: 'b', name: 'Ahorros' },
-      ],
+      [{ id: 'a', name: 'Cuenta diaria' }, { id: 'b', name: 'Ahorros' }],
       [],
       'revolut',
       'Revolut',
@@ -111,10 +82,7 @@ test('no adivina entre varias cuentas si no hay una coincidencia única', () => 
   )
   assert.deepEqual(
     getAccountMappingSuggestion(
-      [
-        { id: 'a', name: 'Revolut' },
-        { id: 'b', name: 'Revolut ahorro', institution: 'Revolut' },
-      ],
+      [{ id: 'a', name: 'Revolut' }, { id: 'b', name: 'Revolut ahorro', institution: 'Revolut' }],
       [],
       'revolut',
       'Revolut',
@@ -125,10 +93,7 @@ test('no adivina entre varias cuentas si no hay una coincidencia única', () => 
 
 test('la comparación de instituciones tolera espacios y diferencias de mayúsculas', () => {
   assert.equal(
-    getAccountOptionLabel(
-      { name: 'Mi cuenta', institution: '  REVOLUT   ' },
-      'Revolut',
-    ),
+    getAccountOptionLabel({ name: 'Mi cuenta', institution: '  REVOLUT   ' }, 'Revolut'),
     'Mi cuenta',
   )
   assert.deepEqual(
@@ -143,22 +108,10 @@ test('la comparación de instituciones tolera espacios y diferencias de mayúscu
 })
 
 test('la coincidencia exacta del nombre ignora mayúsculas y espacios extra', () => {
-  assert.equal(
-    isExactAccountNameMatch({ name: '  rEvOlUt   ' }, 'Revolut'),
-    true,
-  )
+  assert.equal(isExactAccountNameMatch({ name: '  rEvOlUt   ' }, 'Revolut'), true)
   assert.equal(isExactAccountNameMatch({ name: 'BBVA' }, '  bbva  '), true)
-  assert.equal(
-    isExactAccountNameMatch({ name: 'Cuenta Revolut' }, 'Revolut'),
-    false,
-  )
-  assert.equal(
-    isExactAccountNameMatch(
-      { name: 'Cuenta diaria', institution: 'Revolut' },
-      'Revolut',
-    ),
-    false,
-  )
+  assert.equal(isExactAccountNameMatch({ name: 'Cuenta Revolut' }, 'Revolut'), false)
+  assert.equal(isExactAccountNameMatch({ name: 'Cuenta diaria', institution: 'Revolut' }, 'Revolut'), false)
 })
 
 test('prioriza el nombre exacto aunque otra cuenta coincida solo por institución', () => {
@@ -180,16 +133,10 @@ test('la coincidencia por nombre funciona también con fuentes bancarias futuras
   const source = 'banco_nuevo'
   const sourceLabel = getBankSourceLabel(source)
   assert.equal(sourceLabel, 'Banco Nuevo')
-  assert.equal(
-    isExactAccountNameMatch({ name: ' BANCO   NUEVO ' }, sourceLabel),
-    true,
-  )
+  assert.equal(isExactAccountNameMatch({ name: ' BANCO   NUEVO ' }, sourceLabel), true)
   assert.deepEqual(
     getAccountMappingSuggestion(
-      [
-        { id: 'future-bank', name: 'Banco Nuevo' },
-        { id: 'savings', name: 'Ahorros' },
-      ],
+      [{ id: 'future-bank', name: 'Banco Nuevo' }, { id: 'savings', name: 'Ahorros' }],
       [],
       source,
       sourceLabel,

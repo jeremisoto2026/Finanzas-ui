@@ -1,9 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {
-  calculateAvailableBalance,
-  sumMoneyBy,
-} from '../src/lib/finance-core.js'
+import { calculateAvailableBalance, sumMoneyBy } from '../src/lib/finance-core.js'
 
 test('solo las reservas activas reducen el dinero libre de una cuenta', () => {
   const reservations = [
@@ -25,9 +22,9 @@ test('las reservas se agrupan por moneda y nunca se mezclan EUR y USD', () => {
     sumMoneyBy(
       reservations.filter((item) => item.status === 'active'),
       (item) => item.currencyCode,
-      (item) => item.amount,
+      (item) => item.amount
     ),
-    { EUR: 50, USD: 20 },
+    { EUR: 50, USD: 20 }
   )
 })
 

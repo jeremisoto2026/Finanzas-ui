@@ -1,3 +1,4 @@
+
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'vite'
@@ -23,12 +24,8 @@ test('el adaptador local de Vercel enruta las APIs de gastos e ingresos y proteg
       for (const method of ['GET', 'POST']) {
         const response = await fetch(baseUrl + route, {
           method,
-          headers:
-            method === 'POST' ? { 'Content-Type': 'application/json' } : {},
-          body:
-            method === 'POST'
-              ? JSON.stringify({ concepto: 'No debe guardarse' })
-              : undefined,
+          headers: method === 'POST' ? { 'Content-Type': 'application/json' } : {},
+          body: method === 'POST' ? JSON.stringify({ concepto: 'No debe guardarse' }) : undefined,
         })
         assert.equal(response.status, 401, route + ' ' + method)
         const payload = await response.json()

@@ -36,35 +36,22 @@ test('marca la meta alcanzada y la fecha vencida', () => {
 })
 
 test('guarda la meta con la función de la base de datos', async () => {
-  const { saveReservationGoal } =
-    await import('../src/lib/reservation-goals.js')
+  const { saveReservationGoal } = await import('../src/lib/reservation-goals.js')
   const calls = []
   const supabase = {
     rpc: async (name, args) => {
       calls.push({ name, args })
-      return {
-        data: [{ id: 'r1', goal_amount: '1500.00', goal_date: null }],
-        error: null,
-      }
+      return { data: [{ id: 'r1', goal_amount: '1500.00', goal_date: null }], error: null }
     },
   }
-  const saved = await saveReservationGoal(supabase, {
-    id: 'r1',
-    goalAmount: 1500,
-    goalDate: '',
-  })
+  const saved = await saveReservationGoal(supabase, { id: 'r1', goalAmount: 1500, goalDate: '' })
   assert.deepEqual(calls[0], {
     name: 'set_reservation_goal',
     args: { p_reservation_id: 'r1', p_goal_amount: 1500, p_goal_date: null },
   })
   assert.deepEqual(saved, { goalAmount: 1500, goalDate: null })
 
-  const failing = {
-    rpc: async () => ({
-      data: null,
-      error: { message: 'No se encontró esa reserva.' },
-    }),
-  }
+  const failing = { rpc: async () => ({ data: null, error: { message: 'No se encontró esa reserva.' } }) }
   await assert.rejects(
     saveReservationGoal(failing, { id: 'x', goalAmount: null }),
     /No se encontró esa reserva/,

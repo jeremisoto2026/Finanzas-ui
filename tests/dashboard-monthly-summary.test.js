@@ -1,10 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {
-  calculateMonthlySummary,
-  getMadridMonth,
-  sumMovementsForMonth,
-} from '../src/lib/dashboard-monthly-summary.js'
+import { calculateMonthlySummary, getMadridMonth, sumMovementsForMonth } from '../src/lib/dashboard-monthly-summary.js'
 
 test('suma únicamente movimientos del mes seleccionado y redondea a céntimos', () => {
   const expenses = [
@@ -31,21 +27,15 @@ test('calcula ingresos menos gastos sin alterar los importes de las cuentas', ()
 test('un mes sin movimientos devuelve totales cero y el mes de Madrid usa Europe/Madrid', () => {
   assert.deepEqual(
     calculateMonthlySummary({ expenses: [], incomes: [], month: '2026-10' }),
-    { expenses: 0, incomes: 0, net: 0 },
+    { expenses: 0, incomes: 0, net: 0 }
   )
   assert.match(getMadridMonth(new Date('2026-12-02T12:00:00Z')), /^2026-12$/)
 })
 
 test('no mezcla gastos ni ingresos de otros meses', () => {
   const result = calculateMonthlySummary({
-    expenses: [
-      { fecha: '2026-11-30', monto: 40 },
-      { fecha: '2026-12-01', monto: 10 },
-    ],
-    incomes: [
-      { fecha: '2026-11-20', monto: 50 },
-      { fecha: '2026-12-04', monto: 15 },
-    ],
+    expenses: [{ fecha: '2026-11-30', monto: 40 }, { fecha: '2026-12-01', monto: 10 }],
+    incomes: [{ fecha: '2026-11-20', monto: 50 }, { fecha: '2026-12-04', monto: 15 }],
     month: '2026-12',
   })
 
@@ -53,8 +43,9 @@ test('no mezcla gastos ni ingresos de otros meses', () => {
 })
 
 test('compara el gasto con el mes anterior hasta el mismo día', async () => {
-  const { compareWithPreviousMonth } =
-    await import('../src/lib/dashboard-monthly-summary.js')
+  const { compareWithPreviousMonth } = await import(
+    '../src/lib/dashboard-monthly-summary.js'
+  )
   const expenses = [
     { fecha: '2026-11-03', monto: 100 },
     { fecha: '2026-11-25', monto: 400 },
@@ -62,27 +53,16 @@ test('compara el gasto con el mes anterior hasta el mismo día', async () => {
     { fecha: '2026-12-05', monto: 69.5 },
   ]
   const today = new Date('2026-12-07T10:00:00Z')
-  const current = compareWithPreviousMonth({
-    expenses,
-    month: '2026-12',
-    today,
-  })
+  const current = compareWithPreviousMonth({ expenses, month: '2026-12', today })
   assert.equal(current.partial, true)
   assert.equal(current.previousCents, 10000)
   assert.equal(current.currentCents, 12000)
   assert.equal(current.changePercent, 20)
 
-  const past = compareWithPreviousMonth({
-    expenses,
-    month: '2026-12',
-    today: new Date('2027-01-15T10:00:00Z'),
-  })
+  const past = compareWithPreviousMonth({ expenses, month: '2026-12', today: new Date('2027-01-15T10:00:00Z') })
   assert.equal(past.partial, false)
   assert.equal(past.previousCents, 50000)
   assert.equal(past.changePercent, -76)
 
-  assert.equal(
-    compareWithPreviousMonth({ expenses, month: '2026-11', today }),
-    null,
-  )
+  assert.equal(compareWithPreviousMonth({ expenses, month: '2026-11', today }), null)
 })
