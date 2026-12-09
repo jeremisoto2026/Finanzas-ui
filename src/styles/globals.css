@@ -1135,3 +1135,41 @@ html {
     animation: none;
   }
 }
+
+/* ── Barra superior al bajar: se compacta sin mover el contenido ──────────── */
+.app-topbar {
+  transition:
+    box-shadow 240ms ease,
+    background-color 240ms ease,
+    border-color 240ms ease;
+}
+.app-topbar.is-scrolled {
+  background-color: rgba(11, 14, 18, 0.98);
+  border-bottom-color: rgba(255, 255, 255, 0.09);
+  box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.7);
+}
+.topbar-title {
+  transform-origin: left center;
+  transition: transform 260ms var(--finance-ease-out);
+}
+.app-topbar.is-scrolled .topbar-title {
+  transform: scale(0.9);
+}
+.topbar-add-label {
+  display: inline-block;
+  max-width: 4.5rem;
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    max-width 260ms var(--finance-ease-out),
+    opacity 180ms ease;
+}
+@media (max-width: 1023px) {
+  .app-topbar.is-scrolled .topbar-add-label {
+    max-width: 0;
+    opacity: 0;
+  }
+  .app-topbar.is-scrolled .topbar-add-button {
+    gap: 0;
+  }
+}

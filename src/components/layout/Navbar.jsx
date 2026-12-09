@@ -83,6 +83,26 @@ export default function Navbar({ onAdd, onSignOut, activePage = 'Dashboard' }) {
   const addButtonRef = useRef(null)
   const addMenuRef = useRef(null)
   const currentPage = pageMeta[activePage] || pageMeta.Dashboard
+  const [scrolled, setScrolled] = useState(false)
+
+  // Al bajar, la barra se compacta: título algo menor, sombra y «Añadir» se
+  // queda en solo el +. Solo cambia la barra; el contenido no salta.
+  useEffect(() => {
+    let frame = 0
+    const update = () => {
+      frame = 0
+      setScrolled(window.scrollY > 16)
+    }
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(update)
+    }
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.cancelAnimationFrame(frame)
+    }
+  }, [])
 
   const openAddMenu = () => {
     const rect = addButtonRef.current?.getBoundingClientRect()
@@ -240,10 +260,15 @@ export default function Navbar({ onAdd, onSignOut, activePage = 'Dashboard' }) {
 
   return (
     <>
-      <header className="app-topbar sticky top-0 flex items-center justify-between gap-3 px-3 sm:px-5 lg:px-8">
+      <header
+        className={
+          'app-topbar sticky top-0 flex items-center justify-between gap-3 px-3 sm:px-5 lg:px-8' +
+          (scrolled ? ' is-scrolled' : '')
+        }
+      >
         <div className="min-w-0 flex-1">
           <p className="sr-only">Finanzas · {currentPage.section}</p>
-          <h1 className="truncate text-[17px] font-semibold tracking-tight text-slate-100 sm:text-lg">
+          <h1 className="topbar-title truncate text-[17px] font-semibold tracking-tight text-slate-100 sm:text-lg">
             {currentPage.title}
           </h1>
           <p className="mt-0.5 hidden truncate text-xs text-slate-400 sm:block">
@@ -262,7 +287,7 @@ export default function Navbar({ onAdd, onSignOut, activePage = 'Dashboard' }) {
             className="topbar-add-button inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3.5 text-xs font-semibold text-emerald-950 transition sm:px-4 sm:text-sm"
           >
             <Plus className="h-4 w-4" strokeWidth={2.5} />
-            <span>Añadir</span>
+            <span className="topbar-add-label">Añadir</span>
             <ChevronDown
               className={
                 'hidden h-3.5 w-3.5 opacity-75 transition sm:block ' +
