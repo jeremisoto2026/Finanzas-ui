@@ -6,6 +6,7 @@ import { notifyError, notifySuccess, notifyFailure } from '@/lib/feedback'
 import { apiFetch, getGastos } from '@/lib/api'
 import { supabase } from '@/lib/supabase'
 import { learnMerchantCategoryFromEdit } from '@/lib/merchant-rule-learning'
+import { parsePeople, splitExpense } from '@/lib/shared-expense'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   EMPTY_MOVEMENTS,
@@ -270,9 +271,24 @@ export default function TablaGastos() {
       return
     }
 
+    // Gasto compartido: tu parte es el gasto; la de los demás, «Me deben».
+    const personas = editingGastoId ? [] : parsePeople(nuevoGasto.compartidoCon)
+    const reparto = personas.length
+      ? splitExpense(Math.round(amount * 100), personas)
+      : null
+    if (personas.length && !reparto) {
+      setFormError('El importe es demasiado pequeño para repartirlo.')
+      notifyError()
+      return
+    }
+    const claveGasto = nuevoGasto.idempotencyKey || crypto.randomUUID()
+    const { compartidoCon, ...camposGasto } = nuevoGasto
+
     try {
       setSaving(true)
       setFormError('')
+      if (!nuevoGasto.idempotencyKey && !editingGastoId)
+        setNuevoGasto((current) => ({ ...current, idempotencyKey: claveGasto }))
       const response = await apiFetch('/api/gastos', {
         method: editingGastoId ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -280,13 +296,12 @@ export default function TablaGastos() {
           ...(editingGastoId
             ? { id: editingGastoId }
             : {
-                idempotencyKey:
-                  nuevoGasto.idempotencyKey || crypto.randomUUID(),
+                idempotencyKey: claveGasto,
               }),
-          ...nuevoGasto,
+          ...camposGasto,
           concepto: conceptoLimpio,
           etiquetas,
-          monto: amount,
+          monto: reparto ? reparto.mineCents / 100 : amount,
         }),
       })
       const result = await response.json()
@@ -309,13 +324,49 @@ export default function TablaGastos() {
       queryClient.setQueryData(transactionQueryKeys.expenses, (current = []) =>
         editingGastoId
           ? current.map((item) => (item.id === editingGastoId ? result : item))
-          : [result, ...current],
+          : [result, ...current.filter((item) => item.id !== result.id)],
       )
+      if (reparto) {
+        // Cada clave sale de la del gasto: reintentar no duplica nada.
+        const pendientes = []
+        for (const [index, share] of reparto.shares.entries()) {
+          try {
+            const debtResponse = await apiFetch('/api/deudas', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                direction: 'receivable',
+                personName: share.person,
+                description: `Su parte de «${conceptoLimpio}»`,
+                amount: share.cents / 100,
+                accountId: nuevoGasto.cuentaId,
+                occurredOn: nuevoGasto.fecha,
+                idempotencyKey: `${claveGasto}-p${index + 1}`,
+              }),
+            })
+            if (!debtResponse.ok) pendientes.push(share.person)
+          } catch {
+            pendientes.push(share.person)
+          }
+        }
+        queryClient.invalidateQueries({ queryKey: ['debts'] })
+        if (pendientes.length) {
+          throw new Error(
+            `El gasto se guardó, pero no se pudo apuntar lo que te debe ${pendientes.join(', ')}. Pulsa Guardar otra vez para reintentarlo.`,
+          )
+        }
+      }
       if (result.fecha) {
         setPeriodType('mes')
         setPeriodAnchor(String(result.fecha).slice(0, 10))
       }
-      notifySuccess(editingGastoId ? 'Gasto actualizado' : 'Gasto registrado')
+      notifySuccess(
+        editingGastoId
+          ? 'Gasto actualizado'
+          : reparto
+            ? 'Gasto compartido registrado'
+            : 'Gasto registrado',
+      )
       highlightRow('expense-' + result.id, 'expense')
       setFormOpen(false)
       setEditingGastoId(null)

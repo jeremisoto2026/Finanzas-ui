@@ -1,4 +1,5 @@
 import { LoaderCircle, Save, Trash2, X } from 'lucide-react'
+import SharedExpenseFields from '@/components/gastos/SharedExpenseFields'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import QuickEntryBox from '@/components/gastos/QuickEntryBox'
@@ -203,6 +204,15 @@ export default function ExpenseFormDialog({
             </FinanceSelect>
           </label>
         </div>
+        {!editingGastoId && (
+          <SharedExpenseFields
+            value={nuevoGasto.compartidoCon || ''}
+            amount={nuevoGasto.monto}
+            onChange={(compartidoCon) =>
+              setNuevoGasto((current) => ({ ...current, compartidoCon }))
+            }
+          />
+        )}
         {formError && (
           <p
             key={formError}
