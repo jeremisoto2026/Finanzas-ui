@@ -44,7 +44,7 @@ function AccountField({ label, accounts, selection, detectedId, onChange }) {
             <span className="block truncate text-sm text-slate-100">
               {detected.name}
             </span>
-            <span className="block text-[10px] text-emerald-300/80">
+            <span className="block text-xs text-emerald-300/80">
               Detectada automáticamente
             </span>
           </span>
@@ -254,7 +254,7 @@ export default function PendingMovementsReview({
                       <p className="text-sm font-semibold text-slate-100">
                         {candidate.name}
                       </p>
-                      <p className="mt-0.5 text-[11px] text-slate-400">
+                      <p className="mt-0.5 text-xs text-slate-400">
                         {formatAmount(candidate.amount)} · vencimiento{' '}
                         {formatDate(candidate.periodKey)}
                         {candidate.amountDifference > 0
@@ -262,13 +262,13 @@ export default function PendingMovementsReview({
                           : ''}
                       </p>
                       {candidate.accountMismatch && (
-                        <p className="mt-1 text-[11px] text-amber-300">
+                        <p className="mt-1 text-xs text-amber-300">
                           La cuenta del pago fijo es distinta; confirma que este
                           movimiento corresponde a ese pago.
                         </p>
                       )}
                       {candidate.matchMode === 'manual' && (
-                        <p className="mt-1 text-[11px] text-amber-300">
+                        <p className="mt-1 text-xs text-amber-300">
                           El importe es bastante distinto del previsto.
                           Vincúlalo solo si es este pago; la próxima vez lo
                           reconoceré solo.
@@ -390,7 +390,7 @@ export default function PendingMovementsReview({
                   )}
                 </div>
                 {item.isPaired && (
-                  <p className="mt-2 inline-flex rounded-full bg-emerald-400/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">
+                  <p className="mt-2 inline-flex rounded-full bg-emerald-400/10 px-2.5 py-1 text-xs font-semibold text-emerald-300">
                     Avisos unidos
                   </p>
                 )}

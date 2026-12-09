@@ -356,7 +356,7 @@ function WebPushNotificationSettings() {
                   : 'Activar notificaciones push'}
             </button>
             {!publicKey && !isSubscribed && (
-              <p className="mt-2 text-[11px] text-amber-300">
+              <p className="mt-2 text-xs text-amber-300">
                 Pendiente de configurar la clave pública en Vercel.
               </p>
             )}
@@ -617,7 +617,7 @@ function WebPushNotificationSettings() {
                     <p className="mt-0.5 text-xs leading-relaxed text-slate-400">
                       {item.body}
                     </p>
-                    <div className="mt-1 text-[11px] text-slate-400">
+                    <div className="mt-1 text-xs text-slate-400">
                       {item.due_on
                         ? 'Vence ' + dateLabel(item.due_on)
                         : dateLabel(item.created_at?.slice(0, 10))}
@@ -625,7 +625,7 @@ function WebPushNotificationSettings() {
                         ? ' · ' + euro(item.amount, item.currency_code)
                         : ''}
                     </div>
-                    <div className="mt-1 text-[11px] text-slate-400">
+                    <div className="mt-1 text-xs text-slate-400">
                       {item.push_status === 'sent'
                         ? 'Notificación enviada al dispositivo'
                         : item.push_status === 'failed'

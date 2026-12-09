@@ -465,10 +465,10 @@ export default function NativeReminderSettings() {
           <details className="group">
             <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-2.5 text-sm text-slate-300 hover:bg-slate-800/40">
               <span className="min-w-0 flex-1">Elegir qué pagos avisar</span>
-              <span className="rounded-full bg-slate-800 px-2 py-0.5 text-[11px] tabular-nums text-slate-300">
+              <span className="rounded-full bg-slate-800 px-2 py-0.5 text-xs tabular-nums text-slate-300">
                 {enabledPayments}/{fixedPayments.length}
               </span>
-              <ChevronDown className="h-4 w-4 text-slate-500 transition group-open:rotate-180" />
+              <ChevronDown className="h-4 w-4 text-slate-400 transition group-open:rotate-180" />
             </summary>
             <div className="divide-y divide-white/[0.05] bg-slate-950/40">
               {fixedPayments.map((payment) => (
@@ -480,7 +480,7 @@ export default function NativeReminderSettings() {
                     <p className="truncate text-sm text-slate-200">
                       {payment.name}
                     </p>
-                    <p className="text-xs tabular-nums text-slate-500">
+                    <p className="text-xs tabular-nums text-slate-400">
                       {new Intl.NumberFormat('es-ES', {
                         style: 'currency',
                         useGrouping: 'always',
@@ -507,7 +507,7 @@ export default function NativeReminderSettings() {
                 </div>
               ))}
               {!permissionGranted && (
-                <p className="px-4 py-2.5 text-[11px] text-amber-300">
+                <p className="px-4 py-2.5 text-xs text-amber-300">
                   Activa primero los avisos para cambiar estos pagos.
                 </p>
               )}
@@ -616,7 +616,7 @@ export default function NativeReminderSettings() {
         <summary className="flex cursor-pointer list-none items-center gap-2 text-xs font-semibold text-slate-300">
           <ShieldCheck className="h-4 w-4 text-emerald-400" />
           Cómo funcionan los avisos
-          <ChevronDown className="ml-auto h-4 w-4 text-slate-500 transition group-open:rotate-180" />
+          <ChevronDown className="ml-auto h-4 w-4 text-slate-400 transition group-open:rotate-180" />
         </summary>
         <ul className="mt-3 list-disc space-y-1.5 pl-5 text-xs leading-5 text-slate-400">
           <li>
@@ -648,9 +648,7 @@ function SettingsGroup({ title, icon: Icon, footer, children }) {
         {children}
       </div>
       {footer && (
-        <p className="mt-1.5 px-1 text-[11px] leading-4 text-slate-500">
-          {footer}
-        </p>
+        <p className="mt-1.5 px-1 text-xs leading-4 text-slate-400">{footer}</p>
       )}
     </div>
   )
@@ -662,7 +660,7 @@ function SettingsRow({ title, description, children }) {
       <div className="min-w-0 flex-1">
         <p className="text-sm text-slate-100">{title}</p>
         {description && (
-          <p className="mt-0.5 text-xs leading-4 text-slate-500">
+          <p className="mt-0.5 text-xs leading-4 text-slate-400">
             {description}
           </p>
         )}

@@ -146,7 +146,7 @@ export default function PagosFijosSection({
                           {formatEuro(pago.monto)}
                         </div>
                         {pago.montoVariable && (
-                          <div className="text-[11px] text-slate-400">
+                          <div className="text-xs text-slate-400">
                             Importe variable · media de los últimos pagos
                           </div>
                         )}

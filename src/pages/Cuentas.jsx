@@ -690,7 +690,7 @@ export default function Cuentas() {
         </details>
       )}
 
-      <p className="text-[11px] leading-5 text-slate-400">
+      <p className="text-xs leading-5 text-slate-400">
         Puedes eliminar definitivamente las cuentas que no tengan movimientos ni
         registros asociados. Si una cuenta tiene historial, Finanzas bloqueará
         su eliminación para proteger tus datos; en ese caso, desactívala.

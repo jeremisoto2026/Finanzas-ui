@@ -166,10 +166,7 @@ export default function Navbar({ onAdd, onSignOut, activePage = 'Dashboard' }) {
               >
                 Nuevo movimiento
               </p>
-              <p
-                className="text-[10px]"
-                style={{ color: '#9aa4b2', opacity: 1 }}
-              >
+              <p className="text-xs" style={{ color: '#9aa4b2', opacity: 1 }}>
                 Elige qué quieres registrar
               </p>
             </div>
@@ -247,7 +244,7 @@ export default function Navbar({ onAdd, onSignOut, activePage = 'Dashboard' }) {
           <h1 className="truncate text-[17px] font-semibold tracking-tight text-slate-100 sm:text-lg">
             {currentPage.title}
           </h1>
-          <p className="mt-0.5 hidden truncate text-[11px] text-slate-400 sm:block">
+          <p className="mt-0.5 hidden truncate text-xs text-slate-400 sm:block">
             {currentPage.description}
           </p>
         </div>

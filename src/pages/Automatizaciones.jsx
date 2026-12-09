@@ -503,7 +503,7 @@ export default function Automatizaciones({ onNavigate }) {
             </button>
           </form>
 
-          <div className="mt-3 flex items-start gap-2 text-[11px] leading-5 text-slate-500">
+          <div className="mt-3 flex items-start gap-2 text-xs leading-5 text-slate-400">
             <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             La búsqueda se ejecuta solo cuando pulsas el botón. Los resultados
             se guardan en caché para evitar consultas repetidas.
@@ -516,7 +516,7 @@ export default function Automatizaciones({ onNavigate }) {
                   Resultado de la búsqueda
                 </div>
                 {lookup.cached && (
-                  <span className="rounded-full bg-slate-800 px-2.5 py-1 text-[10px] text-slate-400">
+                  <span className="rounded-full bg-slate-800 px-2.5 py-1 text-xs text-slate-400">
                     En caché
                   </span>
                 )}
@@ -547,20 +547,20 @@ export default function Automatizaciones({ onNavigate }) {
                           <div className="font-medium text-slate-100">
                             {result.name}
                           </div>
-                          <div className="mt-1 text-xs leading-5 text-slate-500">
+                          <div className="mt-1 text-xs leading-5 text-slate-400">
                             {result.displayName}
                           </div>
                           <div className="mt-2 text-xs text-slate-300">
                             Categoría sugerida:{' '}
                             <strong>{result.category}</strong>
                           </div>
-                          <div className="mt-1 text-[11px] text-slate-500">
+                          <div className="mt-1 text-xs text-slate-400">
                             {result.reason}
                           </div>
                         </div>
                         <div className="shrink-0 text-right">
                           <span
-                            className={`rounded-full px-2 py-1 text-[10px] ${result.confidence >= 0.85 ? 'bg-emerald-500/10 text-emerald-300' : result.confidence >= 0.7 ? 'bg-amber-500/10 text-amber-300' : 'bg-slate-800 text-slate-400'}`}
+                            className={`rounded-full px-2 py-1 text-xs ${result.confidence >= 0.85 ? 'bg-emerald-500/10 text-emerald-300' : result.confidence >= 0.7 ? 'bg-amber-500/10 text-amber-300' : 'bg-slate-800 text-slate-400'}`}
                           >
                             Confianza {confidenceLabel(result.confidence)}
                           </span>
@@ -585,7 +585,7 @@ export default function Automatizaciones({ onNavigate }) {
                     Categoría sugerida:{' '}
                     <strong>{lookup.suggestion.category}</strong>
                   </div>
-                  <div className="mt-1 text-xs text-slate-500">
+                  <div className="mt-1 text-xs text-slate-400">
                     {lookup.suggestion.reason}
                   </div>
                 </div>
@@ -628,13 +628,13 @@ export default function Automatizaciones({ onNavigate }) {
                   )}
                   {saving ? 'Guardando…' : 'Confirmar y guardar regla'}
                 </button>
-                <p className="mt-2 text-[11px] leading-5 text-slate-500">
+                <p className="mt-2 text-xs leading-5 text-slate-400">
                   La regla se aplicará a futuras compras que coincidan con este
                   comercio. No cambia movimientos anteriores.
                 </p>
               </div>
 
-              <div className="flex items-center gap-2 text-[10px] text-slate-500">
+              <div className="flex items-center gap-2 text-xs text-slate-400">
                 <Globe2 className="h-3.5 w-3.5" />
                 Datos de OpenStreetMap ·{' '}
                 <a
@@ -661,7 +661,7 @@ export default function Automatizaciones({ onNavigate }) {
               </div>
               <div>
                 <h2 className="font-semibold text-white">Reglas guardadas</h2>
-                <p className="mt-0.5 text-xs text-slate-500">
+                <p className="mt-0.5 text-xs text-slate-400">
                   Comercios que ya sabrá clasificar
                 </p>
               </div>
@@ -670,7 +670,7 @@ export default function Automatizaciones({ onNavigate }) {
               <div className="text-3xl font-bold tabular-nums text-white">
                 {rules.length}
               </div>
-              <div className="pb-1 text-xs text-slate-500">reglas</div>
+              <div className="pb-1 text-xs text-slate-400">reglas</div>
             </div>
             <div className="mt-3 flex items-center gap-2 text-xs text-slate-400">
               {cloudRulesAvailable ? (
@@ -694,7 +694,7 @@ export default function Automatizaciones({ onNavigate }) {
               </div>
               <div className="min-w-0">
                 <h2 className="font-semibold text-white">Centro de revisión</h2>
-                <p className="mt-0.5 text-xs text-slate-500">
+                <p className="mt-0.5 text-xs text-slate-400">
                   Compras que necesitan confirmación
                 </p>
               </div>
@@ -727,11 +727,11 @@ export default function Automatizaciones({ onNavigate }) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-semibold text-white">Memoria de comercios</h2>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-slate-400">
               Tus correcciones tienen prioridad sobre una sugerencia externa.
             </p>
           </div>
-          <span className="rounded-full border border-slate-700 bg-slate-950 px-3 py-1 text-[10px] text-slate-400">
+          <span className="rounded-full border border-slate-700 bg-slate-950 px-3 py-1 text-xs text-slate-400">
             Categorías actuales
           </span>
         </div>
@@ -742,7 +742,7 @@ export default function Automatizaciones({ onNavigate }) {
             <p className="mt-2 text-sm text-slate-300">
               Todavía no hay comercios guardados
             </p>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-slate-400">
               Puedes probar ahora mismo buscando Mercadona o cualquier otro
               establecimiento. No necesitas realizar una compra.
             </p>
@@ -758,7 +758,7 @@ export default function Automatizaciones({ onNavigate }) {
                   <div className="truncate text-sm font-medium text-slate-100">
                     {rule.merchantName}
                   </div>
-                  <div className="mt-1 text-xs text-slate-500">
+                  <div className="mt-1 text-xs text-slate-400">
                     {rule.category} ·{' '}
                     {rule.local ? 'Este dispositivo' : 'Cuenta Finanzas'}
                   </div>
@@ -768,7 +768,7 @@ export default function Automatizaciones({ onNavigate }) {
                   onClick={() => deleteRule(rule)}
                   disabled={deletingRuleId === rule.id}
                   aria-label={`Eliminar regla de ${rule.merchantName}`}
-                  className="rounded-lg p-2 text-slate-500 hover:bg-rose-950/40 hover:text-rose-300 disabled:opacity-50"
+                  className="rounded-lg p-2 text-slate-400 hover:bg-rose-950/40 hover:text-rose-300 disabled:opacity-50"
                 >
                   {deletingRuleId === rule.id ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -789,7 +789,7 @@ export default function Automatizaciones({ onNavigate }) {
             <div className="text-xs font-medium text-slate-300">
               Cómo funciona la clasificación
             </div>
-            <p className="mt-1 text-[11px] leading-5 text-slate-500">
+            <p className="mt-1 text-xs leading-5 text-slate-400">
               Primero se comprueban tus reglas confirmadas; después se consulta
               la ficha del comercio. Si la actividad no coincide con una
               categoría que ya tienes o la confianza es baja, Finanzas pedirá

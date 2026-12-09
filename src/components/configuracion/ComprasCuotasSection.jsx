@@ -200,16 +200,16 @@ export default function ComprasCuotasSection({
                                 {compra.concepto}
                               </h4>
                               {resumen.terminada ? (
-                                <span className="rounded-full bg-emerald-900/40 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
+                                <span className="rounded-full bg-emerald-900/40 px-2 py-0.5 text-xs font-semibold text-emerald-300">
                                   Terminada
                                 </span>
                               ) : !compra.activo ? (
-                                <span className="rounded-full bg-slate-700 px-2 py-0.5 text-[11px] font-semibold text-slate-300">
+                                <span className="rounded-full bg-slate-700 px-2 py-0.5 text-xs font-semibold text-slate-300">
                                   En pausa
                                 </span>
                               ) : null}
                               {resumen.vencidas > 0 && (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-amber-900/50 px-2 py-0.5 text-[11px] font-semibold text-amber-200">
+                                <span className="inline-flex items-center gap-1 rounded-full bg-amber-900/50 px-2 py-0.5 text-xs font-semibold text-amber-200">
                                   <AlertTriangle className="h-3 w-3" />
                                   {resumen.vencidas === 1
                                     ? '1 cuota vencida'
@@ -369,7 +369,7 @@ export default function ComprasCuotasSection({
                                         </span>
                                       </div>
                                       {editingCalendarioId === compra.id && (
-                                        <label className="mt-2 block text-[11px] text-slate-400">
+                                        <label className="mt-2 block text-xs text-slate-400">
                                           Fecha de vencimiento
                                           <FinanceDatePicker
                                             value={
@@ -399,7 +399,7 @@ export default function ComprasCuotasSection({
                                     </div>
                                     <div className="flex items-center gap-2 sm:justify-end">
                                       {editingCalendarioId === compra.id ? (
-                                        <label className="text-[11px] text-slate-400">
+                                        <label className="text-xs text-slate-400">
                                           Importe (€)
                                           <input
                                             type="number"

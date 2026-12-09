@@ -4,8 +4,14 @@
 
 @layer base {
   :root {
-    --finance-safe-area-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
-    --finance-safe-area-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+    --finance-safe-area-top: var(
+      --safe-area-inset-top,
+      env(safe-area-inset-top, 0px)
+    );
+    --finance-safe-area-bottom: var(
+      --safe-area-inset-bottom,
+      env(safe-area-inset-bottom, 0px)
+    );
     --finance-bg: #0b0e12;
     --finance-surface: #12161c;
     --finance-surface-raised: #181d25;
@@ -27,7 +33,9 @@
     min-height: 100vh;
     min-height: 100dvh;
     margin: 0;
-    font-feature-settings: "cv11" on, "ss01" on;
+    font-feature-settings:
+      'cv11' on,
+      'ss01' on;
     font-variant-numeric: tabular-nums;
     background-color: var(--finance-bg);
     background-image: none;
@@ -39,15 +47,24 @@
     min-height: 100dvh;
   }
 
-  button, input, select, textarea {
+  button,
+  input,
+  select,
+  textarea {
     @apply disabled:cursor-not-allowed;
   }
 
-  input, select, textarea {
+  input,
+  select,
+  textarea {
     @apply transition-colors;
   }
 
-  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
     @apply outline-none ring-2 ring-emerald-400 ring-offset-2 ring-offset-slate-950;
   }
 
@@ -156,7 +173,10 @@
     font-weight: 500;
     line-height: 1;
     white-space: nowrap;
-    transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
+    transition:
+      color 150ms ease,
+      background-color 150ms ease,
+      border-color 150ms ease;
   }
 
   .mobile-nav-item > span:last-child {
@@ -180,7 +200,9 @@
     align-items: center;
     justify-content: center;
     border-radius: 0.7rem;
-    transition: background-color 150ms ease, transform 150ms ease;
+    transition:
+      background-color 150ms ease,
+      transform 150ms ease;
   }
 
   .mobile-nav-item.is-active > span:first-child {
@@ -225,7 +247,9 @@
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: calc(var(--finance-safe-area-top) + 0.75rem) max(0.75rem, env(safe-area-inset-left, 0px)) 0.75rem max(0.75rem, env(safe-area-inset-right, 0px));
+    padding: calc(var(--finance-safe-area-top) + 0.75rem)
+      max(0.75rem, env(safe-area-inset-left, 0px)) 0.75rem
+      max(0.75rem, env(safe-area-inset-right, 0px));
     background: rgba(5, 7, 9, 0.72);
     backdrop-filter: blur(5px);
     -webkit-backdrop-filter: blur(5px);
@@ -238,7 +262,10 @@
     max-width: min(38rem, calc(100vw - 1.5rem));
     min-width: 0;
     min-height: 0;
-    max-height: calc(100dvh - var(--finance-safe-area-top) - var(--finance-safe-area-bottom) - 4.65rem - 1.5rem);
+    max-height: calc(
+      100dvh - var(--finance-safe-area-top) - var(--finance-safe-area-bottom) -
+        4.65rem - 1.5rem
+    );
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -251,7 +278,9 @@
 
   .dashboard-meaning-card {
     min-height: 5.6rem;
-    transition: border-color 150ms ease, background-color 150ms ease;
+    transition:
+      border-color 150ms ease,
+      background-color 150ms ease;
   }
 
   .finance-section-heading {
@@ -265,7 +294,7 @@
 
   .finance-page-eyebrow {
     color: #3ecf8e;
-    font-size: 0.62rem;
+    font-size: 0.7rem;
     font-weight: 700;
     letter-spacing: 0.16em;
     line-height: 1.5;
@@ -333,12 +362,24 @@
   }
 
   .mobile-nav-item {
-    font-size: 0.58rem;
+    font-size: 0.66rem;
+  }
+}
+
+/* Campos de formulario a 16 px en pantallas táctiles: por debajo, iOS amplía la
+   página al tocar el campo y obliga a reducirla a mano después. */
+@media (max-width: 767px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea {
+    font-size: 16px !important;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;

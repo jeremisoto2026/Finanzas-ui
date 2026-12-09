@@ -440,7 +440,7 @@ export default function Layout({ onSignOut }) {
                 <span className="block truncate text-[15px] font-semibold text-slate-100">
                   {displayName || 'Tu perfil'}
                 </span>
-                <span className="block truncate text-xs text-slate-500">
+                <span className="block truncate text-xs text-slate-400">
                   Perfil y ajustes · categorías, bancos y privacidad
                 </span>
               </span>
@@ -459,7 +459,7 @@ export default function Layout({ onSignOut }) {
                     : attentionCounts.Ajustes}
                 </span>
               )}
-              <ChevronRight className="h-4 w-4 shrink-0 text-slate-500" />
+              <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
             </button>
             {mobileSections.map((section) => {
               // No mostrar en el menú el destino que ya está abierto: evita un acceso redundante.
@@ -469,7 +469,7 @@ export default function Layout({ onSignOut }) {
               if (visibleItems.length === 0) return null
               return (
                 <div key={section.title}>
-                  <h3 className="mb-1.5 mt-[22px] px-1 text-xs font-semibold text-slate-500">
+                  <h3 className="mb-1.5 mt-[22px] px-1 text-xs font-semibold text-slate-400">
                     {section.title}
                   </h3>
                   <nav
@@ -504,7 +504,7 @@ export default function Layout({ onSignOut }) {
                               {item.label || item.name}
                             </span>
                             {item.description && (
-                              <span className="block truncate text-xs text-slate-500">
+                              <span className="block truncate text-xs text-slate-400">
                                 {item.description}
                               </span>
                             )}
@@ -522,7 +522,7 @@ export default function Layout({ onSignOut }) {
                               {itemAttention > 99 ? '99+' : itemAttention}
                             </span>
                           )}
-                          <ChevronRight className="h-4 w-4 shrink-0 text-slate-500" />
+                          <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
                         </button>
                       )
                     })}
@@ -583,7 +583,7 @@ export default function Layout({ onSignOut }) {
                 {badge > 0 && (
                   <span
                     className={
-                      'absolute -right-1.5 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold leading-none ' +
+                      'absolute -right-1.5 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[11px] font-bold leading-none ' +
                       (item.name === 'Mas'
                         ? 'bg-rose-500 text-white'
                         : 'bg-amber-400 text-slate-950')

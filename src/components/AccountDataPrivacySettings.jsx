@@ -177,7 +177,7 @@ export default function AccountDataPrivacySettings() {
           >
             Privacidad y datos
           </h2>
-          <p className="mt-1 text-[11px] leading-5 text-slate-400">
+          <p className="mt-1 text-xs leading-5 text-slate-400">
             Descarga una copia de tu información o solicita la eliminación
             permanente de tu cuenta.
           </p>
@@ -190,7 +190,7 @@ export default function AccountDataPrivacySettings() {
             <p className="text-xs font-semibold text-slate-100">
               Exportar mis datos
             </p>
-            <p className="mt-1 text-[11px] leading-5 text-slate-400">
+            <p className="mt-1 text-xs leading-5 text-slate-400">
               Descarga tus cuentas, movimientos, presupuestos, deudas, reservas,
               pagos y preferencias en JSON o CSV UTF-8.
             </p>
@@ -232,7 +232,7 @@ export default function AccountDataPrivacySettings() {
               <p className="text-xs font-semibold text-rose-100">
                 Eliminar mi cuenta permanentemente
               </p>
-              <p className="mt-1 text-[11px] leading-5 text-slate-400">
+              <p className="mt-1 text-xs leading-5 text-slate-400">
                 Se eliminarán tu perfil y los datos asociados a esta cuenta. La
                 acción no se puede deshacer. Las copias de seguridad del
                 proveedor pueden conservarse durante sus plazos técnicos.
@@ -269,12 +269,12 @@ export default function AccountDataPrivacySettings() {
             >
               Confirmación definitiva
             </h3>
-            <p className="text-[11px] leading-5 text-slate-300">
+            <p className="text-xs leading-5 text-slate-300">
               Por seguridad, vuelve a iniciar sesión si tu sesión tiene más de
               15 minutos. Para continuar, escribe el correo exacto de tu cuenta
               y la frase indicada.
             </p>
-            <label className="block space-y-1.5 text-[11px] text-slate-300">
+            <label className="block space-y-1.5 text-xs text-slate-300">
               Correo de la cuenta
               <input
                 type="email"
@@ -285,7 +285,7 @@ export default function AccountDataPrivacySettings() {
                 placeholder="tu correo"
               />
             </label>
-            <label className="block space-y-1.5 text-[11px] text-slate-300">
+            <label className="block space-y-1.5 text-xs text-slate-300">
               Escribe exactamente:{' '}
               <strong className="text-rose-200">ELIMINAR MI CUENTA</strong>
               <input
@@ -324,16 +324,16 @@ export default function AccountDataPrivacySettings() {
         )}
 
         {message && (
-          <p role="status" className="text-[11px] leading-5 text-emerald-200">
+          <p role="status" className="text-xs leading-5 text-emerald-200">
             {message}
           </p>
         )}
         {error && (
-          <p role="alert" className="text-[11px] leading-5 text-rose-200">
+          <p role="alert" className="text-xs leading-5 text-rose-200">
             {error}
           </p>
         )}
-        <p className="text-[10px] leading-5 text-slate-400">
+        <p className="text-xs leading-5 text-slate-400">
           La exportación excluye credenciales y tokens técnicos. La eliminación
           se procesa en el servidor tras verificar la sesión y las dos
           confirmaciones.

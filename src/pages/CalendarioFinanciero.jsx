@@ -384,7 +384,7 @@ export default function CalendarioFinanciero() {
         />
       </div>
 
-      <p className="flex items-start gap-2 rounded-xl border border-white/[0.06] bg-slate-900 px-3.5 py-3 text-[11px] leading-5 text-slate-400">
+      <p className="flex items-start gap-2 rounded-xl border border-white/[0.06] bg-slate-900 px-3.5 py-3 text-xs leading-5 text-slate-400">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
         Al confirmar un pago se registra el gasto real y se actualiza el saldo.
         Las previsiones futuras no descuentan dinero hasta que confirmes el

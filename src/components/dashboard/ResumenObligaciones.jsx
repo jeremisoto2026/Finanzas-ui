@@ -170,8 +170,8 @@ export default function ResumenObligaciones() {
           <span className="w-9 shrink-0 text-center">
             <span
               className={
-                'block text-[10px] font-semibold ' +
-                (item.overdue ? 'text-amber-300' : 'text-slate-500')
+                'block text-xs font-semibold ' +
+                (item.overdue ? 'text-amber-300' : 'text-slate-400')
               }
             >
               {shortMonth(item.date)}
@@ -192,7 +192,7 @@ export default function ResumenObligaciones() {
             <span
               className={
                 'block truncate text-xs ' +
-                (item.overdue ? 'text-amber-300' : 'text-slate-500')
+                (item.overdue ? 'text-amber-300' : 'text-slate-400')
               }
             >
               {item.overdue ? 'Vencido · ' + item.subtitle : item.subtitle}

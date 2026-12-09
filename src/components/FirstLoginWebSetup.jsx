@@ -43,7 +43,7 @@ function PermissionStatus({ checking, permission, subscribed }) {
 
   return (
     <span
-      className={'rounded-full px-2.5 py-1 text-[11px] font-semibold ' + styles}
+      className={'rounded-full px-2.5 py-1 text-xs font-semibold ' + styles}
     >
       {label}
     </span>
@@ -151,7 +151,7 @@ export default function FirstLoginWebSetup({ userId }) {
           <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-400/20 bg-emerald-400/10 text-emerald-300">
             <Laptop className="h-7 w-7" />
           </div>
-          <p className="mt-5 text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-400">
+          <p className="mt-5 text-xs font-bold uppercase tracking-[0.2em] text-emerald-400">
             Bienvenido a Finanzas
           </p>
           <h1
@@ -193,7 +193,7 @@ export default function FirstLoginWebSetup({ userId }) {
                 La web usa tu sesión y tus permisos habituales. No necesita
                 acceso a las notificaciones bancarias de tu teléfono.
               </p>
-              <span className="mt-3 inline-flex rounded-full bg-sky-500/10 px-2.5 py-1 text-[11px] font-semibold text-sky-200">
+              <span className="mt-3 inline-flex rounded-full bg-sky-500/10 px-2.5 py-1 text-xs font-semibold text-sky-200">
                 Protegida por tu cuenta
               </span>
             </article>
@@ -262,7 +262,7 @@ export default function FirstLoginWebSetup({ userId }) {
           >
             Continuar sin activar ahora
           </button>
-          <p className="mt-4 text-center text-[11px] leading-5 text-slate-500">
+          <p className="mt-4 text-center text-xs leading-5 text-slate-400">
             Podrás activar o desactivar las notificaciones más adelante desde
             Ajustes → Avisos y recordatorios.
           </p>

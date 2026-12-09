@@ -126,7 +126,7 @@ export default function IncomeList({
           ))}
         </div>
       )}
-      <p className="mt-4 text-[11px] text-slate-400">
+      <p className="mt-4 text-xs text-slate-400">
         Solo se muestran ingresos contabilizados en tus cuentas; las previsiones
         no alteran tus saldos.
       </p>

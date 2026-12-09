@@ -146,7 +146,7 @@ export default function AiProcessingConsentSettings() {
           >
             Privacidad y uso de inteligencia artificial
           </h2>
-          <p className="mt-1 text-[11px] leading-5 text-slate-400">
+          <p className="mt-1 text-xs leading-5 text-slate-400">
             Controlas si Finanzas puede enviar contenido financiero a un
             proveedor externo de IA para clasificarlo.
           </p>
@@ -159,7 +159,7 @@ export default function AiProcessingConsentSettings() {
             <ShieldCheck className="h-4 w-4 text-emerald-300" />
             Qué se puede enviar cuando autorizas
           </div>
-          <ul className="mt-2 list-disc space-y-1.5 pl-5 text-[11px] leading-5 text-slate-400">
+          <ul className="mt-2 list-disc space-y-1.5 pl-5 text-xs leading-5 text-slate-400">
             <li>
               En la captura bancaria: el texto de la notificación después de
               redactar identificadores de cuenta y tarjeta, teléfonos, correos,
@@ -176,7 +176,7 @@ export default function AiProcessingConsentSettings() {
               Cloudflare Workers AI o Gemini.
             </li>
           </ul>
-          <p className="mt-3 text-[11px] leading-5 text-slate-400">
+          <p className="mt-3 text-xs leading-5 text-slate-400">
             La IA solo propone una clasificación. Los movimientos bancarios
             siguen pendientes de tu confirmación y no se contabilizan
             automáticamente.
@@ -190,7 +190,7 @@ export default function AiProcessingConsentSettings() {
               <p className="text-xs font-semibold text-slate-100">
                 Anonimizar nombres en Bizum y transferencias
               </p>
-              <p className="mt-1 text-[11px] leading-5 text-slate-400">
+              <p className="mt-1 text-xs leading-5 text-slate-400">
                 Activado por defecto. Los verbos que indican si el dinero entra
                 o sale se conservan.
               </p>
@@ -213,7 +213,7 @@ export default function AiProcessingConsentSettings() {
             <p className="text-xs font-semibold text-slate-100">
               Consentimiento para procesamiento externo
             </p>
-            <p className="mt-1 text-[11px] leading-5 text-slate-400">
+            <p className="mt-1 text-xs leading-5 text-slate-400">
               {loading
                 ? 'Comprobando tu preferencia…'
                 : consent
@@ -221,7 +221,7 @@ export default function AiProcessingConsentSettings() {
                   : 'Desactivado: se usan las reglas y los clasificadores deterministas, sin llamar a proveedores de IA.'}
             </p>
             {consent && consentAt && (
-              <p className="mt-1 text-[10px] text-slate-400">
+              <p className="mt-1 text-xs text-slate-400">
                 Autorizado el {new Date(consentAt).toLocaleString('es-ES')}
               </p>
             )}
@@ -254,7 +254,7 @@ export default function AiProcessingConsentSettings() {
         {message && (
           <p
             role="status"
-            className="flex items-start gap-2 text-[11px] leading-5 text-emerald-200"
+            className="flex items-start gap-2 text-xs leading-5 text-emerald-200"
           >
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
             {message}
@@ -263,13 +263,13 @@ export default function AiProcessingConsentSettings() {
         {error && (
           <p
             role="alert"
-            className="flex items-start gap-2 text-[11px] leading-5 text-rose-200"
+            className="flex items-start gap-2 text-xs leading-5 text-rose-200"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             {error}
           </p>
         )}
-        <p className="text-[10px] leading-5 text-slate-400">
+        <p className="text-xs leading-5 text-slate-400">
           La preferencia empieza desactivada. Retirar el consentimiento impide
           nuevos envíos a IA; no elimina datos que ya hubieran sido procesados
           por un proveedor.

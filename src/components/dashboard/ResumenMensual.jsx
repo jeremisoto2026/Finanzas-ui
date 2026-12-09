@@ -408,7 +408,7 @@ export default function ResumenMensual({ month, onMonthChange, onNavigate }) {
                         <ChevronRight className="h-4 w-4 shrink-0 text-amber-300" />
                       </button>
                     )}
-                    <p className="mt-2 text-[11px] leading-4 text-slate-500">
+                    <p className="mt-2 text-xs leading-4 text-slate-400">
                       Lo que debes se resta del estimado; lo que te deben no se
                       suma hasta que lo cobres.
                     </p>
@@ -449,7 +449,7 @@ export default function ResumenMensual({ month, onMonthChange, onNavigate }) {
                         )}
                       </span>
                     </span>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-slate-500" />
+                    <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
                   </button>
                 )}
               </div>

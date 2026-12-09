@@ -146,7 +146,7 @@ export default function ExpenseList({
           )}
         </div>
       )}
-      <p className="mt-5 text-[11px] leading-5 text-slate-400">
+      <p className="mt-5 text-xs leading-5 text-slate-400">
         Solo se muestran cargos contabilizados en tus cuentas. Las cuotas y
         vencimientos pendientes no aparecen como gastos.
       </p>

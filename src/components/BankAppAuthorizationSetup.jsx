@@ -314,7 +314,7 @@ export default function BankAppAuthorizationSetup({
                 Aplicaciones financieras detectadas
               </h3>
             </div>
-            <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">
+            <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-300">
               {selectedPackages.length} seleccionadas
             </span>
           </div>
@@ -375,15 +375,15 @@ export default function BankAppAuthorizationSetup({
                         <span className="block truncate text-sm font-medium text-white">
                           {descriptor?.sourceLabel || app.label}
                         </span>
-                        <span className="block truncate text-[10px] text-slate-400">
+                        <span className="block truncate text-xs text-slate-400">
                           {app.packageName}
                         </span>
                         {descriptor ? (
-                          <span className="mt-1 inline-flex rounded-full bg-sky-500/10 px-2 py-0.5 text-[10px] font-medium text-sky-200">
+                          <span className="mt-1 inline-flex rounded-full bg-sky-500/10 px-2 py-0.5 text-xs font-medium text-sky-200">
                             {descriptor.type}
                           </span>
                         ) : (
-                          <span className="mt-1 inline-flex rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-200">
+                          <span className="mt-1 inline-flex rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-200">
                             Autorizada · aplicación no instalada
                           </span>
                         )}
@@ -405,7 +405,7 @@ export default function BankAppAuthorizationSetup({
           <div className="mt-4 rounded-xl border border-sky-900/60 bg-sky-950/20 p-3">
             <div className="flex items-start gap-2">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-sky-300" />
-              <p className="text-[11px] leading-5 text-slate-300">
+              <p className="text-xs leading-5 text-slate-300">
                 Cada aplicación seleccionada tendrá una cuenta asociada. Las
                 cuentas nuevas recibirán el saldo inicial que indiques. En las
                 cuentas existentes se mostrará el saldo calculado actualmente;
@@ -448,7 +448,7 @@ export default function BankAppAuthorizationSetup({
                       <h4 className="truncate text-sm font-semibold text-white">
                         {entry.sourceLabel}
                       </h4>
-                      <p className="mt-0.5 text-[11px] text-slate-400">
+                      <p className="mt-0.5 text-xs text-slate-400">
                         {existingAccount
                           ? `Se reutilizará «${entry.account.name}»`
                           : 'Se creará una cuenta nueva'}
@@ -456,7 +456,7 @@ export default function BankAppAuthorizationSetup({
                     </div>
                     <span
                       className={
-                        'rounded-full px-2 py-1 text-[10px] font-semibold ' +
+                        'rounded-full px-2 py-1 text-xs font-semibold ' +
                         (existingAccount
                           ? 'bg-sky-500/10 text-sky-300'
                           : 'bg-emerald-500/10 text-emerald-300')
@@ -490,7 +490,7 @@ export default function BankAppAuthorizationSetup({
                       </span>
                     </span>
                   </label>
-                  <p className="mt-1.5 text-[11px] leading-5 text-slate-400">
+                  <p className="mt-1.5 text-xs leading-5 text-slate-400">
                     {existingAccount
                       ? 'Se muestra el saldo actual calculado. Si lo corriges, se ajustará sin crear movimientos nuevos.'
                       : 'Introduce cuánto dinero tienes en esta cuenta ahora. Este importe será su saldo inicial.'}

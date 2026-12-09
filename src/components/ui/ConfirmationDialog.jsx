@@ -115,7 +115,7 @@ export function ConfirmationDialogProvider({ children }) {
                 <Trash2 className="h-5 w-5" aria-hidden="true" />
               </span>
               <div className="min-w-0 pt-0.5">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-rose-300">
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-rose-300">
                   Confirmación
                 </p>
                 <h2

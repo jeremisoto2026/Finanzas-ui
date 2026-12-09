@@ -156,7 +156,7 @@ function GoalCard({ item, today, busy, onMove, onEdit, onFinish, onRemove }) {
           <h3 className="truncate text-[15px] font-semibold text-slate-100">
             {item.name}
           </h3>
-          <p className="truncate text-xs text-slate-500">
+          <p className="truncate text-xs text-slate-400">
             {item.accountName}
             {finished ? ' · terminada' : ''}
           </p>
@@ -202,7 +202,7 @@ function GoalCard({ item, today, busy, onMove, onEdit, onFinish, onRemove }) {
       <div className="mt-3.5 flex items-baseline justify-between gap-2">
         <p className="text-xl font-bold tabular-nums text-slate-100">
           {money(fromCents(goal.savedCents), currency)}
-          <span className="ml-1 text-sm font-medium text-slate-500">
+          <span className="ml-1 text-sm font-medium text-slate-400">
             de {money(fromCents(goal.goalCents), currency)}
           </span>
         </p>
@@ -234,7 +234,7 @@ function GoalCard({ item, today, busy, onMove, onEdit, onFinish, onRemove }) {
 
       <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-400">
         {item.goalDate && (
-          <CalendarDays className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+          <CalendarDays className="h-3.5 w-3.5 shrink-0 text-slate-400" />
         )}
         {goal.reached
           ? '¡Meta conseguida!'

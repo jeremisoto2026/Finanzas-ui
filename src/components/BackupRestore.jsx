@@ -189,7 +189,7 @@ export default function BackupRestore() {
           >
             Restaurar una copia
           </h2>
-          <p className="mt-1 text-[11px] leading-5 text-slate-400">
+          <p className="mt-1 text-xs leading-5 text-slate-400">
             Usa el archivo JSON de «Exportar mis datos». Solo se añaden las
             cuentas, gastos e ingresos que falten; nunca se borra nada.
           </p>

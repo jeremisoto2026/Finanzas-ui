@@ -47,9 +47,7 @@ function StatusLabel({ checking, enabled, denied = false }) {
 
   return (
     <span
-      className={
-        'rounded-full px-2.5 py-1 text-[11px] font-semibold ' + classes
-      }
+      className={'rounded-full px-2.5 py-1 text-xs font-semibold ' + classes}
     >
       {label}
     </span>
@@ -284,7 +282,7 @@ export default function FirstLoginPermissions({ userId }) {
             className="w-full max-w-lg rounded-3xl border border-slate-700/80 bg-slate-900 p-5 shadow-2xl shadow-black/40 sm:p-7"
           >
             <div className="mb-5 text-center">
-              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-400">
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-400">
                 Último paso
               </p>
               <h1
@@ -347,7 +345,7 @@ export default function FirstLoginPermissions({ userId }) {
             <ShieldCheck className="h-7 w-7" />
           </div>
 
-          <p className="mt-5 text-center text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-400">
+          <p className="mt-5 text-center text-xs font-bold uppercase tracking-[0.2em] text-emerald-400">
             Bienvenida a Finanzas
           </p>
           <h1
@@ -454,7 +452,7 @@ export default function FirstLoginPermissions({ userId }) {
             Continuar sin activar ahora
           </button>
 
-          <p className="mt-4 text-center text-[11px] leading-5 text-slate-500">
+          <p className="mt-4 text-center text-xs leading-5 text-slate-400">
             Podrás revisar estos permisos más adelante desde Ajustes de
             Finanzas.
           </p>

@@ -31,7 +31,7 @@ export default function CalendarSidePanel({
               }) || 'Eventos del día'}
             </h3>
           </div>
-          <span className="rounded-lg border border-white/10 bg-slate-950/50 px-2.5 py-1 text-[10px] font-semibold text-slate-400">
+          <span className="rounded-lg border border-white/10 bg-slate-950/50 px-2.5 py-1 text-xs font-semibold text-slate-400">
             {selectedEvents.length}{' '}
             {selectedEvents.length === 1 ? 'evento' : 'eventos'}
           </span>
@@ -94,7 +94,7 @@ export default function CalendarSidePanel({
                           {money(event.amount)}
                         </p>
                       </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px]">
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
                         <span
                           className={
                             'rounded-full px-2 py-0.5 font-semibold ' +
@@ -115,11 +115,11 @@ export default function CalendarSidePanel({
                               : 'Gasto'}
                         </span>
                       </div>
-                      <p className="mt-1.5 text-[11px] leading-5 text-slate-400">
+                      <p className="mt-1.5 text-xs leading-5 text-slate-400">
                         {event.detail}
                       </p>
                       {event.account && (
-                        <p className="text-[10px] text-slate-400">
+                        <p className="text-xs text-slate-400">
                           Cuenta: {event.account}
                         </p>
                       )}
@@ -138,7 +138,7 @@ export default function CalendarSidePanel({
                     </button>
                   )}
                   {isPayment && event.status === 'planned' && !event.canPay && (
-                    <p className="mt-2 text-[10px] text-slate-400">
+                    <p className="mt-2 text-xs text-slate-400">
                       Este vencimiento es una previsión. Se habilitará cuando
                       corresponda.
                     </p>
@@ -184,7 +184,7 @@ export default function CalendarSidePanel({
                     style={{ width: budget.percent + '%' }}
                   />
                 </div>
-                <div className="mt-1 text-right text-[10px] text-slate-400">
+                <div className="mt-1 text-right text-xs text-slate-400">
                   {(budget.limit > 0
                     ? (budget.spent / budget.limit) * 100
                     : 0

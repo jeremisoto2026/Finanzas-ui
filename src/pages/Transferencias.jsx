@@ -457,7 +457,7 @@ export default function Transferencias() {
             })}
           </div>
         )}
-        <p className="mt-3 text-[11px] text-slate-400">
+        <p className="mt-3 text-xs text-slate-400">
           Las transferencias anuladas se conservan para mantener el historial.
         </p>
       </section>

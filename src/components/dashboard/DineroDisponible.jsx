@@ -29,7 +29,7 @@ function MoneyFigure({ value }) {
   return (
     <>
       {match[1]}
-      <span className="text-slate-500">
+      <span className="text-slate-400">
         {match[2]}
         {match[3]}
       </span>
@@ -68,7 +68,7 @@ function AccountBadge({ account }) {
   const hue = accountHue(account.name)
   return (
     <span
-      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-[11px] font-bold"
+      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-xs font-bold"
       style={{
         background: `hsl(${hue} 70% 60% / 0.14)`,
         color: `hsl(${hue} 80% 74%)`,
@@ -405,7 +405,7 @@ export default function DineroDisponible({ children, onNavigate }) {
                     >
                       {formatMoney(account.balance, account.currencyCode)}
                     </span>
-                    <Pencil className="h-3.5 w-3.5 shrink-0 text-slate-500 transition-colors group-hover:text-slate-300" />
+                    <Pencil className="h-3.5 w-3.5 shrink-0 text-slate-400 transition-colors group-hover:text-slate-300" />
                   </button>
                 )
               })}
