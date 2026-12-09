@@ -70,3 +70,21 @@ export function subscribeFeedback(listener) {
   window.addEventListener(FEEDBACK_EVENT, handler)
   return () => window.removeEventListener(FEEDBACK_EVENT, handler)
 }
+
+const CELEBRATE_EVENT = 'finanzas:celebrate'
+
+/**
+ * Momentos que pasan pocas veces (meta conseguida, deuda saldada): confeti
+ * breve, aviso y vibración. No usar para acciones del día a día.
+ */
+export function celebrate(message) {
+  notifySuccess(message)
+  if (typeof window === 'undefined') return
+  window.dispatchEvent(new CustomEvent(CELEBRATE_EVENT))
+}
+
+export function subscribeCelebrations(listener) {
+  if (typeof window === 'undefined') return () => {}
+  window.addEventListener(CELEBRATE_EVENT, listener)
+  return () => window.removeEventListener(CELEBRATE_EVENT, listener)
+}

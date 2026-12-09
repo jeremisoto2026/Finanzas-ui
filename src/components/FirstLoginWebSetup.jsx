@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { BellRing, Laptop, ShieldCheck } from 'lucide-react'
+import { BellRing, ShieldCheck } from 'lucide-react'
+import AnimatedLogo from '@/components/ui/AnimatedLogo'
 import { isFinanzasAndroid } from '@/lib/native-captures'
 import {
   enableBrowserPush,
@@ -148,9 +149,7 @@ export default function FirstLoginWebSetup({ userId }) {
           aria-labelledby="first-login-web-title"
           className="w-full max-w-xl rounded-3xl border border-slate-700/80 bg-slate-900 p-5 shadow-2xl shadow-black/40 sm:p-8"
         >
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-400/20 bg-emerald-400/10 text-emerald-300">
-            <Laptop className="h-7 w-7" />
-          </div>
+          <AnimatedLogo size={64} className="block" />
           <p className="mt-5 text-xs font-bold uppercase tracking-[0.2em] text-emerald-400">
             Bienvenido a Finanzas
           </p>

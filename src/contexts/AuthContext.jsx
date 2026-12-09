@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { Capacitor, registerPlugin } from '@capacitor/core'
-import { Loader2 } from 'lucide-react'
+import AnimatedLogo from '@/components/ui/AnimatedLogo'
 import { supabase } from '@/lib/supabase'
 import { GastosProvider } from '@/contexts/GastosContext'
 import Layout from '@/components/layout/Layout'
@@ -195,9 +195,9 @@ function AuthenticatedFinanceApp() {
 
   if (!profileReady) {
     return (
-      <main className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-300">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Preparando tu espacio
-        en Finanzas…
+      <main className="flex min-h-screen flex-col items-center justify-center gap-5 bg-slate-950 text-sm text-slate-400">
+        <AnimatedLogo size={72} pulse />
+        <p role="status">Preparando tu espacio en Finanzas…</p>
       </main>
     )
   }
@@ -221,8 +221,9 @@ export function AuthGate() {
   const { user, loading } = useAuth()
   if (loading)
     return (
-      <main className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-300">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Comprobando sesión…
+      <main className="flex min-h-screen flex-col items-center justify-center gap-5 bg-slate-950 text-sm text-slate-400">
+        <AnimatedLogo size={72} pulse />
+        <p role="status">Comprobando sesión…</p>
       </main>
     )
   return user ? <AuthenticatedFinanceApp /> : <AuthScreen />

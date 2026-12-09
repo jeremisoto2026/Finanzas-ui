@@ -1,4 +1,4 @@
-import { notifyError, notifySuccess } from '@/lib/feedback'
+import { celebrate, notifyError, notifySuccess } from '@/lib/feedback'
 import { apiFetch } from '@/lib/api'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
@@ -262,11 +262,19 @@ export default function Deudas() {
         ),
       )
       setSettlement(null)
-      notifySuccess(
-        settlement.debt.direction === 'receivable'
-          ? 'Cobro registrado'
-          : 'Pago registrado',
-      )
+      if (result.debt?.status === 'settled') {
+        celebrate(
+          settlement.debt.direction === 'receivable'
+            ? 'Te lo han devuelto todo'
+            : 'Deuda saldada',
+        )
+      } else {
+        notifySuccess(
+          settlement.debt.direction === 'receivable'
+            ? 'Cobro registrado'
+            : 'Pago registrado',
+        )
+      }
       setNotice(
         result.alreadyRecorded
           ? 'Este movimiento ya estaba registrado. No se ha creado otro cargo o ingreso.'

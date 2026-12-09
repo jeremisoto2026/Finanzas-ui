@@ -1,5 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import FeedbackToaster from '@/components/ui/FeedbackToaster'
+import CelebrationLayer from '@/components/ui/CelebrationLayer'
+import PullToRefresh from '@/components/ui/PullToRefresh'
 import { haptic } from '@/lib/feedback'
 import {
   Home,
@@ -571,6 +573,8 @@ export default function Layout({ onSignOut }) {
       )}
 
       <FeedbackToaster />
+      <CelebrationLayer />
+      <PullToRefresh />
 
       <nav aria-label="Navegación móvil" className="app-bottom-nav lg:hidden">
         <span

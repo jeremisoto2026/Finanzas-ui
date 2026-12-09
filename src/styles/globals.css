@@ -714,3 +714,85 @@ html {
     transform: translateY(-8px);
   }
 }
+
+/* ── Celebración: confeti breve (meta conseguida, deuda saldada) ──────────── */
+.finance-confetti {
+  position: absolute;
+  bottom: 0;
+  width: 7px;
+  height: 11px;
+  opacity: 0;
+  animation: finance-confetti 1400ms cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+@keyframes finance-confetti {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0);
+  }
+  55% {
+    opacity: 1;
+    transform: translate(var(--x), var(--y)) rotate(var(--r));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--x) * 1.15), calc(var(--y) + 160px))
+      rotate(calc(var(--r) * 1.6));
+  }
+}
+
+/* ── Logo de Finanzas que se dibuja ───────────────────────────────────────── */
+.finance-logo-stroke {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: finance-logo-draw 700ms var(--finance-ease-out) forwards;
+}
+.finance-logo-stroke--2 {
+  animation-delay: 380ms;
+}
+.finance-logo-stroke--3 {
+  animation-delay: 560ms;
+}
+.finance-logo-mark {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: finance-logo-mark 420ms 650ms var(--finance-ease-out) forwards;
+}
+.finance-logo--pulse {
+  animation: finance-logo-pulse 1800ms 1200ms ease-in-out infinite;
+}
+@keyframes finance-logo-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes finance-logo-mark {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes finance-logo-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(0.94);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .finance-logo-stroke {
+    stroke-dashoffset: 0;
+  }
+  .finance-logo-mark {
+    opacity: 1;
+  }
+  .finance-logo--pulse {
+    animation: none;
+  }
+}

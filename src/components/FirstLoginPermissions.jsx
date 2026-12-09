@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BellRing, ShieldCheck, Smartphone, Settings2 } from 'lucide-react'
+import { BellRing, Smartphone, Settings2 } from 'lucide-react'
+import AnimatedLogo from '@/components/ui/AnimatedLogo'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import {
   getLocalCaptureState,
@@ -341,9 +342,7 @@ export default function FirstLoginPermissions({ userId }) {
           aria-labelledby="first-login-permissions-title"
           className="w-full max-w-lg rounded-3xl border border-slate-700/80 bg-slate-900 p-5 shadow-2xl shadow-black/40 sm:p-7"
         >
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-400/20 bg-emerald-400/10 text-emerald-300">
-            <ShieldCheck className="h-7 w-7" />
-          </div>
+          <AnimatedLogo size={64} className="mx-auto block" />
 
           <p className="mt-5 text-center text-xs font-bold uppercase tracking-[0.2em] text-emerald-400">
             Bienvenida a Finanzas

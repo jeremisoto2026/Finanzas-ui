@@ -43,14 +43,26 @@ La paleta `slate` está redefinida en `tailwind.config.js`: no es la de Tailwind
 
 ## Movimiento
 
-Criterio: solo donde ayuda (respuesta, continuidad espacial o evitar un salto brusco). Las acciones que se repiten cientos de veces al día (barra inferior, cambio de pantalla) no se animan.
+Criterio: solo donde ayuda (respuesta, continuidad espacial o evitar un salto brusco). Lo que se repite muchas veces al día se anima de forma casi imperceptible (menos de 200 ms); lo que pasa pocas veces puede lucirse más.
 
 - Curva: `--finance-ease-out: cubic-bezier(0.23, 1, 0.32, 1)`.
 - Pulsar un botón: `scale(0.97)`, 160 ms.
 - Entrada de diálogos: fundido y subida de 8 px, 220 ms. Fondo oscuro: fundido 200 ms.
 - Menú rápido de Añadir: `quick-menu-in` (ya existente).
 - Movimiento reducido (`prefers-reduced-motion`): nada se desplaza ni escala; los cambios de color y opacidad siguen con un fundido de 150 ms y el indicador de carga sigue girando.
-- No animar cifras, gráficos ni datos que el usuario está leyendo.
+- Cambio de pantalla: desliz de 14 px y fundido, 200 ms; hacia la izquierda al avanzar en la barra y hacia la derecha al volver. La barra inferior marca la pestaña con una línea verde que se desliza.
+- Selectores Semana/Mes/Año: el fondo de la opción activa se desliza (260 ms). Los menús crecen desde su botón (160 ms).
+- Hojas en el móvil: se cierran arrastrando hacia abajo desde el asa o desde arriba del todo (más de 110 px o un gesto rápido).
+- Filas de gastos e ingresos: deslizar a la izquierda muestra Editar y Anular; al anular, la fila se pliega (240 ms). Siempre hay botón alternativo.
+- Toque en Android: onda que sale del dedo. Vibración en la APK: suave al cerrar o elegir, de éxito al guardar y de error al fallar.
+- Guardar: el botón muestra un indicador mientras guarda; al terminar aparece un aviso abajo con una marca ✓ que se dibuja. Si falla, el mensaje de error tiembla.
+- Avisos de página y «Movimientos por revisar»: bajan 8 px con fundido (280 ms).
+- Barras de progreso: se rellenan hasta su nuevo valor (600 ms). El calendario desliza los días según el mes al que vas.
+- Cifra de «Dinero disponible»: al cambiar pasa al nuevo valor en 600 ms; al entrar en la pantalla no se anima.
+- Tirar hacia abajo para actualizar (móvil): con la página arriba del todo y sin hojas abiertas.
+- Logo: el anillo verde y el arco dorado se dibujan y aparece la F (bienvenida); en la carga, además, late.
+- Celebración (solo meta conseguida y deuda saldada): confeti breve de 1,4 s. No se usa para el día a día ni para el cierre de mes.
+- No animar gráficos ni datos que el usuario está leyendo, salvo el paso suave de un valor a otro.
 
 ## Patrones de interfaz
 

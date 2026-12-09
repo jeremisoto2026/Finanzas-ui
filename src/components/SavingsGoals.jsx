@@ -1,3 +1,4 @@
+import { celebrate, notifySuccess } from '@/lib/feedback'
 import { useState } from 'react'
 import {
   CalendarDays,
@@ -254,7 +255,19 @@ function GoalCard({ item, today, busy, onMove, onEdit, onFinish, onRemove }) {
             busy={busy}
             onCancel={() => setPanel(null)}
             onConfirm={async (deltaCents) => {
-              if (await onMove(item, deltaCents)) setPanel(null)
+              if (!(await onMove(item, deltaCents))) return
+              setPanel(null)
+              if (
+                deltaCents > 0 &&
+                !goal.reached &&
+                goal.savedCents + deltaCents >= goal.goalCents
+              ) {
+                celebrate('¡Meta conseguida!')
+              } else {
+                notifySuccess(
+                  deltaCents > 0 ? 'Añadido a la meta' : 'Retirado de la meta',
+                )
+              }
             }}
           />
         ) : (

@@ -1,3 +1,4 @@
+import { useTweenedNumber } from '@/hooks/useTweenedNumber'
 import { apiFetch } from '@/lib/api'
 import { useEffect, useMemo, useState } from 'react'
 import { updateBalanceWidget } from '@/lib/native-widget'
@@ -77,6 +78,16 @@ function AccountBadge({ account }) {
       {accountInitials(account.name)}
     </span>
   )
+}
+
+/** La cifra principal pasa con suavidad a su nuevo valor cuando cambia. */
+function TweenedMoneyFigure({ amount, currency }) {
+  const shown = useTweenedNumber(amount)
+  // Redondea a céntimos para que el formato no muestre decimales sueltos.
+  const rounded = Number.isFinite(shown)
+    ? Math.round(shown * 100) / 100
+    : amount
+  return <MoneyFigure value={formatMoney(rounded, currency)} />
 }
 
 export default function DineroDisponible({ children, onNavigate }) {
@@ -321,8 +332,9 @@ export default function DineroDisponible({ children, onNavigate }) {
               : 'text-slate-100')
           }
         >
-          <MoneyFigure
-            value={formatMoney(availableByCurrency[mainCurrency], mainCurrency)}
+          <TweenedMoneyFigure
+            amount={availableByCurrency[mainCurrency]}
+            currency={mainCurrency}
           />
         </p>
         <p className="mt-2.5 text-[13px] text-slate-400">
