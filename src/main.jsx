@@ -5,9 +5,11 @@ import './styles/globals.css'
 import { initErrorReporting, reportError } from './lib/error-reporting'
 import { installSheetGestures } from './lib/sheet-gestures'
 import { installRipple } from './lib/ripple'
+import { installSheetOrigin } from './lib/sheet-origin'
 
 installSheetGestures()
 installRipple()
+installSheetOrigin()
 
 initErrorReporting({
   dsn: import.meta.env.VITE_SENTRY_DSN,
