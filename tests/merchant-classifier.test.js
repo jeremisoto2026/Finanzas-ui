@@ -40,13 +40,16 @@ test('clasifica supermercados como Alimentación con confianza alta', () => {
 })
 
 test('utiliza la clasificación principal class/type de Nominatim aunque falten extratags', () => {
-  const result = normalizeOsmResult({
-    name: 'Consum',
-    class: 'shop',
-    type: 'supermarket',
-    osm_type: 'way',
-    osm_id: 124,
-  }, categories)
+  const result = normalizeOsmResult(
+    {
+      name: 'Consum',
+      class: 'shop',
+      type: 'supermarket',
+      osm_type: 'way',
+      osm_id: 124,
+    },
+    categories,
+  )
   assert.equal(result.category, 'Alimentación')
   assert.equal(result.requiresConfirmation, false)
 })
@@ -57,11 +60,27 @@ test('clasifica farmacias sin inventar categorías', () => {
 })
 
 test('prioriza el catálogo universal y conserva categorías antiguas como compatibilidad', () => {
-  assert.equal(classifyOsmTags({ shop: 'mobile_phone' }, categories).category, 'Telefonía e Internet')
-  assert.equal(classifyOsmTags({ shop: 'hardware' }, categories).category, 'Vivienda')
-  assert.equal(classifyOsmTags({ shop: 'pet' }, categories).category, 'Mascotas')
-  assert.equal(classifyOsmTags({ shop: 'electronics' }, categories).category, 'Otros gastos')
-  assert.equal(classifyOsmTags({ amenity: 'pharmacy' }, ['Salud e higiene', 'Otros']).category, 'Salud e higiene')
+  assert.equal(
+    classifyOsmTags({ shop: 'mobile_phone' }, categories).category,
+    'Telefonía e Internet',
+  )
+  assert.equal(
+    classifyOsmTags({ shop: 'hardware' }, categories).category,
+    'Vivienda',
+  )
+  assert.equal(
+    classifyOsmTags({ shop: 'pet' }, categories).category,
+    'Mascotas',
+  )
+  assert.equal(
+    classifyOsmTags({ shop: 'electronics' }, categories).category,
+    'Otros gastos',
+  )
+  assert.equal(
+    classifyOsmTags({ amenity: 'pharmacy' }, ['Salud e higiene', 'Otros'])
+      .category,
+    'Salud e higiene',
+  )
 })
 
 test('no asigna una categoría que no existe en la cuenta', () => {
@@ -86,22 +105,34 @@ test('reconoce cadenas habituales solo cuando existe la categoría correspondien
   const result = classifyKnownMerchant('LIDL 1234', categories)
   assert.equal(result.category, 'Alimentación')
   assert.equal(result.matchedBy, 'known-merchant')
-  assert.equal(classifyKnownMerchant('FARMACIA CENTRAL', categories).category, 'Salud')
-  assert.equal(classifyKnownMerchant('ORANGE', categories).category, 'Telefonía e Internet')
+  assert.equal(
+    classifyKnownMerchant('FARMACIA CENTRAL', categories).category,
+    'Salud',
+  )
+  assert.equal(
+    classifyKnownMerchant('ORANGE', categories).category,
+    'Telefonía e Internet',
+  )
   assert.equal(classifyKnownMerchant('LIDL 1234', ['Otros']), null)
-  assert.equal(classifyOsmTags({ amenity: 'fuel' }, ['Otros']).category, 'Otros')
+  assert.equal(
+    classifyOsmTags({ amenity: 'fuel' }, ['Otros']).category,
+    'Otros',
+  )
 })
 
 test('normaliza los datos útiles devueltos por OpenStreetMap', () => {
-  const result = normalizeOsmResult({
-    name: 'Mercadona',
-    display_name: 'Mercadona, Valencia, España',
-    class: 'shop',
-    type: 'supermarket',
-    extratags: { shop: 'supermarket' },
-    osm_type: 'way',
-    osm_id: 123,
-  }, categories)
+  const result = normalizeOsmResult(
+    {
+      name: 'Mercadona',
+      display_name: 'Mercadona, Valencia, España',
+      class: 'shop',
+      type: 'supermarket',
+      extratags: { shop: 'supermarket' },
+      osm_type: 'way',
+      osm_id: 123,
+    },
+    categories,
+  )
 
   assert.equal(result.name, 'Mercadona')
   assert.equal(result.displayName, 'Mercadona, Valencia, España')

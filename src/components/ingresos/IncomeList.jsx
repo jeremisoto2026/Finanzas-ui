@@ -4,7 +4,9 @@ import { ChevronRight, Wallet } from 'lucide-react'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import ExportStatus from '@/components/ui/ExportStatus'
 import ExportMenu from '@/components/ui/ExportMenu'
-import { categoryIcon, formatEuros } from './income-format'
+import { formatEuros } from './income-format'
+import CategoryBadge from '@/components/ui/CategoryBadge'
+import { useCategoryVisuals } from '@/hooks/useCategoryVisuals'
 
 export default function IncomeList({
   filtroMetodo,
@@ -20,6 +22,7 @@ export default function IncomeList({
   editarIngreso,
   anularIngreso,
 }) {
+  const categoryVisualFor = useCategoryVisuals()
   return (
     <section aria-label="Todos los ingresos" className="min-w-0">
       <div className="flex items-center justify-between gap-3">
@@ -70,7 +73,7 @@ export default function IncomeList({
               </p>
               {grupo.items.map((ingreso, index) => {
                 const cuentaNombre = String(ingreso.cuenta || '').trim()
-                const CategoryIcon = categoryIcon(ingreso.categoria)
+                const visual = categoryVisualFor(ingreso.categoria, 'income')
                 return (
                   <SwipeRow
                     role="listitem"
@@ -91,12 +94,7 @@ export default function IncomeList({
                       title="Editar ingreso"
                       aria-label={`Editar ingreso ${ingreso.concepto || ''}`}
                     >
-                      <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[11px] bg-emerald-400/10 text-emerald-300">
-                        <CategoryIcon
-                          className="h-[17px] w-[17px]"
-                          strokeWidth={1.8}
-                        />
-                      </span>
+                      <CategoryBadge visual={visual} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium text-slate-100">
                           {ingreso.concepto}

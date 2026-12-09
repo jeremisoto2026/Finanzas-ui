@@ -2,7 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { reinforceMerchantRuleFromConfirmation } from '../src/lib/merchant-rule-learning.js'
 
-function createSupabaseMock(result = { data: { confidence: 0.75 }, error: null }) {
+function createSupabaseMock(
+  result = { data: { confidence: 0.75 }, error: null },
+) {
   const calls = []
   return {
     calls,
@@ -33,22 +35,49 @@ test('al confirmar envía la clave normalizada del comercio y la categoría eleg
 
 test('no llama a la base de datos sin categoría o sin comercio reconocible', async () => {
   const supabase = createSupabaseMock()
-  assert.equal(await reinforceMerchantRuleFromConfirmation({ supabase, merchant: 'Mercadona', categoryId: null }), null)
-  assert.equal(await reinforceMerchantRuleFromConfirmation({ supabase, merchant: ' 1234 ', categoryId: 'cat-1' }), null)
+  assert.equal(
+    await reinforceMerchantRuleFromConfirmation({
+      supabase,
+      merchant: 'Mercadona',
+      categoryId: null,
+    }),
+    null,
+  )
+  assert.equal(
+    await reinforceMerchantRuleFromConfirmation({
+      supabase,
+      merchant: ' 1234 ',
+      categoryId: 'cat-1',
+    }),
+    null,
+  )
   assert.equal(supabase.calls.length, 0)
 })
 
 test('un fallo al aprender la regla no interrumpe la confirmación del gasto', async () => {
   const failing = createSupabaseMock({ data: null, error: { message: 'rls' } })
-  assert.equal(await reinforceMerchantRuleFromConfirmation({ supabase: failing, merchant: 'Repsol', categoryId: 'cat-2' }), null)
+  assert.equal(
+    await reinforceMerchantRuleFromConfirmation({
+      supabase: failing,
+      merchant: 'Repsol',
+      categoryId: 'cat-2',
+    }),
+    null,
+  )
   const throwing = createSupabaseMock(new Error('network'))
-  assert.equal(await reinforceMerchantRuleFromConfirmation({ supabase: throwing, merchant: 'Repsol', categoryId: 'cat-2' }), null)
+  assert.equal(
+    await reinforceMerchantRuleFromConfirmation({
+      supabase: throwing,
+      merchant: 'Repsol',
+      categoryId: 'cat-2',
+    }),
+    null,
+  )
 })
 
 test('al cambiar la categoría de un gasto a mano refuerza la regla con la nueva', async () => {
-  const { learnMerchantCategoryFromEdit } = await import(
-    '../src/lib/merchant-rule-learning.js'
-  )
+  const { learnMerchantCategoryFromEdit } =
+    await import('../src/lib/merchant-rule-learning.js')
   const calls = []
   const supabase = {
     from: () => ({

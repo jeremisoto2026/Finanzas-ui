@@ -20,7 +20,17 @@ test('accepts Spanish and international euro balance formats', () => {
 })
 
 test('rejects blank and malformed account balances and values outside the API limit', () => {
-  for (const value of ['', ' ', null, undefined, 'abc', '12,34,567', '1.2.3', '--5', '9999999999999']) {
+  for (const value of [
+    '',
+    ' ',
+    null,
+    undefined,
+    'abc',
+    '12,34,567',
+    '1.2.3',
+    '--5',
+    '9999999999999',
+  ]) {
     assert.equal(parseAccountBalance(value), null, String(value))
   }
 })

@@ -4,7 +4,9 @@ import { ChevronRight, Receipt } from 'lucide-react'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import ExportStatus from '@/components/ui/ExportStatus'
 import ExportMenu from '@/components/ui/ExportMenu'
-import { categoryIcon, formatEuros } from '@/components/gastos/expense-format'
+import { formatEuros } from '@/components/gastos/expense-format'
+import CategoryBadge from '@/components/ui/CategoryBadge'
+import { useCategoryVisuals } from '@/hooks/useCategoryVisuals'
 
 /** Historial de gastos agrupado por día, con editar y anular. */
 export default function ExpenseList({
@@ -24,6 +26,7 @@ export default function ExpenseList({
   busqueda,
   totalListado,
 }) {
+  const categoryVisualFor = useCategoryVisuals()
   return (
     <section aria-label="Todos los gastos" className="min-w-0">
       <div className="flex items-center justify-between gap-3">
@@ -81,7 +84,7 @@ export default function ExpenseList({
                     .toLocaleLowerCase('es') === focusedExpense.merchant &&
                   Math.round(Number(gasto.monto || 0) * 100) ===
                     focusedExpense.amountCents
-                const CategoryIcon = categoryIcon(gasto.categoria)
+                const visual = categoryVisualFor(gasto.categoria, 'expense')
                 return (
                   <SwipeRow
                     role="listitem"
@@ -103,12 +106,7 @@ export default function ExpenseList({
                       title="Editar gasto"
                       aria-label={`Editar gasto ${gasto.concepto || ''}`}
                     >
-                      <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[11px] bg-slate-800 text-slate-300">
-                        <CategoryIcon
-                          className="h-[17px] w-[17px]"
-                          strokeWidth={1.8}
-                        />
-                      </span>
+                      <CategoryBadge visual={visual} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium text-slate-100">
                           {gasto.concepto}

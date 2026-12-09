@@ -28,11 +28,13 @@ const justifiedContracts = new Set([
 
 async function collectTestFiles(directory) {
   const entries = await readdir(directory, { withFileTypes: true })
-  const nested = await Promise.all(entries.map(async (entry) => {
-    const fullPath = resolve(directory, entry.name)
-    if (entry.isDirectory()) return collectTestFiles(fullPath)
-    return entry.isFile() && entry.name.endsWith('.test.js') ? [fullPath] : []
-  }))
+  const nested = await Promise.all(
+    entries.map(async (entry) => {
+      const fullPath = resolve(directory, entry.name)
+      if (entry.isDirectory()) return collectTestFiles(fullPath)
+      return entry.isFile() && entry.name.endsWith('.test.js') ? [fullPath] : []
+    }),
+  )
   return nested.flat()
 }
 

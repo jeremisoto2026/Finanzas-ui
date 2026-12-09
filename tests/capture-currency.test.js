@@ -1,6 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { accountCurrencyMatches, parseCaptureCurrency } from '../supabase/functions/notification-capture-sync/capture-currency.js'
+import {
+  accountCurrencyMatches,
+  parseCaptureCurrency,
+} from '../supabase/functions/notification-capture-sync/capture-currency.js'
 
 test('acepta monedas ISO y usa EUR cuando el APK antiguo no la envía', () => {
   assert.equal(parseCaptureCurrency(undefined), 'EUR')
@@ -10,7 +13,10 @@ test('acepta monedas ISO y usa EUR cuando el APK antiguo no la envía', () => {
 })
 
 test('rechaza monedas que no son un código ISO de tres letras', () => {
-  assert.throws(() => parseCaptureCurrency('$'), /moneda del movimiento no es válida/)
+  assert.throws(
+    () => parseCaptureCurrency('$'),
+    /moneda del movimiento no es válida/,
+  )
   assert.throws(() => parseCaptureCurrency('EURO'), /moneda/)
 })
 

@@ -27,7 +27,9 @@ test('GastosProvider mantiene la identidad del contexto si sus datos no cambian'
   let queryClient
 
   try {
-    const { GastosProvider, useGastos } = await vite.ssrLoadModule('/src/contexts/GastosContext.jsx')
+    const { GastosProvider, useGastos } = await vite.ssrLoadModule(
+      '/src/contexts/GastosContext.jsx',
+    )
     const snapshots = []
     queryClient = new QueryClient({
       defaultOptions: {
@@ -54,7 +56,9 @@ test('GastosProvider mantiene la identidad del contexto si sus datos no cambian'
     }
 
     await ReactTestRenderer.act(async () => {
-      renderer = ReactTestRenderer.create(React.createElement(Harness, { revision: 0 }))
+      renderer = ReactTestRenderer.create(
+        React.createElement(Harness, { revision: 0 }),
+      )
     })
 
     const initialValue = snapshots.at(-1)?.value
@@ -72,7 +76,13 @@ test('GastosProvider mantiene la identidad del contexto si sus datos no cambian'
     )
 
     const newExpenses = [
-      { id: 'expense-regression-1', fecha: '2026-12-03', monto: 5, categoria: 'Ropa', metodo: 'Tarjeta' },
+      {
+        id: 'expense-regression-1',
+        fecha: '2026-12-03',
+        monto: 5,
+        categoria: 'Ropa',
+        metodo: 'Tarjeta',
+      },
     ]
     await ReactTestRenderer.act(async () => {
       queryClient.setQueryData(['transactions', 'expenses'], newExpenses)
@@ -92,7 +102,8 @@ test('GastosProvider mantiene la identidad del contexto si sus datos no cambian'
     await vite.close()
     if (previousSupabaseUrl === undefined) delete process.env.VITE_SUPABASE_URL
     else process.env.VITE_SUPABASE_URL = previousSupabaseUrl
-    if (previousSupabaseKey === undefined) delete process.env.VITE_SUPABASE_PUBLISHABLE_KEY
+    if (previousSupabaseKey === undefined)
+      delete process.env.VITE_SUPABASE_PUBLISHABLE_KEY
     else process.env.VITE_SUPABASE_PUBLISHABLE_KEY = previousSupabaseKey
   }
 })

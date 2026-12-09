@@ -1,7 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { DEFAULT_CATEGORY_CATALOG, DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES } from '../src/lib/category-catalog.js'
-import { normalizeCategoryName, uniqueCategoryNames } from '../src/lib/category-utils.js'
+import {
+  DEFAULT_CATEGORY_CATALOG,
+  DEFAULT_EXPENSE_CATEGORIES,
+  DEFAULT_INCOME_CATEGORIES,
+} from '../src/lib/category-catalog.js'
+import {
+  normalizeCategoryName,
+  uniqueCategoryNames,
+} from '../src/lib/category-utils.js'
 
 test('el catálogo universal tiene 18 categorías de gasto y 12 de ingreso sin duplicados', () => {
   assert.equal(DEFAULT_EXPENSE_CATEGORIES.length, 18)
@@ -9,7 +16,12 @@ test('el catálogo universal tiene 18 categorías de gasto y 12 de ingreso sin d
   assert.equal(DEFAULT_CATEGORY_CATALOG.length, 30)
   assert.equal(uniqueCategoryNames(DEFAULT_EXPENSE_CATEGORIES).length, 18)
   assert.equal(uniqueCategoryNames(DEFAULT_INCOME_CATEGORIES).length, 12)
-  assert.equal(new Set(DEFAULT_CATEGORY_CATALOG.map((item) => normalizeCategoryName(item.name))).size, 30)
+  assert.equal(
+    new Set(
+      DEFAULT_CATEGORY_CATALOG.map((item) => normalizeCategoryName(item.name)),
+    ).size,
+    30,
+  )
 })
 
 test('el catálogo contiene categorías comunes y no incluye etiquetas personales', () => {
@@ -20,7 +32,11 @@ test('el catálogo contiene categorías comunes y no incluye etiquetas personale
   assert.ok(DEFAULT_INCOME_CATEGORIES.includes('Nómina'))
   assert.ok(DEFAULT_INCOME_CATEGORIES.includes('Cobros de préstamos'))
   assert.ok(DEFAULT_INCOME_CATEGORIES.includes('Otros ingresos'))
-  assert.ok(!DEFAULT_CATEGORY_CATALOG.some((item) => normalizeCategoryName(item.name) === 'venezuela'))
+  assert.ok(
+    !DEFAULT_CATEGORY_CATALOG.some(
+      (item) => normalizeCategoryName(item.name) === 'venezuela',
+    ),
+  )
   assert.ok(!DEFAULT_EXPENSE_CATEGORIES.includes('Familia'))
 })
 
@@ -34,7 +50,22 @@ test('todas las categorías universales incluyen dirección, icono y color váli
 
 test('la normalización conserva reglas Unicode y elimina duplicados', () => {
   assert.equal(normalizeCategoryName('  ALIMENTACIÓN  '), 'alimentación')
-  assert.equal(normalizeCategoryName('Alimentación'), normalizeCategoryName('Alimentación'))
-  assert.notEqual(normalizeCategoryName('Educación'), normalizeCategoryName('Educacion'))
-  assert.deepEqual(uniqueCategoryNames(['Alimentación', ' alimentación ', 'ALIMENTACIÓN', 'Hogar', 'Hogar']), ['Alimentación', 'Hogar'])
+  assert.equal(
+    normalizeCategoryName('Alimentación'),
+    normalizeCategoryName('Alimentación'),
+  )
+  assert.notEqual(
+    normalizeCategoryName('Educación'),
+    normalizeCategoryName('Educacion'),
+  )
+  assert.deepEqual(
+    uniqueCategoryNames([
+      'Alimentación',
+      ' alimentación ',
+      'ALIMENTACIÓN',
+      'Hogar',
+      'Hogar',
+    ]),
+    ['Alimentación', 'Hogar'],
+  )
 })

@@ -8,13 +8,18 @@ test('crear un préstamo "Me deben" exige cuenta y registra un gasto atómico', 
   const [page, api, migration] = await Promise.all([
     read('../src/pages/Deudas.jsx'),
     read('../api/deudas.js'),
-    read('../supabase/migrations/20261125170000_debt_creation_account_ledger.sql'),
+    read(
+      '../supabase/migrations/20261125170000_debt_creation_account_ledger.sql',
+    ),
   ])
   assert.match(page, /Cuenta desde la que prestaste el dinero/)
   assert.match(page, /accountId: form\.accountId/)
   assert.match(api, /register_debt_creation/)
   assert.match(migration, /'expense', 'posted'/)
-  assert.match(migration, /external_source, external_reference, idempotency_key/)
+  assert.match(
+    migration,
+    /external_source, external_reference, idempotency_key/,
+  )
   assert.match(migration, /for update/)
 })
 
@@ -23,23 +28,37 @@ test('crear una deuda "Yo debo" exige la cuenta receptora y registra un ingreso 
     read('../src/pages/Deudas.jsx'),
     read('../api/deudas.js'),
     read('../supabase/functions/finance-management-write/index.ts'),
-    read('../supabase/migrations/20261201203624_debt_received_creation_ledger.sql'),
+    read(
+      '../supabase/migrations/20261201203624_debt_received_creation_ledger.sql',
+    ),
   ])
   assert.match(page, /Cuenta donde recibiste el dinero/)
   assert.match(page, /accountId: form\.accountId/)
   assert.match(page, /ingreso por el importe original y aumentará el saldo/)
   assert.match(api, /\['receivable', 'payable'\]/)
   assert.match(api, /Préstamos recibidos/)
-  assert.match(api, /validateDateOnly\(body\.occurredOn,/) 
+  assert.match(api, /validateDateOnly\(body\.occurredOn,/)
   assert.match(api, /validateDateOnly\(body\.dueOn,/)
   assert.match(api, /categoryKind = isReceivable \? 'expense' : 'income'/)
   assert.match(edge, /debtCreationCategoryId\(db, userId, direction\)/)
-  assert.match(edge, /const targetDirection = receivable \? "expense" : "income"/)
-  assert.match(edge, /async function debtCreationCategoryId[\s\S]*?db\.rpc\("get_or_create_category"/)
+  assert.match(
+    edge,
+    /const targetDirection = receivable \? "expense" : "income"/,
+  )
+  assert.match(
+    edge,
+    /async function debtCreationCategoryId[\s\S]*?db\.rpc\("get_or_create_category"/,
+  )
   assert.match(edge, /p_direction: targetDirection/)
-  assert.ok(migration.includes("v_transaction_kind := case") && migration.includes("else 'income'::public.transaction_kind"))
+  assert.ok(
+    migration.includes('v_transaction_kind := case') &&
+      migration.includes("else 'income'::public.transaction_kind"),
+  )
   assert.match(migration, /account_id\s*\) values[\s\S]*p_account_id/)
-  assert.match(migration, /external_source, external_reference, idempotency_key/)
+  assert.match(
+    migration,
+    /external_source, external_reference, idempotency_key/,
+  )
 })
 
 test('el registro de cobros y pagos parciales sigue usando cuenta e idempotencia', async () => {

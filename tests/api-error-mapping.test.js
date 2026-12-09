@@ -6,17 +6,30 @@ function response() {
   return {
     statusCode: null,
     payload: null,
-    status(code) { this.statusCode = code; return this },
-    json(body) { this.payload = body; return this },
+    status(code) {
+      this.statusCode = code
+      return this
+    },
+    json(body) {
+      this.payload = body
+      return this
+    },
   }
 }
 
 test('sendApiError maps database validation and overflow errors to 400', () => {
   for (const code of ['23514', '22003', '22P02', '23502']) {
     const res = response()
-    sendApiError(res, { code, message: 'internal database detail' }, 'Error general')
+    sendApiError(
+      res,
+      { code, message: 'internal database detail' },
+      'Error general',
+    )
     assert.equal(res.statusCode, 400)
-    assert.equal(res.payload.error, 'Los datos enviados no cumplen los requisitos.')
+    assert.equal(
+      res.payload.error,
+      'Los datos enviados no cumplen los requisitos.',
+    )
   }
 })
 
@@ -34,7 +47,10 @@ test('sendApiError maps unique and foreign-key conflicts safely', () => {
 
 test('sendApiError preserves explicit validation and auth statuses', () => {
   const validation = response()
-  sendApiError(validation, { statusCode: 400, message: 'El concepto es obligatorio.' })
+  sendApiError(validation, {
+    statusCode: 400,
+    message: 'El concepto es obligatorio.',
+  })
   assert.equal(validation.statusCode, 400)
   assert.equal(validation.payload.error, 'El concepto es obligatorio.')
 
@@ -46,7 +62,11 @@ test('sendApiError preserves explicit validation and auth statuses', () => {
 
 test('sendApiError hides unexpected database errors behind the Spanish fallback', () => {
   const res = response()
-  sendApiError(res, { code: 'XX000', message: 'secret database internals' }, 'No se pudieron guardar los datos.')
+  sendApiError(
+    res,
+    { code: 'XX000', message: 'secret database internals' },
+    'No se pudieron guardar los datos.',
+  )
   assert.equal(res.statusCode, 500)
   assert.equal(res.payload.error, 'No se pudieron guardar los datos.')
 })

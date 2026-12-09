@@ -4,7 +4,11 @@ import { resolveAmount } from '../supabase/functions/notification-capture-sync/a
 
 test('uses parser cents when parser and AI agree', () => {
   assert.deepEqual(resolveAmount({ parserCents: 1250, aiAmount: 12.5 }), {
-    amountCents: 1250, suggestedAmountCents: 1250, source: 'parser', mismatch: false, requiresReview: false,
+    amountCents: 1250,
+    suggestedAmountCents: 1250,
+    source: 'parser',
+    mismatch: false,
+    requiresReview: false,
   })
 })
 
@@ -34,7 +38,12 @@ test('returns no amount when neither source has a valid amount', () => {
 })
 
 test('no compara importes de la IA y del parser en monedas distintas', () => {
-  const result = resolveAmount({ parserCents: 1250, aiAmount: 11.4, parserCurrency: 'USD', aiCurrency: 'EUR' })
+  const result = resolveAmount({
+    parserCents: 1250,
+    aiAmount: 11.4,
+    parserCurrency: 'USD',
+    aiCurrency: 'EUR',
+  })
   assert.equal(result.amountCents, 1250)
   assert.equal(result.mismatch, false)
   assert.equal(result.requiresReview, false)
@@ -42,7 +51,12 @@ test('no compara importes de la IA y del parser en monedas distintas', () => {
 })
 
 test('sigue marcando la discrepancia si las dos monedas coinciden', () => {
-  const result = resolveAmount({ parserCents: 1250, aiAmount: 15, parserCurrency: 'usd', aiCurrency: 'USD' })
+  const result = resolveAmount({
+    parserCents: 1250,
+    aiAmount: 15,
+    parserCurrency: 'usd',
+    aiCurrency: 'USD',
+  })
   assert.equal(result.mismatch, true)
   assert.equal(result.suggestedAmountCents, 1500)
 })

@@ -6,15 +6,27 @@ const read = (path) => readFile(new URL(path, import.meta.url), 'utf8')
 
 test('all financial collection endpoints fetch every PostgREST page', async () => {
   const paths = [
-    '../api/gastos.js', '../api/ingresos.js', '../api/deudas.js',
-    '../api/compromisos.js', '../api/cuentas.js', '../api/cerrar-mes.js',
-    '../api/pagos-fijos.js', '../api/compras-cuotas.js', '../api/presupuestos.js',
+    '../api/gastos.js',
+    '../api/ingresos.js',
+    '../api/deudas.js',
+    '../api/compromisos.js',
+    '../api/cuentas.js',
+    '../api/cerrar-mes.js',
+    '../api/pagos-fijos.js',
+    '../api/compras-cuotas.js',
+    '../api/presupuestos.js',
   ]
   for (const path of paths) {
     const source = await read(path)
-    assert.match(source, /fetchAllSupabaseRows/, `${path} debe recuperar todas las páginas`)
+    assert.match(
+      source,
+      /fetchAllSupabaseRows/,
+      `${path} debe recuperar todas las páginas`,
+    )
   }
-  const dashboard = await read('../supabase/functions/finance-dashboard-read/index.ts')
+  const dashboard = await read(
+    '../supabase/functions/finance-dashboard-read/index.ts',
+  )
   assert.match(dashboard, /async function fetchAllRows/)
   assert.match(dashboard, /\.range\(from, from \+ PAGE_SIZE - 1\)/)
 })

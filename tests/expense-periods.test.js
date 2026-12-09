@@ -11,11 +11,26 @@ import {
 } from '../src/lib/expense-periods.js'
 
 test('las semanas empiezan en lunes y los meses cubren todos sus días', () => {
-  assert.deepEqual(periodRange('semana', '2026-12-06'), { start: '2026-11-30', end: '2026-12-06' })
-  assert.deepEqual(periodRange('semana', '2026-12-07'), { start: '2026-12-07', end: '2026-12-13' })
-  assert.deepEqual(periodRange('mes', '2026-02-15'), { start: '2026-02-01', end: '2026-02-28' })
-  assert.deepEqual(periodRange('mes', '2028-02-10'), { start: '2028-02-01', end: '2028-02-29' })
-  assert.deepEqual(periodRange('ano', '2026-07-01'), { start: '2026-01-01', end: '2026-12-31' })
+  assert.deepEqual(periodRange('semana', '2026-12-06'), {
+    start: '2026-11-30',
+    end: '2026-12-06',
+  })
+  assert.deepEqual(periodRange('semana', '2026-12-07'), {
+    start: '2026-12-07',
+    end: '2026-12-13',
+  })
+  assert.deepEqual(periodRange('mes', '2026-02-15'), {
+    start: '2026-02-01',
+    end: '2026-02-28',
+  })
+  assert.deepEqual(periodRange('mes', '2028-02-10'), {
+    start: '2028-02-01',
+    end: '2028-02-29',
+  })
+  assert.deepEqual(periodRange('ano', '2026-07-01'), {
+    start: '2026-01-01',
+    end: '2026-12-31',
+  })
   assert.equal(periodRange('mes', 'no-es-fecha'), null)
 })
 
@@ -36,7 +51,10 @@ test('el filtro de rango incluye los extremos y descarta fechas no válidas', ()
 
 test('las etiquetas de periodo están en español', () => {
   assert.equal(periodLabel('semana', '2026-12-04', '2026-12-06'), 'Esta semana')
-  assert.equal(periodLabel('mes', '2026-12-04', '2026-12-06'), 'Diciembre de 2026')
+  assert.equal(
+    periodLabel('mes', '2026-12-04', '2026-12-06'),
+    'Diciembre de 2026',
+  )
   assert.equal(periodLabel('ano', '2026-12-04', '2026-12-06'), '2026')
 })
 
@@ -47,24 +65,33 @@ test('la variación se calcula en céntimos y no compara contra cero', () => {
 })
 
 test('los gastos se agrupan por día con Hoy y Ayer y totales exactos', () => {
-  const groups = groupExpensesByDay([
-    { fecha: '2026-12-05', monto: 0.1 },
-    { fecha: '2026-12-06', monto: 42.9 },
-    { fecha: '2026-12-06', monto: 13.5 },
-    { fecha: '2026-12-05', monto: 0.2 },
-    { fecha: '2026-12-04', monto: 18.2 },
-    { fecha: '', monto: 5 },
-  ], '2026-12-06')
-  assert.deepEqual(groups.map((group) => group.label), ['Hoy', 'Ayer', '4 de diciembre'])
+  const groups = groupExpensesByDay(
+    [
+      { fecha: '2026-12-05', monto: 0.1 },
+      { fecha: '2026-12-06', monto: 42.9 },
+      { fecha: '2026-12-06', monto: 13.5 },
+      { fecha: '2026-12-05', monto: 0.2 },
+      { fecha: '2026-12-04', monto: 18.2 },
+      { fecha: '', monto: 5 },
+    ],
+    '2026-12-06',
+  )
+  assert.deepEqual(
+    groups.map((group) => group.label),
+    ['Hoy', 'Ayer', '4 de diciembre'],
+  )
   assert.equal(groups[0].total, 56.4)
   assert.equal(groups[1].total, 0.3)
 })
 
 test('las categorías se ordenan por importe gastado', () => {
-  assert.deepEqual(categoriesBySpend([
-    { categoria: 'Ocio', monto: 10 },
-    { categoria: 'Alimentación', monto: 30 },
-    { categoria: 'Ocio', monto: 25 },
-    { categoria: '', monto: 1 },
-  ]), ['Ocio', 'Alimentación', 'Sin categoría'])
+  assert.deepEqual(
+    categoriesBySpend([
+      { categoria: 'Ocio', monto: 10 },
+      { categoria: 'Alimentación', monto: 30 },
+      { categoria: 'Ocio', monto: 25 },
+      { categoria: '', monto: 1 },
+    ]),
+    ['Ocio', 'Alimentación', 'Sin categoría'],
+  )
 })
