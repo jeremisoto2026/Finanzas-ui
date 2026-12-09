@@ -1,3 +1,4 @@
+import { usePeriodDirection } from '@/hooks/usePeriodDirection'
 import { MovementsScreenSkeleton } from '@/components/ui/Skeleton'
 import { scheduleWithUndo } from '@/lib/undo'
 import { collapseRow, highlightRow } from '@/lib/collapse'
@@ -75,6 +76,7 @@ export default function TablaGastos() {
   const [periodAnchor, setPeriodAnchor] = useState(() =>
     new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' }),
   )
+  const periodDirection = usePeriodDirection(periodType, periodAnchor)
   const [filtroBusqueda, setFiltroBusqueda] = useState('')
   const [busquedaAbierta, setBusquedaAbierta] = useState(false)
   const [filtroMetodo, setFiltroMetodo] = useState('')
@@ -557,23 +559,28 @@ export default function TablaGastos() {
         totalPeriodo={totalPeriodo}
       />
 
-      <ExpenseList
-        filtroMetodo={filtroMetodo}
-        setFiltroMetodo={setFiltroMetodo}
-        exportar={exportar}
-        exporting={exporting}
-        exportStatus={exportStatus}
-        clearExportStatus={clearExportStatus}
-        gastosFiltrados={gastosFiltrados}
-        grupos={grupos}
-        focusedExpense={focusedExpense}
-        saving={saving}
-        editarGasto={editarGasto}
-        anularGasto={eliminarGasto}
-        filtroCategoria={filtroCategoria}
-        busqueda={busqueda}
-        totalListado={totalListado}
-      />
+      <div
+        key={periodType + periodAnchor}
+        className={'finance-page--' + periodDirection}
+      >
+        <ExpenseList
+          filtroMetodo={filtroMetodo}
+          setFiltroMetodo={setFiltroMetodo}
+          exportar={exportar}
+          exporting={exporting}
+          exportStatus={exportStatus}
+          clearExportStatus={clearExportStatus}
+          gastosFiltrados={gastosFiltrados}
+          grupos={grupos}
+          focusedExpense={focusedExpense}
+          saving={saving}
+          editarGasto={editarGasto}
+          anularGasto={eliminarGasto}
+          filtroCategoria={filtroCategoria}
+          busqueda={busqueda}
+          totalListado={totalListado}
+        />
+      </div>
     </div>
   )
 }

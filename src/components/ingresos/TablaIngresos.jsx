@@ -1,3 +1,4 @@
+import { usePeriodDirection } from '@/hooks/usePeriodDirection'
 import { MovementsScreenSkeleton } from '@/components/ui/Skeleton'
 import { scheduleWithUndo } from '@/lib/undo'
 import { collapseRow, highlightRow } from '@/lib/collapse'
@@ -70,6 +71,7 @@ export default function TablaIngresos() {
   const [periodAnchor, setPeriodAnchor] = useState(() =>
     new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' }),
   )
+  const periodDirection = usePeriodDirection(periodType, periodAnchor)
   const [filtroBusqueda, setFiltroBusqueda] = useState('')
   const [busquedaAbierta, setBusquedaAbierta] = useState(false)
   const [filtroMetodo, setFiltroMetodo] = useState('')
@@ -505,20 +507,25 @@ export default function TablaIngresos() {
         totalPeriodo={totalPeriodo}
       />
 
-      <IncomeList
-        filtroMetodo={filtroMetodo}
-        setFiltroMetodo={setFiltroMetodo}
-        metodosDisponibles={metodosDisponibles}
-        exportar={exportar}
-        ingresosFiltrados={ingresosFiltrados}
-        exporting={exporting}
-        exportStatus={exportStatus}
-        clearExportStatus={clearExportStatus}
-        grupos={grupos}
-        saving={saving}
-        editarIngreso={editarIngreso}
-        anularIngreso={eliminarIngreso}
-      />
+      <div
+        key={periodType + periodAnchor}
+        className={'finance-page--' + periodDirection}
+      >
+        <IncomeList
+          filtroMetodo={filtroMetodo}
+          setFiltroMetodo={setFiltroMetodo}
+          metodosDisponibles={metodosDisponibles}
+          exportar={exportar}
+          ingresosFiltrados={ingresosFiltrados}
+          exporting={exporting}
+          exportStatus={exportStatus}
+          clearExportStatus={clearExportStatus}
+          grupos={grupos}
+          saving={saving}
+          editarIngreso={editarIngreso}
+          anularIngreso={eliminarIngreso}
+        />
+      </div>
     </div>
   )
 }
