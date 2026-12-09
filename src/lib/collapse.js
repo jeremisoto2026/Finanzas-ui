@@ -63,3 +63,31 @@ export function highlightRow(id, tone = 'expense') {
   }
   window.requestAnimationFrame(tryHighlight)
 }
+
+/**
+ * Pliega la tarjeta de un movimiento por revisar que se acaba de resolver y,
+ * si después sigue en la lista (la recarga no la quitó), la devuelve a su
+ * tamaño para no dejar un hueco invisible.
+ */
+export async function collapseThen(id, reload) {
+  await collapseRow(id)
+  try {
+    await reload()
+  } finally {
+    const element =
+      typeof document !== 'undefined' &&
+      document.querySelector(`[data-collapse-id="${CSS.escape(String(id))}"]`)
+    if (element) {
+      for (const prop of [
+        'height',
+        'overflow',
+        'transition',
+        'opacity',
+        'paddingTop',
+        'paddingBottom',
+      ]) {
+        element.style[prop] = ''
+      }
+    }
+  }
+}

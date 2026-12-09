@@ -366,6 +366,7 @@ export default function PendingMovementsReview({
             return (
               <article
                 key={item.id}
+                data-collapse-id={'review-' + item.id}
                 className={cardClass}
                 aria-label={'Gasto en ' + item.merchant}
               >
@@ -560,6 +561,7 @@ export default function PendingMovementsReview({
             return (
               <article
                 key={item.id}
+                data-collapse-id={'review-' + item.id}
                 className={cardClass}
                 aria-label={'Posible ingreso de ' + item.source_label}
               >
