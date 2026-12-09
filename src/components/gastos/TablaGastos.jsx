@@ -1,5 +1,6 @@
-import { collapseRow } from '@/lib/collapse'
-import { notifyError, notifySuccess } from '@/lib/feedback'
+import { scheduleWithUndo } from '@/lib/undo'
+import { collapseRow, highlightRow } from '@/lib/collapse'
+import { notifyError, notifySuccess, notifyFailure } from '@/lib/feedback'
 import { apiFetch, getGastos } from '@/lib/api'
 import { supabase } from '@/lib/supabase'
 import { learnMerchantCategoryFromEdit } from '@/lib/merchant-rule-learning'
@@ -294,6 +295,7 @@ export default function TablaGastos() {
         setPeriodAnchor(String(result.fecha).slice(0, 10))
       }
       notifySuccess(editingGastoId ? 'Gasto actualizado' : 'Gasto registrado')
+      highlightRow('expense-' + result.id, 'expense')
       setFormOpen(false)
       setEditingGastoId(null)
       setFormError('')
@@ -318,29 +320,48 @@ export default function TablaGastos() {
     })
     if (!approved) return false
 
-    try {
-      setSaving(true)
-      setFormError('')
-      const response = await apiFetch('/api/gastos', {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: gasto.id }),
-      })
-      const result = await response.json()
-      if (!response.ok)
-        throw new Error(result.error || 'No se pudo anular el gasto.')
-      await collapseRow('expense-' + gasto.id)
-      queryClient.setQueryData(transactionQueryKeys.expenses, (current = []) =>
-        current.filter((item) => item.id !== gasto.id),
+    setFormError('')
+    await collapseRow('expense-' + gasto.id)
+    // Se quita ya de la lista; se anula en el servidor si no se deshace.
+    let position = -1
+    queryClient.setQueryData(transactionQueryKeys.expenses, (current = []) => {
+      position = current.findIndex((item) => item.id === gasto.id)
+      return current.filter((item) => item.id !== gasto.id)
+    })
+    const restore = () =>
+      queryClient.setQueryData(
+        transactionQueryKeys.expenses,
+        (current = []) => {
+          if (current.some((item) => item.id === gasto.id)) return current
+          const next = [...current]
+          next.splice(position < 0 ? next.length : position, 0, gasto)
+          return next
+        },
       )
-      notifySuccess('Gasto anulado')
-      return true
-    } catch (err) {
-      setFormError(err.message || 'No se pudo anular el gasto.')
-      return false
-    } finally {
-      setSaving(false)
-    }
+    scheduleWithUndo({
+      message: 'Gasto anulado',
+      undo: restore,
+      commit: async () => {
+        const response = await apiFetch('/api/gastos', {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: gasto.id }),
+        })
+        const result = await response.json().catch(() => ({}))
+        if (!response.ok)
+          throw new Error(result.error || 'No se pudo anular el gasto.')
+        // Por si la lista se recargó mientras se podía deshacer.
+        queryClient.setQueryData(
+          transactionQueryKeys.expenses,
+          (current = []) => current.filter((item) => item.id !== gasto.id),
+        )
+      },
+      onError: (err) => {
+        restore()
+        notifyFailure(err.message || 'No se pudo anular el gasto.')
+      },
+    })
+    return true
   }
 
   const today = new Date().toLocaleDateString('sv-SE', {

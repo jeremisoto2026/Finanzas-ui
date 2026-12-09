@@ -61,6 +61,13 @@ Criterio: solo donde ayuda (respuesta, continuidad espacial o evitar un salto br
 - Cifra de «Dinero disponible»: al cambiar pasa al nuevo valor en 600 ms; al entrar en la pantalla no se anima.
 - Tirar hacia abajo para actualizar (móvil): con la página arriba del todo y sin hojas abiertas.
 - Logo: el anillo verde y el arco dorado se dibujan y aparece la F (bienvenida); en la carga, además, late.
+- Acceso en la APK: pantalla propia sin la página de presentación; el logo se dibuja, el nombre y el formulario suben por orden y una luz suave se mueve detrás. En la web, la portada entra por orden y las secciones aparecen al bajar.
+- Inicio: al abrir la app las tarjetas entran por orden (60 ms entre ellas); al volver desde otra pantalla aparecen sin más.
+- Botones principales (Gasto, Ingreso, Traspaso, +, Guardar): se hunden al pulsar (0,93) y vuelven con un pequeño rebote (460 ms).
+- Movimiento recién guardado: brillo rojo (gasto) o verde (ingreso) de 1,7 s en su fila.
+- Anular: la fila se pliega y el aviso ofrece «Deshacer» durante 5 s, con una línea que se vacía. Se anula en el servidor al acabar el tiempo o al salir de la app.
+- Listas vacías: el icono flota despacio y salen ondas suaves.
+- Barras de categorías y metas: crecen desde la izquierda al aparecer.
 - Celebración (solo meta conseguida y deuda saldada): confeti breve de 1,4 s. No se usa para el día a día ni para el cierre de mes.
 - No animar gráficos ni datos que el usuario está leyendo, salvo el paso suave de un valor a otro.
 

@@ -2,7 +2,8 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import FeedbackToaster from '@/components/ui/FeedbackToaster'
 import CelebrationLayer from '@/components/ui/CelebrationLayer'
 import PullToRefresh from '@/components/ui/PullToRefresh'
-import { haptic } from '@/lib/feedback'
+import { haptic, subscribeFeedback } from '@/lib/feedback'
+import { refreshBalanceWidget } from '@/lib/native-widget'
 import {
   Home,
   Receipt,
@@ -204,6 +205,25 @@ function LoadingView() {
 export default function Layout({ onSignOut }) {
   const [activePage, setActivePage] = useState('Dashboard')
   const activePageRef = useRef(activePage)
+
+  // El widget de saldo se recalcula tras guardar algo en cualquier pantalla y
+  // al salir de la app, no solo cuando Inicio está abierto.
+  useEffect(() => {
+    const refresh = () => refreshBalanceWidget()
+    const onHidden = () => {
+      if (document.visibilityState === 'hidden') refreshBalanceWidget(0)
+    }
+    const unsubscribe = subscribeFeedback(({ tone }) => {
+      if (tone !== 'error') refresh()
+    })
+    window.addEventListener('finanzas:data-changed', refresh)
+    document.addEventListener('visibilitychange', onHidden)
+    return () => {
+      unsubscribe()
+      window.removeEventListener('finanzas:data-changed', refresh)
+      document.removeEventListener('visibilitychange', onHidden)
+    }
+  }, [])
   const [pageDirection, setPageDirection] = useState('none')
   activePageRef.current = activePage
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false)

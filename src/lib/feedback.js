@@ -59,6 +59,17 @@ export function notifySuccess(message) {
   )
 }
 
+/** Aviso breve de error para fallos que ya no tienen formulario abierto. */
+export function notifyFailure(message) {
+  haptic('error')
+  if (typeof window === 'undefined') return
+  window.dispatchEvent(
+    new CustomEvent(FEEDBACK_EVENT, {
+      detail: { message, tone: 'error', duration: 4500 },
+    }),
+  )
+}
+
 /** Vibración de error; el mensaje lo sigue mostrando cada formulario. */
 export function notifyError() {
   haptic('error')

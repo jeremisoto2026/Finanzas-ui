@@ -23,8 +23,16 @@ const quickActions = [
   { key: 'transfer', label: 'Traspaso', icon: ArrowLeftRight },
 ]
 
+// Las tarjetas entran por orden solo la primera vez que se abre Inicio en
+// cada uso de la app; al volver desde otra pantalla aparecen sin más.
+let introPlayed = false
+
 export default function Dashboard({ onNavigate, onAdd, pendingCount = 0 }) {
   const displayName = useDisplayName()
+  const [intro] = useState(() => !introPlayed)
+  useEffect(() => {
+    introPlayed = true
+  }, [])
   const [selectedMonth, setSelectedMonth] = useState(getMadridMonth)
   const [addMenuOpen, setAddMenuOpen] = useState(false)
   const addMenuRef = useRef(null)
@@ -56,7 +64,12 @@ export default function Dashboard({ onNavigate, onAdd, pendingCount = 0 }) {
   })
 
   return (
-    <div className="mx-auto w-full max-w-xl space-y-7 pb-8 lg:max-w-6xl">
+    <div
+      className={
+        'mx-auto w-full max-w-xl space-y-7 pb-8 lg:max-w-6xl' +
+        (intro ? ' finance-stagger' : '')
+      }
+    >
       <header
         className="flex items-center gap-3"
         style={{ paddingTop: 'var(--finance-safe-area-top)' }}
@@ -92,7 +105,7 @@ export default function Dashboard({ onNavigate, onAdd, pendingCount = 0 }) {
             aria-expanded={addMenuOpen}
             aria-label="Añadir movimiento"
             title="Añadir movimiento"
-            className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-400 text-emerald-950 transition-colors hover:bg-emerald-300"
+            className="finance-spring flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-400 text-emerald-950 transition-colors hover:bg-emerald-300"
           >
             <Plus
               className={
@@ -155,7 +168,7 @@ export default function Dashboard({ onNavigate, onAdd, pendingCount = 0 }) {
                         ? onNavigate?.('Transferencias')
                         : onAdd?.(action.key)
                     }
-                    className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-slate-800 text-[13px] font-semibold text-slate-100 transition-colors hover:bg-slate-700"
+                    className="finance-spring flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-slate-800 text-[13px] font-semibold text-slate-100 transition-colors hover:bg-slate-700"
                   >
                     <Icon className="h-4 w-4" strokeWidth={2} />
                     {action.label}

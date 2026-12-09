@@ -1,3 +1,4 @@
+import EmptyState from '@/components/ui/EmptyState'
 import { haptic, notifyError, notifySuccess } from '@/lib/feedback'
 import { apiFetch } from '@/lib/api'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
@@ -394,17 +395,11 @@ export default function Transferencias() {
             <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
           </div>
         ) : transfers.length === 0 ? (
-          <div className="rounded-2xl border border-white/[0.06] bg-slate-900 px-5 py-10 text-center">
-            <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-800 text-slate-400">
-              <ArrowLeftRight className="h-5 w-5" />
-            </span>
-            <p className="mt-3 text-sm font-semibold text-slate-200">
-              Todavía no hay transferencias
-            </p>
-            <p className="mt-1 text-xs text-slate-400">
-              Cuando muevas dinero entre tus cuentas aparecerá aquí.
-            </p>
-          </div>
+          <EmptyState
+            icon={ArrowLeftRight}
+            title="Todavía no hay transferencias"
+            description="Cuando muevas dinero entre tus cuentas aparecerá aquí."
+          />
         ) : (
           <div className="overflow-hidden rounded-2xl border border-white/[0.06] bg-slate-900">
             {transfers.map((transfer, index) => {

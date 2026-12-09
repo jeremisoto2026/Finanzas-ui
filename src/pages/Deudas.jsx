@@ -1,3 +1,4 @@
+import EmptyState from '@/components/ui/EmptyState'
 import { celebrate, notifyError, notifySuccess } from '@/lib/feedback'
 import { apiFetch } from '@/lib/api'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
@@ -6,6 +7,7 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   Plus,
   CircleCheck,
+  HandCoins,
   RefreshCw,
   SquarePen,
   Trash2,
@@ -658,9 +660,11 @@ export default function Deudas() {
           <RefreshCw className="h-5 w-5 animate-spin" /> Cargando deudas…
         </div>
       ) : debts.length === 0 ? (
-        <div className="rounded-xl border border-white/[0.06] bg-slate-900 p-8 text-center text-slate-400">
-          Todavía no tienes préstamos o deudas registrados.
-        </div>
+        <EmptyState
+          icon={HandCoins}
+          title="Todavía no tienes préstamos ni deudas"
+          description="Apunta aquí el dinero que te deben o que debes, y lo verás bajar con cada pago."
+        />
       ) : (
         <div className="overflow-hidden rounded-xl border border-white/[0.06] bg-slate-900">
           <div className="divide-y divide-white/[0.06]">

@@ -1,3 +1,4 @@
+import EmptyState from '@/components/ui/EmptyState'
 import SwipeRow from '@/components/ui/SwipeRow'
 import { ChevronRight, Receipt } from 'lucide-react'
 import FinanceSelect from '@/components/ui/FinanceSelect'
@@ -55,17 +56,12 @@ export default function ExpenseList({
       <ExportStatus status={exportStatus} onDismiss={clearExportStatus} />
 
       {gastosFiltrados.length === 0 ? (
-        <div className="mt-3 rounded-2xl border border-white/[0.06] bg-slate-900 px-5 py-12 text-center">
-          <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-800 text-slate-400">
-            <Receipt className="h-5 w-5" />
-          </span>
-          <p className="mt-3 text-sm font-semibold text-slate-200">
-            No hay gastos en este periodo
-          </p>
-          <p className="mt-1 text-xs text-slate-400">
-            Cambia el periodo o los filtros, o registra un nuevo gasto.
-          </p>
-        </div>
+        <EmptyState
+          icon={Receipt}
+          title="No hay gastos en este periodo"
+          description="Cambia el periodo o los filtros, o registra un nuevo gasto."
+          className="mt-3"
+        />
       ) : (
         <div role="list" aria-label="Movimientos de gastos">
           {grupos.map((grupo) => (

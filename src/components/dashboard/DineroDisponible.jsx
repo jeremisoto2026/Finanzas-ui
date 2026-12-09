@@ -1,7 +1,7 @@
 import { useTweenedNumber } from '@/hooks/useTweenedNumber'
 import { apiFetch } from '@/lib/api'
 import { useEffect, useMemo, useState } from 'react'
-import { updateBalanceWidget } from '@/lib/native-widget'
+import { availableWidgetText, updateBalanceWidget } from '@/lib/native-widget'
 import {
   AlertCircle,
   Banknote,
@@ -268,7 +268,7 @@ export default function DineroDisponible({ children, onNavigate }) {
     !reservationsLoading &&
     !reservationsError &&
     mainCurrency
-      ? formatMoney(availableByCurrency[mainCurrency], mainCurrency)
+      ? availableWidgetText(accounts, reservations)
       : ''
 
   useEffect(() => {

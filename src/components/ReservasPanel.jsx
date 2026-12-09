@@ -1,8 +1,10 @@
+import EmptyState from '@/components/ui/EmptyState'
 import { apiFetch } from '@/lib/api'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import { useEffect, useMemo, useState } from 'react'
 import {
   Plus,
+  PiggyBank,
   SquarePen,
   LockOpen,
   Target,
@@ -618,11 +620,12 @@ export default function ReservasPanel() {
           <RefreshCw className="h-4 w-4 animate-spin" /> Cargando reservas…
         </div>
       ) : reservations.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-white/10 px-4 py-8 text-center text-sm text-slate-400">
-          Todavía no tienes reservas ni metas. Empieza con «Nueva meta» si
-          quieres ahorrar para algo, o con «Nueva reserva» para apartar dinero
-          de un pago.
-        </div>
+        <EmptyState
+          dashed
+          icon={PiggyBank}
+          title="Todavía no tienes reservas ni metas"
+          description="Empieza con «Nueva meta» si quieres ahorrar para algo, o con «Nueva reserva» para apartar dinero de un pago."
+        />
       ) : (
         <div className="space-y-5">
           <SavingsGoals

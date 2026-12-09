@@ -26,3 +26,40 @@ export function collapseRow(id, duration = 240) {
   element.style.paddingBottom = '0px'
   return new Promise((resolve) => window.setTimeout(resolve, duration))
 }
+
+/**
+ * Resalta un momento la fila de un movimiento recién guardado (brillo verde
+ * para ingresos, rojo para gastos) para que se vea dónde ha quedado. Espera a
+ * que la fila aparezca en pantalla; si no aparece (otro mes, filtro), no hace
+ * nada.
+ */
+export function highlightRow(id, tone = 'expense') {
+  if (typeof document === 'undefined' || id == null) return
+  let attempts = 0
+  const tryHighlight = () => {
+    const element = document.querySelector(
+      `[data-collapse-id="${CSS.escape(String(id))}"]`,
+    )
+    if (!element) {
+      if (attempts++ < 20) window.requestAnimationFrame(tryHighlight)
+      return
+    }
+    element.classList.remove('finance-row-new', 'finance-row-new--income')
+    // Fuerza el cálculo para poder repetir la animación en la misma fila.
+    void element.offsetWidth
+    element.classList.add(
+      'finance-row-new',
+      ...(tone === 'income' ? ['finance-row-new--income'] : []),
+    )
+    const rect = element.getBoundingClientRect()
+    if (rect.top < 0 || rect.bottom > window.innerHeight) {
+      element.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    }
+    window.setTimeout(
+      () =>
+        element.classList.remove('finance-row-new', 'finance-row-new--income'),
+      1800,
+    )
+  }
+  window.requestAnimationFrame(tryHighlight)
+}

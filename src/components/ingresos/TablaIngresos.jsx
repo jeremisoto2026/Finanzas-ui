@@ -1,5 +1,6 @@
-import { collapseRow } from '@/lib/collapse'
-import { notifyError, notifySuccess } from '@/lib/feedback'
+import { scheduleWithUndo } from '@/lib/undo'
+import { collapseRow, highlightRow } from '@/lib/collapse'
+import { notifyError, notifySuccess, notifyFailure } from '@/lib/feedback'
 import { apiFetch, getIngresos } from '@/lib/api'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -228,6 +229,7 @@ export default function TablaIngresos() {
         metodo: 'Transferencia',
         idempotencyKey: crypto.randomUUID(),
       })
+      highlightRow('income-' + result.id, 'income')
       notifySuccess(
         editingIngresoId ? 'Ingreso actualizado' : 'Ingreso registrado',
       )
@@ -254,29 +256,44 @@ export default function TablaIngresos() {
     })
     if (!approved) return false
 
-    try {
-      setSaving(true)
-      setFormError('')
-      const response = await apiFetch('/api/ingresos', {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: ingreso.id }),
+    setFormError('')
+    await collapseRow('income-' + ingreso.id)
+    // Se quita ya de la lista; se anula en el servidor si no se deshace.
+    let position = -1
+    queryClient.setQueryData(transactionQueryKeys.incomes, (current = []) => {
+      position = current.findIndex((item) => item.id === ingreso.id)
+      return current.filter((item) => item.id !== ingreso.id)
+    })
+    const restore = () =>
+      queryClient.setQueryData(transactionQueryKeys.incomes, (current = []) => {
+        if (current.some((item) => item.id === ingreso.id)) return current
+        const next = [...current]
+        next.splice(position < 0 ? next.length : position, 0, ingreso)
+        return next
       })
-      const result = await response.json()
-      if (!response.ok)
-        throw new Error(result.error || 'No se pudo anular el ingreso.')
-      await collapseRow('income-' + ingreso.id)
-      queryClient.setQueryData(transactionQueryKeys.incomes, (current = []) =>
-        current.filter((item) => item.id !== ingreso.id),
-      )
-      notifySuccess('Ingreso anulado')
-      return true
-    } catch (err) {
-      setFormError(err.message || 'No se pudo anular el ingreso.')
-      return false
-    } finally {
-      setSaving(false)
-    }
+    scheduleWithUndo({
+      message: 'Ingreso anulado',
+      undo: restore,
+      commit: async () => {
+        const response = await apiFetch('/api/ingresos', {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: ingreso.id }),
+        })
+        const result = await response.json().catch(() => ({}))
+        if (!response.ok)
+          throw new Error(result.error || 'No se pudo anular el ingreso.')
+        // Por si la lista se recargó mientras se podía deshacer.
+        queryClient.setQueryData(transactionQueryKeys.incomes, (current = []) =>
+          current.filter((item) => item.id !== ingreso.id),
+        )
+      },
+      onError: (err) => {
+        restore()
+        notifyFailure(err.message || 'No se pudo anular el ingreso.')
+      },
+    })
+    return true
   }
 
   const today = new Date().toLocaleDateString('sv-SE', {

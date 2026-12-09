@@ -140,6 +140,7 @@ export default function SwipeRow({
             setOffset(0)
           }
         }}
+        data-swipe-foreground
         className="relative flex min-w-0 items-center gap-3 bg-[var(--finance-bg)] py-3"
         style={{
           touchAction: 'pan-y',
