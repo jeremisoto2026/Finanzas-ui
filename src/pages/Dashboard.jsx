@@ -31,7 +31,7 @@ export default function Dashboard({ onNavigate, onAdd, pendingCount = 0 }) {
   })
 
   return (
-    <div className="mx-auto w-full max-w-xl space-y-7 pb-8">
+    <div className="mx-auto w-full max-w-xl space-y-7 pb-8 lg:max-w-6xl">
       <header
         className="flex items-center gap-3"
         style={{ paddingTop: 'var(--finance-safe-area-top)' }}
@@ -64,86 +64,93 @@ export default function Dashboard({ onNavigate, onAdd, pendingCount = 0 }) {
           onClick={() => onAdd?.('expense')}
           aria-label="Registrar gasto"
           title="Registrar gasto"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-400 text-emerald-950 transition-colors hover:bg-emerald-300"
+          className="flex h-11 w-11 lg:hidden shrink-0 items-center justify-center rounded-xl bg-emerald-400 text-emerald-950 transition-colors hover:bg-emerald-300"
         >
           <Plus className="h-5 w-5" strokeWidth={2.4} />
         </button>
       </header>
 
-      <DineroDisponible onNavigate={onNavigate}>
-        <div className="!mt-4 flex gap-2">
-          {quickActions.map((action) => {
-            const Icon = action.icon
-            return (
+      {/* Móvil: una columna. Escritorio: saldo y mes a la izquierda; pagos y categorías a la derecha. */}
+      <div className="space-y-7 lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start lg:gap-8 lg:space-y-0">
+        <div className="min-w-0 space-y-7">
+          <DineroDisponible onNavigate={onNavigate}>
+            <div className="!mt-4 flex gap-2">
+              {quickActions.map((action) => {
+                const Icon = action.icon
+                return (
+                  <button
+                    key={action.key}
+                    type="button"
+                    onClick={() =>
+                      action.key === 'transfer'
+                        ? onNavigate?.('Transferencias')
+                        : onAdd?.(action.key)
+                    }
+                    className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-slate-800 text-[13px] font-semibold text-slate-100 transition-colors hover:bg-slate-700"
+                  >
+                    <Icon className="h-4 w-4" strokeWidth={2} />
+                    {action.label}
+                  </button>
+                )
+              })}
+            </div>
+
+            {pendingCount > 0 && (
               <button
-                key={action.key}
                 type="button"
-                onClick={() =>
-                  action.key === 'transfer'
-                    ? onNavigate?.('Transferencias')
-                    : onAdd?.(action.key)
-                }
-                className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-slate-800 text-[13px] font-semibold text-slate-100 transition-colors hover:bg-slate-700"
+                onClick={() => onNavigate?.('Movimientos pendientes')}
+                className="!mt-4 flex w-full items-center gap-3 rounded-[14px] border border-amber-400/20 bg-amber-400/[0.06] px-3.5 py-3 text-left transition-colors hover:bg-amber-400/[0.1]"
               >
-                <Icon className="h-4 w-4" strokeWidth={2} />
-                {action.label}
+                <span className="flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full bg-amber-400 px-1.5 text-xs font-bold tabular-nums text-amber-950">
+                  {pendingCount > 99 ? '99+' : pendingCount}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold text-slate-100">
+                    {pendingCount === 1
+                      ? 'Movimiento por revisar'
+                      : 'Movimientos por revisar'}
+                  </span>
+                  <span className="block text-xs text-slate-400">
+                    Detectados en tus avisos del banco
+                  </span>
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-amber-300" />
               </button>
-            )
-          })}
+            )}
+          </DineroDisponible>
+
+          <AvisosGastos onNavigate={onNavigate} />
+
+          <ResumenMensual
+            month={selectedMonth}
+            onMonthChange={setSelectedMonth}
+            onNavigate={onNavigate}
+          />
         </div>
 
-        {pendingCount > 0 && (
-          <button
-            type="button"
-            onClick={() => onNavigate?.('Movimientos pendientes')}
-            className="!mt-4 flex w-full items-center gap-3 rounded-[14px] border border-amber-400/20 bg-amber-400/[0.06] px-3.5 py-3 text-left transition-colors hover:bg-amber-400/[0.1]"
-          >
-            <span className="flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full bg-amber-400 px-1.5 text-xs font-bold tabular-nums text-amber-950">
-              {pendingCount > 99 ? '99+' : pendingCount}
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold text-slate-100">
-                {pendingCount === 1
-                  ? 'Movimiento por revisar'
-                  : 'Movimientos por revisar'}
-              </span>
-              <span className="block text-xs text-slate-400">
-                Detectados en tus avisos del banco
-              </span>
-            </span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-amber-300" />
-          </button>
-        )}
-      </DineroDisponible>
+        <div className="min-w-0 space-y-7">
+          <section aria-labelledby="inicio-proximos">
+            <div className="mb-0.5 flex items-center justify-between gap-3">
+              <h2
+                id="inicio-proximos"
+                className="text-[15px] font-semibold text-slate-100"
+              >
+                Próximos pagos
+              </h2>
+              <button
+                type="button"
+                onClick={() => onNavigate?.('Calendario')}
+                className="inline-flex min-h-11 items-center text-[13px] font-medium text-emerald-400 hover:text-emerald-300"
+              >
+                Calendario
+              </button>
+            </div>
+            <ResumenObligaciones />
+          </section>
 
-      <AvisosGastos onNavigate={onNavigate} />
-
-      <ResumenMensual
-        month={selectedMonth}
-        onMonthChange={setSelectedMonth}
-        onNavigate={onNavigate}
-      />
-
-      <section aria-labelledby="inicio-proximos">
-        <div className="mb-0.5 flex items-center justify-between gap-3">
-          <h2
-            id="inicio-proximos"
-            className="text-[15px] font-semibold text-slate-100"
-          >
-            Próximos pagos
-          </h2>
-          <button
-            type="button"
-            onClick={() => onNavigate?.('Calendario')}
-            className="inline-flex min-h-11 items-center text-[13px] font-medium text-emerald-400 hover:text-emerald-300"
-          >
-            Calendario
-          </button>
+          <GastoPorCategoria month={selectedMonth} onNavigate={onNavigate} />
         </div>
-        <ResumenObligaciones />
-      </section>
-
-      <GastoPorCategoria month={selectedMonth} onNavigate={onNavigate} />
+      </div>
     </div>
   )
 }
