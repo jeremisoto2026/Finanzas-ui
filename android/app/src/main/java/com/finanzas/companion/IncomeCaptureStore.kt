@@ -43,7 +43,7 @@ internal fun isSameIncomeNotice(
     return repostedSameNotice || elapsed <= duplicateWindowMs
 }
 
-private const val REPOST_WINDOW_MS = 30 * 60 * 1000L
+private const val REPOST_WINDOW_MS = 3 * 60 * 1000L
 
 class IncomeCaptureStore(context: Context) {
     private val redactPeople = NotificationPrivacySettingsStore(context).shouldRedactPeople()

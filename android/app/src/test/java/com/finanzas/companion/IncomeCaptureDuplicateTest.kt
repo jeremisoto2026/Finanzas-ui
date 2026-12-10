@@ -62,7 +62,7 @@ class IncomeCaptureDuplicateTest {
     @Test
     fun repostedNotificationIsStillDiscarded() {
         assertTrue(isSameIncomeNotice(
-            earlier, NotificationSource.BBVA.sourceApp, 2401L, earlier.occurredAtMillis + 10 * 60 * 1000L,
+            earlier, NotificationSource.BBVA.sourceApp, 2401L, earlier.occurredAtMillis + 150_000L,
             earlier.notificationKey, earlier.rawNotificationText, window
         ))
     }
