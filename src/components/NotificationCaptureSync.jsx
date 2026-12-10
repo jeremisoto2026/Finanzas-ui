@@ -67,6 +67,9 @@ export default function NotificationCaptureSync() {
 
         await syncLocalCaptures()
         lastSyncedSignature.current = signature
+        // Counters and the review inbox read the server; refresh them only once
+        // the new movements have actually arrived there.
+        window.dispatchEvent(new Event('finanzas:attention-refresh'))
       } while (rerun.current)
     } catch (error) {
       // Keep the encrypted local queue untouched. The next foreground or

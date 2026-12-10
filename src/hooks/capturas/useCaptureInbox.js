@@ -183,12 +183,14 @@ export function useCaptureInbox() {
     }
 
     window.addEventListener('focus', refresh)
+    window.addEventListener('finanzas:attention-refresh', refresh)
     document.addEventListener('visibilitychange', onVisibilityChange)
 
     return () => {
       active = false
       listenerHandle?.remove()
       window.removeEventListener('focus', refresh)
+      window.removeEventListener('finanzas:attention-refresh', refresh)
       document.removeEventListener('visibilitychange', onVisibilityChange)
     }
   }, [isNative, loadCaptures])
