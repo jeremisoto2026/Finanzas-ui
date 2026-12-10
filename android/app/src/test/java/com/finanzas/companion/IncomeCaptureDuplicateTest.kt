@@ -38,6 +38,28 @@ class IncomeCaptureDuplicateTest {
     }
 
     @Test
+    fun revolutTransferFromAPersonIsAPossibleIncome() {
+        val result = IncomeNotificationClassifier.classify("Jose S.G.", "Te ha enviado 1 €")
+        assertTrue(result.decision == IncomeNoticeDecision.NEEDS_REVIEW)
+        assertTrue(result.amountCents == 100L)
+    }
+
+    @Test
+    fun identicalRevolutTransferDaysLaterIsNotDiscarded() {
+        val firstTest = earlier.copy(
+            source = NotificationSource.REVOLUT,
+            amountCents = 100L,
+            notificationKey = "com.revolut.revolut:0|com.revolut.revolut|7|transfer|10456",
+            rawNotificationText = "Jose S.G.\nTe ha enviado 1 €"
+        )
+        val twoDaysLater = firstTest.occurredAtMillis + 2 * 24 * 60 * 60 * 1000L
+        assertFalse(isSameIncomeNotice(
+            firstTest, NotificationSource.REVOLUT.sourceApp, 100L, twoDaysLater,
+            firstTest.notificationKey, firstTest.rawNotificationText, window
+        ))
+    }
+
+    @Test
     fun repostedNotificationIsStillDiscarded() {
         assertTrue(isSameIncomeNotice(
             earlier, NotificationSource.BBVA.sourceApp, 2401L, earlier.occurredAtMillis + 10 * 60 * 1000L,

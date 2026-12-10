@@ -33,13 +33,17 @@ internal fun isSameIncomeNotice(
     duplicateWindowMs: Long
 ): Boolean {
     if (item.source.sourceApp != sourceApp || item.amountCents != amountCents) return false
-    val sameKeyAndText = !notificationKey.isNullOrBlank() &&
+    val elapsed = kotlin.math.abs(item.occurredAtMillis - occurredAtMillis)
+    // The same person can send the same amount again days later with an
+    // identical text, so even an exact key-and-text match is bounded in time.
+    val repostedSameNotice = !notificationKey.isNullOrBlank() &&
         item.notificationKey == notificationKey &&
-        item.rawNotificationText == redactedText
-    val arrivedAgainImmediately =
-        kotlin.math.abs(item.occurredAtMillis - occurredAtMillis) <= duplicateWindowMs
-    return sameKeyAndText || arrivedAgainImmediately
+        item.rawNotificationText == redactedText &&
+        elapsed <= REPOST_WINDOW_MS
+    return repostedSameNotice || elapsed <= duplicateWindowMs
 }
+
+private const val REPOST_WINDOW_MS = 30 * 60 * 1000L
 
 class IncomeCaptureStore(context: Context) {
     private val redactPeople = NotificationPrivacySettingsStore(context).shouldRedactPeople()
