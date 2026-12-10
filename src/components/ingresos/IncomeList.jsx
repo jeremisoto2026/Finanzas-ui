@@ -1,8 +1,12 @@
-import { Trash2, Wallet } from 'lucide-react'
+import EmptyState from '@/components/ui/EmptyState'
+import SwipeRow from '@/components/ui/SwipeRow'
+import { ChevronRight, Wallet } from 'lucide-react'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import ExportStatus from '@/components/ui/ExportStatus'
 import ExportMenu from '@/components/ui/ExportMenu'
-import { categoryIcon, formatEuros } from './income-format'
+import { formatEuros } from './income-format'
+import CategoryBadge from '@/components/ui/CategoryBadge'
+import { useCategoryVisuals } from '@/hooks/useCategoryVisuals'
 
 export default function IncomeList({
   filtroMetodo,
@@ -16,8 +20,9 @@ export default function IncomeList({
   grupos,
   saving,
   editarIngreso,
-  eliminarIngreso,
+  anularIngreso,
 }) {
+  const categoryVisualFor = useCategoryVisuals()
   return (
     <section aria-label="Todos los ingresos" className="min-w-0">
       <div className="flex items-center justify-between gap-3">
@@ -27,8 +32,9 @@ export default function IncomeList({
             <span className="sr-only">Método de recepción</span>
             <FinanceSelect
               value={filtroMetodo}
+              compact
               onChange={(e) => setFiltroMetodo(e.target.value)}
-              className="min-h-9 rounded-lg border border-white/10 bg-slate-900 px-2.5 text-xs text-slate-300 outline-none"
+              className="border-white/10 bg-slate-900 text-slate-300"
             >
               <option value="">Todos los métodos</option>
               {metodosDisponibles.map((metodo) => (
@@ -49,17 +55,12 @@ export default function IncomeList({
       <ExportStatus status={exportStatus} onDismiss={clearExportStatus} />
 
       {ingresosFiltrados.length === 0 ? (
-        <div className="mt-3 rounded-2xl border border-white/[0.06] bg-slate-900 px-5 py-12 text-center">
-          <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-800 text-slate-400">
-            <Wallet className="h-5 w-5" />
-          </span>
-          <p className="mt-3 text-sm font-semibold text-slate-200">
-            No hay ingresos en este periodo
-          </p>
-          <p className="mt-1 text-xs text-slate-400">
-            Cambia el periodo o los filtros, o registra un nuevo ingreso.
-          </p>
-        </div>
+        <EmptyState
+          icon={Wallet}
+          title="No hay ingresos en este periodo"
+          description="Cambia el periodo o los filtros, o registra un nuevo ingreso."
+          className="mt-3"
+        />
       ) : (
         <div role="list" aria-label="Movimientos de ingresos">
           {grupos.map((grupo) => (
@@ -72,12 +73,18 @@ export default function IncomeList({
               </p>
               {grupo.items.map((ingreso, index) => {
                 const cuentaNombre = String(ingreso.cuenta || '').trim()
-                const CategoryIcon = categoryIcon(ingreso.categoria)
+                const visual = categoryVisualFor(ingreso.categoria, 'income')
                 return (
-                  <article
+                  <SwipeRow
                     role="listitem"
                     key={ingreso.id}
-                    className={`flex min-w-0 items-center gap-3 py-3 ${index > 0 ? 'border-t border-white/[0.06]' : ''}`}
+                    rowId={'income-' + ingreso.id}
+                    disabled={saving}
+                    onEdit={() => editarIngreso(ingreso)}
+                    onAnular={
+                      anularIngreso ? () => anularIngreso(ingreso) : undefined
+                    }
+                    className={`min-w-0 ${index > 0 ? 'border-t border-white/[0.06]' : ''}`}
                   >
                     <button
                       type="button"
@@ -87,12 +94,7 @@ export default function IncomeList({
                       title="Editar ingreso"
                       aria-label={`Editar ingreso ${ingreso.concepto || ''}`}
                     >
-                      <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[11px] bg-emerald-400/10 text-emerald-300">
-                        <CategoryIcon
-                          className="h-[17px] w-[17px]"
-                          strokeWidth={1.8}
-                        />
-                      </span>
+                      <CategoryBadge visual={visual} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium text-slate-100">
                           {ingreso.concepto}
@@ -108,25 +110,19 @@ export default function IncomeList({
                       <strong className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-emerald-400">
                         +{formatEuros(ingreso.monto)}
                       </strong>
+                      <ChevronRight
+                        className="h-4 w-4 shrink-0 text-white/25"
+                        aria-hidden="true"
+                      />
                     </button>
-                    <button
-                      type="button"
-                      disabled={saving}
-                      onClick={() => eliminarIngreso(ingreso)}
-                      className="flex h-11 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-300 disabled:opacity-40"
-                      title="Anular ingreso"
-                      aria-label={`Anular ingreso ${ingreso.concepto || ''}`}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </article>
+                  </SwipeRow>
                 )
               })}
             </div>
           ))}
         </div>
       )}
-      <p className="mt-4 text-[11px] text-slate-400">
+      <p className="mt-4 text-xs text-slate-400">
         Solo se muestran ingresos contabilizados en tus cuentas; las previsiones
         no alteran tus saldos.
       </p>

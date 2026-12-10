@@ -1,7 +1,14 @@
+import { formatEuros } from '@/components/gastos/expense-format'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import { sumMoney } from '@/lib/finance-core'
-import { Wallet, Plus, Pencil, Trash2 } from 'lucide-react'
+import { suggestBudget } from '@/lib/budget-suggestions'
+import { Wallet, Plus, Pencil, Trash2, Sparkles } from 'lucide-react'
+
+const nombreMes = (month) =>
+  new Date(month + '-01T12:00:00').toLocaleDateString('es-ES', {
+    month: 'short',
+  })
 
 const formatEuro = (value) =>
   new Intl.NumberFormat('es-ES', {
@@ -31,6 +38,14 @@ export default function PresupuestosSection({
   editarPresupuesto,
   eliminarPresupuesto,
 }) {
+  // Al crear, se propone lo habitual en esa categoría los meses anteriores.
+  const sugerencia = editingPresupuestoId
+    ? null
+    : suggestBudget(
+        gastosRegistrados,
+        presupuestoForm.category,
+        presupuestoForm.month,
+      )
   return (
     <>
       {/* PRESUPUESTOS VARIABLES: SON PLANIFICACIÓN, NO PAGOS CONFIRMADOS */}
@@ -112,6 +127,34 @@ export default function PresupuestosSection({
                 }
                 className="mt-1 w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-white"
               />
+              {sugerencia && (
+                <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPresupuestoForm({
+                        ...presupuestoForm,
+                        amount: String(sugerencia.cents / 100),
+                      })
+                    }
+                    className="finance-spring inline-flex min-h-9 items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 font-semibold text-emerald-200 transition hover:bg-emerald-500/20"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                    Usar {formatEuros(sugerencia.cents / 100)}
+                  </button>
+                  <span>
+                    Lo habitual en{' '}
+                    {sugerencia.months
+                      .map(
+                        (item) =>
+                          nombreMes(item.month) +
+                          ' ' +
+                          formatEuros(item.cents / 100),
+                      )
+                      .join(' · ')}
+                  </span>
+                </span>
+              )}
             </label>
             <label className="text-sm text-slate-300">
               Notas
@@ -144,7 +187,7 @@ export default function PresupuestosSection({
               className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
             >
               {guardandoPresupuesto
-                ? 'Guardando...'
+                ? 'Guardando…'
                 : editingPresupuestoId
                   ? 'Guardar cambios'
                   : 'Guardar presupuesto'}
@@ -273,29 +316,33 @@ export default function PresupuestosSection({
                 </div>
                 <div className="mt-3 border-t border-white/[0.06] pt-3 text-right text-sm font-semibold text-white">
                   <span>
-                    Total planificado: €
-                    {sumMoney(
-                      presupuestos.filter((item) => item.month === mes),
-                      (item) => item.amount || 0,
-                    ).toFixed(2)}
+                    Total planificado:{' '}
+                    {formatEuros(
+                      sumMoney(
+                        presupuestos.filter((item) => item.month === mes),
+                        (item) => item.amount || 0,
+                      ),
+                    )}
                   </span>
                   <span className="ml-3 text-amber-300">
-                    Por apartar: €
-                    {sumMoney(
-                      presupuestos.filter((item) => item.month === mes),
-                      (item) => {
-                        const spent = sumMoney(
-                          gastosRegistrados.filter(
-                            (gasto) =>
-                              gasto.categoria === item.category &&
-                              String(gasto.fecha || '').slice(0, 7) ===
-                                item.month,
-                          ),
-                          (gasto) => gasto.monto || 0,
-                        )
-                        return Math.max(0, item.amount - spent)
-                      },
-                    ).toFixed(2)}
+                    Por apartar:{' '}
+                    {formatEuros(
+                      sumMoney(
+                        presupuestos.filter((item) => item.month === mes),
+                        (item) => {
+                          const spent = sumMoney(
+                            gastosRegistrados.filter(
+                              (gasto) =>
+                                gasto.categoria === item.category &&
+                                String(gasto.fecha || '').slice(0, 7) ===
+                                  item.month,
+                            ),
+                            (gasto) => gasto.monto || 0,
+                          )
+                          return Math.max(0, item.amount - spent)
+                        },
+                      ),
+                    )}
                   </span>
                 </div>
               </div>

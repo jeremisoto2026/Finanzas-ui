@@ -1,4 +1,9 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import FeedbackToaster from '@/components/ui/FeedbackToaster'
+import CelebrationLayer from '@/components/ui/CelebrationLayer'
+import PullToRefresh from '@/components/ui/PullToRefresh'
+import { haptic, subscribeFeedback } from '@/lib/feedback'
+import { refreshBalanceWidget } from '@/lib/native-widget'
 import {
   Home,
   Receipt,
@@ -58,6 +63,13 @@ const primaryPages = [
   'Movimientos pendientes',
   'Calendario',
 ]
+
+// Orden para decidir si una transición avanza o vuelve: las pantallas del menú
+// «Más» van después de las de la barra inferior.
+const pageOrder = (page) => {
+  const index = primaryPages.indexOf(page)
+  return index === -1 ? primaryPages.length : index
+}
 
 // Menú «Más» del móvil. Inicio, Gastos, Revisar y Calendario ya están en la barra
 // inferior, así que aquí solo aparece el resto, agrupado y con una línea de ayuda.
@@ -192,6 +204,28 @@ function LoadingView() {
 
 export default function Layout({ onSignOut }) {
   const [activePage, setActivePage] = useState('Dashboard')
+  const activePageRef = useRef(activePage)
+
+  // El widget de saldo se recalcula tras guardar algo en cualquier pantalla y
+  // al salir de la app, no solo cuando Inicio está abierto.
+  useEffect(() => {
+    const refresh = () => refreshBalanceWidget()
+    const onHidden = () => {
+      if (document.visibilityState === 'hidden') refreshBalanceWidget(0)
+    }
+    const unsubscribe = subscribeFeedback(({ tone }) => {
+      if (tone !== 'error') refresh()
+    })
+    window.addEventListener('finanzas:data-changed', refresh)
+    document.addEventListener('visibilitychange', onHidden)
+    return () => {
+      unsubscribe()
+      window.removeEventListener('finanzas:data-changed', refresh)
+      document.removeEventListener('visibilitychange', onHidden)
+    }
+  }, [])
+  const [pageDirection, setPageDirection] = useState('none')
+  activePageRef.current = activePage
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false)
   const {
     counts: attentionCounts,
@@ -257,6 +291,14 @@ export default function Layout({ onSignOut }) {
           ? 'Deudas y reposiciones'
           : page
 
+      if (targetPage !== activePageRef.current) {
+        haptic('selection')
+        setPageDirection(
+          pageOrder(targetPage) >= pageOrder(activePageRef.current)
+            ? 'forward'
+            : 'back',
+        )
+      }
       setActivePage(targetPage)
       window.scrollTo({ top: 0, behavior: 'smooth' })
 
@@ -282,6 +324,8 @@ export default function Layout({ onSignOut }) {
     window.addEventListener('finanzas:open-page', openPage)
     return () => window.removeEventListener('finanzas:open-page', openPage)
   }, [cambiarPagina])
+  // Los accesos rápidos del icono y del widget abren un movimiento nuevo.
+  const abrirNuevoRef = useRef(null)
   useEffect(() => {
     if (!isFinanzasAndroid()) return undefined
     let active = true
@@ -293,7 +337,18 @@ export default function Layout({ onSignOut }) {
       try {
         const payload = await consumePendingNotificationNavigation()
         if (!active || !payload?.route) return
-        if (payload.route === 'income-review') {
+        if (payload.route === 'new-expense') {
+          void abrirNuevoRef.current?.('expense')
+        } else if (payload.route === 'new-income') {
+          void abrirNuevoRef.current?.('income')
+        } else if (payload.route === 'voice-expense') {
+          // El formulario empieza a escuchar en cuanto aparece.
+          window.__finanzasStartVoiceEntry = true
+          void abrirNuevoRef.current?.('expense')
+        } else if (
+          payload.route === 'income-review' ||
+          payload.route === 'review'
+        ) {
           cambiarPagina('Movimientos pendientes')
         } else if (payload.route === 'budgets') {
           cambiarPagina('Gestión financiera')
@@ -366,6 +421,8 @@ export default function Layout({ onSignOut }) {
     )
   }
 
+  abrirNuevoRef.current = abrirNuevoMovimiento
+
   return (
     <div className="app-shell min-h-screen text-slate-100 lg:flex">
       <Sidebar
@@ -389,14 +446,19 @@ export default function Layout({ onSignOut }) {
         </div>
 
         <main className="app-main mx-auto min-w-0 w-full max-w-[1760px] px-3 pb-28 pt-5 sm:px-5 md:px-7 md:pt-7 lg:px-8 lg:pb-10 2xl:px-10">
-          <Suspense fallback={<LoadingView />}>
-            <PageContent
-              activePage={activePage}
-              onNavigate={cambiarPagina}
-              attentionCounts={attentionCounts}
-              onAdd={abrirNuevoMovimiento}
-            />
-          </Suspense>
+          <div
+            key={activePage}
+            className={'finance-page finance-page--' + pageDirection}
+          >
+            <Suspense fallback={<LoadingView />}>
+              <PageContent
+                activePage={activePage}
+                onNavigate={cambiarPagina}
+                attentionCounts={attentionCounts}
+                onAdd={abrirNuevoMovimiento}
+              />
+            </Suspense>
+          </div>
         </main>
       </div>
 
@@ -440,7 +502,7 @@ export default function Layout({ onSignOut }) {
                 <span className="block truncate text-[15px] font-semibold text-slate-100">
                   {displayName || 'Tu perfil'}
                 </span>
-                <span className="block truncate text-xs text-slate-500">
+                <span className="block truncate text-xs text-slate-400">
                   Perfil y ajustes · categorías, bancos y privacidad
                 </span>
               </span>
@@ -459,7 +521,7 @@ export default function Layout({ onSignOut }) {
                     : attentionCounts.Ajustes}
                 </span>
               )}
-              <ChevronRight className="h-4 w-4 shrink-0 text-slate-500" />
+              <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
             </button>
             {mobileSections.map((section) => {
               // No mostrar en el menú el destino que ya está abierto: evita un acceso redundante.
@@ -469,7 +531,7 @@ export default function Layout({ onSignOut }) {
               if (visibleItems.length === 0) return null
               return (
                 <div key={section.title}>
-                  <h3 className="mb-1.5 mt-[22px] px-1 text-xs font-semibold text-slate-500">
+                  <h3 className="mb-1.5 mt-[22px] px-1 text-xs font-semibold text-slate-400">
                     {section.title}
                   </h3>
                   <nav
@@ -504,7 +566,7 @@ export default function Layout({ onSignOut }) {
                               {item.label || item.name}
                             </span>
                             {item.description && (
-                              <span className="block truncate text-xs text-slate-500">
+                              <span className="block truncate text-xs text-slate-400">
                                 {item.description}
                               </span>
                             )}
@@ -522,7 +584,7 @@ export default function Layout({ onSignOut }) {
                               {itemAttention > 99 ? '99+' : itemAttention}
                             </span>
                           )}
-                          <ChevronRight className="h-4 w-4 shrink-0 text-slate-500" />
+                          <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
                         </button>
                       )
                     })}
@@ -545,7 +607,21 @@ export default function Layout({ onSignOut }) {
         </div>
       )}
 
+      <FeedbackToaster />
+      <CelebrationLayer />
+      <PullToRefresh />
+
       <nav aria-label="Navegación móvil" className="app-bottom-nav lg:hidden">
+        <span
+          aria-hidden="true"
+          className="mobile-nav-indicator"
+          style={{
+            '--nav-index':
+              mobileMoreOpen || !primaryPages.includes(activePage)
+                ? 4
+                : primaryPages.indexOf(activePage),
+          }}
+        />
         {primaryItems.map((item) => {
           const Icon = item.icon
           const active =
@@ -583,7 +659,7 @@ export default function Layout({ onSignOut }) {
                 {badge > 0 && (
                   <span
                     className={
-                      'absolute -right-1.5 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold leading-none ' +
+                      'absolute -right-1.5 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[11px] font-bold leading-none ' +
                       (item.name === 'Mas'
                         ? 'bg-rose-500 text-white'
                         : 'bg-amber-400 text-slate-950')

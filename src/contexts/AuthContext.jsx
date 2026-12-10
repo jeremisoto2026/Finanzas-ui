@@ -1,16 +1,19 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { Capacitor, registerPlugin } from '@capacitor/core'
-import { Loader2 } from 'lucide-react'
+import AnimatedLogo from '@/components/ui/AnimatedLogo'
 import { supabase } from '@/lib/supabase'
 import { GastosProvider } from '@/contexts/GastosContext'
 import Layout from '@/components/layout/Layout'
 import LandingPage from '@/components/auth/LandingPage'
+import AppLoginScreen from '@/components/auth/AppLoginScreen'
 import NotificationCaptureSync from '@/components/NotificationCaptureSync'
 import NativeReminderSync from '@/components/NativeReminderSync'
 import FcmPushSync from '@/components/FcmPushSync'
 import FirstLoginPermissions from '@/components/FirstLoginPermissions'
 import FirstLoginWebSetup from '@/components/FirstLoginWebSetup'
-import { clearBalanceWidget } from '@/lib/native-widget'
+import { queryClient } from '@/lib/query-client'
+import { revokeBrowserPush } from '@/lib/web-push-setup'
+import { clearDeviceStateAfterSignOut } from '@/lib/sign-out-cleanup'
 import FirstStepsSetup from '@/components/FirstStepsSetup'
 
 const AuthContext = createContext(null)
@@ -29,9 +32,20 @@ export function AuthProvider({ children }) {
       setLoading(false)
     })
 
+    let currentUserId = null
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      const nextUserId = nextSession?.user?.id || null
+      // Cached financial data belongs to one account: drop it whenever the session ends or
+      // a different person signs in on this tab.
+      if (
+        event === 'SIGNED_OUT' ||
+        (currentUserId && nextUserId && nextUserId !== currentUserId)
+      )
+        queryClient.clear()
+      if (nextUserId) currentUserId = nextUserId
+      else if (event === 'SIGNED_OUT') currentUserId = null
       setSession(nextSession)
       setLoading(false)
     })
@@ -57,12 +71,13 @@ export function AuthProvider({ children }) {
         }),
       signInWithGoogle: async () => {
         if (Capacitor.getPlatform() === 'android') {
-          const { idToken } = await LocalCaptures.signInWithGoogle()
-          if (!idToken)
+          const { idToken, nonce } = await LocalCaptures.signInWithGoogle()
+          if (!idToken || !nonce)
             throw new Error('Google no devolvió un token de acceso.')
           return supabase.auth.signInWithIdToken({
             provider: 'google',
             token: idToken,
+            nonce,
           })
         }
         return supabase.auth.signInWithOAuth({
@@ -71,8 +86,15 @@ export function AuthProvider({ children }) {
         })
       },
       signOut: async () => {
-        if (Capacitor.getPlatform() === 'android') {
-          await clearBalanceWidget()
+        if (Capacitor.getPlatform() !== 'android') {
+          // Remove this browser's push subscription while the session can still delete it.
+          await revokeBrowserPush().catch((error) =>
+            console.warn(
+              'No se pudo retirar la suscripción de avisos:',
+              error?.message,
+            ),
+          )
+        } else {
           const {
             data: { user },
           } = await supabase.auth.getUser()
@@ -88,7 +110,9 @@ export function AuthProvider({ children }) {
               )
           }
         }
-        return supabase.auth.signOut()
+        const result = await supabase.auth.signOut()
+        await clearDeviceStateAfterSignOut()
+        return result
       },
     }),
     [session, loading],
@@ -105,6 +129,16 @@ export function useAuth() {
 
 function AuthScreen() {
   const { signIn, signUp, signInWithGoogle } = useAuth()
+  // En la APK no tiene sentido la página de presentación: va directa al acceso.
+  if (Capacitor.isNativePlatform()) {
+    return (
+      <AppLoginScreen
+        signIn={signIn}
+        signUp={signUp}
+        signInWithGoogle={signInWithGoogle}
+      />
+    )
+  }
   return (
     <LandingPage
       signIn={signIn}
@@ -172,9 +206,9 @@ function AuthenticatedFinanceApp() {
 
   if (!profileReady) {
     return (
-      <main className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-300">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Preparando tu espacio
-        en Finanzas…
+      <main className="flex min-h-screen flex-col items-center justify-center gap-5 bg-slate-950 text-sm text-slate-400">
+        <AnimatedLogo size={72} pulse />
+        <p role="status">Preparando tu espacio en Finanzas…</p>
       </main>
     )
   }
@@ -198,8 +232,9 @@ export function AuthGate() {
   const { user, loading } = useAuth()
   if (loading)
     return (
-      <main className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-300">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Comprobando sesión…
+      <main className="flex min-h-screen flex-col items-center justify-center gap-5 bg-slate-950 text-sm text-slate-400">
+        <AnimatedLogo size={72} pulse />
+        <p role="status">Comprobando sesión…</p>
       </main>
     )
   return user ? <AuthenticatedFinanceApp /> : <AuthScreen />

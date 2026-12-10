@@ -1,15 +1,24 @@
+import { usePeriodDirection } from '@/hooks/usePeriodDirection'
+import { MovementsScreenSkeleton } from '@/components/ui/Skeleton'
+import { scheduleWithUndo } from '@/lib/undo'
+import { collapseRow, highlightRow } from '@/lib/collapse'
+import { notifyError, notifySuccess, notifyFailure } from '@/lib/feedback'
 import { apiFetch, getGastos } from '@/lib/api'
 import { supabase } from '@/lib/supabase'
 import { learnMerchantCategoryFromEdit } from '@/lib/merchant-rule-learning'
+import { parsePeople, splitExpense } from '@/lib/shared-expense'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   EMPTY_MOVEMENTS,
   transactionQueryKeys,
 } from '@/lib/transaction-queries'
 import ExpenseFormDialog from '@/components/gastos/ExpenseFormDialog'
+import MultiExpenseReviewDialog from '@/components/gastos/MultiExpenseReviewDialog'
 import ExpensePeriodHeader from '@/components/gastos/ExpensePeriodHeader'
 import ExpenseCategoryFilters from '@/components/gastos/ExpenseCategoryFilters'
 import ExpenseList from '@/components/gastos/ExpenseList'
+import ExpenseTagTotals from '@/components/gastos/ExpenseTagTotals'
+import { extractHashtags, joinConceptAndTags, totalsByTag } from '@/lib/tags'
 import { useMovementsExport } from '@/hooks/useMovementsExport'
 import { useState, useMemo, useEffect, useCallback } from 'react'
 import { monthKeyFromDate } from '@/lib/finance-core'
@@ -17,7 +26,7 @@ import {
   periodRange,
   shiftPeriod,
   inRange,
-  percentChange,
+  describeChange,
   groupExpensesByDay,
   categoriesBySpend,
 } from '@/lib/expense-periods'
@@ -53,6 +62,15 @@ export default function TablaGastos() {
   const closeExpenseForm = useCallback(() => setFormOpen(false), [])
   // Escape cierra el formulario (el foco no se gestiona aquí, igual que antes).
   useDialogFocus(formOpen, closeExpenseForm)
+  // Varios gastos sacados de una frase o del dictado, para revisarlos juntos.
+  const [multiEntries, setMultiEntries] = useState(null)
+  const [multiSaving, setMultiSaving] = useState(false)
+  const [multiError, setMultiError] = useState('')
+  const closeMulti = useCallback(() => {
+    setMultiEntries(null)
+    setMultiError('')
+  }, [])
+  useDialogFocus(multiEntries !== null && !multiSaving, closeMulti)
   const [editingGastoId, setEditingGastoId] = useState(null)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
@@ -71,6 +89,7 @@ export default function TablaGastos() {
   const [periodAnchor, setPeriodAnchor] = useState(() =>
     new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' }),
   )
+  const periodDirection = usePeriodDirection(periodType, periodAnchor)
   const [filtroBusqueda, setFiltroBusqueda] = useState('')
   const [busquedaAbierta, setBusquedaAbierta] = useState(false)
   const [filtroMetodo, setFiltroMetodo] = useState('')
@@ -210,7 +229,7 @@ export default function TablaGastos() {
   const editarGasto = (gasto) => {
     setEditingGastoId(gasto.id)
     setNuevoGasto({
-      concepto: gasto.concepto || '',
+      concepto: joinConceptAndTags(gasto.concepto, gasto.etiquetas),
       monto: String(gasto.monto ?? ''),
       fecha: String(gasto.fecha || '').slice(0, 10),
       categoria: gasto.categoria || 'Otros',
@@ -224,8 +243,12 @@ export default function TablaGastos() {
   const guardarGasto = async (event) => {
     event.preventDefault()
     const amount = Number(nuevoGasto.monto)
+    // «Cena #viaje-madrid» se guarda como concepto «Cena» y etiqueta «viaje-madrid».
+    const { text: conceptoLimpio, tags: etiquetas } = extractHashtags(
+      nuevoGasto.concepto,
+    )
     if (
-      !nuevoGasto.concepto.trim() ||
+      !conceptoLimpio ||
       !Number.isFinite(amount) ||
       amount <= 0 ||
       !nuevoGasto.fecha
@@ -248,9 +271,24 @@ export default function TablaGastos() {
       return
     }
 
+    // Gasto compartido: tu parte es el gasto; la de los demás, «Me deben».
+    const personas = editingGastoId ? [] : parsePeople(nuevoGasto.compartidoCon)
+    const reparto = personas.length
+      ? splitExpense(Math.round(amount * 100), personas)
+      : null
+    if (personas.length && !reparto) {
+      setFormError('El importe es demasiado pequeño para repartirlo.')
+      notifyError()
+      return
+    }
+    const claveGasto = nuevoGasto.idempotencyKey || crypto.randomUUID()
+    const { compartidoCon, ...camposGasto } = nuevoGasto
+
     try {
       setSaving(true)
       setFormError('')
+      if (!nuevoGasto.idempotencyKey && !editingGastoId)
+        setNuevoGasto((current) => ({ ...current, idempotencyKey: claveGasto }))
       const response = await apiFetch('/api/gastos', {
         method: editingGastoId ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -258,11 +296,12 @@ export default function TablaGastos() {
           ...(editingGastoId
             ? { id: editingGastoId }
             : {
-                idempotencyKey:
-                  nuevoGasto.idempotencyKey || crypto.randomUUID(),
+                idempotencyKey: claveGasto,
               }),
-          ...nuevoGasto,
-          monto: amount,
+          ...camposGasto,
+          concepto: conceptoLimpio,
+          etiquetas,
+          monto: reparto ? reparto.mineCents / 100 : amount,
         }),
       })
       const result = await response.json()
@@ -285,16 +324,55 @@ export default function TablaGastos() {
       queryClient.setQueryData(transactionQueryKeys.expenses, (current = []) =>
         editingGastoId
           ? current.map((item) => (item.id === editingGastoId ? result : item))
-          : [result, ...current],
+          : [result, ...current.filter((item) => item.id !== result.id)],
       )
+      if (reparto) {
+        // Cada clave sale de la del gasto: reintentar no duplica nada.
+        const pendientes = []
+        for (const [index, share] of reparto.shares.entries()) {
+          try {
+            const debtResponse = await apiFetch('/api/deudas', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                direction: 'receivable',
+                personName: share.person,
+                description: `Su parte de «${conceptoLimpio}»`,
+                amount: share.cents / 100,
+                accountId: nuevoGasto.cuentaId,
+                occurredOn: nuevoGasto.fecha,
+                idempotencyKey: `${claveGasto}-p${index + 1}`,
+              }),
+            })
+            if (!debtResponse.ok) pendientes.push(share.person)
+          } catch {
+            pendientes.push(share.person)
+          }
+        }
+        queryClient.invalidateQueries({ queryKey: ['debts'] })
+        if (pendientes.length) {
+          throw new Error(
+            `El gasto se guardó, pero no se pudo apuntar lo que te debe ${pendientes.join(', ')}. Pulsa Guardar otra vez para reintentarlo.`,
+          )
+        }
+      }
       if (result.fecha) {
         setPeriodType('mes')
         setPeriodAnchor(String(result.fecha).slice(0, 10))
       }
+      notifySuccess(
+        editingGastoId
+          ? 'Gasto actualizado'
+          : reparto
+            ? 'Gasto compartido registrado'
+            : 'Gasto registrado',
+      )
+      highlightRow('expense-' + result.id, 'expense')
       setFormOpen(false)
       setEditingGastoId(null)
       setFormError('')
     } catch (err) {
+      notifyError()
       setFormError(err.message || 'No se pudo guardar el gasto.')
     } finally {
       setSaving(false)
@@ -312,27 +390,50 @@ export default function TablaGastos() {
       description: `«${gasto.concepto}» · ${amountLabel}. Se retirará del saldo y de los totales, pero permanecerá en el historial con estado anulado.`,
       confirmLabel: 'Anular gasto',
     })
-    if (!approved) return
+    if (!approved) return false
 
-    try {
-      setSaving(true)
-      setFormError('')
-      const response = await apiFetch('/api/gastos', {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: gasto.id }),
-      })
-      const result = await response.json()
-      if (!response.ok)
-        throw new Error(result.error || 'No se pudo anular el gasto.')
-      queryClient.setQueryData(transactionQueryKeys.expenses, (current = []) =>
-        current.filter((item) => item.id !== gasto.id),
+    setFormError('')
+    await collapseRow('expense-' + gasto.id)
+    // Se quita ya de la lista; se anula en el servidor si no se deshace.
+    let position = -1
+    queryClient.setQueryData(transactionQueryKeys.expenses, (current = []) => {
+      position = current.findIndex((item) => item.id === gasto.id)
+      return current.filter((item) => item.id !== gasto.id)
+    })
+    const restore = () =>
+      queryClient.setQueryData(
+        transactionQueryKeys.expenses,
+        (current = []) => {
+          if (current.some((item) => item.id === gasto.id)) return current
+          const next = [...current]
+          next.splice(position < 0 ? next.length : position, 0, gasto)
+          return next
+        },
       )
-    } catch (err) {
-      setFormError(err.message || 'No se pudo anular el gasto.')
-    } finally {
-      setSaving(false)
-    }
+    scheduleWithUndo({
+      message: 'Gasto anulado',
+      undo: restore,
+      commit: async () => {
+        const response = await apiFetch('/api/gastos', {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: gasto.id }),
+        })
+        const result = await response.json().catch(() => ({}))
+        if (!response.ok)
+          throw new Error(result.error || 'No se pudo anular el gasto.')
+        // Por si la lista se recargó mientras se podía deshacer.
+        queryClient.setQueryData(
+          transactionQueryKeys.expenses,
+          (current = []) => current.filter((item) => item.id !== gasto.id),
+        )
+      },
+      onError: (err) => {
+        restore()
+        notifyFailure(err.message || 'No se pudo anular el gasto.')
+      },
+    })
+    return true
   }
 
   const today = new Date().toLocaleDateString('sv-SE', {
@@ -392,7 +493,12 @@ export default function TablaGastos() {
         const categoria =
           String(gasto.categoria || '').trim() || 'Sin categoría'
         if (filtroCategoria && categoria !== filtroCategoria) return false
-        if (
+        if (busqueda.startsWith('#')) {
+          // «#viaje» busca por etiqueta.
+          const tag = busqueda.slice(1)
+          if (!(gasto.etiquetas || []).some((item) => item.startsWith(tag)))
+            return false
+        } else if (
           busqueda &&
           !String(gasto.concepto || '')
             .toLocaleLowerCase('es')
@@ -403,6 +509,12 @@ export default function TablaGastos() {
       }),
     [gastosDelPeriodo, filtroCategoria, busqueda],
   )
+
+  const totalesEtiquetas = useMemo(
+    () => totalsByTag(gastosDelPeriodo),
+    [gastosDelPeriodo],
+  )
+  const etiquetaActiva = busqueda.startsWith('#') ? busqueda.slice(1) : ''
 
   const { total: totalPeriodo, resumenCategorias } = useMemo(
     () => calculateExpenseSummary(gastosDelPeriodo),
@@ -416,7 +528,7 @@ export default function TablaGastos() {
     () => calculateExpenseSummary(gastosPeriodoAnterior).total,
     [gastosPeriodoAnterior],
   )
-  const variacion = percentChange(totalPeriodo, totalAnterior)
+  const variacion = describeChange(totalPeriodo, totalAnterior)
   const grupos = useMemo(
     () => groupExpensesByDay(gastosFiltrados, today),
     [gastosFiltrados, today],
@@ -432,17 +544,7 @@ export default function TablaGastos() {
 
   // ========== ESTADOS DE CARGA ==========
   if (loading) {
-    return (
-      <div
-        role="status"
-        className="mx-auto w-full max-w-3xl animate-pulse space-y-4 pt-2"
-      >
-        <div className="h-11 rounded-xl bg-slate-900" />
-        <div className="h-24 rounded-2xl bg-slate-900" />
-        <div className="h-64 rounded-2xl bg-slate-900" />
-        <span className="sr-only">Cargando tus gastos…</span>
-      </div>
-    )
+    return <MovementsScreenSkeleton label="Cargando tus gastos…" />
   }
 
   if (error) {
@@ -463,6 +565,113 @@ export default function TablaGastos() {
         </button>
       </div>
     )
+  }
+
+  const abrirVariosGastos = (entries) => {
+    const today = new Date().toLocaleDateString('sv-SE', {
+      timeZone: 'Europe/Madrid',
+    })
+    setMultiEntries(
+      entries.map((entry) => ({
+        key: crypto.randomUUID(),
+        concepto: entry.concepto || '',
+        monto: entry.monto
+          ? Number(entry.monto).toFixed(2).replace('.', ',')
+          : '',
+        fecha: entry.fecha || nuevoGasto.fecha || today,
+        categoria: entry.categoria || nuevoGasto.categoria || categorias[0],
+        cuentaId: entry.cuentaId || nuevoGasto.cuentaId || '',
+        metodo: nuevoGasto.metodo || 'Tarjeta',
+        error: '',
+      })),
+    )
+    setMultiError('')
+    setFormOpen(false)
+  }
+
+  const guardarVariosGastos = async () => {
+    const pending = multiEntries || []
+    const checked = pending.map((entry) => {
+      const amount = Number(String(entry.monto).replace(',', '.'))
+      const account = cuentasUsuario.find(
+        (item) => String(item.id) === String(entry.cuentaId),
+      )
+      let problem = ''
+      const { text: concepto, tags: etiquetas } = extractHashtags(
+        entry.concepto,
+      )
+      if (!concepto) problem = 'Falta el concepto.'
+      else if (!Number.isFinite(amount) || amount <= 0)
+        problem = 'El importe debe ser positivo.'
+      else if (!entry.fecha) problem = 'Falta la fecha.'
+      else if (!account || account.isActive === false)
+        problem = 'Elige la cuenta de la que salió el dinero.'
+      return { ...entry, amount, concepto, etiquetas, error: problem }
+    })
+    if (checked.some((entry) => entry.error)) {
+      setMultiEntries(checked)
+      setMultiError('Revisa los gastos marcados en rojo.')
+      notifyError()
+      return
+    }
+    setMultiSaving(true)
+    setMultiError('')
+    const saved = []
+    const failed = []
+    for (const entry of checked) {
+      try {
+        const response = await apiFetch('/api/gastos', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            idempotencyKey: entry.key,
+            concepto: entry.concepto,
+            etiquetas: entry.etiquetas,
+            monto: entry.amount,
+            fecha: entry.fecha,
+            categoria: entry.categoria,
+            cuentaId: entry.cuentaId,
+            metodo: entry.metodo,
+          }),
+        })
+        const result = await response.json()
+        if (!response.ok)
+          throw new Error(result.error || 'No se pudo guardar este gasto.')
+        saved.push(result)
+      } catch (err) {
+        failed.push({ ...entry, error: err.message || 'No se pudo guardar.' })
+      }
+    }
+    if (saved.length) {
+      queryClient.setQueryData(
+        transactionQueryKeys.expenses,
+        (current = []) => [...saved, ...current],
+      )
+      const latest = saved[0]?.fecha
+      if (latest) {
+        setPeriodType('mes')
+        setPeriodAnchor(String(latest).slice(0, 10))
+      }
+      saved.forEach((item) => highlightRow('expense-' + item.id, 'expense'))
+      notifySuccess(
+        saved.length === 1
+          ? 'Gasto registrado'
+          : `${saved.length} gastos registrados`,
+      )
+    }
+    setMultiSaving(false)
+    if (failed.length) {
+      // El mismo idempotencyKey evita duplicar si se reintenta.
+      setMultiEntries(failed)
+      setMultiError(
+        saved.length
+          ? `Se guardaron ${saved.length}. Estos no se pudieron guardar.`
+          : 'No se pudo guardar ninguno. Revisa la conexión y prueba otra vez.',
+      )
+      notifyError()
+    } else {
+      closeMulti()
+    }
   }
 
   const cerrarFormulario = () => {
@@ -493,7 +702,6 @@ export default function TablaGastos() {
         setBusquedaAbierta={setBusquedaAbierta}
         filtroBusqueda={filtroBusqueda}
         setFiltroBusqueda={setFiltroBusqueda}
-        abrirNuevoGasto={abrirNuevoGasto}
         totalPeriodo={totalPeriodo}
         movimientos={gastosDelPeriodo.length}
         variacion={variacion}
@@ -512,11 +720,35 @@ export default function TablaGastos() {
           cuentasError={cuentasError}
           cargarCuentasUsuario={cargarCuentasUsuario}
           guardarGasto={guardarGasto}
+          onAnular={
+            editingGastoId
+              ? async () => {
+                  const gasto = gastosMensuales.find(
+                    (item) => item.id === editingGastoId,
+                  )
+                  if (gasto && (await eliminarGasto(gasto))) cerrarFormulario()
+                }
+              : undefined
+          }
           onClose={cerrarFormulario}
           onCancel={() => {
             cerrarFormulario()
             setFormError('')
           }}
+          onApplyMany={abrirVariosGastos}
+        />
+      )}
+
+      {multiEntries && (
+        <MultiExpenseReviewDialog
+          entries={multiEntries}
+          setEntries={setMultiEntries}
+          categorias={categorias}
+          cuentasUsuario={cuentasUsuario}
+          saving={multiSaving}
+          error={multiError}
+          onSave={guardarVariosGastos}
+          onClose={closeMulti}
         />
       )}
 
@@ -528,23 +760,37 @@ export default function TablaGastos() {
         totalPeriodo={totalPeriodo}
       />
 
-      <ExpenseList
-        filtroMetodo={filtroMetodo}
-        setFiltroMetodo={setFiltroMetodo}
-        exportar={exportar}
-        exporting={exporting}
-        exportStatus={exportStatus}
-        clearExportStatus={clearExportStatus}
-        gastosFiltrados={gastosFiltrados}
-        grupos={grupos}
-        focusedExpense={focusedExpense}
-        saving={saving}
-        editarGasto={editarGasto}
-        eliminarGasto={eliminarGasto}
-        filtroCategoria={filtroCategoria}
-        busqueda={busqueda}
-        totalListado={totalListado}
+      <ExpenseTagTotals
+        totals={totalesEtiquetas}
+        activeTag={etiquetaActiva}
+        onSelect={(tag) => {
+          setFiltroBusqueda(tag ? '#' + tag : '')
+          setBusquedaAbierta(Boolean(tag))
+        }}
       />
+
+      <div
+        key={periodType + periodAnchor}
+        className={'finance-page--' + periodDirection}
+      >
+        <ExpenseList
+          filtroMetodo={filtroMetodo}
+          setFiltroMetodo={setFiltroMetodo}
+          exportar={exportar}
+          exporting={exporting}
+          exportStatus={exportStatus}
+          clearExportStatus={clearExportStatus}
+          gastosFiltrados={gastosFiltrados}
+          grupos={grupos}
+          focusedExpense={focusedExpense}
+          saving={saving}
+          editarGasto={editarGasto}
+          anularGasto={eliminarGasto}
+          filtroCategoria={filtroCategoria}
+          busqueda={busqueda}
+          totalListado={totalListado}
+        />
+      </div>
     </div>
   )
 }

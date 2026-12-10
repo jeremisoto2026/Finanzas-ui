@@ -43,6 +43,17 @@ Deno.serve(async (req: Request) => {
       return reply({ error: "Tu sesión no es válida. Inicia sesión de nuevo." }, 401, origin)
     }
 
+    const { data: allowed, error: limitError } = await userClient.rpc("consume_user_rate_limit", {
+      p_scope: "account-deletion",
+    })
+    if (limitError) {
+      console.error("delete-account rate limit unavailable:", limitError.code || "unknown")
+      return reply({ error: "No se pudo comprobar el límite de intentos. Inténtalo de nuevo en unos minutos." }, 503, origin)
+    }
+    if (allowed !== true) {
+      return reply({ error: "Has hecho demasiados intentos. Espera unos minutos antes de volver a intentarlo." }, 429, origin)
+    }
+
     const authTime = getTokenAuthTime(token)
     const nowSeconds = Math.floor(Date.now() / 1000)
     if (!hasRecentAuthentication(authTime, nowSeconds)) {

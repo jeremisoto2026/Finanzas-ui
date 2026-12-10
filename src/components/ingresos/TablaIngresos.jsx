@@ -1,3 +1,8 @@
+import { usePeriodDirection } from '@/hooks/usePeriodDirection'
+import { MovementsScreenSkeleton } from '@/components/ui/Skeleton'
+import { scheduleWithUndo } from '@/lib/undo'
+import { collapseRow, highlightRow } from '@/lib/collapse'
+import { notifyError, notifySuccess, notifyFailure } from '@/lib/feedback'
 import { apiFetch, getIngresos } from '@/lib/api'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -5,6 +10,8 @@ import {
   transactionQueryKeys,
 } from '@/lib/transaction-queries'
 import IncomeFormDialog from '@/components/ingresos/IncomeFormDialog'
+import DebtRepaymentSuggestion from '@/components/ingresos/DebtRepaymentSuggestion'
+import { findRepaymentDebt, repaymentProblem } from '@/lib/debt-repayment'
 import IncomePeriodHeader from '@/components/ingresos/IncomePeriodHeader'
 import IncomeCategoryBreakdown from '@/components/ingresos/IncomeCategoryBreakdown'
 import IncomeList from '@/components/ingresos/IncomeList'
@@ -17,7 +24,7 @@ import {
   periodRange,
   shiftPeriod,
   inRange,
-  percentChange,
+  describeChange,
   groupExpensesByDay,
   categoriesBySpend,
 } from '@/lib/expense-periods'
@@ -52,6 +59,19 @@ export default function TablaIngresos() {
   const [editingIngresoId, setEditingIngresoId] = useState(null)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
+  // Si el concepto nombra a alguien que te debe dinero, se propone restarlo.
+  const [asRepayment, setAsRepayment] = useState(false)
+  const deudasQuery = useQuery({
+    queryKey: ['debts', 'for-income-form'],
+    queryFn: async () => {
+      const response = await apiFetch('/api/deudas', { cache: 'no-store' })
+      if (!response.ok) return []
+      const data = await response.json()
+      return Array.isArray(data) ? data : []
+    },
+    enabled: formOpen,
+    staleTime: 60_000,
+  })
   const [nuevoIngreso, setNuevoIngreso] = useState({
     concepto: '',
     monto: '',
@@ -66,6 +86,7 @@ export default function TablaIngresos() {
   const [periodAnchor, setPeriodAnchor] = useState(() =>
     new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' }),
   )
+  const periodDirection = usePeriodDirection(periodType, periodAnchor)
   const [filtroBusqueda, setFiltroBusqueda] = useState('')
   const [busquedaAbierta, setBusquedaAbierta] = useState(false)
   const [filtroMetodo, setFiltroMetodo] = useState('')
@@ -162,9 +183,96 @@ export default function TablaIngresos() {
     setFormOpen(true)
   }
 
+  const deudaDevuelta = useMemo(
+    () =>
+      editingIngresoId
+        ? null
+        : findRepaymentDebt(nuevoIngreso.concepto, deudasQuery.data),
+    [editingIngresoId, nuevoIngreso.concepto, deudasQuery.data],
+  )
+  useEffect(() => {
+    if (!deudaDevuelta || !formOpen) setAsRepayment(false)
+  }, [deudaDevuelta, formOpen])
+
+  // Una devolución se guarda como cobro de la deuda: crea el ingreso y baja lo
+  // pendiente en una sola operación, sin apuntar el dinero dos veces.
+  const guardarDevolucion = async (amount) => {
+    const debt = deudaDevuelta
+    const problem = repaymentProblem(amount, debt)
+    if (problem || !nuevoIngreso.fecha) {
+      setFormError(
+        problem === 'exceeds'
+          ? `${debt.personName} te debe menos de lo que has escrito. Ajusta el importe o desmarca «Restarlo de lo que te debe».`
+          : problem || 'Completa un importe positivo y la fecha.',
+      )
+      notifyError()
+      return
+    }
+    const cuenta = cuentasUsuario.find(
+      (account) => account.id === nuevoIngreso.cuentaId,
+    )
+    if (!cuenta || cuenta.isActive === false) {
+      setFormError('Selecciona una cuenta activa donde recibiste el dinero.')
+      notifyError()
+      return
+    }
+    try {
+      setSaving(true)
+      setFormError('')
+      const response = await apiFetch('/api/deudas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'settle',
+          id: debt.id,
+          accountId: nuevoIngreso.cuentaId,
+          amount,
+          occurredOn: nuevoIngreso.fecha,
+          idempotencyKey: nuevoIngreso.idempotencyKey || crypto.randomUUID(),
+        }),
+      })
+      const result = await response.json()
+      if (!response.ok)
+        throw new Error(result.error || 'No se pudo registrar la devolución.')
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: transactionQueryKeys.incomes,
+        }),
+        queryClient.invalidateQueries({ queryKey: ['debts'] }),
+      ])
+      setPeriodType('mes')
+      setPeriodAnchor(String(nuevoIngreso.fecha).slice(0, 10))
+      notifySuccess(
+        result.debt?.status === 'settled'
+          ? `${debt.personName} ya no te debe nada`
+          : 'Devolución registrada',
+      )
+      setNuevoIngreso({
+        concepto: '',
+        monto: '',
+        fecha: localDateInputValue(),
+        categoria: 'Nómina',
+        cuentaId: '',
+        metodo: 'Transferencia',
+        idempotencyKey: crypto.randomUUID(),
+      })
+      setAsRepayment(false)
+      setFormOpen(false)
+    } catch (err) {
+      notifyError()
+      setFormError(err.message || 'No se pudo registrar la devolución.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
   const guardarIngreso = async (event) => {
     event.preventDefault()
     const amount = Number(nuevoIngreso.monto)
+    if (asRepayment && deudaDevuelta && !editingIngresoId) {
+      await guardarDevolucion(amount)
+      return
+    }
     if (
       !nuevoIngreso.concepto.trim() ||
       !Number.isFinite(amount) ||
@@ -226,9 +334,14 @@ export default function TablaIngresos() {
         metodo: 'Transferencia',
         idempotencyKey: crypto.randomUUID(),
       })
+      highlightRow('income-' + result.id, 'income')
+      notifySuccess(
+        editingIngresoId ? 'Ingreso actualizado' : 'Ingreso registrado',
+      )
       setEditingIngresoId(null)
       setFormOpen(false)
     } catch (err) {
+      notifyError()
       setFormError(err.message || 'No se pudo guardar el ingreso.')
     } finally {
       setSaving(false)
@@ -246,27 +359,46 @@ export default function TablaIngresos() {
       description: `«${ingreso.concepto}» · ${amountLabel}. Se retirará del saldo y de los totales, pero permanecerá en el historial con estado anulado.`,
       confirmLabel: 'Anular ingreso',
     })
-    if (!approved) return
+    if (!approved) return false
 
-    try {
-      setSaving(true)
-      setFormError('')
-      const response = await apiFetch('/api/ingresos', {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: ingreso.id }),
+    setFormError('')
+    await collapseRow('income-' + ingreso.id)
+    // Se quita ya de la lista; se anula en el servidor si no se deshace.
+    let position = -1
+    queryClient.setQueryData(transactionQueryKeys.incomes, (current = []) => {
+      position = current.findIndex((item) => item.id === ingreso.id)
+      return current.filter((item) => item.id !== ingreso.id)
+    })
+    const restore = () =>
+      queryClient.setQueryData(transactionQueryKeys.incomes, (current = []) => {
+        if (current.some((item) => item.id === ingreso.id)) return current
+        const next = [...current]
+        next.splice(position < 0 ? next.length : position, 0, ingreso)
+        return next
       })
-      const result = await response.json()
-      if (!response.ok)
-        throw new Error(result.error || 'No se pudo anular el ingreso.')
-      queryClient.setQueryData(transactionQueryKeys.incomes, (current = []) =>
-        current.filter((item) => item.id !== ingreso.id),
-      )
-    } catch (err) {
-      setFormError(err.message || 'No se pudo anular el ingreso.')
-    } finally {
-      setSaving(false)
-    }
+    scheduleWithUndo({
+      message: 'Ingreso anulado',
+      undo: restore,
+      commit: async () => {
+        const response = await apiFetch('/api/ingresos', {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: ingreso.id }),
+        })
+        const result = await response.json().catch(() => ({}))
+        if (!response.ok)
+          throw new Error(result.error || 'No se pudo anular el ingreso.')
+        // Por si la lista se recargó mientras se podía deshacer.
+        queryClient.setQueryData(transactionQueryKeys.incomes, (current = []) =>
+          current.filter((item) => item.id !== ingreso.id),
+        )
+      },
+      onError: (err) => {
+        restore()
+        notifyFailure(err.message || 'No se pudo anular el ingreso.')
+      },
+    })
+    return true
   }
 
   const today = new Date().toLocaleDateString('sv-SE', {
@@ -355,7 +487,7 @@ export default function TablaIngresos() {
     () => sumMoney(ingresosPeriodoAnterior, (ingreso) => ingreso.monto || 0),
     [ingresosPeriodoAnterior],
   )
-  const variacion = percentChange(totalPeriodo, totalAnterior)
+  const variacion = describeChange(totalPeriodo, totalAnterior)
   const grupos = useMemo(
     () => groupExpensesByDay(ingresosFiltrados, today),
     [ingresosFiltrados, today],
@@ -383,17 +515,7 @@ export default function TablaIngresos() {
 
   // ========== ESTADOS DE CARGA Y ERROR ==========
   if (loading) {
-    return (
-      <div
-        role="status"
-        className="mx-auto w-full max-w-3xl animate-pulse space-y-4 pt-2"
-      >
-        <div className="h-11 rounded-xl bg-slate-900" />
-        <div className="h-24 rounded-2xl bg-slate-900" />
-        <div className="h-64 rounded-2xl bg-slate-900" />
-        <span className="sr-only">Cargando tus ingresos…</span>
-      </div>
-    )
+    return <MovementsScreenSkeleton label="Cargando tus ingresos…" />
   }
 
   if (error) {
@@ -436,7 +558,6 @@ export default function TablaIngresos() {
         cambiarTipoPeriodo={cambiarTipoPeriodo}
         busquedaAbierta={busquedaAbierta}
         setBusquedaAbierta={setBusquedaAbierta}
-        abrirNuevoIngreso={abrirNuevoIngreso}
         filtroBusqueda={filtroBusqueda}
         setFiltroBusqueda={setFiltroBusqueda}
         periodAnchor={periodAnchor}
@@ -455,6 +576,19 @@ export default function TablaIngresos() {
         saving={saving}
         setEditingIngresoId={setEditingIngresoId}
         guardarIngreso={guardarIngreso}
+        onAnular={
+          editingIngresoId
+            ? async () => {
+                const ingreso = ingresosMensuales.find(
+                  (item) => item.id === editingIngresoId,
+                )
+                if (ingreso && (await eliminarIngreso(ingreso))) {
+                  setFormOpen(false)
+                  setEditingIngresoId(null)
+                }
+              }
+            : undefined
+        }
         editingIngresoId={editingIngresoId}
         nuevoIngreso={nuevoIngreso}
         setNuevoIngreso={setNuevoIngreso}
@@ -465,6 +599,14 @@ export default function TablaIngresos() {
         cargarCuentasUsuario={cargarCuentasUsuario}
         formError={formError}
         setFormError={setFormError}
+        repaymentSlot={
+          <DebtRepaymentSuggestion
+            debt={deudaDevuelta}
+            amount={nuevoIngreso.monto}
+            accepted={asRepayment}
+            onToggle={setAsRepayment}
+          />
+        }
       />
 
       <IncomeCategoryBreakdown
@@ -475,20 +617,25 @@ export default function TablaIngresos() {
         totalPeriodo={totalPeriodo}
       />
 
-      <IncomeList
-        filtroMetodo={filtroMetodo}
-        setFiltroMetodo={setFiltroMetodo}
-        metodosDisponibles={metodosDisponibles}
-        exportar={exportar}
-        ingresosFiltrados={ingresosFiltrados}
-        exporting={exporting}
-        exportStatus={exportStatus}
-        clearExportStatus={clearExportStatus}
-        grupos={grupos}
-        saving={saving}
-        editarIngreso={editarIngreso}
-        eliminarIngreso={eliminarIngreso}
-      />
+      <div
+        key={periodType + periodAnchor}
+        className={'finance-page--' + periodDirection}
+      >
+        <IncomeList
+          filtroMetodo={filtroMetodo}
+          setFiltroMetodo={setFiltroMetodo}
+          metodosDisponibles={metodosDisponibles}
+          exportar={exportar}
+          ingresosFiltrados={ingresosFiltrados}
+          exporting={exporting}
+          exportStatus={exportStatus}
+          clearExportStatus={clearExportStatus}
+          grupos={grupos}
+          saving={saving}
+          editarIngreso={editarIngreso}
+          anularIngreso={eliminarIngreso}
+        />
+      </div>
     </div>
   )
 }

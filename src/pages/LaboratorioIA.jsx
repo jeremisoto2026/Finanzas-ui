@@ -358,7 +358,7 @@ export default function LaboratorioIA() {
     <div className="mx-auto max-w-5xl space-y-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-violet-400/20 bg-violet-400/10 px-3 py-1 text-[11px] font-semibold text-violet-200">
+          <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-violet-400/20 bg-violet-400/10 px-3 py-1 text-xs font-semibold text-violet-200">
             <Sparkles className="h-3.5 w-3.5" /> Inteligencia artificial ·
             Preview
           </div>
@@ -403,7 +403,7 @@ export default function LaboratorioIA() {
               >
                 Descripción del movimiento
               </label>
-              <span className="text-[10px] tabular-nums text-slate-500">
+              <span className="text-xs tabular-nums text-slate-400">
                 {description.length}/180
               </span>
             </div>
@@ -419,13 +419,13 @@ export default function LaboratorioIA() {
               className="w-full resize-y rounded-xl border border-slate-700 bg-slate-950/70 px-3 py-3 text-sm text-white outline-none placeholder:text-slate-600 focus:border-violet-400/60 focus:ring-2 focus:ring-violet-400/10"
               placeholder="Ej. NÓMINA RECIBIDA 740 €"
             />
-            <p className="mt-2 text-[11px] text-slate-500">
+            <p className="mt-2 text-xs text-slate-400">
               No selecciones ingreso ni gasto: la IA debe deducirlo del texto.
             </p>
           </div>
 
           <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-[11px] text-slate-500">
+            <p className="text-xs text-slate-400">
               {loadingCategories
                 ? 'Cargando tus categorías…'
                 : uniqueCategories.length + ' categorías disponibles'}
@@ -466,7 +466,7 @@ export default function LaboratorioIA() {
               </div>
               <div className="mt-4 grid gap-3 sm:grid-cols-3">
                 <div className="rounded-xl border border-slate-700 bg-slate-950/60 p-3">
-                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
                     Tipo detectado
                   </p>
                   <div className="mt-2 flex items-center gap-2 text-sm font-bold text-white">
@@ -485,7 +485,7 @@ export default function LaboratorioIA() {
                   </div>
                 </div>
                 <div className="rounded-xl border border-slate-700 bg-slate-950/60 p-3">
-                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
                     Categoría
                   </p>
                   <p className="mt-2 text-sm font-bold text-white">
@@ -493,7 +493,7 @@ export default function LaboratorioIA() {
                   </p>
                 </div>
                 <div className="rounded-xl border border-slate-700 bg-slate-950/60 p-3">
-                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
                     Importe detectado
                   </p>
                   <p className="mt-2 text-sm font-bold text-white">
@@ -504,7 +504,7 @@ export default function LaboratorioIA() {
               <p className="mt-3 text-xs leading-5 text-slate-300">
                 {result.explanation}
               </p>
-              <div className="mt-3 flex flex-wrap gap-2 text-[10px]">
+              <div className="mt-3 flex flex-wrap gap-2 text-xs">
                 <span className="rounded-full border border-slate-700 bg-slate-950/60 px-2.5 py-1 text-slate-300">
                   Confianza orientativa:{' '}
                   {Math.round((result.confidence || 0) * 100)}%
@@ -584,11 +584,11 @@ export default function LaboratorioIA() {
                     <div className="min-w-0">
                       <p className="text-xs font-semibold text-white">
                         {item.label}{' '}
-                        <span className="font-normal text-slate-500">
+                        <span className="font-normal text-slate-400">
                           · {item.description}
                         </span>
                       </p>
-                      <p className="mt-1 text-[11px] text-slate-400">
+                      <p className="mt-1 text-xs text-slate-400">
                         {item.serviceError ||
                           'Detectado: ' +
                             (DIRECTION_LABELS[item.analysis?.direction] ||
@@ -625,7 +625,7 @@ export default function LaboratorioIA() {
                   </div>
                 ))}
               </div>
-              <p className="text-[10px] leading-4 text-slate-500">
+              <p className="text-xs leading-4 text-slate-400">
                 La categoría detectada se muestra como información; el aprobado
                 automático exige coincidencia de tipo e importe. Los 10 casos se
                 envían en una sola llamada al proveedor de IA; aun así, pueden
@@ -653,11 +653,11 @@ export default function LaboratorioIA() {
                 >
                   <span>
                     {example.label}
-                    <span className="mt-1 block text-[10px] text-slate-500">
+                    <span className="mt-1 block text-xs text-slate-400">
                       {example.value}
                     </span>
                   </span>
-                  <RotateCcw className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+                  <RotateCcw className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                 </button>
               ))}
             </div>
@@ -666,7 +666,7 @@ export default function LaboratorioIA() {
             <h3 className="text-xs font-semibold text-amber-100">
               Privacidad y seguridad
             </h3>
-            <ul className="mt-2 space-y-2 text-[11px] leading-5 text-slate-400">
+            <ul className="mt-2 space-y-2 text-xs leading-5 text-slate-400">
               <li>
                 • Solo se envían al proveedor configurado en Preview la
                 descripción escrita y los nombres de categorías permitidas.

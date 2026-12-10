@@ -30,7 +30,7 @@ export default function CalendarPaymentDialog({
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-400">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-400">
               {paymentDialog.event.type === 'fixed'
                 ? 'Confirmar pago fijo'
                 : 'Confirmar cuota'}
@@ -141,7 +141,7 @@ export default function CalendarPaymentDialog({
                 una cuenta en Cuentas para poder registrar el pago.
               </p>
             )}
-            <p className="text-[11px] leading-5 text-slate-400">
+            <p className="text-xs leading-5 text-slate-400">
               Se creará un gasto real por el importe exacto y se actualizará el
               saldo de la cuenta seleccionada.
             </p>
@@ -175,7 +175,7 @@ export default function CalendarPaymentDialog({
                 nuevo» solo si todavía no lo registraste.
               </span>
             )}
-            <span className="mt-1.5 block text-[11px] leading-5 text-slate-400">
+            <span className="mt-1.5 block text-xs leading-5 text-slate-400">
               El gasto quedará vinculado a esta cuota sin crear otro cargo ni
               descontar otra vez el saldo.
             </span>

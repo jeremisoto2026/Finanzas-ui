@@ -115,7 +115,7 @@ export function ConfirmationDialogProvider({ children }) {
                 <Trash2 className="h-5 w-5" aria-hidden="true" />
               </span>
               <div className="min-w-0 pt-0.5">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-rose-300">
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-rose-300">
                   Confirmación
                 </p>
                 <h2
@@ -138,6 +138,7 @@ export function ConfirmationDialogProvider({ children }) {
               <button
                 ref={cancelButtonRef}
                 type="button"
+                data-sheet-close
                 onClick={() => settle(false)}
                 className="rounded-xl border border-slate-700 bg-slate-800/70 px-4 py-2.5 text-sm font-medium text-slate-200 transition hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 focus:ring-offset-slate-900"
               >

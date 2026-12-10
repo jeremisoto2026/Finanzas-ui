@@ -128,10 +128,7 @@ export default function ResumenObligaciones() {
         aria-label="Cargando próximos pagos"
       >
         {[1, 2, 3].map((item) => (
-          <div
-            key={item}
-            className="h-12 animate-pulse rounded-xl bg-slate-900"
-          />
+          <div key={item} className="finance-skeleton h-12 rounded-xl" />
         ))}
       </div>
     )
@@ -170,8 +167,8 @@ export default function ResumenObligaciones() {
           <span className="w-9 shrink-0 text-center">
             <span
               className={
-                'block text-[10px] font-semibold ' +
-                (item.overdue ? 'text-amber-300' : 'text-slate-500')
+                'block text-xs font-semibold ' +
+                (item.overdue ? 'text-amber-300' : 'text-slate-400')
               }
             >
               {shortMonth(item.date)}
@@ -192,7 +189,7 @@ export default function ResumenObligaciones() {
             <span
               className={
                 'block truncate text-xs ' +
-                (item.overdue ? 'text-amber-300' : 'text-slate-500')
+                (item.overdue ? 'text-amber-300' : 'text-slate-400')
               }
             >
               {item.overdue ? 'Vencido · ' + item.subtitle : item.subtitle}

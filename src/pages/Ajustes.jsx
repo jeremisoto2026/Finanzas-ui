@@ -7,6 +7,7 @@ import CategoryManager from '@/components/CategoryManager'
 import CapturasAutomaticas from '@/pages/CapturasAutomaticas'
 import { useAuth } from '@/contexts/AuthContext'
 import { useDisplayName } from '@/hooks/useDisplayName'
+import { isFinanzasAndroid } from '@/lib/native-captures'
 import {
   ArrowLeft,
   BrainCircuit,
@@ -35,6 +36,7 @@ const SECTIONS = [
     icon: Landmark,
     tone: 'bg-sky-500/15 text-sky-300',
     attentionKey: 'Ajustes',
+    androidOnly: true,
   },
   {
     id: 'ia',
@@ -49,6 +51,7 @@ const SECTIONS = [
     description: 'Huella, rostro o PIN del dispositivo',
     icon: LockKeyhole,
     tone: 'bg-amber-500/15 text-amber-300',
+    androidOnly: true,
   },
   {
     id: 'datos',
@@ -92,7 +95,7 @@ function SectionContent({ id }) {
         aria-label="Seguridad y privacidad"
         className="overflow-hidden rounded-2xl border border-white/[0.06] bg-slate-900"
       >
-        <p className="border-b border-white/[0.06] px-4 py-3 text-[11px] leading-5 text-slate-400 sm:px-5">
+        <p className="border-b border-white/[0.06] px-4 py-3 text-xs leading-5 text-slate-400 sm:px-5">
           Protege tus datos cuando alguien tenga acceso a tu dispositivo.
         </p>
         <div className="px-3 py-4 sm:px-5">
@@ -106,7 +109,11 @@ function SectionContent({ id }) {
 export default function Ajustes({ attentionCounts = {} }) {
   const { user } = useAuth()
   const [openSection, setOpenSection] = useState(null)
-  const current = SECTIONS.find((section) => section.id === openSection)
+  // En la web se ocultan los apartados que solo funcionan en la APK Android.
+  const sections = SECTIONS.filter(
+    (section) => !section.androidOnly || isFinanzasAndroid(),
+  )
+  const current = sections.find((section) => section.id === openSection)
   const displayName = useDisplayName()
 
   if (current) {
@@ -143,7 +150,7 @@ export default function Ajustes({ attentionCounts = {} }) {
             {displayName || 'Tu perfil'}
           </span>
           {user?.email && (
-            <span className="block truncate text-xs text-slate-500">
+            <span className="block truncate text-xs text-slate-400">
               {user.email}
             </span>
           )}
@@ -154,7 +161,7 @@ export default function Ajustes({ attentionCounts = {} }) {
         aria-label="Apartados de ajustes"
         className="overflow-hidden rounded-2xl border border-white/[0.06] bg-slate-900"
       >
-        {SECTIONS.map((section, index) => {
+        {sections.map((section, index) => {
           const Icon = section.icon
           const attention = section.attentionKey
             ? Number(attentionCounts[section.attentionKey] || 0)
@@ -178,7 +185,7 @@ export default function Ajustes({ attentionCounts = {} }) {
                 <span className="block truncate text-sm text-slate-100">
                   {section.title}
                 </span>
-                <span className="block truncate text-xs text-slate-500">
+                <span className="block truncate text-xs text-slate-400">
                   {section.description}
                 </span>
               </span>
@@ -195,13 +202,13 @@ export default function Ajustes({ attentionCounts = {} }) {
                   {attention > 99 ? '99+' : attention}
                 </span>
               )}
-              <ChevronRight className="h-4 w-4 shrink-0 text-slate-500" />
+              <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
             </button>
           )
         })}
       </nav>
 
-      <p className="px-1 text-[11px] leading-5 text-slate-400">
+      <p className="px-1 text-xs leading-5 text-slate-400">
         Estos ajustes no modifican cuentas, movimientos, saldos, deudas ni
         reservas.
       </p>

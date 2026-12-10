@@ -43,6 +43,7 @@ test('mapea transacciones y pagos fijos al modelo que consume la interfaz', () =
     metodo: 'Tarjeta',
     cuenta: 'BBVA',
     cuentaId: 'account-1',
+    etiquetas: [],
     origen: 'normal',
   })
   assert.deepEqual(fixedPaymentForUi({

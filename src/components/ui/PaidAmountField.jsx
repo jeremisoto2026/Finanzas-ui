@@ -42,7 +42,7 @@ export default function PaidAmountField({
           }
           placeholder="0,00"
         />
-        <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-slate-500">
+        <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-slate-400">
           €
         </span>
       </span>
@@ -54,7 +54,7 @@ export default function PaidAmountField({
         ) : difference ? (
           <span className={TONE_CLASS[difference.tone]}>{difference.text}</span>
         ) : (
-          <span className="text-slate-500">
+          <span className="text-slate-400">
             Cámbialo si pagaste una cantidad distinta de la prevista.
           </span>
         )}

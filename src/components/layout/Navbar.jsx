@@ -83,6 +83,26 @@ export default function Navbar({ onAdd, onSignOut, activePage = 'Dashboard' }) {
   const addButtonRef = useRef(null)
   const addMenuRef = useRef(null)
   const currentPage = pageMeta[activePage] || pageMeta.Dashboard
+  const [scrolled, setScrolled] = useState(false)
+
+  // Al bajar, la barra se compacta: título algo menor, sombra y «Añadir» se
+  // queda en solo el +. Solo cambia la barra; el contenido no salta.
+  useEffect(() => {
+    let frame = 0
+    const update = () => {
+      frame = 0
+      setScrolled(window.scrollY > 16)
+    }
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(update)
+    }
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.cancelAnimationFrame(frame)
+    }
+  }, [])
 
   const openAddMenu = () => {
     const rect = addButtonRef.current?.getBoundingClientRect()
@@ -133,7 +153,9 @@ export default function Navbar({ onAdd, onSignOut, activePage = 'Dashboard' }) {
           id="finanzas-quick-add-menu"
           role="menu"
           aria-label="Añadir movimiento"
+          className="finance-pop-in"
           style={{
+            transformOrigin: 'top right',
             position: 'fixed',
             top: menuPosition.top,
             right: menuPosition.right,
@@ -166,10 +188,7 @@ export default function Navbar({ onAdd, onSignOut, activePage = 'Dashboard' }) {
               >
                 Nuevo movimiento
               </p>
-              <p
-                className="text-[10px]"
-                style={{ color: '#9aa4b2', opacity: 1 }}
-              >
+              <p className="text-xs" style={{ color: '#9aa4b2', opacity: 1 }}>
                 Elige qué quieres registrar
               </p>
             </div>
@@ -241,13 +260,16 @@ export default function Navbar({ onAdd, onSignOut, activePage = 'Dashboard' }) {
 
   return (
     <>
-      <header className="app-topbar sticky top-0 flex items-center justify-between gap-3 px-3 sm:px-5 lg:px-8">
+      <header
+        data-scrolled={scrolled ? '' : undefined}
+        className="app-topbar sticky top-0 flex items-center justify-between gap-3 px-3 sm:px-5 lg:px-8"
+      >
         <div className="min-w-0 flex-1">
           <p className="sr-only">Finanzas · {currentPage.section}</p>
-          <h1 className="truncate text-[17px] font-semibold tracking-tight text-slate-100 sm:text-lg">
+          <h1 className="topbar-title truncate text-[17px] font-semibold tracking-tight text-slate-100 sm:text-lg">
             {currentPage.title}
           </h1>
-          <p className="mt-0.5 hidden truncate text-[11px] text-slate-400 sm:block">
+          <p className="mt-0.5 hidden truncate text-xs text-slate-400 sm:block">
             {currentPage.description}
           </p>
         </div>
@@ -263,7 +285,7 @@ export default function Navbar({ onAdd, onSignOut, activePage = 'Dashboard' }) {
             className="topbar-add-button inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3.5 text-xs font-semibold text-emerald-950 transition sm:px-4 sm:text-sm"
           >
             <Plus className="h-4 w-4" strokeWidth={2.5} />
-            <span>Añadir</span>
+            <span className="topbar-add-label">Añadir</span>
             <ChevronDown
               className={
                 'hidden h-3.5 w-3.5 opacity-75 transition sm:block ' +
@@ -274,7 +296,8 @@ export default function Navbar({ onAdd, onSignOut, activePage = 'Dashboard' }) {
           <button
             type="button"
             onClick={onSignOut}
-            className="topbar-signout inline-flex h-11 w-11 items-center justify-center rounded-xl text-xs font-medium transition sm:w-auto sm:gap-2 sm:px-3"
+            /* En móvil, «Cerrar sesión» vive en el menú Más, lejos de «Añadir». */
+            className="topbar-signout hidden h-11 w-11 lg:inline-flex items-center justify-center rounded-xl text-xs font-medium transition sm:w-auto sm:gap-2 sm:px-3"
             aria-label="Cerrar sesión"
             title="Cerrar sesión"
           >

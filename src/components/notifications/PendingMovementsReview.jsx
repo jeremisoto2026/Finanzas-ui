@@ -5,6 +5,7 @@ import { getBankSourceLabel } from '@/lib/account-notification-mapping'
 import {
   AlertCircle,
   Check,
+  ChevronDown,
   Landmark,
   Link2,
   Loader2,
@@ -44,7 +45,7 @@ function AccountField({ label, accounts, selection, detectedId, onChange }) {
             <span className="block truncate text-sm text-slate-100">
               {detected.name}
             </span>
-            <span className="block text-[10px] text-emerald-300/80">
+            <span className="block text-xs text-emerald-300/80">
               Detectada automáticamente
             </span>
           </span>
@@ -254,7 +255,7 @@ export default function PendingMovementsReview({
                       <p className="text-sm font-semibold text-slate-100">
                         {candidate.name}
                       </p>
-                      <p className="mt-0.5 text-[11px] text-slate-400">
+                      <p className="mt-0.5 text-xs text-slate-400">
                         {formatAmount(candidate.amount)} · vencimiento{' '}
                         {formatDate(candidate.periodKey)}
                         {candidate.amountDifference > 0
@@ -262,13 +263,13 @@ export default function PendingMovementsReview({
                           : ''}
                       </p>
                       {candidate.accountMismatch && (
-                        <p className="mt-1 text-[11px] text-amber-300">
+                        <p className="mt-1 text-xs text-amber-300">
                           La cuenta del pago fijo es distinta; confirma que este
                           movimiento corresponde a ese pago.
                         </p>
                       )}
                       {candidate.matchMode === 'manual' && (
-                        <p className="mt-1 text-[11px] text-amber-300">
+                        <p className="mt-1 text-xs text-amber-300">
                           El importe es bastante distinto del previsto.
                           Vincúlalo solo si es este pago; la próxima vez lo
                           reconoceré solo.
@@ -365,6 +366,7 @@ export default function PendingMovementsReview({
             return (
               <article
                 key={item.id}
+                data-collapse-id={'review-' + item.id}
                 className={cardClass}
                 aria-label={'Gasto en ' + item.merchant}
               >
@@ -390,7 +392,7 @@ export default function PendingMovementsReview({
                   )}
                 </div>
                 {item.isPaired && (
-                  <p className="mt-2 inline-flex rounded-full bg-emerald-400/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">
+                  <p className="mt-2 inline-flex rounded-full bg-emerald-400/10 px-2.5 py-1 text-xs font-semibold text-emerald-300">
                     Avisos unidos
                   </p>
                 )}
@@ -559,6 +561,7 @@ export default function PendingMovementsReview({
             return (
               <article
                 key={item.id}
+                data-collapse-id={'review-' + item.id}
                 className={cardClass}
                 aria-label={'Posible ingreso de ' + item.source_label}
               >
@@ -714,9 +717,13 @@ export default function PendingMovementsReview({
         </div>
       )}
 
-      <div className="flex gap-2.5 px-1 pt-1 text-xs leading-5 text-slate-400">
-        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
-        <p>
+      <details className="group px-1 pt-1 text-xs leading-5 text-slate-400">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 font-medium text-slate-300 marker:hidden [&::-webkit-details-marker]:hidden">
+          <ShieldCheck className="h-4 w-4 shrink-0" />
+          Cómo se protegen tus avisos
+          <ChevronDown className="ml-auto h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
+        </summary>
+        <p className="pb-2 pl-[26px]">
           El texto del aviso solo se envía a Cloudflare cuando has dado
           consentimiento para IA y siempre después de redactar identificadores
           sensibles. La anonimización de nombres de Bizum y transferencias está
@@ -726,7 +733,7 @@ export default function PendingMovementsReview({
           autorizada a su cuenta correspondiente. Los casos ambiguos quedan
           pendientes de revisión. Todo se guarda bajo tu sesión y RLS.
         </p>
-      </div>
+      </details>
     </section>
   )
 }

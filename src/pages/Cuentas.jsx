@@ -1,3 +1,4 @@
+import TweenedEuros from '@/components/ui/TweenedEuros'
 import { apiFetch } from '@/lib/api'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
@@ -379,7 +380,7 @@ export default function Cuentas() {
             Total en tus cuentas
           </p>
           <p className="mt-1 text-[2.25rem] font-bold leading-none tracking-[-0.03em] tabular-nums text-slate-100">
-            {formatMoney(totalEuros)}
+            <TweenedEuros value={totalEuros} />
           </p>
           <p className="mt-2 text-[13px] text-slate-400">
             {activeAccounts.length}{' '}
@@ -690,7 +691,7 @@ export default function Cuentas() {
         </details>
       )}
 
-      <p className="text-[11px] leading-5 text-slate-400">
+      <p className="text-xs leading-5 text-slate-400">
         Puedes eliminar definitivamente las cuentas que no tengan movimientos ni
         registros asociados. Si una cuenta tiene historial, Finanzas bloqueará
         su eliminación para proteger tus datos; en ese caso, desactívala.

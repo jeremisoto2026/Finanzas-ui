@@ -8,7 +8,8 @@ const KIND_LABELS = { expense: 'gastos', income: 'ingresos' }
  */
 export function csvCell(value) {
   let text = value == null ? '' : String(value)
-  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`
+  // También con espacios delante: Excel ignora los espacios de " =fórmula".
+  if (/^\s*[=+\-@]|^[\t\r\n]/.test(text)) text = `'${text}`
   return /[";\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
 }
 

@@ -162,10 +162,10 @@ Fase completada y fusionada en `main` mediante el PR #73 (commit squash `bf07e51
 
 Objetivo: build de release más seguro y configuración sin valores fijados. Riesgo medio.
 
-- [ ] **5.1 Activar R8.** R8 y resource shrinking activos en los builds Preview y Production release. Reglas de conservación para Capacitor, Firebase Messaging, Credential Manager, Google Identity y plugins nativos. CI compiló y verificó la firma de las APK minificadas. El propietario confirmó Google Sign-In, captura bancaria, bloqueo biométrico y notificaciones push con la aplicación cerrada en Preview.
+- [x] **5.1 Activar R8.** R8 y resource shrinking activos en los builds Preview y Production release. Reglas de conservación para Capacitor, Firebase Messaging, Credential Manager, Google Identity y plugins nativos. CI compiló y verificó la firma de las APK minificadas. El propietario confirmó Google Sign-In, captura bancaria, bloqueo biométrico y notificaciones push con la aplicación cerrada en Preview.
 - [x] **5.2 Versionado único.** `finanzas.versionCode` y `finanzas.versionName` centralizados en `android/gradle.properties`.
-- [ ] **5.3 Configuración sin literales.** Gradle y los workflows usan variables GitHub Actions para URL/Publishable Key Supabase y Google Web Client ID. El propietario confirmó que las cinco variables requeridas están configuradas; builds Preview y Production completados.
-- [ ] **5.4 Clave de Firebase.** Firebase se inicializa mediante `google-services.json`; el propietario confirmó las restricciones de la API key por paquete Android y SHA-1 para Preview y Producción. Huellas verificadas en `docs/ANDROID-SECURITY.md`.
+- [x] **5.3 Configuración sin literales.** Gradle y los workflows usan variables GitHub Actions para URL/Publishable Key Supabase y Google Web Client ID. El propietario confirmó que las cinco variables requeridas están configuradas; builds Preview y Production completados.
+- [x] **5.4 Clave de Firebase.** Firebase se inicializa mediante `google-services.json`; el propietario confirmó las restricciones de la API key por paquete Android y SHA-1 para Preview y Producción. Huellas verificadas en `docs/ANDROID-SECURITY.md`.
 - [x] **5.5 Tests Kotlin.** `IncomeNotificationClassifierTest` y `NotificationParserTest` cubren OTP/códigos de seguridad e importes europeos, y pasan en CI Android.
 - [x] **5.6 Superficie nativa.** Lista de paquetes autorizados, exclusión de Google Wallet, almacenamiento cifrado AES-256-GCM con Android Keystore y revisión de logs sin texto/importe de notificaciones.
 
@@ -390,6 +390,8 @@ Un agente no puede ni debe hacer esto: apúntalos aquí según vayan apareciendo
 
 ### Pendiente
 
+- **Etiquetas (#viaje) al pasar a producción:** aplicar primero en Supabase Producción la migración `20261209200000_transaction_tags.sql` y solo después desplegar la API. La API de gastos ya pide la columna `tags`; sin la migración, la lista de gastos fallaría. El agente lo hace en ese orden cuando digas «pasa a producción».
+- **Dictado en el móvil:** la primera vez que pulses el micrófono, Android puede pedir permiso al reconocedor de voz de Google. El texto se interpreta en el teléfono; el audio lo procesa el reconocedor del sistema (Google), que puede funcionar sin conexión si tienes descargado el idioma español.
 - **Copia de seguridad de Supabase:** cuando la app lleve unos días funcionando bien, pedir al agente que borre el esquema `backup_20261208` de Supabase Producción (`drop schema backup_20261208 cascade;`).
 - **Guardar el JSON descargado** fuera del móvil (ordenador, Google Drive o correo propio).
 - **IA en Producción:** comprobar en Supabase Producción (Edge Functions → Secrets) que existen `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_API_TOKEN`. Sin ellos la IA no clasifica los avisos; la captura sigue funcionando con las reglas.
@@ -407,9 +409,22 @@ Un agente no puede ni debe hacer esto: apúntalos aquí según vayan apareciendo
 - **Opcional · IA (Fase 7):**
   - Aportar ejemplos bancarios sintéticos o notificaciones reales completamente anonimizadas (sin nombres, IBAN ni cifras identificables) para ampliar el corpus de evaluación.
   - Configurar `FINANCE_AI_MODEL` y los secretos de Cloudflare en Preview y, cuando haya cuota de Workers AI, lanzar a mano el workflow «Preview notification AI evaluation» y adjuntar el informe al PR #81 antes de cambiar el modelo por defecto.
-- **Opcional · Laboratorio de IA:** enviar la clave de Gemini en la cabecera `x-goog-api-key` en lugar de en la URL; requiere desplegar la función.
+- **Auditoría de seguridad (9 de diciembre de 2026) · desplegar las funciones en Preview:** la migración `20261209100000_security_audit_hardening.sql` ya está aplicada en Preview. Faltan las Edge Functions, que el agente no puede subir sin la CLI de Supabase. Con `SUPABASE_ACCESS_TOKEN` definido en tu terminal (nunca en el chat), ejecuta:
+  `npx -y supabase functions deploy delete-account send-reminders notification-capture-sync finance-ai-lab finance-management-write finance-dashboard-read --project-ref brkckgaicoqkqdcwwftm`
+  En Producción, lo mismo con la migración y el project-ref de Producción, solo tras «pasa a producción».
+- **Auditoría de seguridad · ajustes de los paneles (no se pueden hacer desde el código):**
+  - Supabase (Preview y Producción) → Authentication → Sign In / Providers → Email: **Confirm email** activado, para que nadie pueda registrar antes que tú una cuenta con tu correo. En Authentication → Settings, **Allow manual linking** desactivado.
+  - Supabase → Authentication → URL Configuration: dejar en *Redirect URLs* solo los dominios propios (Vercel de producción, Preview y `capacitor://localhost`), sin comodines amplios.
+  - Supabase → Authentication → Providers → Google: en *Authorized Client IDs* solo los IDs de cliente de Google propios (web y Android).
+  - GitHub → Settings → Environments: crear un entorno `production` con aprobación obligatoria y mover allí los secretos de firma `FINANZAS_PROD_*`.
+  - GitHub → Actions: borrar los artefactos antiguos «preview-e2e-diagnostics» (podían contener trazas con la contraseña del usuario de prueba) y cambiar la contraseña de `PREVIEW_E2E_PASSWORD` en Supabase Preview y en el secreto.
+  - Cloudflare → Workers AI: poner un límite de gasto o de uso diario a la cuenta.
+- **Segunda auditoría de seguridad (10 de diciembre de 2026) · lo que queda para el propietario:**
+  - Al pasar a producción: aplicar la migración `20261210100000_push_delivery_fairness.sql` **antes** de desplegar `send-reminders`, porque la función nueva llama a `next_push_delivery_batch`. La migración deja como mucho 10 dispositivos por persona y canal y borra los sobrantes más antiguos.
 
 ### Normas que siguen vigentes
+
+- **CORS de las Edge Functions:** en la web, los gastos se guardan llamando directamente a `finance-management-write`, así que el secreto `CORS_ALLOWED_ORIGINS` de cada proyecto de Supabase debe incluir las direcciones de esa web. Preview (9 de diciembre de 2026): `https://finanzas-ui-preview.vercel.app,https://finanzas-*-jeremis-projects-53da5f18.vercel.app,capacitor://localhost,https://localhost,http://localhost:5173,http://localhost:4173`. Si se cambia de dominio, actualizarlo con `npx.cmd -y supabase secrets set ...`.
 
 - **Borrado de cuenta:** no ejecutarlo con la cuenta real. Para probarlo de principio a fin, crear una cuenta de prueba desechable en Preview y obtener autorización expresa antes de eliminarla.
 - **Laboratorio de IA:** es una herramienta de pruebas. Mantenerlo desactivado en producción: no definir `VITE_FINANCE_AI_LAB_ENABLED=true` en Vercel Production ni en `android-production.yml`. `finance-ai-lab` no se despliega en Producción.
@@ -417,6 +432,15 @@ Un agente no puede ni debe hacer esto: apúntalos aquí según vayan apareciendo
 - Fusionar en `main` publica en producción (Vercel y la APK de producción). Requiere el OK expreso del propietario.
 
 ### Hecho
+
+- **Segunda auditoría de seguridad (10 de diciembre de 2026) · comprobado por el propietario:**
+  - **Secure password change** activado en Supabase Preview y Producción. **Confirm email** sigue activado. *Require current password when updating* se deja desactivado.
+  - Bloqueo de la app probado en el móvil con la APK Preview (run 48546952575): al salir con el aviso de *Desactivar el bloqueo* abierto, al volver pide huella o PIN.
+  - Web Preview: crear y liberar reservas y dictar gastos en Chrome funcionan.
+  - Decisión: sin consentimiento de IA, el móvil **no** envía el texto de los avisos al servidor (opción A, más privada).
+  - Borrar la cuenta ya solo acepta como «inicio de sesión reciente» la contraseña, Google, un código o enlace por correo, SSO o web3.
+
+- **Auditoría de seguridad (9 de diciembre de 2026):** corregidos los 10 hallazgos y las mejoras de endurecimiento (cuota de IA por llamada, límites de búsquedas de comercios y de borrado de cuenta, suscripciones push solo a servicios conocidos, caché y push borrados al cerrar sesión, recientes y widget ocultos con el bloqueo, desactivar el bloqueo pide huella, nonce de Google, errores genéricos, clave de Gemini en cabecera, acciones de GitHub fijadas por SHA y secretos limitados al paso que los usa).
 
 - **8 de diciembre de 2026 · Paso a producción de la 1.0.58:**
   - Copia de seguridad previa dentro de Supabase Producción (esquema `backup_20261208`, 25 tablas, sin acceso desde la app) y copia de las funciones anteriores en `Documents/finanzas-prod-rollback`.

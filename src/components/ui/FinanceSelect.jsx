@@ -200,6 +200,8 @@ export default function FinanceSelect({
   required = false,
   disabled = false,
   className = '',
+  // compact: filtro pequeño de una línea (sin icono), para cabeceras de listas.
+  compact = false,
   placeholder,
   'aria-label': ariaLabel,
   'aria-labelledby': ariaLabelledBy,
@@ -251,7 +253,10 @@ export default function FinanceSelect({
       const above = rect.top - safeTop - gap
       const openAbove = below < 220 && above > below
       const maxHeight = Math.max(112, Math.min(288, openAbove ? above : below))
-      const width = Math.min(rect.width, window.innerWidth - 24)
+      const width = Math.min(
+        Math.max(rect.width, compact ? 220 : 0),
+        window.innerWidth - 24,
+      )
       const left = Math.max(
         12,
         Math.min(rect.left, window.innerWidth - width - 12),
@@ -286,7 +291,7 @@ export default function FinanceSelect({
       window.removeEventListener('resize', updatePosition)
       window.removeEventListener('scroll', updatePosition, true)
     }
-  }, [open])
+  }, [open, compact])
 
   useEffect(() => {
     if (!open || !menuPosition || didFocusMenuRef.current) return
@@ -395,7 +400,7 @@ export default function FinanceSelect({
         aria-expanded={open}
         aria-controls={`${id || name || 'finance-select'}-listbox`}
         aria-required={required || undefined}
-        className={`finance-select-trigger flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left text-sm outline-none transition ${className}`}
+        className={`finance-select-trigger flex w-full items-center justify-between text-left outline-none transition ${compact ? 'min-h-9 gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium' : 'min-h-11 gap-3 rounded-xl border px-3.5 py-2.5 text-sm'} ${className}`}
         onClick={() => setOpen((current) => !current)}
         onKeyDown={(event) => {
           if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -407,15 +412,17 @@ export default function FinanceSelect({
         }}
       >
         <span className="flex min-w-0 flex-1 items-center gap-3">
-          <span
-            className={`finance-select-current-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ring-1 ${TONE_CLASSES[selectedIcon.tone] || TONE_CLASSES.emerald}`}
-          >
-            <SelectedIcon size={16} strokeWidth={1.9} aria-hidden="true" />
-          </span>
+          {!compact && (
+            <span
+              className={`finance-select-current-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ring-1 ${TONE_CLASSES[selectedIcon.tone] || TONE_CLASSES.emerald}`}
+            >
+              <SelectedIcon size={16} strokeWidth={1.9} aria-hidden="true" />
+            </span>
+          )}
           <span className="truncate">{selectedLabel}</span>
         </span>
         <ChevronDown
-          size={17}
+          size={compact ? 14 : 17}
           className={`shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`}
           aria-hidden="true"
         />
@@ -429,8 +436,10 @@ export default function FinanceSelect({
             role="listbox"
             aria-label={ariaLabel || 'Opciones'}
             aria-labelledby={ariaLabelledBy}
-            className="finance-select-menu overflow-y-auto rounded-2xl p-2 shadow-2xl"
+            className="finance-select-menu finance-pop-in overflow-y-auto rounded-2xl p-2 shadow-2xl"
             style={{
+              transformOrigin:
+                menuPosition.bottom != null ? 'bottom center' : 'top center',
               position: 'fixed',
               left: menuPosition.left,
               width: menuPosition.width,

@@ -1,13 +1,14 @@
+import { Skeleton } from '@/components/ui/Skeleton'
+import { useTweenedNumber } from '@/hooks/useTweenedNumber'
 import { apiFetch } from '@/lib/api'
 import { useEffect, useMemo, useState } from 'react'
-import { updateBalanceWidget } from '@/lib/native-widget'
+import { availableWidgetText, updateBalanceWidget } from '@/lib/native-widget'
 import {
   AlertCircle,
   Banknote,
   ChevronRight,
   Loader2,
   Pencil,
-  RefreshCw,
   Save,
   X,
 } from 'lucide-react'
@@ -29,7 +30,7 @@ function MoneyFigure({ value }) {
   return (
     <>
       {match[1]}
-      <span className="text-slate-500">
+      <span className="text-slate-400">
         {match[2]}
         {match[3]}
       </span>
@@ -68,7 +69,7 @@ function AccountBadge({ account }) {
   const hue = accountHue(account.name)
   return (
     <span
-      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-[11px] font-bold"
+      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-xs font-bold"
       style={{
         background: `hsl(${hue} 70% 60% / 0.14)`,
         color: `hsl(${hue} 80% 74%)`,
@@ -77,6 +78,16 @@ function AccountBadge({ account }) {
       {accountInitials(account.name)}
     </span>
   )
+}
+
+/** La cifra principal pasa con suavidad a su nuevo valor cuando cambia. */
+function TweenedMoneyFigure({ amount, currency }) {
+  const shown = useTweenedNumber(amount)
+  // Redondea a céntimos para que el formato no muestre decimales sueltos.
+  const rounded = Number.isFinite(shown)
+    ? Math.round(shown * 100) / 100
+    : amount
+  return <MoneyFigure value={formatMoney(rounded, currency)} />
 }
 
 export default function DineroDisponible({ children, onNavigate }) {
@@ -257,7 +268,7 @@ export default function DineroDisponible({ children, onNavigate }) {
     !reservationsLoading &&
     !reservationsError &&
     mainCurrency
-      ? formatMoney(availableByCurrency[mainCurrency], mainCurrency)
+      ? availableWidgetText(accounts, reservations)
       : ''
 
   useEffect(() => {
@@ -267,10 +278,11 @@ export default function DineroDisponible({ children, onNavigate }) {
   let hero
   if (loading) {
     hero = (
-      <p className="mt-3 flex items-center gap-2 text-sm text-slate-400">
-        <RefreshCw className="h-4 w-4 animate-spin text-emerald-400" />
-        Consultando saldos…
-      </p>
+      <div role="status" className="mt-2 space-y-3">
+        <Skeleton className="h-11 w-56 rounded-xl" />
+        <Skeleton className="h-3.5 w-44 rounded-full" />
+        <span className="sr-only">Consultando saldos…</span>
+      </div>
     )
   } else if (error) {
     hero = (
@@ -297,7 +309,11 @@ export default function DineroDisponible({ children, onNavigate }) {
     )
   } else if (reservationsLoading) {
     hero = (
-      <p className="mt-3 text-sm text-slate-300">Calculando tu dinero libre…</p>
+      <div className="mt-2.5 space-y-3" role="status">
+        <span className="sr-only">Calculando tu dinero libre…</span>
+        <div className="h-11 w-52 animate-pulse rounded-xl bg-slate-800" />
+        <div className="h-3.5 w-64 max-w-full animate-pulse rounded-lg bg-slate-800/80" />
+      </div>
     )
   } else if (reservationsError) {
     hero = (
@@ -308,9 +324,18 @@ export default function DineroDisponible({ children, onNavigate }) {
   } else {
     hero = (
       <>
-        <p className="mt-1.5 break-words text-[2.75rem] font-bold leading-none tracking-[-0.03em] tabular-nums text-slate-100">
-          <MoneyFigure
-            value={formatMoney(availableByCurrency[mainCurrency], mainCurrency)}
+        <p
+          className={
+            'mt-1.5 break-words text-[2.75rem] font-bold leading-none tracking-[-0.03em] tabular-nums ' +
+            // En rojo solo si lo comprometido supera lo que hay: es un problema real.
+            (Number(availableByCurrency[mainCurrency]) < 0
+              ? 'text-rose-300'
+              : 'text-slate-100')
+          }
+        >
+          <TweenedMoneyFigure
+            amount={availableByCurrency[mainCurrency]}
+            currency={mainCurrency}
           />
         </p>
         <p className="mt-2.5 text-[13px] text-slate-400">
@@ -405,7 +430,7 @@ export default function DineroDisponible({ children, onNavigate }) {
                     >
                       {formatMoney(account.balance, account.currencyCode)}
                     </span>
-                    <Pencil className="h-3.5 w-3.5 shrink-0 text-slate-500 transition-colors group-hover:text-slate-300" />
+                    <Pencil className="h-3.5 w-3.5 shrink-0 text-slate-400 transition-colors group-hover:text-slate-300" />
                   </button>
                 )
               })}

@@ -36,6 +36,24 @@ const CATEGORY_KEYWORDS = [
   ['Regalos', 'regalo regalos'],
 ].map(([category, words]) => [category, new Set(words.split(' '))])
 
+/** Palabras habituales → categoría de ingreso por defecto de la app. */
+const INCOME_CATEGORY_KEYWORDS = [
+  ['Nómina', 'nomina sueldo salario paga extra'],
+  ['Trabajo autónomo', 'factura facturas cliente clientes autonomo honorarios'],
+  ['Trabajos puntuales', 'chapuza chapuzas encargo trabajillo extra_puntual'],
+  ['Propinas', 'propina propinas'],
+  ['Prestaciones y ayudas', 'paro prestacion ayuda subsidio pension beca sepe'],
+  ['Alquileres recibidos', 'alquiler inquilino inquilinos renta'],
+  ['Ventas', 'venta vendi vendido wallapop vinted milanuncios'],
+  ['Cobros de préstamos', 'presto prestamo devolvio'],
+  [
+    'Reembolsos y devoluciones',
+    'reembolso devolucion devuelto devolvieron abono hacienda bizum',
+  ],
+  ['Regalos recibidos', 'regalo regalaron cumpleanos'],
+  ['Intereses y dividendos', 'intereses interes dividendo dividendos'],
+].map(([category, words]) => [category, new Set(words.split(' '))])
+
 const WEEKDAYS = {
   domingo: 0,
   lunes: 1,
@@ -159,14 +177,19 @@ function findAccount(text, accounts) {
   return null
 }
 
-function pickCategory(text, concepto, categories) {
+function pickCategory(text, concepto, categories, kind = 'expense') {
   const available = new Map(
     categories.map((category) => [foldText(category), category]),
   )
-  const known = classifyKnownMerchant(concepto, categories)
-  if (known?.category) return known.category
+  const income = kind === 'income'
+  if (!income) {
+    const known = classifyKnownMerchant(concepto, categories)
+    if (known?.category) return known.category
+  }
   const words = text.split(' ')
-  for (const [category, keywords] of CATEGORY_KEYWORDS) {
+  for (const [category, keywords] of income
+    ? INCOME_CATEGORY_KEYWORDS
+    : CATEGORY_KEYWORDS) {
     if (!words.some((word) => keywords.has(word))) continue
     const match = available.get(foldText(category))
     if (match) return match
@@ -228,12 +251,12 @@ function takeAmount(tokens) {
 
 /**
  * Interpreta una frase como «15 € café ayer en Revolut» y devuelve los campos
- * del formulario de gasto. Todo se hace en el dispositivo: el texto no sale
+ * del formulario de gasto o de ingreso (`kind`). Todo se hace en el dispositivo: el texto no sale
  * del móvil. El usuario revisa el formulario antes de guardar.
  */
 export function parseQuickEntry(
   input,
-  { today, accounts = [], categories = [] } = {},
+  { today, accounts = [], categories = [], kind = 'expense' } = {},
 ) {
   const original = String(input || '').trim()
   const result = {
@@ -283,6 +306,7 @@ export function parseQuickEntry(
     foldText(original),
     result.concepto,
     categories,
+    kind,
   )
   return result
 }

@@ -42,6 +42,7 @@ function transactionForUi(row: any) {
     metodo: row.payment_method || "",
     cuenta: row.accounts?.name || "",
     cuentaId: row.account_id || null,
+    etiquetas: Array.isArray(row.tags) ? row.tags : [],
     origen: "normal",
   };
 }
@@ -107,7 +108,7 @@ Deno.serve(async (req) => {
   if (!authorization) return json({ error: "Falta la sesión del usuario." }, 401);
 
   const url = Deno.env.get("SUPABASE_URL")!;
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+  const anonKey = (Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY"))!;
   if (!url || !anonKey) return json({ error: "Falta la configuración de Supabase." }, 500);
 
   const supabase = createClient(url, anonKey, {
@@ -137,11 +138,11 @@ Deno.serve(async (req) => {
         .select("id, item_kind, title, amount, outstanding_amount, status, beneficiary, effective_on, due_on, notes")
         .eq("user_id", userId).eq("item_kind", "replenishment").order("title", { ascending: true }).order("id", { ascending: true })),
       fetchAllRows(() => supabase.from("transactions")
-        .select("id, account_id, amount, occurred_on, description, payment_method, categories(name), accounts(name)")
+        .select("id, account_id, amount, occurred_on, description, payment_method, tags, categories(name), accounts(name)")
         .eq("user_id", userId).eq("kind", "income").eq("status", "posted")
         .order("occurred_on", { ascending: false }).order("id", { ascending: true })),
       fetchAllRows(() => supabase.from("transactions")
-        .select("id, account_id, amount, occurred_on, description, payment_method, categories(name), accounts(name)")
+        .select("id, account_id, amount, occurred_on, description, payment_method, tags, categories(name), accounts(name)")
         .eq("user_id", userId).eq("kind", "expense").eq("status", "posted")
         .order("occurred_on", { ascending: false }).order("id", { ascending: true })),
     ]);
@@ -195,7 +196,11 @@ Deno.serve(async (req) => {
       })),
     });
   } catch (error) {
-    console.error("finance-dashboard-read failed", error);
-    return json({ error: error instanceof Error ? error.message : "No se pudo leer el resumen financiero." }, 500);
+    console.error(
+      "finance-dashboard-read failed",
+      error instanceof Error ? error.name : "unknown",
+      (error as { code?: string })?.code || "",
+    );
+    return json({ error: "No se pudo leer el resumen financiero. Inténtalo de nuevo." }, 500);
   }
 });

@@ -3,6 +3,8 @@
  * The authenticated Supabase Edge Function owns validation, rate limiting,
  * authorization and the financial write implementation for these resources.
  */
+const QUERY_RESOURCES = new Set(['reservations', 'transfers'])
+
 export async function forwardManagementWrite(req, res, path) {
   const method = String(req.method || '').toUpperCase()
   if (!['POST', 'PATCH', 'DELETE'].includes(method)) return false
@@ -16,11 +18,17 @@ export async function forwardManagementWrite(req, res, path) {
     throw error
   }
 
-  const query = { ...(req.query || {}) }
+  // Writes take their fields from the body. The query string may only add the record id
+  // (DELETE /api/x?id=…) and pick a known sub-resource (?resource=reservations), so URLs
+  // cannot inject other write fields.
   const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body)
     ? req.body
     : {}
-  const payload = { ...query, ...body }
+  const payload = { ...body }
+  const queryId = typeof req.query?.id === 'string' ? req.query.id : undefined
+  if (queryId !== undefined && payload.id === undefined) payload.id = queryId
+  const queryResource = typeof req.query?.resource === 'string' ? req.query.resource : undefined
+  if (QUERY_RESOURCES.has(queryResource) && payload.resource === undefined) payload.resource = queryResource
 
   let response
   try {

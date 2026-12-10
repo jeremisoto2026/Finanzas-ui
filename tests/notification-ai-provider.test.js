@@ -4,7 +4,7 @@ import {
   classifyBankNotificationWithCloudflare,
   classifyUnknownMerchantWithCloudflare,
 } from '../supabase/functions/notification-capture-sync/finance-ai.js'
-import { shouldRequestMerchantSuggestion } from '../supabase/functions/notification-capture-sync/ai-batch.js'
+import { shouldRequestMerchantSuggestion } from '../supabase/functions/notification-capture-sync/ai-classification-scheduler.js'
 
 function installProviderMock(t, replies, delayMs = 0) {
   const previousFetch = globalThis.fetch
@@ -56,13 +56,14 @@ test('notification category prevents a second merchant AI fetch', async (t) => {
     incomeCategories: [],
   })
   const shouldFallback = shouldRequestMerchantSuggestion({
-    hasConsent: true,
+    aiConsent: true,
     direction: analysis.direction,
-    notificationCategoryId: analysis.category ? 'food' : null,
-    savedRuleCategoryId: null,
-    deviceCategoryId: null,
-    deterministicCategoryId: null,
-    cachedSuggestionCategoryId: null,
+    hasDirectionCategory: Boolean(analysis.category),
+    hasConfirmedRule: false,
+    hasUserCategorySuggestion: false,
+    hasDeterministicCategory: false,
+    hasCachedSuggestion: false,
+    merchantKey: 'mercadona',
   })
   if (shouldFallback) {
     await classifyUnknownMerchantWithCloudflare({
@@ -96,13 +97,14 @@ test('merchant fallback makes a second fetch only when notification AI has no ca
     incomeCategories: [],
   })
   const shouldFallback = shouldRequestMerchantSuggestion({
-    hasConsent: true,
+    aiConsent: true,
     direction: analysis.direction,
-    notificationCategoryId: analysis.category ? 'food' : null,
-    savedRuleCategoryId: null,
-    deviceCategoryId: null,
-    deterministicCategoryId: null,
-    cachedSuggestionCategoryId: null,
+    hasDirectionCategory: Boolean(analysis.category),
+    hasConfirmedRule: false,
+    hasUserCategorySuggestion: false,
+    hasDeterministicCategory: false,
+    hasCachedSuggestion: false,
+    merchantKey: 'mercadona',
   })
   assert.equal(shouldFallback, true)
   const suggestion = await classifyUnknownMerchantWithCloudflare({

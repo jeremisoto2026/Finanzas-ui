@@ -160,7 +160,7 @@ export default function Sidebar({
           className="h-9 w-auto max-w-full object-contain"
           draggable="false"
         />
-        <p className="mt-2 text-[9px] font-semibold uppercase tracking-[0.2em] text-slate-500">
+        <p className="mt-2 text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
           Tu espacio de gestión personal
         </p>
       </div>
@@ -171,7 +171,7 @@ export default function Sidebar({
       >
         {groups.map((group) => (
           <section key={group.label} aria-label={group.label}>
-            <h3 className="mb-2 px-3 text-[9px] font-bold uppercase tracking-[0.19em] text-slate-500">
+            <h3 className="mb-2 px-3 text-xs font-bold uppercase tracking-[0.19em] text-slate-400">
               {group.label}
             </h3>
             <div className="space-y-1">
@@ -215,15 +215,15 @@ export default function Sidebar({
                       </span>
                       <span
                         className={
-                          'mt-0.5 block truncate text-[10px] leading-4 ' +
-                          (active ? 'text-emerald-100/70' : 'text-slate-500')
+                          'mt-0.5 block truncate text-xs leading-4 ' +
+                          (active ? 'text-emerald-100/70' : 'text-slate-400')
                         }
                       >
                         {item.description}
                       </span>
                     </span>
                     {item.name === 'Ajustes' && attentionCount > 0 && (
-                      <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-rose-500/15 px-1.5 text-[10px] font-bold tabular-nums text-rose-300 ring-1 ring-inset ring-rose-400/30">
+                      <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-rose-500/15 px-1.5 text-xs font-bold tabular-nums text-rose-300 ring-1 ring-inset ring-rose-400/30">
                         {attentionCount > 99 ? '99+' : attentionCount}
                       </span>
                     )}
@@ -242,11 +242,11 @@ export default function Sidebar({
       </nav>
 
       <div className="m-3 mt-auto rounded-xl border border-slate-800/90 bg-slate-900/60 p-3.5">
-        <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-200">
+        <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
           <span className="h-2 w-2 rounded-full bg-emerald-400" />
           Datos financieros organizados
         </div>
-        <p className="mt-2 text-[10px] leading-[1.6] text-slate-400">
+        <p className="mt-2 text-xs leading-[1.6] text-slate-400">
           Los movimientos actualizan los saldos. Las reservas y los presupuestos
           se muestran por separado.
         </p>

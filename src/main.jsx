@@ -3,6 +3,13 @@ import ReactDOM from 'react-dom/client'
 import '@fontsource-variable/inter'
 import './styles/globals.css'
 import { initErrorReporting, reportError } from './lib/error-reporting'
+import { installSheetGestures } from './lib/sheet-gestures'
+import { installRipple } from './lib/ripple'
+import { installSheetOrigin } from './lib/sheet-origin'
+
+installSheetGestures()
+installRipple()
+installSheetOrigin()
 
 initErrorReporting({
   dsn: import.meta.env.VITE_SENTRY_DSN,
@@ -59,7 +66,7 @@ class AppErrorBoundary extends React.Component {
               <summary className="cursor-pointer text-xs font-medium text-slate-300">
                 Detalles técnicos para diagnóstico
               </summary>
-              <pre className="mt-3 max-h-64 overflow-auto whitespace-pre-wrap break-words text-[10px] leading-relaxed text-slate-400">
+              <pre className="mt-3 max-h-64 overflow-auto whitespace-pre-wrap break-words text-xs leading-relaxed text-slate-400">
                 {this.state.error?.stack || ''}
                 {this.state.componentStack
                   ? '\nComponentes:\n' + this.state.componentStack

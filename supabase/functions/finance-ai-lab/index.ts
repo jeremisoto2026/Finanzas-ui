@@ -296,7 +296,11 @@ Deno.serve(async (req: Request) => {
       const listController = new AbortController()
       const listTimeout = setTimeout(() => listController.abort(), 5000)
       try {
-        const listResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/models?key=" + encodeURIComponent(apiKey), { signal: listController.signal })
+        const listResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/models", {
+          signal: listController.signal,
+          // The key travels in a header so it never appears in URLs, proxies or error messages.
+          headers: { "x-goog-api-key": apiKey },
+        })
         if (listResponse.ok) {
           const listPayload = await listResponse.json()
           availableModels = new Set((Array.isArray(listPayload?.models) ? listPayload.models : [])
@@ -307,7 +311,7 @@ Deno.serve(async (req: Request) => {
           console.warn("Gemini models.list unavailable", { status: listResponse.status })
         }
       } catch (error) {
-        console.warn("Gemini models.list failed; using restricted fallback list", error instanceof Error ? error.message : String(error))
+        console.warn("Gemini models.list failed; using restricted fallback list", error instanceof Error ? error.name : "unknown")
       } finally {
         clearTimeout(listTimeout)
       }
@@ -381,8 +385,13 @@ Deno.serve(async (req: Request) => {
       const timeout = setTimeout(() => controller.abort(), 9000)
       try {
         const attempt = await fetch(
-          "https://generativelanguage.googleapis.com/v1beta/models/" + candidate + ":generateContent?key=" + encodeURIComponent(apiKey),
-          { method: "POST", signal: controller.signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify(requestPayload) },
+          "https://generativelanguage.googleapis.com/v1beta/models/" + candidate + ":generateContent",
+          {
+            method: "POST",
+            signal: controller.signal,
+            headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+            body: JSON.stringify(requestPayload),
+          },
         )
         if (attempt.ok) {
           providerResponse = attempt
@@ -390,15 +399,16 @@ Deno.serve(async (req: Request) => {
           break
         }
         lastProviderStatus = attempt.status
-        const providerError = await attempt.text().catch(() => "")
-        console.warn("Gemini model attempt failed", { model: candidate, status: attempt.status, body: providerError.slice(0, 700) })
+        // Provider error bodies can echo the user's text: log the status only.
+        await attempt.body?.cancel().catch(() => {})
+        console.warn("Gemini model attempt failed", { model: candidate, status: attempt.status })
         if (attempt.status === 503 || attempt.status === 404) continue
         if (attempt.status === 429) break
         if (attempt.status === 400 || attempt.status === 403) return response({ error: "No se pudo completar el análisis de IA en este momento." }, 502, origin)
         break
       } catch (error) {
         lastProviderStatus = 0
-        console.warn("Gemini model attempt exception", { model: candidate, message: error instanceof Error ? error.message : String(error) })
+        console.warn("Gemini model attempt exception", { model: candidate, kind: error instanceof Error ? error.name : "unknown" })
         break
       } finally {
         clearTimeout(timeout)
@@ -485,11 +495,8 @@ Deno.serve(async (req: Request) => {
         )
 
         if (!cloudflareResponse.ok) {
-          const cloudflareError = await cloudflareResponse.text().catch(() => "")
-          console.warn("Cloudflare Workers AI request failed", {
-            status: cloudflareResponse.status,
-            body: cloudflareError.slice(0, 700),
-          })
+          await cloudflareResponse.body?.cancel().catch(() => {})
+          console.warn("Cloudflare Workers AI request failed", { status: cloudflareResponse.status })
           return response({
             error: cloudflareResponse.status === 401 || cloudflareResponse.status === 403
               ? "No se pudo completar el análisis de IA en este momento."
@@ -531,7 +538,7 @@ Deno.serve(async (req: Request) => {
         provider = "Cloudflare Workers AI"
         model = cloudflareModel
       } catch (error) {
-        console.error("Cloudflare Workers AI fallback exception", error instanceof Error ? error.message : String(error))
+        console.error("Cloudflare Workers AI fallback exception", error instanceof Error ? error.name : "unknown")
         return response({
           error: error instanceof Error && error.name === "AbortError"
             ? "El análisis tardó demasiado en responder. Inténtalo de nuevo."
@@ -608,7 +615,7 @@ Deno.serve(async (req: Request) => {
       result: normalizeResult(parsed),
     }, 200, origin)
   } catch (error) {
-    console.error("finance-ai-lab execution error", error instanceof Error ? error.message : String(error))
+    console.error("finance-ai-lab execution error", error instanceof Error ? error.name : "unknown")
     const message = error instanceof Error && error.name === "AbortError"
       ? "El análisis tardó demasiado en responder. Inténtalo de nuevo."
       : "No se pudo completar la prueba de IA."

@@ -1,9 +1,10 @@
+import ChipIndicator from '@/components/ui/ChipIndicator'
 import { formatEuros } from './income-format'
 
 const chipClass = (active) =>
-  'min-h-9 shrink-0 whitespace-nowrap rounded-full px-3.5 text-xs transition-colors ' +
+  'relative z-10 min-h-9 shrink-0 whitespace-nowrap rounded-full px-3.5 text-xs transition-colors ' +
   (active
-    ? 'bg-slate-100 font-semibold text-slate-950'
+    ? 'font-semibold text-slate-950'
     : 'border border-white/10 font-medium text-slate-300 hover:bg-slate-800')
 
 export default function IncomeCategoryBreakdown({
@@ -17,10 +18,11 @@ export default function IncomeCategoryBreakdown({
     <>
       {categoriasDelPeriodo.length > 0 && (
         <div
-          className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0"
+          className="relative -mx-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0"
           role="group"
           aria-label="Filtrar por categoría"
         >
+          <ChipIndicator selected={filtroCategoria} />
           <button
             type="button"
             aria-pressed={!filtroCategoria}

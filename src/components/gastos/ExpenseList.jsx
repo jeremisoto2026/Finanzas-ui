@@ -1,8 +1,12 @@
-import { Receipt, Trash2 } from 'lucide-react'
+import EmptyState from '@/components/ui/EmptyState'
+import SwipeRow from '@/components/ui/SwipeRow'
+import { ChevronRight, Receipt } from 'lucide-react'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import ExportStatus from '@/components/ui/ExportStatus'
 import ExportMenu from '@/components/ui/ExportMenu'
-import { categoryIcon, formatEuros } from '@/components/gastos/expense-format'
+import { formatEuros } from '@/components/gastos/expense-format'
+import CategoryBadge from '@/components/ui/CategoryBadge'
+import { useCategoryVisuals } from '@/hooks/useCategoryVisuals'
 
 /** Historial de gastos agrupado por día, con editar y anular. */
 export default function ExpenseList({
@@ -17,11 +21,12 @@ export default function ExpenseList({
   focusedExpense,
   saving,
   editarGasto,
-  eliminarGasto,
+  anularGasto,
   filtroCategoria,
   busqueda,
   totalListado,
 }) {
+  const categoryVisualFor = useCategoryVisuals()
   return (
     <section aria-label="Todos los gastos" className="min-w-0">
       <div className="flex items-center justify-between gap-3">
@@ -31,8 +36,9 @@ export default function ExpenseList({
             <span className="sr-only">Método de pago</span>
             <FinanceSelect
               value={filtroMetodo}
+              compact
               onChange={(e) => setFiltroMetodo(e.target.value)}
-              className="min-h-9 rounded-lg border border-white/10 bg-slate-900 px-2.5 text-xs text-slate-300 outline-none"
+              className="border-white/10 bg-slate-900 text-slate-300"
             >
               <option value="">Todos los métodos</option>
               <option value="Tarjeta">Tarjeta</option>
@@ -53,17 +59,12 @@ export default function ExpenseList({
       <ExportStatus status={exportStatus} onDismiss={clearExportStatus} />
 
       {gastosFiltrados.length === 0 ? (
-        <div className="mt-3 rounded-2xl border border-white/[0.06] bg-slate-900 px-5 py-12 text-center">
-          <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-800 text-slate-400">
-            <Receipt className="h-5 w-5" />
-          </span>
-          <p className="mt-3 text-sm font-semibold text-slate-200">
-            No hay gastos en este periodo
-          </p>
-          <p className="mt-1 text-xs text-slate-400">
-            Cambia el periodo o los filtros, o registra un nuevo gasto.
-          </p>
-        </div>
+        <EmptyState
+          icon={Receipt}
+          title="No hay gastos en este periodo"
+          description="Cambia el periodo o los filtros, o registra un nuevo gasto."
+          className="mt-3"
+        />
       ) : (
         <div role="list" aria-label="Movimientos de gastos">
           {grupos.map((grupo) => (
@@ -83,13 +84,19 @@ export default function ExpenseList({
                     .toLocaleLowerCase('es') === focusedExpense.merchant &&
                   Math.round(Number(gasto.monto || 0) * 100) ===
                     focusedExpense.amountCents
-                const CategoryIcon = categoryIcon(gasto.categoria)
+                const visual = categoryVisualFor(gasto.categoria, 'expense')
                 return (
-                  <article
+                  <SwipeRow
                     role="listitem"
                     key={gasto.id}
+                    rowId={'expense-' + gasto.id}
+                    disabled={saving}
+                    onEdit={() => editarGasto(gasto)}
+                    onAnular={
+                      anularGasto ? () => anularGasto(gasto) : undefined
+                    }
                     data-finanzas-expense-focus={focused ? 'true' : undefined}
-                    className={`flex min-w-0 items-center gap-3 py-3 ${index > 0 ? 'border-t border-white/[0.06]' : ''} ${focused ? '-mx-2 rounded-xl bg-emerald-500/10 px-2 ring-1 ring-inset ring-emerald-400/50' : ''}`}
+                    className={`min-w-0 ${index > 0 ? 'border-t border-white/[0.06]' : ''} ${focused ? '-mx-2 rounded-xl ring-1 ring-inset ring-emerald-400/50 [&>div:last-child]:bg-emerald-950 [&>div:last-child]:px-2' : ''}`}
                   >
                     <button
                       type="button"
@@ -99,12 +106,7 @@ export default function ExpenseList({
                       title="Editar gasto"
                       aria-label={`Editar gasto ${gasto.concepto || ''}`}
                     >
-                      <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[11px] bg-slate-800 text-slate-300">
-                        <CategoryIcon
-                          className="h-[17px] w-[17px]"
-                          strokeWidth={1.8}
-                        />
-                      </span>
+                      <CategoryBadge visual={visual} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium text-slate-100">
                           {gasto.concepto}
@@ -115,23 +117,25 @@ export default function ExpenseList({
                             {cuentaNombre || 'Sin cuenta registrada'}
                           </span>
                           {gasto.metodo ? ' · ' + gasto.metodo : ''}
+                          {gasto.etiquetas?.length ? (
+                            <span className="text-emerald-300/80">
+                              {' · ' +
+                                gasto.etiquetas
+                                  .map((tag) => '#' + tag)
+                                  .join(' ')}
+                            </span>
+                          ) : null}
                         </span>
                       </span>
                       <strong className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-rose-400">
                         −{formatEuros(gasto.monto)}
                       </strong>
+                      <ChevronRight
+                        className="h-4 w-4 shrink-0 text-white/25"
+                        aria-hidden="true"
+                      />
                     </button>
-                    <button
-                      type="button"
-                      disabled={saving}
-                      onClick={() => eliminarGasto(gasto)}
-                      className="flex h-11 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-300 disabled:opacity-40"
-                      title="Anular gasto"
-                      aria-label={`Anular gasto ${gasto.concepto || ''}`}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </article>
+                  </SwipeRow>
                 )
               })}
             </div>
@@ -146,7 +150,7 @@ export default function ExpenseList({
           )}
         </div>
       )}
-      <p className="mt-5 text-[11px] leading-5 text-slate-400">
+      <p className="mt-5 text-xs leading-5 text-slate-400">
         Solo se muestran cargos contabilizados en tus cuentas. Las cuotas y
         vencimientos pendientes no aparecen como gastos.
       </p>

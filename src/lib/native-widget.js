@@ -1,4 +1,8 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
+import { apiFetch } from '@/lib/api'
+import { availableWidgetText } from '@/lib/balance-widget-text'
+
+export { availableWidgetText }
 
 // Widget de Android «Dinero disponible». Solo existe en la app de Android.
 const BalanceWidget = registerPlugin('BalanceWidget')
@@ -34,4 +38,35 @@ export async function clearBalanceWidget() {
   } catch {
     // Sin widget instalado no hay nada que borrar.
   }
+}
+
+let refreshTimer = 0
+
+/**
+ * Vuelve a calcular el widget desde el servidor. Se llama tras guardar algo
+ * desde cualquier pantalla y al salir de la app; varias llamadas seguidas se
+ * juntan en una.
+ */
+export function refreshBalanceWidget(delay = 1200) {
+  if (!isAndroid()) return
+  window.clearTimeout(refreshTimer)
+  refreshTimer = window.setTimeout(async () => {
+    try {
+      const [accountsResponse, reservationsResponse] = await Promise.all([
+        apiFetch('/api/cuentas', { cache: 'no-store' }),
+        apiFetch('/api/compromisos?resource=reservations', {
+          cache: 'no-store',
+        }),
+      ])
+      if (!accountsResponse.ok || !reservationsResponse.ok) return
+      const [accounts, reservations] = await Promise.all([
+        accountsResponse.json(),
+        reservationsResponse.json(),
+      ])
+      if (!Array.isArray(accounts) || !Array.isArray(reservations)) return
+      await updateBalanceWidget(availableWidgetText(accounts, reservations))
+    } catch {
+      // Sin conexión el widget conserva el último importe y su hora.
+    }
+  }, delay)
 }

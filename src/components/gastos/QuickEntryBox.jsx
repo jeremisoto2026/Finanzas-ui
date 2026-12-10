@@ -1,6 +1,8 @@
-import { useState } from 'react'
-import { Sparkles } from 'lucide-react'
-import { parseQuickEntry } from '@/lib/quick-entry-parser'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { LoaderCircle, Mic, Sparkles } from 'lucide-react'
+import { parseQuickEntries } from '@/lib/quick-entries'
+import { canDictate, dictate } from '@/lib/voice-input'
+import { haptic } from '@/lib/feedback'
 
 function todayInMadrid() {
   return new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' })
@@ -14,45 +16,136 @@ const FIELD_LABELS = {
   categoria: 'categoría',
 }
 
+function formFields(parsed) {
+  const fields = {}
+  if (parsed.monto) fields.monto = String(parsed.monto)
+  if (parsed.concepto) fields.concepto = parsed.concepto
+  if (parsed.fecha) fields.fecha = parsed.fecha
+  if (parsed.cuentaId) fields.cuentaId = parsed.cuentaId
+  if (parsed.categoria) fields.categoria = parsed.categoria
+  return fields
+}
+
+const COPY = {
+  expense: {
+    prompt: 'Di tus gastos',
+    dictateLabel: 'Dictar gastos',
+    placeholder: '15 € café ayer y 40 gasolina…',
+    hint: 'Puedes decir varios: «ayer 15 en Mercadona y 3,50 de café».',
+    example: '«12,50 € comida hoy»',
+  },
+  income: {
+    prompt: 'Di tu ingreso',
+    dictateLabel: 'Dictar ingreso',
+    placeholder: '1.200 € nómina en BBVA…',
+    hint: 'Por ejemplo: «ayer 50 € de propina en efectivo».',
+    example: '«1.200 € nómina hoy»',
+  },
+}
+
 /**
- * Escribe «15 € café ayer en Revolut» y rellena el formulario. La frase se
- * interpreta en el dispositivo; el gasto no se guarda hasta pulsar Guardar.
+ * Escribe o dicta «15 € café ayer en Revolut» y rellena el formulario. Si la
+ * frase trae varios gastos («… y 3,50 de café»), se pasan todos a
+ * `onApplyMany` para revisarlos juntos. Con `kind="income"` sirve para el
+ * formulario de ingresos: busca categorías de ingreso y rellena uno solo. La
+ * frase se interpreta en el dispositivo; nada se guarda hasta pulsar Guardar.
  */
-export default function QuickEntryBox({ accounts, categories, onApply }) {
+export default function QuickEntryBox({
+  accounts,
+  categories,
+  onApply,
+  onApplyMany,
+  kind = 'expense',
+}) {
+  const copy = COPY[kind] || COPY.expense
   const [text, setText] = useState('')
   const [message, setMessage] = useState(null)
+  const [listening, setListening] = useState(false)
+  const listeningRef = useRef(false)
+  const voiceAvailable = canDictate()
 
-  const apply = () => {
-    const parsed = parseQuickEntry(text, {
-      today: todayInMadrid(),
-      accounts,
-      categories,
-    })
-    const fields = {}
-    if (parsed.monto) fields.monto = String(parsed.monto)
-    if (parsed.concepto) fields.concepto = parsed.concepto
-    if (parsed.fecha) fields.fecha = parsed.fecha
-    if (parsed.cuentaId) fields.cuentaId = parsed.cuentaId
-    if (parsed.categoria) fields.categoria = parsed.categoria
-    const filled = Object.keys(fields)
-    if (!fields.monto) {
+  const apply = useCallback(
+    (input = text) => {
+      const entries = parseQuickEntries(input, {
+        today: todayInMadrid(),
+        accounts,
+        categories,
+        kind,
+      }).filter((entry) => entry.monto)
+      if (!entries.length) {
+        setMessage({
+          tone: 'error',
+          text: `No encontramos el importe. Prueba con algo como ${copy.example}.`,
+        })
+        return
+      }
+      if (entries.length > 1 && onApplyMany) {
+        setMessage(null)
+        onApplyMany(entries.map(formFields))
+        return
+      }
+      const fields = formFields(entries[0])
+      onApply(fields)
+      const filled = Object.keys(fields)
+      // En ingresos la categoría ya viene elegida (Nómina): si la frase no
+      // la aclara, se pide comprobarla en vez de decir que falta.
+      const missing = (
+        kind === 'income' ? ['cuentaId'] : ['cuentaId', 'categoria']
+      ).filter((field) => !fields[field])
+      const checkCategory = kind === 'income' && !fields.categoria
       setMessage({
-        tone: 'error',
-        text: 'No encontramos el importe. Prueba con algo como «12,50 € comida hoy».',
+        tone: 'ok',
+        text:
+          `Rellenado: ${filled.map((field) => FIELD_LABELS[field]).join(', ')}. Revisa antes de guardar.` +
+          (missing.length
+            ? ` Falta elegir ${missing.map((field) => FIELD_LABELS[field]).join(' y ')}.`
+            : '') +
+          (checkCategory ? ' Comprueba la categoría.' : '') +
+          (entries.length > 1
+            ? ` Había ${entries.length} importes: se ha usado el primero.`
+            : ''),
       })
-      return
+    },
+    [accounts, categories, copy, kind, onApply, onApplyMany, text],
+  )
+
+  const listen = useCallback(async () => {
+    if (listeningRef.current) return
+    listeningRef.current = true
+    window.__finanzasStartVoiceEntry = false
+    setListening(true)
+    setMessage(null)
+    void haptic('light')
+    try {
+      const spoken = await dictate({ prompt: copy.prompt })
+      if (!spoken) throw new Error('No se oyó nada. Prueba otra vez.')
+      setText(spoken)
+      apply(spoken)
+    } catch (error) {
+      if (error?.code !== 'CANCELLED') {
+        setMessage({
+          tone: 'error',
+          text: error?.message || 'No se pudo dictar. Prueba otra vez.',
+        })
+      }
+    } finally {
+      listeningRef.current = false
+      setListening(false)
     }
-    onApply(fields)
-    const missing = ['cuentaId', 'categoria'].filter((field) => !fields[field])
-    setMessage({
-      tone: 'ok',
-      text:
-        `Rellenado: ${filled.map((field) => FIELD_LABELS[field]).join(', ')}. Revisa antes de guardar.` +
-        (missing.length
-          ? ` Falta elegir ${missing.map((field) => FIELD_LABELS[field]).join(' y ')}.`
-          : ''),
-    })
-  }
+  }, [apply, copy])
+
+  // El widget y el acceso «Dictar» abren el formulario de gasto y empiezan a
+  // escuchar; el de ingresos no responde a ese atajo.
+  useEffect(() => {
+    if (!voiceAvailable || kind !== 'expense') return undefined
+    const start = () => void listen()
+    window.addEventListener('finanzas:start-voice-entry', start)
+    if (window.__finanzasStartVoiceEntry) {
+      window.__finanzasStartVoiceEntry = false
+      start()
+    }
+    return () => window.removeEventListener('finanzas:start-voice-entry', start)
+  }, [kind, listen, voiceAvailable])
 
   return (
     <div className="mb-5 rounded-2xl border border-emerald-400/15 bg-emerald-400/[0.04] p-3.5">
@@ -61,7 +154,7 @@ export default function QuickEntryBox({ accounts, categories, onApply }) {
         className="flex items-center gap-1.5 text-sm font-medium text-slate-200"
       >
         <Sparkles className="h-4 w-4 text-emerald-300" aria-hidden="true" />
-        Escríbelo en una frase
+        {voiceAvailable ? 'Escríbelo o díctalo' : 'Escríbelo en una frase'}
       </label>
       <div className="mt-2 flex gap-2">
         <input
@@ -79,12 +172,35 @@ export default function QuickEntryBox({ accounts, categories, onApply }) {
           }}
           enterKeyHint="done"
           autoComplete="off"
-          placeholder="15 € café ayer en Revolut"
+          placeholder={copy.placeholder}
           className="min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
         />
+        {voiceAvailable && (
+          <button
+            type="button"
+            onClick={listen}
+            disabled={listening}
+            aria-label={listening ? 'Escuchando…' : copy.dictateLabel}
+            className={
+              'finance-spring relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors ' +
+              (listening
+                ? 'finance-mic-listening border-emerald-400/60 bg-emerald-400/15 text-emerald-200'
+                : 'border-slate-700 bg-slate-950 text-emerald-300 hover:border-emerald-500/60')
+            }
+          >
+            {listening ? (
+              <LoaderCircle
+                className="h-5 w-5 animate-spin"
+                aria-hidden="true"
+              />
+            ) : (
+              <Mic className="h-5 w-5" aria-hidden="true" />
+            )}
+          </button>
+        )}
         <button
           type="button"
-          onClick={apply}
+          onClick={() => apply()}
           disabled={!text.trim()}
           className="shrink-0 rounded-xl bg-emerald-400 px-4 text-sm font-semibold text-emerald-950 transition hover:bg-emerald-300 disabled:opacity-40"
         >
@@ -98,6 +214,9 @@ export default function QuickEntryBox({ accounts, categories, onApply }) {
         >
           {message.text}
         </p>
+      )}
+      {!message && (
+        <p className="mt-2 text-xs leading-5 text-slate-400">{copy.hint}</p>
       )}
     </div>
   )

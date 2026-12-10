@@ -1,3 +1,5 @@
+import EmptyState from '@/components/ui/EmptyState'
+import { haptic, notifyError, notifySuccess } from '@/lib/feedback'
 import { apiFetch } from '@/lib/api'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
@@ -48,6 +50,18 @@ function money(value, currency) {
     useGrouping: 'always',
     currency: currency || 'EUR',
   }).format(Number(value || 0))
+}
+
+const transferDateFormatter = new Intl.DateTimeFormat('es-ES', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+})
+
+/** Muestra «2026-12-08» como «8 dic 2026»; deja intacto cualquier otro formato. */
+function formatTransferDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ''))) return value
+  return transferDateFormatter.format(new Date(`${value}T00:00:00`))
 }
 
 export default function Transferencias() {
@@ -155,8 +169,10 @@ export default function Transferencias() {
       setAmount('')
       setDescription('')
       setNotice('Transferencia registrada. Los dos saldos se han actualizado.')
+      notifySuccess('Transferencia registrada')
       await load()
     } catch (err) {
+      notifyError()
       setError(err.message || 'No se pudo registrar la transferencia.')
     } finally {
       setSaving(false)
@@ -184,6 +200,7 @@ export default function Transferencias() {
       if (!response.ok)
         throw new Error(result.error || 'No se pudo anular la transferencia.')
       setNotice('Transferencia anulada. Los saldos se han recalculado.')
+      haptic('success')
       await load()
     } catch (err) {
       setError(err.message || 'No se pudo anular la transferencia.')
@@ -220,7 +237,7 @@ export default function Transferencias() {
       {notice && (
         <p
           role="status"
-          className="rounded-xl border border-emerald-400/20 bg-emerald-400/[0.06] px-4 py-3 text-sm text-emerald-200"
+          className="finance-drop-in rounded-xl border border-emerald-400/20 bg-emerald-400/[0.06] px-4 py-3 text-sm text-emerald-200"
         >
           {notice}
         </p>
@@ -378,17 +395,11 @@ export default function Transferencias() {
             <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
           </div>
         ) : transfers.length === 0 ? (
-          <div className="rounded-2xl border border-white/[0.06] bg-slate-900 px-5 py-10 text-center">
-            <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-800 text-slate-400">
-              <ArrowLeftRight className="h-5 w-5" />
-            </span>
-            <p className="mt-3 text-sm font-semibold text-slate-200">
-              Todavía no hay transferencias
-            </p>
-            <p className="mt-1 text-xs text-slate-400">
-              Cuando muevas dinero entre tus cuentas aparecerá aquí.
-            </p>
-          </div>
+          <EmptyState
+            icon={ArrowLeftRight}
+            title="Todavía no hay transferencias"
+            description="Cuando muevas dinero entre tus cuentas aparecerá aquí."
+          />
         ) : (
           <div className="overflow-hidden rounded-2xl border border-white/[0.06] bg-slate-900">
             {transfers.map((transfer, index) => {
@@ -421,7 +432,7 @@ export default function Transferencias() {
                       {transfer.toAccount}
                     </p>
                     <p className="truncate text-xs text-slate-400">
-                      {transfer.date}
+                      {formatTransferDate(transfer.date)}
                       {transfer.description ? ' · ' + transfer.description : ''}
                       {cancelled ? ' · Anulada' : ''}
                     </p>
@@ -457,7 +468,7 @@ export default function Transferencias() {
             })}
           </div>
         )}
-        <p className="mt-3 text-[11px] text-slate-400">
+        <p className="mt-3 text-xs text-slate-400">
           Las transferencias anuladas se conservan para mantener el historial.
         </p>
       </section>

@@ -4,6 +4,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -20,6 +21,9 @@ import com.getcapacitor.BridgeActivity
 class MainActivity : BridgeActivity() {
     private var appLockAuthenticated = false
     private var appLockPromptShowing = false
+    /** Set by AppLockPlugin while the owner confirms switching the lock off. */
+    private var ownerConfirmPromptShowing = false
+    private var stoppedDuringOwnerConfirm = false
     private var appLockCover: View? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -32,7 +36,10 @@ class MainActivity : BridgeActivity() {
         registerPlugin(AppLockPlugin::class.java)
         registerPlugin(AccountExportPlugin::class.java)
         registerPlugin(BalanceWidgetPlugin::class.java)
+        registerPlugin(VoiceInputPlugin::class.java)
         super.onCreate(savedInstanceState)
+        AppShortcuts.publish(this)
+        reportShortcutRoute(intent)
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = false
             isAppearanceLightNavigationBars = false
@@ -44,10 +51,50 @@ class MainActivity : BridgeActivity() {
         enforceAppLock()
     }
 
+    override fun onPause() {
+        // Before Android 13 the Recents thumbnail is captured while pausing: cover the
+        // financial screens first. Android 13+ uses setRecentsScreenshotEnabled instead.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU &&
+            AppLockStore.isEnabled(this) && !appLockPromptShowing) {
+            coverProtectedContent()
+        }
+        super.onPause()
+    }
+
+    internal fun ownerConfirmStarted() {
+        ownerConfirmPromptShowing = true
+        stoppedDuringOwnerConfirm = false
+    }
+
+    /**
+     * The device-credential screen also stops this activity, so leaving Finanzas while the
+     * "switch the lock off" prompt is open is only known here. If the lock is still on
+     * afterwards, the app must be unlocked again instead of staying open.
+     */
+    internal fun ownerConfirmFinished(lockDisabled: Boolean) {
+        ownerConfirmPromptShowing = false
+        val leftTheApp = stoppedDuringOwnerConfirm
+        stoppedDuringOwnerConfirm = false
+        updateRecentsPrivacy(AppLockStore.isEnabled(this))
+        if (!lockDisabled && leftTheApp) {
+            appLockAuthenticated = false
+            if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+                enforceAppLock()
+            }
+        }
+    }
+
+    internal fun updateRecentsPrivacy(lockEnabled: Boolean) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            setRecentsScreenshotEnabled(!lockEnabled)
+        }
+    }
+
     override fun onStop() {
         // Require authentication again whenever Finanzas leaves the foreground.
         // Do not reset while Android's biometric / device-credential prompt is open.
-        if (!appLockPromptShowing) appLockAuthenticated = false
+        if (ownerConfirmPromptShowing) stoppedDuringOwnerConfirm = true
+        if (!appLockPromptShowing && !ownerConfirmPromptShowing) appLockAuthenticated = false
         super.onStop()
     }
 
@@ -131,6 +178,7 @@ class MainActivity : BridgeActivity() {
     }
 
     private fun enforceAppLock() {
+        updateRecentsPrivacy(AppLockStore.isEnabled(this))
         if (!AppLockStore.isEnabled(this)) {
             appLockAuthenticated = true
             revealProtectedContent()
@@ -150,11 +198,17 @@ class MainActivity : BridgeActivity() {
             // Avoid permanently locking the owner out if the device security method
             // was removed after app lock had been enabled. The owner can enable it again.
             AppLockStore.setEnabled(this, false)
+            updateRecentsPrivacy(false)
             appLockAuthenticated = true
             revealProtectedContent()
             return
         }
-        if (appLockAuthenticated || appLockPromptShowing) return
+        if (appLockAuthenticated) {
+            // The cover may have been added in onPause for the Recents thumbnail.
+            revealProtectedContent()
+            return
+        }
+        if (appLockPromptShowing) return
 
         // Cover the WebView before Android displays its biometric sheet so no part
         // of the financial dashboard can remain visible behind the system prompt.
@@ -203,5 +257,14 @@ class MainActivity : BridgeActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         NotificationNavigationStore.save(this, intent)
+        reportShortcutRoute(intent)
+    }
+
+    private fun reportShortcutRoute(intent: Intent?) {
+        val route = intent?.getStringExtra("finanzas_route") ?: return
+        if (intent.action?.startsWith("com.finanzas.companion.OPEN_") == true ||
+            intent.action == Intent.ACTION_VIEW) {
+            AppShortcuts.reportUsed(this, route)
+        }
     }
 }

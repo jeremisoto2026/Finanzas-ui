@@ -33,6 +33,7 @@ export function transactionForUi(row) {
     metodo: row.payment_method || '',
     cuenta: row.accounts?.name || '',
     cuentaId: row.account_id || null,
+    etiquetas: Array.isArray(row.tags) ? row.tags : [],
     origen: 'normal',
   }
 }

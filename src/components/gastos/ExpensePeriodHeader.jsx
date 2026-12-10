@@ -1,11 +1,8 @@
-import { ChevronLeft, ChevronRight, Plus, Search } from 'lucide-react'
-import {
-  PERIOD_TYPES,
-  periodLabel,
-  previousPeriodName,
-  shiftPeriod,
-} from '@/lib/expense-periods'
-import { formatEuros } from '@/components/gastos/expense-format'
+import { usePeriodSwipe } from '@/hooks/usePeriodSwipe'
+import TweenedEuros from '@/components/ui/TweenedEuros'
+import PeriodChange from '@/components/ui/PeriodChange'
+import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
+import { PERIOD_TYPES, periodLabel, shiftPeriod } from '@/lib/expense-periods'
 
 const PERIOD_NAMES = { semana: 'Semana', mes: 'Mes', ano: 'Año' }
 
@@ -21,19 +18,32 @@ export default function ExpensePeriodHeader({
   setBusquedaAbierta,
   filtroBusqueda,
   setFiltroBusqueda,
-  abrirNuevoGasto,
   totalPeriodo,
   movimientos,
   variacion,
 }) {
+  const swipe = usePeriodSwipe({
+    onPrevious: () =>
+      setPeriodAnchor(shiftPeriod(periodType, periodAnchor, -1)),
+    onNext: () => setPeriodAnchor(shiftPeriod(periodType, periodAnchor, 1)),
+    canGoNext: !isCurrentPeriod,
+  })
   return (
     <>
       <div className="flex items-center gap-2">
         <div
           role="tablist"
           aria-label="Periodo"
-          className="grid flex-1 grid-cols-3 rounded-xl bg-slate-900 p-1"
+          className="relative grid flex-1 grid-cols-3 rounded-xl bg-slate-900 p-1"
         >
+          <span
+            aria-hidden="true"
+            className="finance-seg-thumb absolute inset-y-1 left-1 rounded-[9px] bg-slate-700"
+            style={{
+              width: 'calc((100% - 0.5rem) / 3)',
+              transform: `translateX(${Math.max(0, PERIOD_TYPES.indexOf(periodType)) * 100}%)`,
+            }}
+          />
           {PERIOD_TYPES.map((type) => (
             <button
               key={type}
@@ -42,9 +52,9 @@ export default function ExpensePeriodHeader({
               aria-selected={periodType === type}
               onClick={() => cambiarTipoPeriodo(type)}
               className={
-                'min-h-10 rounded-[9px] text-[13px] font-semibold transition-colors ' +
+                'relative min-h-10 rounded-[9px] text-[13px] font-semibold transition-colors ' +
                 (periodType === type
-                  ? 'bg-slate-700 text-slate-100'
+                  ? 'text-slate-100'
                   : 'text-slate-400 hover:text-slate-200')
               }
             >
@@ -60,14 +70,6 @@ export default function ExpensePeriodHeader({
           className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-slate-900 text-slate-300 transition hover:bg-slate-800"
         >
           <Search className="h-[18px] w-[18px]" />
-        </button>
-        <button
-          type="button"
-          onClick={abrirNuevoGasto}
-          aria-label="Nuevo gasto"
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-400 text-emerald-950 transition hover:bg-emerald-300"
-        >
-          <Plus className="h-5 w-5" strokeWidth={2.4} />
         </button>
       </div>
 
@@ -86,7 +88,11 @@ export default function ExpensePeriodHeader({
         </label>
       )}
 
-      <section aria-label="Resumen del periodo">
+      <section
+        aria-label="Resumen del periodo"
+        {...swipe.handlers}
+        style={swipe.style}
+      >
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs font-medium text-slate-400">
             Gastado · {periodLabel(periodType, periodAnchor, today)}
@@ -115,23 +121,23 @@ export default function ExpensePeriodHeader({
             </button>
           </div>
         </div>
-        <p className="mt-1 text-[2.25rem] font-bold leading-none tracking-[-0.03em] tabular-nums text-rose-400">
-          {formatEuros(totalPeriodo)}
+        <p
+          className={
+            'mt-1 text-[2.25rem] font-bold leading-none tracking-[-0.03em] tabular-nums ' +
+            (totalPeriodo > 0 ? 'text-rose-400' : 'text-slate-100')
+          }
+        >
+          <TweenedEuros value={totalPeriodo} />
         </p>
         <p className="mt-2 text-[13px] text-slate-400">
           {variacion === null ? (
             movimientos + (movimientos === 1 ? ' movimiento' : ' movimientos')
           ) : (
-            <>
-              <span
-                className={
-                  variacion <= 0 ? 'text-emerald-400' : 'text-rose-300'
-                }
-              >
-                {variacion <= 0 ? '▼' : '▲'} {Math.abs(variacion)} %
-              </span>{' '}
-              respecto {previousPeriodName(periodType)}
-            </>
+            <PeriodChange
+              change={variacion}
+              periodType={periodType}
+              upIsGood={false}
+            />
           )}
         </p>
       </section>

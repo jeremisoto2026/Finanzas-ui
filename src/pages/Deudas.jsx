@@ -1,3 +1,5 @@
+import EmptyState from '@/components/ui/EmptyState'
+import { celebrate, notifyError, notifySuccess } from '@/lib/feedback'
 import { apiFetch } from '@/lib/api'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
@@ -5,6 +7,7 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   Plus,
   CircleCheck,
+  HandCoins,
   RefreshCw,
   SquarePen,
   Trash2,
@@ -191,6 +194,7 @@ export default function Deudas() {
       setForm(emptyForm)
       setEditingId(null)
       setFormOpen(false)
+      notifySuccess('Deuda guardada')
       setNotice(
         result.alreadyRecorded
           ? 'Este préstamo ya estaba registrado. No se ha duplicado el movimiento.'
@@ -260,6 +264,19 @@ export default function Deudas() {
         ),
       )
       setSettlement(null)
+      if (result.debt?.status === 'settled') {
+        celebrate(
+          settlement.debt.direction === 'receivable'
+            ? 'Te lo han devuelto todo'
+            : 'Deuda saldada',
+        )
+      } else {
+        notifySuccess(
+          settlement.debt.direction === 'receivable'
+            ? 'Cobro registrado'
+            : 'Pago registrado',
+        )
+      }
       setNotice(
         result.alreadyRecorded
           ? 'Este movimiento ya estaba registrado. No se ha creado otro cargo o ingreso.'
@@ -268,6 +285,7 @@ export default function Deudas() {
             : 'Pago registrado como gasto en la cuenta seleccionada.',
       )
     } catch (err) {
+      notifyError()
       setError(err.message || 'No se pudo registrar el movimiento.')
     } finally {
       setSettling(false)
@@ -302,6 +320,9 @@ export default function Deudas() {
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4">
           <form
             onSubmit={submitSettlement}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="deudas-settlement-title"
             className="w-full max-w-lg space-y-4 rounded-2xl border border-white/10 bg-slate-900 p-5 "
           >
             <div className="flex items-start justify-between gap-4">
@@ -309,7 +330,10 @@ export default function Deudas() {
                 <p className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
                   Registrar movimiento bancario
                 </p>
-                <h2 className="mt-1 text-lg font-bold text-white">
+                <h2
+                  id="deudas-settlement-title"
+                  className="mt-1 text-lg font-bold text-white"
+                >
                   {settlement.debt.direction === 'receivable'
                     ? 'Registrar cobro'
                     : 'Registrar pago'}
@@ -459,7 +483,7 @@ export default function Deudas() {
       {notice && (
         <div
           role="status"
-          className="rounded-lg border border-emerald-800 bg-emerald-950/30 p-3 text-sm text-emerald-200"
+          className="finance-drop-in rounded-lg border border-emerald-800 bg-emerald-950/30 p-3 text-sm text-emerald-200"
         >
           {notice}
         </div>
@@ -636,9 +660,11 @@ export default function Deudas() {
           <RefreshCw className="h-5 w-5 animate-spin" /> Cargando deudas…
         </div>
       ) : debts.length === 0 ? (
-        <div className="rounded-xl border border-white/[0.06] bg-slate-900 p-8 text-center text-slate-400">
-          Todavía no tienes préstamos o deudas registrados.
-        </div>
+        <EmptyState
+          icon={HandCoins}
+          title="Todavía no tienes préstamos ni deudas"
+          description="Apunta aquí el dinero que te deben o que debes, y lo verás bajar con cada pago."
+        />
       ) : (
         <div className="overflow-hidden rounded-xl border border-white/[0.06] bg-slate-900">
           <div className="divide-y divide-white/[0.06]">
@@ -670,7 +696,11 @@ export default function Deudas() {
                           Fecha prevista:{' '}
                           {new Date(
                             `${debt.dueOn}T00:00:00`,
-                          ).toLocaleDateString('es-ES')}
+                          ).toLocaleDateString('es-ES', {
+                            day: 'numeric',
+                            month: 'short',
+                            year: 'numeric',
+                          })}
                         </p>
                       )}
                     </div>

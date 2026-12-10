@@ -1,3 +1,4 @@
+import Collapsible from '@/components/ui/Collapsible'
 import { useState } from 'react'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
@@ -429,29 +430,30 @@ export default function CompraCuotasForm({
           >
             Primera o última cuota con otro importe
             <ChevronDown
-              className={`h-4 w-4 transition ${avanzadoAbierto ? 'rotate-180' : ''}`}
+              className={`finance-chevron h-4 w-4 ${avanzadoAbierto ? 'rotate-180' : ''}`}
             />
           </button>
-          {avanzadoAbierto && (
-            <div className="grid grid-cols-1 gap-4 border-t border-white/[0.06] p-4 md:grid-cols-2">
-              <MoneyInput
-                id="installment-first"
-                label="Primera cuota"
-                value={compraCuotas.montoPrimeraCuota}
-                onChange={(value) => set({ montoPrimeraCuota: value })}
-                placeholder="Igual que las demás"
-                hint="Por ejemplo, una entrada más alta."
-              />
-              <MoneyInput
-                id="installment-last"
-                label="Última cuota"
-                value={compraCuotas.montoUltimaCuota}
-                onChange={(value) => set({ montoUltimaCuota: value })}
-                placeholder="Igual que las demás"
-                hint="Por ejemplo, el ajuste final de céntimos."
-              />
-            </div>
-          )}
+          <Collapsible
+            open={avanzadoAbierto}
+            className="grid grid-cols-1 gap-4 border-t border-white/[0.06] p-4 md:grid-cols-2"
+          >
+            <MoneyInput
+              id="installment-first"
+              label="Primera cuota"
+              value={compraCuotas.montoPrimeraCuota}
+              onChange={(value) => set({ montoPrimeraCuota: value })}
+              placeholder="Igual que las demás"
+              hint="Por ejemplo, una entrada más alta."
+            />
+            <MoneyInput
+              id="installment-last"
+              label="Última cuota"
+              value={compraCuotas.montoUltimaCuota}
+              onChange={(value) => set({ montoUltimaCuota: value })}
+              placeholder="Igual que las demás"
+              hint="Por ejemplo, el ajuste final de céntimos."
+            />
+          </Collapsible>
         </div>
 
         <label className="block text-sm font-medium text-slate-300">

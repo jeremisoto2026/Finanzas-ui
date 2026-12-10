@@ -1,3 +1,5 @@
+import { collapseThen } from '@/lib/collapse'
+import { notifySuccess } from '@/lib/feedback'
 import { formatAmount } from '@/lib/capture-format'
 import { resolveDetectedAccountId } from '@/lib/capture-review-utils'
 import { supabase } from '@/lib/supabase'
@@ -233,9 +235,15 @@ export function usePurchaseReview(inbox) {
           `Gasto de ${foreignCurrency ? formatAmount(amount, accountCurrency) : formatAmount(item.amount, item.currencyCode)} registrado en ${accountName} y vinculado a «${linkedPayment.name}»${linkedPayment.exactAmount ? '' : ` (previsto ${formatAmount(linkedPayment.amount, 'EUR')})`}. No se ha creado un segundo movimiento.`,
         )
       } else {
-        setNotice(
-          `Gasto de ${foreignCurrency ? formatAmount(amount, accountCurrency) : formatAmount(item.amount, item.currencyCode)} registrado en ${accountName}.`,
-        )
+        const message = `Gasto de ${foreignCurrency ? formatAmount(amount, accountCurrency) : formatAmount(item.amount, item.currencyCode)} registrado en ${accountName}.`
+        // Si hay que elegir un pago fijo, el aviso se queda junto a esa
+        // pregunta; si no, la tarjeta se pliega y avisa abajo con ✓.
+        if (suggestions.length === 0) {
+          notifySuccess(message)
+          await collapseThen('review-' + item.id, () => loadCaptures(false))
+          return
+        }
+        setNotice(message)
         if (suggestions.length > 0) {
           setPendingFixedLink({
             transactionId: transaction.id,
@@ -308,8 +316,8 @@ export function usePurchaseReview(inbox) {
         direction: 'ignored',
         discarded: true,
       })
-      setNotice('Compra descartada de la bandeja de revisión.')
-      await loadCaptures(false)
+      notifySuccess('Compra descartada')
+      await collapseThen('review-' + item.id, () => loadCaptures(false))
     } catch (ignoreError) {
       setError(ignoreError?.message || 'No se pudo descartar la compra.')
     } finally {

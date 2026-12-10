@@ -6,6 +6,7 @@ import {
   syncLocalCaptures,
   updateNativeAuthSession,
   clearNativeAuthSession,
+  setNativeAiProcessingConsent,
 } from '@/lib/native-captures'
 import { supabase } from '@/lib/supabase'
 
@@ -30,18 +31,21 @@ export default function NotificationCaptureSync() {
       do {
         rerun.current = false
         const state = await getLocalCaptureState()
+        const captures = Array.isArray(state?.captures) ? state.captures : []
+        // Possible incomes travel in the same sync, so they count as pending work too.
+        const incomeCandidates = Array.isArray(state?.incomeCandidates)
+          ? state.incomeCandidates
+          : []
         if (
           !state?.permissionEnabled ||
-          !Array.isArray(state.captures) ||
-          state.captures.length === 0
+          (captures.length === 0 && incomeCandidates.length === 0)
         ) {
           lastSyncedSignature.current = ''
           continue
         }
 
-        const captures = state.captures
-        const signature = captures
-          .map((item) =>
+        const signature = [
+          ...captures.map((item) =>
             [
               item.id,
               item.amountCents,
@@ -49,7 +53,13 @@ export default function NotificationCaptureSync() {
               (item.sources || []).slice().sort().join(','),
               item.isPaired ? 'paired' : 'single',
             ].join(':'),
-          )
+          ),
+          ...incomeCandidates.map((item) =>
+            ['income', item.id, item.amountCents, item.occurredAtMillis].join(
+              ':',
+            ),
+          ),
+        ]
           .sort()
           .join('|')
 
@@ -75,6 +85,28 @@ export default function NotificationCaptureSync() {
 
     let active = true
     let listenerHandle = null
+    // The phone keeps its own copy of the AI consent for background syncs. Refresh it
+    // from the account on every start, so a consent given before an update still counts.
+    const syncAiConsentMirror = async (session) => {
+      try {
+        if (!session?.user?.id) {
+          await setNativeAiProcessingConsent(false)
+          return
+        }
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('ai_processing_consent')
+          .eq('id', session.user.id)
+          .maybeSingle()
+        if (error) throw error
+        await setNativeAiProcessingConsent(data?.ai_processing_consent === true)
+      } catch (error) {
+        console.warn(
+          'No se pudo actualizar el consentimiento de IA en el móvil:',
+          error?.message || error,
+        )
+      }
+    }
     const syncNativeSession = async (session) => {
       try {
         if (session) await updateNativeAuthSession(session)
@@ -85,6 +117,7 @@ export default function NotificationCaptureSync() {
           error?.message || error,
         )
       }
+      await syncAiConsentMirror(session)
     }
     const refresh = () => {
       if (active) void syncLatest()

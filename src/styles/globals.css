@@ -4,8 +4,14 @@
 
 @layer base {
   :root {
-    --finance-safe-area-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
-    --finance-safe-area-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+    --finance-safe-area-top: var(
+      --safe-area-inset-top,
+      env(safe-area-inset-top, 0px)
+    );
+    --finance-safe-area-bottom: var(
+      --safe-area-inset-bottom,
+      env(safe-area-inset-bottom, 0px)
+    );
     --finance-bg: #0b0e12;
     --finance-surface: #12161c;
     --finance-surface-raised: #181d25;
@@ -27,7 +33,9 @@
     min-height: 100vh;
     min-height: 100dvh;
     margin: 0;
-    font-feature-settings: "cv11" on, "ss01" on;
+    font-feature-settings:
+      'cv11' on,
+      'ss01' on;
     font-variant-numeric: tabular-nums;
     background-color: var(--finance-bg);
     background-image: none;
@@ -39,15 +47,24 @@
     min-height: 100dvh;
   }
 
-  button, input, select, textarea {
+  button,
+  input,
+  select,
+  textarea {
     @apply disabled:cursor-not-allowed;
   }
 
-  input, select, textarea {
+  input,
+  select,
+  textarea {
     @apply transition-colors;
   }
 
-  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
     @apply outline-none ring-2 ring-emerald-400 ring-offset-2 ring-offset-slate-950;
   }
 
@@ -156,7 +173,10 @@
     font-weight: 500;
     line-height: 1;
     white-space: nowrap;
-    transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
+    transition:
+      color 150ms ease,
+      background-color 150ms ease,
+      border-color 150ms ease;
   }
 
   .mobile-nav-item > span:last-child {
@@ -180,7 +200,9 @@
     align-items: center;
     justify-content: center;
     border-radius: 0.7rem;
-    transition: background-color 150ms ease, transform 150ms ease;
+    transition:
+      background-color 150ms ease,
+      transform 150ms ease;
   }
 
   .mobile-nav-item.is-active > span:first-child {
@@ -225,7 +247,9 @@
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: calc(var(--finance-safe-area-top) + 0.75rem) max(0.75rem, env(safe-area-inset-left, 0px)) 0.75rem max(0.75rem, env(safe-area-inset-right, 0px));
+    padding: calc(var(--finance-safe-area-top) + 0.75rem)
+      max(0.75rem, env(safe-area-inset-left, 0px)) 0.75rem
+      max(0.75rem, env(safe-area-inset-right, 0px));
     background: rgba(5, 7, 9, 0.72);
     backdrop-filter: blur(5px);
     -webkit-backdrop-filter: blur(5px);
@@ -238,7 +262,10 @@
     max-width: min(38rem, calc(100vw - 1.5rem));
     min-width: 0;
     min-height: 0;
-    max-height: calc(100dvh - var(--finance-safe-area-top) - var(--finance-safe-area-bottom) - 4.65rem - 1.5rem);
+    max-height: calc(
+      100dvh - var(--finance-safe-area-top) - var(--finance-safe-area-bottom) -
+        4.65rem - 1.5rem
+    );
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -251,7 +278,9 @@
 
   .dashboard-meaning-card {
     min-height: 5.6rem;
-    transition: border-color 150ms ease, background-color 150ms ease;
+    transition:
+      border-color 150ms ease,
+      background-color 150ms ease;
   }
 
   .finance-section-heading {
@@ -265,7 +294,7 @@
 
   .finance-page-eyebrow {
     color: #3ecf8e;
-    font-size: 0.62rem;
+    font-size: 0.7rem;
     font-weight: 700;
     letter-spacing: 0.16em;
     line-height: 1.5;
@@ -333,15 +362,899 @@
   }
 
   .mobile-nav-item {
-    font-size: 0.58rem;
+    font-size: 0.66rem;
   }
 }
 
+/* Campos de formulario a 16 px en pantallas táctiles: por debajo, iOS amplía la
+   página al tocar el campo y obliga a reducirla a mano después. */
+@media (max-width: 767px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Movimiento reducido: nada se desplaza, escala ni gira, pero los cambios de
+   estado (color, opacidad) siguen viéndose con un fundido breve, y el indicador
+   de carga sigue girando porque es la única señal de que la app trabaja. */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
+    transition-property:
+      color, background-color, border-color, opacity, box-shadow !important;
+    transition-duration: 150ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
+
+  .animate-spin {
+    animation-duration: 1s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+
+/* Movimiento con propósito (criterio de Emil Kowalski: solo donde ayuda).
+   1. Respuesta al pulsar: los botones ceden un poco bajo el dedo.
+   2. Entrada de ventanas y formularios: aparecen con un fundido corto en vez de
+      saltar a la pantalla. Solo la entrada; el cierre sigue siendo inmediato. */
+:root {
+  --finance-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* :where() deja la especificidad en 0: las clases de cada botón siguen mandando. */
+:where(button:not(:disabled), [role='button']) {
+  transition-property:
+    color, background-color, border-color, opacity, box-shadow, transform;
+  transition-duration: 160ms;
+  transition-timing-function: var(--finance-ease-out);
+}
+
+:where(button:not(:disabled), [role='button']):active {
+  transform: scale(0.97);
+}
+
+@keyframes finance-backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes finance-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+.fixed.inset-0:has([aria-modal='true']) {
+  animation: finance-backdrop-in 200ms var(--finance-ease-out);
+}
+
+[aria-modal='true'] {
+  animation: finance-dialog-in 220ms var(--finance-ease-out);
+}
+
+/* Toques en el móvil (web y APK): sin el destello gris/azul del navegador, ya que
+   los botones tienen su propia respuesta al pulsar, y sin seleccionar el texto de
+   un botón con una pulsación larga. */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:where(button, [role='button'], .mobile-nav-item) {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Hojas inferiores en el móvil (web y APK): las ventanas que se abren sobre la
+   pantalla (formularios, confirmaciones, selector de fecha) suben desde abajo,
+   ocupan el ancho y quedan al alcance del pulgar, como en una app de Android.
+   En pantallas anchas siguen siendo ventanas centradas. */
+@keyframes finance-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@media (max-width: 639px) {
+  .fixed.inset-0.flex:has(> [aria-modal='true']) {
+    align-items: flex-end !important;
+    justify-content: center !important;
+    padding: 0 !important;
+  }
+
+  .fixed.inset-0.flex > [aria-modal='true'] {
+    position: relative;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: 92dvh !important;
+    overflow-y: auto;
+    border-radius: 1.5rem 1.5rem 0 0 !important;
+    border-bottom: 0 !important;
+    padding-top: 1.75rem !important;
+    padding-bottom: calc(1.25rem + var(--finance-safe-area-bottom)) !important;
+    animation: finance-sheet-in 320ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  /* Asa de arrastre: indica que es una hoja que se puede cerrar. */
+  .fixed.inset-0.flex > [aria-modal='true']::before {
+    content: '';
+    position: absolute;
+    top: 0.6rem;
+    left: 50%;
+    width: 2.5rem;
+    height: 0.3rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.18);
+    transform: translateX(-50%);
+  }
+}
+
+/* Las ventanas quedan por encima de la cabecera fija (z-index 100). Las de
+   confirmación y fecha, que se abren sobre otro formulario, quedan aún más arriba. */
+.fixed.inset-0:has(> [aria-modal='true']) {
+  z-index: 110 !important;
+}
+
+.fixed.inset-0.z-\[120\]:has(> [aria-modal='true']) {
+  z-index: 140 !important;
+}
+
+/* Zona táctil mínima de 44 px en pantallas táctiles sin cambiar el aspecto:
+   los botones compactos (32–36 px) amplían su área pulsable con un ::after invisible. */
+@media (pointer: coarse) {
+  button:is(.min-h-8, .min-h-9, .h-8, .h-9):not(.absolute, .fixed, .sticky) {
+    position: relative;
+  }
+  button:is(.min-h-8, .min-h-9, .h-8, .h-9)::after {
+    content: '';
+    position: absolute;
+    inset: -6px -2px;
+  }
+}
+
+/* ── Aviso de confirmación («✓ Gasto registrado») ─────────────────────────── */
+.finance-toast-region {
+  bottom: calc(var(--finance-safe-area-bottom) + 5.75rem);
+}
+@media (min-width: 1024px) {
+  .finance-toast-region {
+    bottom: 1.75rem;
+  }
+}
+.finance-toast {
+  animation: finance-toast-in 340ms var(--finance-ease-out) both;
+}
+.finance-toast.is-leaving {
+  animation: finance-toast-out 200ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+.finance-toast-check {
+  stroke-dasharray: 22;
+  stroke-dashoffset: 22;
+  animation: finance-check-draw 320ms 160ms var(--finance-ease-out) forwards;
+}
+@keyframes finance-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+}
+@keyframes finance-toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+@keyframes finance-check-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .finance-toast-check {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Hojas que se arrastran: el navegador no debe desplazar la página detrás. */
+@media (max-width: 639px) {
+  .fixed.inset-0.flex > [aria-modal='true'],
+  .mobile-more-sheet {
+    overscroll-behavior: contain;
+  }
+}
+
+/* ── Onda de Android al tocar ─────────────────────────────────────────────── */
+.finance-ripple-host {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.finance-ripple {
+  position: absolute;
+  border-radius: 9999px;
+  background: currentColor;
+  opacity: 0.12;
+  transform: scale(0);
+  animation: finance-ripple-grow 420ms var(--finance-ease-out) forwards;
+}
+.finance-ripple.is-released {
+  transition: opacity 360ms ease;
+  opacity: 0;
+}
+@keyframes finance-ripple-grow {
+  to {
+    transform: scale(1);
+  }
+}
+
+/* ── Menús y desplegables que nacen de su botón ───────────────────────────── */
+.finance-pop-in {
+  animation: finance-pop-in 160ms var(--finance-ease-out);
+}
+@keyframes finance-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+/* ── Pestañas Semana / Mes / Año: el fondo se desliza ─────────────────────── */
+.finance-seg-thumb {
+  transition: transform 260ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* ── Cambio de pantalla: corto y en la dirección de la navegación ─────────── */
+.finance-page--forward {
+  animation: finance-page-forward 200ms var(--finance-ease-out);
+}
+.finance-page--back {
+  animation: finance-page-back 200ms var(--finance-ease-out);
+}
+@keyframes finance-page-forward {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+}
+@keyframes finance-page-back {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+}
+
+/* ── Barra inferior: indicador que se desliza a la pestaña activa ─────────── */
+.mobile-nav-indicator {
+  position: absolute;
+  top: -1px;
+  left: 0.65rem;
+  width: calc((100% - 1.3rem - 1rem) / 5);
+  height: 2px;
+  pointer-events: none;
+  transform: translateX(calc(var(--nav-index, 0) * (100% + 0.25rem)));
+  transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.mobile-nav-indicator::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 1.75rem;
+  height: 2px;
+  border-radius: 2px;
+  background: #3ecf8e;
+  transform: translateX(-50%);
+}
+@media (max-width: 380px) {
+  .mobile-nav-indicator {
+    left: 0.35rem;
+    width: calc((100% - 0.7rem - 0.48rem) / 5);
+    transform: translateX(calc(var(--nav-index, 0) * (100% + 0.12rem)));
+  }
+}
+
+/* ── Secciones que se despliegan con suavidad (navegadores que lo admiten) ── */
+@supports (interpolate-size: allow-keywords) {
+  :root {
+    interpolate-size: allow-keywords;
+  }
+  details::details-content {
+    height: 0;
+    overflow: clip;
+    transition:
+      height 260ms cubic-bezier(0.32, 0.72, 0, 1),
+      content-visibility 260ms allow-discrete;
+  }
+  details[open]::details-content {
+    height: auto;
+  }
+}
+
+/* ── Barras de progreso: al cambiar de mes se rellenan hasta su nuevo valor ── */
+.rounded-full > [style*='width:'] {
+  transition: width 600ms var(--finance-ease-out);
+}
+
+/* ── Error al guardar: un temblor breve, como al fallar un código ─────────── */
+.finance-shake,
+[aria-modal='true'] [role='alert'] {
+  animation: finance-shake 360ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+@keyframes finance-shake {
+  15%,
+  85% {
+    transform: translateX(-2px);
+  }
+  30%,
+  70% {
+    transform: translateX(4px);
+  }
+  45% {
+    transform: translateX(-5px);
+  }
+  55% {
+    transform: translateX(5px);
+  }
+}
+
+/* ── Avisos que aparecen: bajan desde arriba en vez de saltar ─────────────── */
+.finance-drop-in {
+  animation: finance-drop-in 280ms var(--finance-ease-out);
+}
+@keyframes finance-drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+/* ── Celebración: confeti breve (meta conseguida, deuda saldada) ──────────── */
+.finance-confetti {
+  position: absolute;
+  bottom: 0;
+  width: 7px;
+  height: 11px;
+  opacity: 0;
+  animation: finance-confetti 1400ms cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+@keyframes finance-confetti {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0);
+  }
+  55% {
+    opacity: 1;
+    transform: translate(var(--x), var(--y)) rotate(var(--r));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--x) * 1.15), calc(var(--y) + 160px))
+      rotate(calc(var(--r) * 1.6));
+  }
+}
+
+/* ── Logo de Finanzas que se dibuja ───────────────────────────────────────── */
+.finance-logo-stroke {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: finance-logo-draw 700ms var(--finance-ease-out) forwards;
+}
+.finance-logo-stroke--2 {
+  animation-delay: 380ms;
+}
+.finance-logo-stroke--3 {
+  animation-delay: 560ms;
+}
+.finance-logo-mark {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: finance-logo-mark 420ms 650ms var(--finance-ease-out) forwards;
+}
+.finance-logo--pulse {
+  animation: finance-logo-pulse 1800ms 1200ms ease-in-out infinite;
+}
+@keyframes finance-logo-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes finance-logo-mark {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes finance-logo-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(0.94);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .finance-logo-stroke {
+    stroke-dashoffset: 0;
+  }
+  .finance-logo-mark {
+    opacity: 1;
+  }
+  .finance-logo--pulse {
+    animation: none;
+  }
+}
+
+/* ── Acceso en la APK ─────────────────────────────────────────────────────── */
+.app-login {
+  padding-top: var(--finance-safe-area-top);
+}
+.app-login-footer {
+  padding-bottom: calc(var(--finance-safe-area-bottom) + 1.25rem);
+}
+/* Luz ambiental que se mueve muy despacio detrás del logo. */
+.app-login-glow {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.app-login-glow span {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(70px);
+  opacity: 0;
+  animation:
+    app-login-glow-in 1400ms 200ms var(--finance-ease-out) forwards,
+    app-login-drift 14s 1600ms ease-in-out infinite alternate;
+}
+.app-login-glow-a {
+  left: -25%;
+  top: -10%;
+  width: 70%;
+  aspect-ratio: 1;
+  background: rgba(16, 185, 129, 0.16);
+}
+.app-login-glow-b {
+  right: -30%;
+  top: 22%;
+  width: 65%;
+  aspect-ratio: 1;
+  background: rgba(251, 191, 36, 0.07);
+  animation-delay: 400ms, 2000ms;
+}
+@keyframes app-login-glow-in {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes app-login-drift {
+  to {
+    transform: translate3d(8%, 6%, 0) scale(1.08);
+  }
+}
+/* El logo se dibuja y, después, el resto sube por orden. */
+.app-login-logo {
+  animation: app-login-logo-in 700ms var(--finance-ease-out) both;
+}
+@keyframes app-login-logo-in {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+}
+.app-login-step {
+  animation: app-login-step-in 600ms var(--finance-ease-out) both;
+  animation-delay: calc(850ms + var(--step, 0) * 90ms);
+}
+@keyframes app-login-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.app-login-thumb {
+  width: calc(50% - 0.25rem);
+  transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.app-login-field {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+  padding: 0 1rem;
+  color: rgb(100 116 139);
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease,
+    color 180ms ease,
+    box-shadow 180ms ease;
+}
+.app-login-field:focus-within {
+  border-color: rgba(52, 211, 153, 0.6);
+  background: rgba(16, 185, 129, 0.05);
+  color: rgb(110 231 183);
+  box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.12);
+}
+.app-login-field input {
+  min-width: 0;
+  flex: 1;
+  background: transparent;
+  font-size: 16px;
+  color: white;
+  outline: none;
+}
+.app-login-field input::placeholder {
+  color: rgb(100 116 139);
+}
+.app-login-press {
+  transition:
+    transform 160ms var(--finance-ease-out),
+    opacity 160ms ease;
+}
+.app-login-press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-login-glow span {
+    opacity: 1;
+    animation: none;
+  }
+  .app-login-step,
+  .app-login-logo {
+    animation: none;
+  }
+}
+
+/* ── Página web de presentación: entrada y aparición al bajar ─────────────── */
+.landing-rise {
+  animation: app-login-step-in 700ms var(--finance-ease-out) both;
+  animation-delay: calc(80ms + var(--step, 0) * 90ms);
+}
+[data-reveal] {
+  transition:
+    opacity 700ms var(--finance-ease-out),
+    transform 700ms var(--finance-ease-out);
+}
+[data-reveal='hidden'] {
+  opacity: 0;
+  transform: translateY(24px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-rise {
+    animation: none;
+  }
+  [data-reveal='hidden'] {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ── «Deshacer»: línea que se vacía mientras se puede deshacer ────────────── */
+.finance-toast-timer {
+  animation: finance-toast-timer linear forwards;
+}
+@keyframes finance-toast-timer {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* ── Movimiento recién guardado: brillo breve para encontrarlo ────────────── */
+.finance-row-new {
+  --row-glow: 244 63 94;
+}
+/* En las filas deslizables la capa delantera tapa el fondo: se anima ella. */
+.finance-row-new:not([data-swipe-row]),
+.finance-row-new > [data-swipe-foreground] {
+  animation: finance-row-new 1700ms var(--finance-ease-out);
+}
+.finance-row-new--income {
+  --row-glow: 52 211 153;
+}
+@keyframes finance-row-new {
+  0% {
+    box-shadow: inset 3px 0 0 rgb(var(--row-glow) / 0.9);
+    background-color: rgb(var(--row-glow) / 0.16);
+  }
+  100% {
+    box-shadow: inset 3px 0 0 rgb(var(--row-glow) / 0);
+    background-color: rgb(var(--row-glow) / 0);
+  }
+}
+
+/* ── Botones principales: se hunden al pulsar y vuelven con un pequeño rebote ── */
+.finance-spring {
+  transition-property:
+    color, background-color, border-color, opacity, box-shadow, transform;
+  transition-duration: 160ms, 160ms, 160ms, 160ms, 160ms, 460ms;
+  transition-timing-function:
+    ease, ease, ease, ease, ease, cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.finance-spring:active:not(:disabled) {
+  transform: scale(0.93);
+  transition-duration: 160ms, 160ms, 160ms, 160ms, 160ms, 120ms;
+  transition-timing-function:
+    ease, ease, ease, ease, ease, var(--finance-ease-out);
+}
+
+/* ── Inicio al abrir la app: las tarjetas entran por orden ────────────────── */
+.finance-stagger > * {
+  animation: app-login-step-in 520ms var(--finance-ease-out) both;
+}
+.finance-stagger > :nth-child(2) {
+  animation-delay: 60ms;
+}
+.finance-stagger > :nth-child(3) {
+  animation-delay: 120ms;
+}
+.finance-stagger > :nth-child(4) {
+  animation-delay: 170ms;
+}
+.finance-stagger > :nth-child(5) {
+  animation-delay: 210ms;
+}
+.finance-stagger > :nth-child(n + 6) {
+  animation-delay: 240ms;
+}
+
+/* ── Listas vacías: icono que flota y ondas suaves ─────────────────────────── */
+.finance-empty {
+  animation: finance-drop-in 360ms var(--finance-ease-out);
+}
+.finance-empty-icon {
+  animation: finance-empty-float 3.6s ease-in-out infinite;
+}
+.finance-empty-wave {
+  position: absolute;
+  inset: 0.25rem;
+  border-radius: 1rem;
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  opacity: 0;
+  animation: finance-empty-wave 3.6s var(--finance-ease-out) infinite;
+}
+.finance-empty-wave--late {
+  animation-delay: 1.8s;
+}
+@keyframes finance-empty-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+@keyframes finance-empty-wave {
+  0% {
+    opacity: 0.6;
+    transform: scale(0.9);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .finance-empty-icon,
+  .finance-empty-wave {
+    animation: none;
+  }
+}
+
+/* ── Barras de categorías, metas y presupuesto: crecen al aparecer ────────── */
+.rounded-full > [style*='width:'] {
+  transform-origin: left center;
+  animation: finance-bar-grow 750ms var(--finance-ease-out) both;
+}
+@keyframes finance-bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* ── Barra inferior: la pestaña elegida salta, se rellena y su fondo crece ── */
+.mobile-nav-item.is-active > span:first-child {
+  animation: finance-nav-pill 320ms var(--finance-ease-out);
+}
+.mobile-nav-item.is-active > span:first-child > svg {
+  fill: rgba(62, 207, 142, 0.16);
+  animation: finance-nav-pop 460ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.mobile-nav-item > span:first-child > svg {
+  transition: fill 200ms ease;
+}
+@keyframes finance-nav-pill {
+  from {
+    background-color: rgba(62, 207, 142, 0);
+    transform: scaleX(0.6);
+  }
+}
+@keyframes finance-nav-pop {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  35% {
+    transform: translateY(-3px) scale(1.12);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ── Filtros de categoría: el fondo del elegido se desliza al nuevo ───────── */
+.finance-chip-indicator {
+  transition:
+    transform 320ms cubic-bezier(0.32, 0.72, 0, 1),
+    width 320ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 150ms ease;
+}
+
+/* ── Esqueletos de carga: un brillo suave recorre las formas ──────────────── */
+.finance-skeleton {
+  background-color: rgb(15 23 42);
+  background-image: linear-gradient(
+    100deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.055) 50%,
+    transparent 70%
+  );
+  background-size: 220% 100%;
+  background-attachment: fixed;
+  animation: finance-shimmer 1.5s linear infinite;
+}
+@keyframes finance-shimmer {
+  from {
+    background-position: 130% 0;
+  }
+  to {
+    background-position: -90% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .finance-skeleton {
+    animation: none;
+  }
+}
+
+/* ── Barra superior al bajar: se compacta sin mover el contenido ──────────── */
+.app-topbar {
+  transition:
+    box-shadow 240ms ease,
+    background-color 240ms ease,
+    border-color 240ms ease;
+}
+.app-topbar[data-scrolled] {
+  background-color: rgba(11, 14, 18, 0.98);
+  border-bottom-color: rgba(255, 255, 255, 0.09);
+  box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.7);
+}
+.topbar-title {
+  transform-origin: left center;
+  transition: transform 260ms var(--finance-ease-out);
+}
+.app-topbar[data-scrolled] .topbar-title {
+  transform: scale(0.9);
+}
+.topbar-add-label {
+  display: inline-block;
+  max-width: 4.5rem;
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    max-width 260ms var(--finance-ease-out),
+    opacity 180ms ease;
+}
+@media (max-width: 1023px) {
+  .app-topbar[data-scrolled] .topbar-add-label {
+    max-width: 0;
+    opacity: 0;
+  }
+  .app-topbar[data-scrolled] .topbar-add-button {
+    gap: 0;
+  }
+}
+
+/* ── Calendario: hoy late suave y la agenda del día sube al elegir otro ───── */
+.finance-today {
+  animation: finance-today-pulse 2.8s ease-out infinite;
+}
+@keyframes finance-today-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(62, 207, 142, 0.45);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 7px rgba(62, 207, 142, 0);
+  }
+}
+.finance-agenda-in {
+  animation: finance-agenda-in 320ms var(--finance-ease-out);
+}
+@keyframes finance-agenda-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .finance-today,
+  .finance-agenda-in {
+    animation: none;
+  }
+}
+
+/* ── Desplegables: se abren y se cierran con suavidad ─────────────────────── */
+.finance-collapsible {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 220ms var(--finance-ease-out),
+    opacity 160ms ease;
+}
+.finance-collapsible.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.finance-collapsible__inner {
+  min-height: 0;
+  overflow: hidden;
+}
+/* Los <details> nativos también se abren suaves donde el navegador lo permite. */
+details {
+  interpolate-size: allow-keywords;
+}
+details::details-content {
+  block-size: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    block-size 220ms var(--finance-ease-out),
+    opacity 160ms ease,
+    content-visibility 220ms allow-discrete;
+}
+details[open]::details-content {
+  block-size: auto;
+  opacity: 1;
+}
+.finance-chevron {
+  transition: transform 220ms var(--finance-ease-out);
+}
+
+/* ── Interruptores: la bolita llega con un pequeño rebote y se estira al pulsar ── */
+[role='switch'] > span {
+  transition: transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  transform-origin: left center;
+}
+[role='switch'][aria-checked='true'] > span {
+  transform-origin: right center;
+}
+[role='switch']:not(:disabled):active > span {
+  --tw-scale-x: 1.2;
+  transition-duration: 140ms;
+}
+
+/* ── Dictado: el micrófono late mientras escucha ──────────────────────────── */
+.finance-mic-listening {
+  animation: finance-today-pulse 1.4s ease-out infinite;
 }

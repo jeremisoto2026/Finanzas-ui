@@ -3,6 +3,8 @@
 // esmeralda más limpio. Se redefinen las escalas existentes para que todas las
 // pantallas adopten el mismo sistema sin reescribir cada componente.
 export default {
+  // hover: solo en dispositivos con ratón; en el móvil no se quedan botones "encendidos" tras tocarlos.
+  future: { hoverOnlyWhenSupported: true },
   content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     extend: {

@@ -1,3 +1,5 @@
+import { collapseThen } from '@/lib/collapse'
+import { notifySuccess } from '@/lib/feedback'
 import { formatAmount } from '@/lib/capture-format'
 import { resolveDetectedAccountId } from '@/lib/capture-review-utils'
 import { supabase } from '@/lib/supabase'
@@ -218,10 +220,10 @@ export function useIncomeReview(inbox) {
         direction: 'income',
         category: categoryName,
       })
-      setNotice(
+      notifySuccess(
         `Ingreso de ${formatAmount(amount, foreignCurrency ? accountCurrency : item.currency_code)} registrado en ${accounts.find((account) => account.id === accountId)?.name || 'la cuenta seleccionada'}.`,
       )
-      await loadCaptures(false)
+      await collapseThen('review-' + item.id, () => loadCaptures(false))
     } catch (saveError) {
       setError(saveError?.message || 'No se pudo registrar este ingreso.')
     } finally {
@@ -250,8 +252,8 @@ export function useIncomeReview(inbox) {
         direction: 'ignored',
         discarded: true,
       })
-      setNotice('Posible ingreso descartado. No se creó ningún movimiento.')
-      await loadCaptures(false)
+      notifySuccess('Posible ingreso descartado')
+      await collapseThen('review-' + item.id, () => loadCaptures(false))
     } catch (ignoreError) {
       setError(
         ignoreError?.message || 'No se pudo descartar el posible ingreso.',

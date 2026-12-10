@@ -164,6 +164,7 @@ tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
 
 dependencies {
     implementation(project(":capacitor-android"))
+    implementation(project(":capacitor-haptics"))
     implementation(project(":capacitor-local-notifications"))
     implementation(project(":capacitor-push-notifications"))
     implementation(platform("com.google.firebase:firebase-bom:34.5.0"))
