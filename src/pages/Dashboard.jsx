@@ -3,7 +3,6 @@ import {
   ArrowDownLeft,
   ArrowLeftRight,
   ArrowUpRight,
-  Bell,
   ChevronRight,
   Plus,
   Receipt,
@@ -16,6 +15,7 @@ import { getMadridMonth } from '@/lib/dashboard-monthly-summary'
 import ResumenObligaciones from '@/components/dashboard/ResumenObligaciones'
 import GastoPorCategoria from '@/components/dashboard/GastoPorCategoria'
 import AvisosGastos from '@/components/dashboard/AvisosGastos'
+import CentroAvisos from '@/components/dashboard/CentroAvisos'
 
 const quickActions = [
   { key: 'expense', label: 'Gasto', icon: ArrowUpRight },
@@ -88,15 +88,7 @@ export default function Dashboard({ onNavigate, onAdd, pendingCount = 0 }) {
             {displayName ? 'Hola, ' + displayName : 'Hola'}
           </h1>
         </div>
-        <button
-          type="button"
-          onClick={() => onNavigate?.('Recordatorios')}
-          aria-label="Avisos y recordatorios"
-          title="Avisos y recordatorios"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-slate-900 text-slate-300 transition-colors hover:bg-slate-800"
-        >
-          <Bell className="h-[18px] w-[18px]" strokeWidth={1.8} />
-        </button>
+        <CentroAvisos pendingCount={pendingCount} onNavigate={onNavigate} />
         <div ref={addMenuRef} className="relative shrink-0 lg:hidden">
           <button
             type="button"
