@@ -1,7 +1,7 @@
 import Collapsible from '@/components/ui/Collapsible'
 import { useState } from 'react'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
-import { localDateInputValue } from '@/lib/finance-core'
+import { fromCents, localDateInputValue, toCents } from '@/lib/finance-core'
 import { summarizeInstallmentPlan } from '@/lib/installment-plan-draft'
 import {
   AlertTriangle,
@@ -68,7 +68,20 @@ export default function ComprasCuotasSection({
   eliminarCompraCuotas,
 }) {
   const [abiertos, setAbiertos] = useState(() => new Set())
+  const [mostrarTerminadas, setMostrarTerminadas] = useState(false)
   const hoy = localDateInputValue()
+  const ordenadas = ordenarCompras(comprasCuotas)
+  const estaTerminada = (compra) =>
+    summarizeInstallmentPlan(compra, hoy).terminada
+  const pendientes = ordenadas.filter((compra) => !estaTerminada(compra))
+  const terminadas = ordenadas.filter(estaTerminada)
+  const totalTerminadas = fromCents(
+    terminadas.reduce(
+      (total, compra) =>
+        total + toCents(summarizeInstallmentPlan(compra, hoy).pagado || 0),
+      0,
+    ),
+  )
   const alternarCalendario = (id) =>
     setAbiertos((current) => {
       const next = new Set(current)
@@ -76,6 +89,400 @@ export default function ComprasCuotasSection({
       else next.add(id)
       return next
     })
+  const renderCompra = (compra) => {
+    const resumen = summarizeInstallmentPlan(compra, hoy)
+    if (resumen.terminada && !abiertos.has(`detalle-${compra.id}`)) {
+      return (
+        <div
+          key={compra.id}
+          className="flex items-center gap-3 rounded-lg border border-white/[0.06] bg-slate-800/20 py-1.5 pl-3 pr-1.5"
+        >
+          <Check
+            className="h-4 w-4 shrink-0 text-emerald-400"
+            aria-hidden="true"
+          />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-medium text-white">
+              {compra.concepto}
+            </p>
+            <p className="text-xs text-slate-400">
+              {resumen.total} {resumen.total === 1 ? 'cuota' : 'cuotas'}
+              {resumen.fechaFin
+                ? ` · terminó en ${formatearMesCuota(resumen.fechaFin)}`
+                : ''}
+            </p>
+          </div>
+          <span className="shrink-0 text-sm font-semibold tabular-nums text-emerald-300">
+            {formatEuro(resumen.pagado)}
+          </span>
+          <button
+            type="button"
+            onClick={() => alternarCalendario(`detalle-${compra.id}`)}
+            aria-label={`Ver detalle de ${compra.concepto}`}
+            className="min-h-11 shrink-0 rounded-lg px-3 text-xs font-medium text-sky-300 hover:bg-slate-800 hover:text-sky-200"
+          >
+            Ver
+          </button>
+        </div>
+      )
+    }
+    const proximaCuota = resumen.proxima
+    const editandoCalendario = editingCalendarioId === compra.id
+    const calendarioAbierto = editandoCalendario || abiertos.has(compra.id)
+
+    return (
+      <div
+        key={compra.id}
+        className={`rounded-lg border p-4 ${
+          resumen.vencidas > 0
+            ? 'border-amber-700/50 bg-amber-950/10'
+            : 'border-white/10 bg-slate-800/30'
+        }`}
+      >
+        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-start">
+          <div className="min-w-0 flex-1">
+            <div className="mb-3 flex items-start gap-3">
+              <div className="rounded-lg bg-purple-900/30 p-2">
+                <Receipt className="h-4 w-4 text-purple-400" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h4 className="font-medium text-white">{compra.concepto}</h4>
+                  {resumen.terminada ? (
+                    <span className="rounded-full bg-emerald-900/40 px-2 py-0.5 text-xs font-semibold text-emerald-300">
+                      Terminada
+                    </span>
+                  ) : !compra.activo ? (
+                    <span className="rounded-full bg-slate-700 px-2 py-0.5 text-xs font-semibold text-slate-300">
+                      En pausa
+                    </span>
+                  ) : null}
+                  {resumen.vencidas > 0 && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-900/50 px-2 py-0.5 text-xs font-semibold text-amber-200">
+                      <AlertTriangle className="h-3 w-3" />
+                      {resumen.vencidas === 1
+                        ? '1 cuota vencida'
+                        : `${resumen.vencidas} cuotas vencidas`}{' '}
+                      · {formatEuro(resumen.importeVencido)}
+                    </span>
+                  )}
+                </div>
+                {compra.notas && (
+                  <p className="mt-1 max-w-2xl text-xs text-amber-200/70">
+                    {compra.notas}
+                  </p>
+                )}
+                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400">
+                  <span>{compra.categoria}</span>
+                  <span aria-hidden="true">•</span>
+                  <span>{compra.metodo}</span>
+                  <span aria-hidden="true">•</span>
+                  <span className="capitalize">
+                    {compra.frecuenciaPago || 'mensual'}
+                  </span>
+                  {resumen.fechaFin && (
+                    <>
+                      <span aria-hidden="true">•</span>
+                      <span>
+                        {resumen.terminada ? 'Terminó en' : 'Termina en'}{' '}
+                        {formatearMesCuota(resumen.fechaFin)}
+                      </span>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-3">
+              <div className="mb-1 flex items-center justify-between text-xs">
+                <span className="text-slate-400">
+                  {resumen.pagadas} de {resumen.total} cuotas pagadas
+                </span>
+                <span className="font-medium text-slate-300">
+                  {resumen.porcentaje.toFixed(0)}%
+                </span>
+              </div>
+              <div className="h-1.5 w-full rounded-full bg-slate-700">
+                <div
+                  className="h-1.5 rounded-full bg-emerald-400"
+                  style={{ width: `${resumen.porcentaje}%` }}
+                ></div>
+              </div>
+              <dl className="mt-3 grid grid-cols-2 gap-3 text-xs sm:grid-cols-3">
+                <div>
+                  <dt className="text-slate-400">Pagado</dt>
+                  <dd className="mt-0.5 font-semibold text-emerald-300">
+                    {formatEuro(resumen.pagado)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-slate-400">Falta</dt>
+                  <dd className="mt-0.5 font-semibold text-rose-300">
+                    {formatEuro(resumen.restante)}
+                    <span className="font-normal text-slate-400">
+                      {' '}
+                      de {formatEuro(compra.montoTotal)}
+                    </span>
+                  </dd>
+                </div>
+                {proximaCuota && (
+                  <div>
+                    <dt className="text-slate-400">Próxima cuota</dt>
+                    <dd className="mt-0.5 font-semibold text-white">
+                      {formatEuro(proximaCuota.monto)}
+                      <span className="font-normal text-slate-400">
+                        {' '}
+                        · {formatearDiaCuota(proximaCuota.fecha)}
+                      </span>
+                    </dd>
+                  </div>
+                )}
+              </dl>
+              {resumen.costeFinanciacion !== null && (
+                <p
+                  className={`mt-2 text-xs ${
+                    resumen.costeFinanciacion > 0
+                      ? 'text-amber-300/90'
+                      : 'text-emerald-300/90'
+                  }`}
+                >
+                  {resumen.costeFinanciacion > 0
+                    ? `Coste de financiación: ${formatEuro(resumen.costeFinanciacion)} (${String(resumen.porcentajeFinanciacion).replace('.', ',')} % sobre el precio al contado de ${formatEuro(compra.precioContado)}).`
+                    : resumen.costeFinanciacion < 0
+                      ? `Pagas ${formatEuro(-resumen.costeFinanciacion)} menos que al contado.`
+                      : 'Sin intereses: pagas lo mismo que al contado.'}
+                </p>
+              )}
+
+              <button
+                type="button"
+                onClick={() => alternarCalendario(compra.id)}
+                aria-expanded={calendarioAbierto}
+                disabled={editandoCalendario}
+                className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-sky-300 hover:text-sky-200 disabled:opacity-60"
+              >
+                <ChevronRight
+                  className={
+                    'finance-chevron h-3.5 w-3.5' +
+                    (calendarioAbierto ? ' rotate-90' : '')
+                  }
+                />
+                {calendarioAbierto
+                  ? 'Ocultar calendario'
+                  : `Ver calendario (${resumen.total} cuotas)`}
+              </button>
+
+              <Collapsible
+                open={calendarioAbierto}
+                className="mt-3 rounded-lg border border-white/10 bg-slate-950/40 p-3 text-sm"
+              >
+                <div className="space-y-2">
+                  {(compra.historialCuotas || []).map((cuota) => (
+                    <div
+                      key={cuota.numero}
+                      className="grid grid-cols-1 items-center gap-2 border-b border-white/[0.06] py-2 last:border-0 sm:grid-cols-[minmax(0,1fr)_auto]"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-slate-200">
+                            Cuota {cuota.numero} de {compra.cuotasTotales}
+                          </span>
+                          <span className="capitalize text-slate-400">
+                            {formatearMesCuota(
+                              editingCalendarioId === compra.id
+                                ? historialEditable.find(
+                                    (item) => item.numero === cuota.numero,
+                                  )?.fecha || cuota.fecha
+                                : cuota.fecha,
+                            )}
+                          </span>
+                          <span
+                            className={
+                              cuota.pagada
+                                ? 'text-emerald-300'
+                                : cuota.fecha && cuota.fecha < hoy
+                                  ? 'font-semibold text-orange-300'
+                                  : 'text-amber-300'
+                            }
+                          >
+                            {cuota.pagada
+                              ? 'Pagada'
+                              : cuota.fecha && cuota.fecha < hoy
+                                ? 'Vencida'
+                                : 'Pendiente'}
+                          </span>
+                        </div>
+                        {editingCalendarioId === compra.id && (
+                          <label className="mt-2 block text-xs text-slate-400">
+                            Fecha de vencimiento
+                            <FinanceDatePicker
+                              value={
+                                historialEditable.find(
+                                  (item) => item.numero === cuota.numero,
+                                )?.fecha ||
+                                cuota.fecha ||
+                                ''
+                              }
+                              disabled={Boolean(
+                                cuota.pagada || cuota.transactionId,
+                              )}
+                              onChange={(e) =>
+                                actualizarCuotaEditable(
+                                  cuota.numero,
+                                  'fecha',
+                                  e.target.value,
+                                )
+                              }
+                              className="mt-1 w-full rounded-md border border-white/10 bg-slate-900 px-2 py-1.5 text-xs text-white disabled:opacity-50"
+                              type="date"
+                            />
+                          </label>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 sm:justify-end">
+                        {editingCalendarioId === compra.id ? (
+                          <label className="text-xs text-slate-400">
+                            Importe (€)
+                            <input
+                              type="number"
+                              min="0.01"
+                              step="0.01"
+                              value={
+                                historialEditable.find(
+                                  (item) => item.numero === cuota.numero,
+                                )?.monto ?? cuota.monto
+                              }
+                              disabled={Boolean(
+                                cuota.pagada || cuota.transactionId,
+                              )}
+                              onChange={(e) =>
+                                actualizarCuotaEditable(
+                                  cuota.numero,
+                                  'monto',
+                                  e.target.value,
+                                )
+                              }
+                              className="mt-1 w-28 rounded-md border border-white/10 bg-slate-900 px-2 py-1.5 text-right text-xs font-semibold text-white disabled:opacity-50"
+                            />
+                          </label>
+                        ) : (
+                          <span className="font-semibold text-white">
+                            {formatEuro(Number(cuota.monto || 0))}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                {editingCalendarioId === compra.id ? (
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
+                    <span className="text-xs text-slate-400">
+                      Los importes deben sumar{' '}
+                      {formatEuro(Number(compra.montoTotal))}. Los pagos
+                      vinculados están bloqueados.
+                    </span>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={cancelarEdicionCalendario}
+                        className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs text-slate-300"
+                      >
+                        Cancelar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => guardarCalendarioCuotas(compra)}
+                        className="rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-sky-500"
+                      >
+                        Guardar calendario
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="mt-3 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => abrirEdicionCalendario(compra)}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-slate-800 px-3 py-1.5 text-xs text-sky-300 hover:bg-slate-700"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      Editar importes y fechas
+                    </button>
+                  </div>
+                )}
+              </Collapsible>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            {resumen.terminada ? (
+              <button
+                type="button"
+                onClick={() => alternarCalendario(`detalle-${compra.id}`)}
+                className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-700"
+              >
+                <ChevronDown className="mr-1 inline h-3 w-3 rotate-180" />
+                Ocultar detalle
+              </button>
+            ) : (
+              <button
+                onClick={() =>
+                  proximaCuota && abrirDialogoPagoCuota(compra, proximaCuota)
+                }
+                disabled={!proximaCuota}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+                  !proximaCuota
+                    ? 'bg-slate-700 text-slate-400 cursor-not-allowed'
+                    : 'bg-emerald-900/30 text-emerald-400 hover:bg-emerald-900/50'
+                }`}
+              >
+                <Check className="h-3 w-3 inline mr-1" />
+                {proximaCuota
+                  ? `Pagar cuota ${proximaCuota.numero}`
+                  : 'Todas pagadas'}
+              </button>
+            )}
+
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => abrirEdicionCompraCuotas(compra)}
+                className="rounded-lg bg-sky-900/30 p-1.5 text-sky-300 hover:bg-sky-900/50"
+                title="Editar plan"
+                aria-label="Editar plan"
+              >
+                <Pencil className="h-4 w-4" />
+              </button>
+              <button
+                onClick={() =>
+                  toggleActivoCompraCuotas(compra.id, compra.activo)
+                }
+                className={`p-1.5 rounded-lg transition ${
+                  compra.activo
+                    ? 'bg-emerald-900/30 text-emerald-400 hover:bg-emerald-900/50'
+                    : 'bg-slate-800 text-slate-400 hover:bg-slate-700'
+                }`}
+                title={compra.activo ? 'Desactivar' : 'Activar'}
+              >
+                {compra.activo ? (
+                  <Eye className="h-4 w-4" />
+                ) : (
+                  <EyeOff className="h-4 w-4" />
+                )}
+              </button>
+
+              <button
+                onClick={() => eliminarCompraCuotas(compra.id, compra.concepto)}
+                className="p-1.5 rounded-lg bg-red-900/30 text-red-400 hover:bg-red-900/50 transition"
+                title="Eliminar"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
   return (
     <section
       id="compras-cuotas"
@@ -173,371 +580,35 @@ export default function ComprasCuotasSection({
             </div>
           ) : (
             <div className="space-y-4">
-              {ordenarCompras(comprasCuotas).map((compra) => {
-                const resumen = summarizeInstallmentPlan(compra, hoy)
-                const proximaCuota = resumen.proxima
-                const editandoCalendario = editingCalendarioId === compra.id
-                const calendarioAbierto =
-                  editandoCalendario || abiertos.has(compra.id)
-
-                return (
-                  <div
-                    key={compra.id}
-                    className={`rounded-lg border p-4 ${
-                      resumen.vencidas > 0
-                        ? 'border-amber-700/50 bg-amber-950/10'
-                        : 'border-white/10 bg-slate-800/30'
-                    }`}
+              {pendientes.map(renderCompra)}
+              {terminadas.length > 0 && (
+                <div className={pendientes.length > 0 ? 'pt-2' : ''}>
+                  <button
+                    type="button"
+                    onClick={() => setMostrarTerminadas((open) => !open)}
+                    aria-expanded={mostrarTerminadas}
+                    className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-1 text-left text-sm font-medium text-slate-300 hover:text-white"
                   >
-                    <div className="flex flex-col justify-between gap-4 md:flex-row md:items-start">
-                      <div className="min-w-0 flex-1">
-                        <div className="mb-3 flex items-start gap-3">
-                          <div className="rounded-lg bg-purple-900/30 p-2">
-                            <Receipt className="h-4 w-4 text-purple-400" />
-                          </div>
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <h4 className="font-medium text-white">
-                                {compra.concepto}
-                              </h4>
-                              {resumen.terminada ? (
-                                <span className="rounded-full bg-emerald-900/40 px-2 py-0.5 text-xs font-semibold text-emerald-300">
-                                  Terminada
-                                </span>
-                              ) : !compra.activo ? (
-                                <span className="rounded-full bg-slate-700 px-2 py-0.5 text-xs font-semibold text-slate-300">
-                                  En pausa
-                                </span>
-                              ) : null}
-                              {resumen.vencidas > 0 && (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-amber-900/50 px-2 py-0.5 text-xs font-semibold text-amber-200">
-                                  <AlertTriangle className="h-3 w-3" />
-                                  {resumen.vencidas === 1
-                                    ? '1 cuota vencida'
-                                    : `${resumen.vencidas} cuotas vencidas`}{' '}
-                                  · {formatEuro(resumen.importeVencido)}
-                                </span>
-                              )}
-                            </div>
-                            {compra.notas && (
-                              <p className="mt-1 max-w-2xl text-xs text-amber-200/70">
-                                {compra.notas}
-                              </p>
-                            )}
-                            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400">
-                              <span>{compra.categoria}</span>
-                              <span aria-hidden="true">•</span>
-                              <span>{compra.metodo}</span>
-                              <span aria-hidden="true">•</span>
-                              <span className="capitalize">
-                                {compra.frecuenciaPago || 'mensual'}
-                              </span>
-                              {resumen.fechaFin && (
-                                <>
-                                  <span aria-hidden="true">•</span>
-                                  <span>
-                                    {resumen.terminada
-                                      ? 'Terminó en'
-                                      : 'Termina en'}{' '}
-                                    {formatearMesCuota(resumen.fechaFin)}
-                                  </span>
-                                </>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="mt-3">
-                          <div className="mb-1 flex items-center justify-between text-xs">
-                            <span className="text-slate-400">
-                              {resumen.pagadas} de {resumen.total} cuotas
-                              pagadas
-                            </span>
-                            <span className="font-medium text-slate-300">
-                              {resumen.porcentaje.toFixed(0)}%
-                            </span>
-                          </div>
-                          <div className="h-1.5 w-full rounded-full bg-slate-700">
-                            <div
-                              className="h-1.5 rounded-full bg-emerald-400"
-                              style={{ width: `${resumen.porcentaje}%` }}
-                            ></div>
-                          </div>
-                          <dl className="mt-3 grid grid-cols-2 gap-3 text-xs sm:grid-cols-3">
-                            <div>
-                              <dt className="text-slate-400">Pagado</dt>
-                              <dd className="mt-0.5 font-semibold text-emerald-300">
-                                {formatEuro(resumen.pagado)}
-                              </dd>
-                            </div>
-                            <div>
-                              <dt className="text-slate-400">Falta</dt>
-                              <dd className="mt-0.5 font-semibold text-rose-300">
-                                {formatEuro(resumen.restante)}
-                                <span className="font-normal text-slate-400">
-                                  {' '}
-                                  de {formatEuro(compra.montoTotal)}
-                                </span>
-                              </dd>
-                            </div>
-                            {proximaCuota && (
-                              <div>
-                                <dt className="text-slate-400">
-                                  Próxima cuota
-                                </dt>
-                                <dd className="mt-0.5 font-semibold text-white">
-                                  {formatEuro(proximaCuota.monto)}
-                                  <span className="font-normal text-slate-400">
-                                    {' '}
-                                    · {formatearDiaCuota(proximaCuota.fecha)}
-                                  </span>
-                                </dd>
-                              </div>
-                            )}
-                          </dl>
-                          {resumen.costeFinanciacion !== null && (
-                            <p
-                              className={`mt-2 text-xs ${
-                                resumen.costeFinanciacion > 0
-                                  ? 'text-amber-300/90'
-                                  : 'text-emerald-300/90'
-                              }`}
-                            >
-                              {resumen.costeFinanciacion > 0
-                                ? `Coste de financiación: ${formatEuro(resumen.costeFinanciacion)} (${String(resumen.porcentajeFinanciacion).replace('.', ',')} % sobre el precio al contado de ${formatEuro(compra.precioContado)}).`
-                                : resumen.costeFinanciacion < 0
-                                  ? `Pagas ${formatEuro(-resumen.costeFinanciacion)} menos que al contado.`
-                                  : 'Sin intereses: pagas lo mismo que al contado.'}
-                            </p>
-                          )}
-
-                          <button
-                            type="button"
-                            onClick={() => alternarCalendario(compra.id)}
-                            aria-expanded={calendarioAbierto}
-                            disabled={editandoCalendario}
-                            className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-sky-300 hover:text-sky-200 disabled:opacity-60"
-                          >
-                            <ChevronRight
-                              className={
-                                'finance-chevron h-3.5 w-3.5' +
-                                (calendarioAbierto ? ' rotate-90' : '')
-                              }
-                            />
-                            {calendarioAbierto
-                              ? 'Ocultar calendario'
-                              : `Ver calendario (${resumen.total} cuotas)`}
-                          </button>
-
-                          <Collapsible
-                            open={calendarioAbierto}
-                            className="mt-3 rounded-lg border border-white/10 bg-slate-950/40 p-3 text-sm"
-                          >
-                            <div className="space-y-2">
-                              {(compra.historialCuotas || []).map((cuota) => (
-                                <div
-                                  key={cuota.numero}
-                                  className="grid grid-cols-1 items-center gap-2 border-b border-white/[0.06] py-2 last:border-0 sm:grid-cols-[minmax(0,1fr)_auto]"
-                                >
-                                  <div className="min-w-0">
-                                    <div className="flex flex-wrap items-center gap-2">
-                                      <span className="text-slate-200">
-                                        Cuota {cuota.numero} de{' '}
-                                        {compra.cuotasTotales}
-                                      </span>
-                                      <span className="capitalize text-slate-400">
-                                        {formatearMesCuota(
-                                          editingCalendarioId === compra.id
-                                            ? historialEditable.find(
-                                                (item) =>
-                                                  item.numero === cuota.numero,
-                                              )?.fecha || cuota.fecha
-                                            : cuota.fecha,
-                                        )}
-                                      </span>
-                                      <span
-                                        className={
-                                          cuota.pagada
-                                            ? 'text-emerald-300'
-                                            : cuota.fecha && cuota.fecha < hoy
-                                              ? 'font-semibold text-orange-300'
-                                              : 'text-amber-300'
-                                        }
-                                      >
-                                        {cuota.pagada
-                                          ? 'Pagada'
-                                          : cuota.fecha && cuota.fecha < hoy
-                                            ? 'Vencida'
-                                            : 'Pendiente'}
-                                      </span>
-                                    </div>
-                                    {editingCalendarioId === compra.id && (
-                                      <label className="mt-2 block text-xs text-slate-400">
-                                        Fecha de vencimiento
-                                        <FinanceDatePicker
-                                          value={
-                                            historialEditable.find(
-                                              (item) =>
-                                                item.numero === cuota.numero,
-                                            )?.fecha ||
-                                            cuota.fecha ||
-                                            ''
-                                          }
-                                          disabled={Boolean(
-                                            cuota.pagada || cuota.transactionId,
-                                          )}
-                                          onChange={(e) =>
-                                            actualizarCuotaEditable(
-                                              cuota.numero,
-                                              'fecha',
-                                              e.target.value,
-                                            )
-                                          }
-                                          className="mt-1 w-full rounded-md border border-white/10 bg-slate-900 px-2 py-1.5 text-xs text-white disabled:opacity-50"
-                                          type="date"
-                                        />
-                                      </label>
-                                    )}
-                                  </div>
-                                  <div className="flex items-center gap-2 sm:justify-end">
-                                    {editingCalendarioId === compra.id ? (
-                                      <label className="text-xs text-slate-400">
-                                        Importe (€)
-                                        <input
-                                          type="number"
-                                          min="0.01"
-                                          step="0.01"
-                                          value={
-                                            historialEditable.find(
-                                              (item) =>
-                                                item.numero === cuota.numero,
-                                            )?.monto ?? cuota.monto
-                                          }
-                                          disabled={Boolean(
-                                            cuota.pagada || cuota.transactionId,
-                                          )}
-                                          onChange={(e) =>
-                                            actualizarCuotaEditable(
-                                              cuota.numero,
-                                              'monto',
-                                              e.target.value,
-                                            )
-                                          }
-                                          className="mt-1 w-28 rounded-md border border-white/10 bg-slate-900 px-2 py-1.5 text-right text-xs font-semibold text-white disabled:opacity-50"
-                                        />
-                                      </label>
-                                    ) : (
-                                      <span className="font-semibold text-white">
-                                        {formatEuro(Number(cuota.monto || 0))}
-                                      </span>
-                                    )}
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                            {editingCalendarioId === compra.id ? (
-                              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
-                                <span className="text-xs text-slate-400">
-                                  Los importes deben sumar{' '}
-                                  {formatEuro(Number(compra.montoTotal))}. Los
-                                  pagos vinculados están bloqueados.
-                                </span>
-                                <div className="flex gap-2">
-                                  <button
-                                    type="button"
-                                    onClick={cancelarEdicionCalendario}
-                                    className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs text-slate-300"
-                                  >
-                                    Cancelar
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      guardarCalendarioCuotas(compra)
-                                    }
-                                    className="rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-sky-500"
-                                  >
-                                    Guardar calendario
-                                  </button>
-                                </div>
-                              </div>
-                            ) : (
-                              <div className="mt-3 flex justify-end">
-                                <button
-                                  type="button"
-                                  onClick={() => abrirEdicionCalendario(compra)}
-                                  className="inline-flex items-center gap-1.5 rounded-lg bg-slate-800 px-3 py-1.5 text-xs text-sky-300 hover:bg-slate-700"
-                                >
-                                  <Pencil className="h-3.5 w-3.5" />
-                                  Editar importes y fechas
-                                </button>
-                              </div>
-                            )}
-                          </Collapsible>
-                        </div>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-3">
-                        <button
-                          onClick={() =>
-                            proximaCuota &&
-                            abrirDialogoPagoCuota(compra, proximaCuota)
-                          }
-                          disabled={!proximaCuota}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
-                            !proximaCuota
-                              ? 'bg-slate-700 text-slate-400 cursor-not-allowed'
-                              : 'bg-emerald-900/30 text-emerald-400 hover:bg-emerald-900/50'
-                          }`}
-                        >
-                          <Check className="h-3 w-3 inline mr-1" />
-                          {proximaCuota
-                            ? `Pagar cuota ${proximaCuota.numero}`
-                            : 'Todas pagadas'}
-                        </button>
-
-                        <div className="flex items-center gap-1">
-                          <button
-                            onClick={() => abrirEdicionCompraCuotas(compra)}
-                            className="rounded-lg bg-sky-900/30 p-1.5 text-sky-300 hover:bg-sky-900/50"
-                            title="Editar plan"
-                            aria-label="Editar plan"
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </button>
-                          <button
-                            onClick={() =>
-                              toggleActivoCompraCuotas(compra.id, compra.activo)
-                            }
-                            className={`p-1.5 rounded-lg transition ${
-                              compra.activo
-                                ? 'bg-emerald-900/30 text-emerald-400 hover:bg-emerald-900/50'
-                                : 'bg-slate-800 text-slate-400 hover:bg-slate-700'
-                            }`}
-                            title={compra.activo ? 'Desactivar' : 'Activar'}
-                          >
-                            {compra.activo ? (
-                              <Eye className="h-4 w-4" />
-                            ) : (
-                              <EyeOff className="h-4 w-4" />
-                            )}
-                          </button>
-
-                          <button
-                            onClick={() =>
-                              eliminarCompraCuotas(compra.id, compra.concepto)
-                            }
-                            className="p-1.5 rounded-lg bg-red-900/30 text-red-400 hover:bg-red-900/50 transition"
-                            title="Eliminar"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-                      </div>
+                    <span className="inline-flex items-center gap-2">
+                      <ChevronRight
+                        className={
+                          'finance-chevron h-4 w-4' +
+                          (mostrarTerminadas ? ' rotate-90' : '')
+                        }
+                      />
+                      Terminadas ({terminadas.length})
+                    </span>
+                    <span className="text-xs font-normal text-slate-400">
+                      {formatEuro(totalTerminadas)} pagados
+                    </span>
+                  </button>
+                  <Collapsible open={mostrarTerminadas} className="mt-2">
+                    <div className="space-y-2">
+                      {terminadas.map(renderCompra)}
                     </div>
-                  </div>
-                )
-              })}
+                  </Collapsible>
+                </div>
+              )}
             </div>
           )}
         </div>
