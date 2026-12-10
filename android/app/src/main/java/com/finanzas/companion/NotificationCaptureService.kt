@@ -193,7 +193,30 @@ class NotificationCaptureService : NotificationListenerService() {
     override fun onListenerConnected() {
         super.onListenerConnected()
         Log.i(TAG, "Servicio de escucha de notificaciones conectado.")
+        catchUpActiveNotifications()
         CaptureEvents.onChanged?.invoke()
+    }
+
+    /**
+     * When the phone killed the app, bank notices posted meanwhile never reached
+     * onNotificationPosted. On reconnection, process the bank notices still shown
+     * in the notification shade. The local stores discard ones already captured.
+     */
+    private fun catchUpActiveNotifications() {
+        val active = runCatching { activeNotifications }.getOrNull() ?: return
+        val oldest = System.currentTimeMillis() - CATCH_UP_WINDOW_MS
+        var processed = 0
+        active.filter { it.postTime >= oldest && it.packageName != packageName }
+            .sortedBy { it.postTime }
+            .forEach { sbn ->
+                try {
+                    handlePostedNotification(sbn)
+                    processed++
+                } catch (error: Exception) {
+                    Log.e(TAG, "No se pudo recuperar un aviso pendiente de ${sbn.packageName}.", error)
+                }
+            }
+        Log.i(TAG, "Revisados $processed avisos que seguían en la barra de notificaciones.")
     }
 
     override fun onListenerDisconnected() {
@@ -210,5 +233,6 @@ class NotificationCaptureService : NotificationListenerService() {
 
     private companion object {
         const val TAG = "FinanzasNotificationCapture"
+        const val CATCH_UP_WINDOW_MS = 24 * 60 * 60 * 1000L
     }
 }

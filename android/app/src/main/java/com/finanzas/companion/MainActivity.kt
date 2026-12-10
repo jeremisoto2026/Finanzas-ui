@@ -39,6 +39,7 @@ class MainActivity : BridgeActivity() {
         registerPlugin(VoiceInputPlugin::class.java)
         super.onCreate(savedInstanceState)
         AppShortcuts.publish(this)
+        NotificationListenerRebinder.rebindIfAllowed(this)
         reportShortcutRoute(intent)
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = false

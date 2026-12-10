@@ -51,6 +51,15 @@
             </intent-filter>
         </service>
 
+        <!-- Vuelve a conectar la lectura de avisos del banco tras actualizar la app. -->
+        <receiver
+            android:name=".PackageReplacedReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
         <receiver
             android:name=".BalanceWidgetProvider"
             android:exported="false"
