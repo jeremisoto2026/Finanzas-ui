@@ -341,6 +341,8 @@ export default function Configuracion() {
         gastosRegistrados={gastosRegistrados}
         editarPresupuesto={budgets.editarPresupuesto}
         eliminarPresupuesto={budgets.eliminarPresupuesto}
+        copiarPresupuestos={budgets.copiarPresupuestos}
+        copiandoPresupuestos={budgets.copiandoPresupuestos}
       />
 
       <ComprasCuotasSection

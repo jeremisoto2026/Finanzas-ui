@@ -3,7 +3,9 @@ import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import { sumMoney } from '@/lib/finance-core'
 import { suggestBudget } from '@/lib/budget-suggestions'
-import { Wallet, Plus, Pencil, Trash2, Sparkles } from 'lucide-react'
+import { planBudgetCopy } from '@/lib/budget-copy'
+import { localDateInputValue } from '@/lib/finance-core'
+import { Wallet, Plus, Pencil, Trash2, Sparkles, Copy } from 'lucide-react'
 
 const nombreMes = (month) =>
   new Date(month + '-01T12:00:00').toLocaleDateString('es-ES', {
@@ -37,7 +39,18 @@ export default function PresupuestosSection({
   gastosRegistrados,
   editarPresupuesto,
   eliminarPresupuesto,
+  copiarPresupuestos,
+  copiandoPresupuestos = false,
 }) {
+  const planCopia = planBudgetCopy(
+    presupuestos,
+    localDateInputValue().slice(0, 7),
+  )
+  const mesLargo = (month) =>
+    new Date(month + '-01T12:00:00').toLocaleDateString('es-ES', {
+      month: 'long',
+      year: 'numeric',
+    })
   // Al crear, se propone lo habitual en esa categoría los meses anteriores.
   const sugerencia = editingPresupuestoId
     ? null
@@ -227,6 +240,19 @@ export default function PresupuestosSection({
               <Plus className="h-4 w-4" />
               Nuevo presupuesto
             </button>
+            {planCopia && copiarPresupuestos && (
+              <button
+                type="button"
+                onClick={() => copiarPresupuestos(planCopia, mesLargo)}
+                disabled={copiandoPresupuestos}
+                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-sky-700/60 px-4 py-2 text-sm font-semibold text-sky-300 transition hover:bg-sky-500/10 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:ring-offset-2 focus:ring-offset-slate-950 disabled:opacity-60"
+              >
+                <Copy className="h-4 w-4" aria-hidden="true" />
+                {copiandoPresupuestos
+                  ? 'Copiando…'
+                  : `Copiar a ${mesLargo(planCopia.targetMonth)}`}
+              </button>
+            )}
           </div>
         </div>
         {presupuestos.length === 0 ? (

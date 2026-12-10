@@ -81,6 +81,16 @@ export function budgetsAtRisk(
 }
 
 /**
+ * Clave con la que se descarta el aviso de un presupuesto. Incluye el mes y el
+ * nivel: descartar «al 80 %» no oculta el aviso de «superado», y al cambiar de
+ * mes la clave cambia sola.
+ */
+export function budgetDismissKey(budget, month) {
+  const level = budget.percent >= 100 ? 'superado' : 'cerca'
+  return `presupuesto:${month}:${fold(budget.category)}:${level}`
+}
+
+/**
  * Junta en una lista todo lo que pide atención: movimientos del banco por
  * revisar, pagos vencidos o cercanos, presupuestos al límite y gastos raros.
  * El orden va de lo más urgente a lo menos.
@@ -92,6 +102,7 @@ export function buildNotificationItems({
   budgets = [],
   expenses = [],
   anomalies = [],
+  dismissedBudgets = [],
 }) {
   const items = []
   const pending = Math.max(0, Number(pendingCount) || 0)
@@ -110,13 +121,22 @@ export function buildNotificationItems({
     items.push({ id: payment.id, kind: 'payment', tone: 'danger', payment })
   }
 
-  const risky = budgetsAtRisk(budgets, expenses, String(today).slice(0, 7))
-  for (const budget of risky.filter((item) => item.percent >= 100)) {
+  const month = String(today).slice(0, 7)
+  const hidden = new Set(
+    Array.isArray(dismissedBudgets) ? dismissedBudgets : [],
+  )
+  const risky = budgetsAtRisk(budgets, expenses, month)
+    .map((budget) => ({ budget, dismissKey: budgetDismissKey(budget, month) }))
+    .filter((item) => !hidden.has(item.dismissKey))
+  for (const { budget, dismissKey } of risky.filter(
+    (item) => item.budget.percent >= 100,
+  )) {
     items.push({
       id: 'budget-' + fold(budget.category),
       kind: 'budget',
       tone: 'danger',
       budget,
+      dismissKey,
     })
   }
 
@@ -124,12 +144,15 @@ export function buildNotificationItems({
     items.push({ id: payment.id, kind: 'payment', tone: 'warning', payment })
   }
 
-  for (const budget of risky.filter((item) => item.percent < 100)) {
+  for (const { budget, dismissKey } of risky.filter(
+    (item) => item.budget.percent < 100,
+  )) {
     items.push({
       id: 'budget-' + fold(budget.category),
       kind: 'budget',
       tone: 'warning',
       budget,
+      dismissKey,
     })
   }
 
