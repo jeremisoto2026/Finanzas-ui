@@ -419,6 +419,11 @@ Un agente no puede ni debe hacer esto: apúntalos aquí según vayan apareciendo
   - GitHub → Settings → Environments: crear un entorno `production` con aprobación obligatoria y mover allí los secretos de firma `FINANZAS_PROD_*`.
   - GitHub → Actions: borrar los artefactos antiguos «preview-e2e-diagnostics» (podían contener trazas con la contraseña del usuario de prueba) y cambiar la contraseña de `PREVIEW_E2E_PASSWORD` en Supabase Preview y en el secreto.
   - Cloudflare → Workers AI: poner un límite de gasto o de uso diario a la cuenta.
+- **Segunda auditoría de seguridad (10 de diciembre de 2026) · lo que queda para el propietario:**
+  - Supabase (Preview y Producción) → Authentication → Providers → Email: activar **Secure password change**, para que cambiar la contraseña desde una sesión abierta pida volver a identificarse. **Confirm email** ya está activado (comprobado por el propietario el 10 de diciembre); debe seguir así en los dos proyectos.
+  - Borrar la cuenta ya solo acepta como «inicio de sesión reciente» la contraseña, Google, un código o enlace por correo, SSO o web3. Un segundo factor (TOTP), un enlace de recuperación o un cambio de correo ya no valen.
+  - Probar en el móvil el bloqueo de la app: activarlo, pulsar *Desactivar el bloqueo* y, con el aviso abierto, pulsar Inicio. Al volver a Finanzas debe pedir huella o PIN.
+  - Al pasar a producción: aplicar la migración `20261210100000_push_delivery_fairness.sql` **antes** de desplegar `send-reminders`, porque la función nueva llama a `next_push_delivery_batch`. La migración deja como mucho 10 dispositivos por persona y canal y borra los sobrantes más antiguos.
 
 ### Normas que siguen vigentes
 

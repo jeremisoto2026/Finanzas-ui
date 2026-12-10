@@ -20,8 +20,10 @@ import com.getcapacitor.BridgeActivity
 
 class MainActivity : BridgeActivity() {
     private var appLockAuthenticated = false
-    /** Also set by AppLockPlugin while its own confirmation prompt is open. */
-    internal var appLockPromptShowing = false
+    private var appLockPromptShowing = false
+    /** Set by AppLockPlugin while the owner confirms switching the lock off. */
+    private var ownerConfirmPromptShowing = false
+    private var stoppedDuringOwnerConfirm = false
     private var appLockCover: View? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -59,7 +61,30 @@ class MainActivity : BridgeActivity() {
         super.onPause()
     }
 
-    private fun updateRecentsPrivacy(lockEnabled: Boolean) {
+    internal fun ownerConfirmStarted() {
+        ownerConfirmPromptShowing = true
+        stoppedDuringOwnerConfirm = false
+    }
+
+    /**
+     * The device-credential screen also stops this activity, so leaving Finanzas while the
+     * "switch the lock off" prompt is open is only known here. If the lock is still on
+     * afterwards, the app must be unlocked again instead of staying open.
+     */
+    internal fun ownerConfirmFinished(lockDisabled: Boolean) {
+        ownerConfirmPromptShowing = false
+        val leftTheApp = stoppedDuringOwnerConfirm
+        stoppedDuringOwnerConfirm = false
+        updateRecentsPrivacy(AppLockStore.isEnabled(this))
+        if (!lockDisabled && leftTheApp) {
+            appLockAuthenticated = false
+            if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+                enforceAppLock()
+            }
+        }
+    }
+
+    internal fun updateRecentsPrivacy(lockEnabled: Boolean) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             setRecentsScreenshotEnabled(!lockEnabled)
         }
@@ -68,7 +93,8 @@ class MainActivity : BridgeActivity() {
     override fun onStop() {
         // Require authentication again whenever Finanzas leaves the foreground.
         // Do not reset while Android's biometric / device-credential prompt is open.
-        if (!appLockPromptShowing) appLockAuthenticated = false
+        if (ownerConfirmPromptShowing) stoppedDuringOwnerConfirm = true
+        if (!appLockPromptShowing && !ownerConfirmPromptShowing) appLockAuthenticated = false
         super.onStop()
     }
 

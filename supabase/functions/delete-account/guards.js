@@ -21,6 +21,11 @@ function decodeClaims(token) {
   return JSON.parse(atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '=')))
 }
 
+// Only real sign-ins count. A second factor (totp, phone, webauthn), a recovery or invite
+// link, an email change or a refresh can be produced from an existing session, so a
+// stolen session must not be able to use them to look "recent".
+const SIGN_IN_METHODS = new Set(['password', 'oauth', 'otp', 'magiclink', 'sso/saml', 'web3'])
+
 /**
  * Returns when the person last proved who they are (password, Google, magic link…), in
  * seconds. Supabase records each sign-in in the `amr` claim with its own timestamp, and a
@@ -32,7 +37,7 @@ export function getTokenAuthTime(token) {
     const claims = decodeClaims(token)
     const methods = Array.isArray(claims?.amr) ? claims.amr : []
     const timestamps = methods
-      .filter((entry) => entry && entry.method !== 'token_refresh' && entry.method !== 'anonymous')
+      .filter((entry) => entry && SIGN_IN_METHODS.has(entry.method))
       .map((entry) => Number(entry.timestamp))
       .filter((value) => Number.isFinite(value) && value > 0)
     return timestamps.length ? Math.max(...timestamps) : null

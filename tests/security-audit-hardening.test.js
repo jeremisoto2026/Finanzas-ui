@@ -88,3 +88,33 @@ test('Los comodines CORS de las Edge Functions tampoco abarcan subdominios anida
   const cors = read('supabase/functions/_shared/cors.ts')
   assert.ok(cors.includes('.replace(/\\*/g, "[^/.]+")'))
 })
+
+const pushMigration = read('supabase/migrations/20261210100000_push_delivery_fairness.sql')
+const pushSender = read('supabase/functions/send-reminders/index.ts')
+
+test('cada persona conserva como mucho 10 dispositivos por canal', () => {
+  for (const table of ['fcm_push_tokens', 'push_subscriptions']) {
+    assert.ok(pushMigration.includes('after insert or update of user_id, updated_at on public.' + table))
+    assert.match(pushMigration, new RegExp('delete from public[.]' + table + '[^]*?offset 10'))
+  }
+  assert.match(pushMigration, /revoke all on function private\.trim_fcm_push_tokens\(\) from public, anon, authenticated/)
+  assert.match(pushMigration, /revoke all on function private\.trim_push_subscriptions\(\) from public, anon, authenticated/)
+})
+
+test('la tanda de envío se reparte por persona antes de cortarse y solo la usa el servidor', () => {
+  assert.match(pushMigration, /row_number\(\) over \(partition by n\.user_id/)
+  assert.match(pushMigration, /order by ranked\.position, ranked\.created_at/)
+  assert.match(pushMigration, /security invoker/)
+  assert.match(pushMigration, /revoke all on function public\.next_push_delivery_batch\(timestamptz, integer, integer\) from public, anon, authenticated/)
+  assert.match(pushMigration, /grant execute on function public\.next_push_delivery_batch\(timestamptz, integer, integer\) to service_role/)
+  assert.match(pushSender, /rpc\('next_push_delivery_batch'/)
+  assert.doesNotMatch(pushSender, /\.in\('user_id', usersWithDevice\)/)
+})
+
+test('los avisos de vencimiento y los dispositivos por persona tienen tope, y FCM no puede colgar la tanda', () => {
+  assert.match(pushSender, /const MAX_DUE_REMINDERS_PER_USER = 10/)
+  assert.equal(pushSender.match(/if \(dueReminders >= MAX_DUE_REMINDERS_PER_USER\) break/g)?.length, 2)
+  assert.equal(pushSender.match(/if \(list\.length >= MAX_DEVICES_PER_USER\) continue/g)?.length, 2)
+  assert.equal(pushSender.match(/signal: AbortSignal\.timeout\(PUSH_REQUEST_TIMEOUT_MS\)/g)?.length, 2)
+  assert.match(pushSender, /statusCode === 400 && fcmErrorCode === 'INVALID_ARGUMENT'/)
+})

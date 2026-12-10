@@ -71,6 +71,10 @@ class AppLockPlugin : Plugin() {
         }
 
         AppLockStore.setEnabled(getContext(), enabled)
+        // Hide the Recents thumbnail as soon as the lock is on, not only on the next resume.
+        (getActivity() as? MainActivity)?.let { main ->
+            main.runOnUiThread { main.updateRecentsPrivacy(enabled) }
+        }
         resolveEnabled(call, enabled)
     }
 
@@ -87,19 +91,19 @@ class AppLockPlugin : Plugin() {
             ?: return call.reject("No se pudo confirmar tu identidad para desactivar el bloqueo.")
         activity.runOnUiThread {
             val main = activity as? MainActivity
-            main?.appLockPromptShowing = true
+            main?.ownerConfirmStarted()
             val prompt = BiometricPrompt(
                 activity,
                 ContextCompat.getMainExecutor(activity),
                 object : BiometricPrompt.AuthenticationCallback() {
                     override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                        main?.appLockPromptShowing = false
                         AppLockStore.setEnabled(getContext(), false)
+                        main?.ownerConfirmFinished(lockDisabled = true)
                         resolveEnabled(call, false)
                     }
 
                     override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                        main?.appLockPromptShowing = false
+                        main?.ownerConfirmFinished(lockDisabled = false)
                         call.reject("Confirma tu identidad para desactivar el bloqueo.")
                     }
                 },
@@ -112,7 +116,7 @@ class AppLockPlugin : Plugin() {
             try {
                 prompt.authenticate(info)
             } catch (_: Exception) {
-                main?.appLockPromptShowing = false
+                main?.ownerConfirmFinished(lockDisabled = false)
                 call.reject("No se pudo confirmar tu identidad para desactivar el bloqueo.")
             }
         }

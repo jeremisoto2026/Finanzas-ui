@@ -65,6 +65,19 @@ test('la hora de autenticación sale del último inicio de sesión real (amr), n
   assert.equal(getTokenAuthTime('no-es-un-token'), null)
 })
 
+test('un segundo factor, un enlace de recuperación o un cambio de correo no cuentan como inicio de sesión reciente', () => {
+  const now = 1_800_000_000
+  const oldSignIn = { method: 'password', timestamp: now - 7200 }
+  for (const method of ['totp', 'mfa/phone', 'mfa/webauthn', 'recovery', 'invite', 'email_change', 'email/signup', 'token_refresh', 'anonymous', 'inventado']) {
+    const token = fakeToken({ amr: [{ method, timestamp: now - 10 }, oldSignIn] })
+    assert.equal(getTokenAuthTime(token), now - 7200, method)
+    assert.equal(hasRecentAuthentication(getTokenAuthTime(token), now), false, method)
+  }
+  for (const method of ['password', 'oauth', 'otp', 'magiclink', 'sso/saml', 'web3']) {
+    assert.equal(getTokenAuthTime(fakeToken({ amr: [{ method, timestamp: now - 10 }] })), now - 10, method)
+  }
+})
+
 test('la eliminación exige frase exacta y correo de la cuenta sin distinguir mayúsculas', () => {
   const valid = { confirmationPhrase: 'ELIMINAR MI CUENTA', confirmationEmail: ' Persona@Example.com ', userEmail: 'persona@example.com' }
   assert.equal(hasValidDeletionConfirmation(valid), true)
