@@ -1,5 +1,6 @@
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import FinanceSelect from '@/components/ui/FinanceSelect'
+import QuickEntryBox from '@/components/gastos/QuickEntryBox'
 import { LoaderCircle, Save, Trash2, X } from 'lucide-react'
 
 export default function IncomeFormDialog({
@@ -70,6 +71,16 @@ export default function IncomeFormDialog({
                 <X className="h-5 w-5" />
               </button>
             </div>
+            {!editingIngresoId && (
+              <QuickEntryBox
+                kind="income"
+                accounts={cuentasUsuario}
+                categories={categoriasDisponibles}
+                onApply={(fields) =>
+                  setNuevoIngreso((current) => ({ ...current, ...fields }))
+                }
+              />
+            )}
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <label className="text-sm font-medium text-slate-300 md:col-span-2">
                 Concepto

@@ -73,3 +73,29 @@ test('las etiquetas con # se conservan en cada gasto', () => {
     ],
   )
 })
+
+const incomeContext = {
+  ...context,
+  kind: 'income',
+  categories: ['Nómina', 'Propinas', 'Ventas', 'Reembolsos y devoluciones'],
+}
+
+test('en ingresos se eligen categorías de ingreso', () => {
+  const [nomina] = parseQuickEntries('1.200 € nómina en BBVA', incomeContext)
+  assert.equal(nomina.monto, 1200)
+  assert.equal(nomina.categoria, 'Nómina')
+  assert.equal(nomina.cuentaId, 'bbva')
+
+  const [propina] = parseQuickEntries('ayer 50 de propina', incomeContext)
+  assert.equal(propina.monto, 50)
+  assert.equal(propina.fecha, '2026-12-08')
+  assert.equal(propina.categoria, 'Propinas')
+
+  const [venta] = parseQuickEntries('35 € venta en Wallapop', incomeContext)
+  assert.equal(venta.categoria, 'Ventas')
+})
+
+test('un ingreso no toma categorías de gasto por el comercio', () => {
+  const [entry] = parseQuickEntries('20 € devolución Mercadona', incomeContext)
+  assert.equal(entry.categoria, 'Reembolsos y devoluciones')
+})
