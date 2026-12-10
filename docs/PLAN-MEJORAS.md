@@ -419,9 +419,6 @@ Un agente no puede ni debe hacer esto: apúntalos aquí según vayan apareciendo
   - GitHub → Settings → Environments: crear un entorno `production` con aprobación obligatoria y mover allí los secretos de firma `FINANZAS_PROD_*`.
   - GitHub → Actions: borrar los artefactos antiguos «preview-e2e-diagnostics» (podían contener trazas con la contraseña del usuario de prueba) y cambiar la contraseña de `PREVIEW_E2E_PASSWORD` en Supabase Preview y en el secreto.
   - Cloudflare → Workers AI: poner un límite de gasto o de uso diario a la cuenta.
-- **Segunda auditoría de seguridad (10 de diciembre de 2026) · lo que queda para el propietario:**
-  - Al pasar a producción: aplicar la migración `20261210100000_push_delivery_fairness.sql` **antes** de desplegar `send-reminders`, porque la función nueva llama a `next_push_delivery_batch`. La migración deja como mucho 10 dispositivos por persona y canal y borra los sobrantes más antiguos.
-
 ### Normas que siguen vigentes
 
 - **CORS de las Edge Functions:** en la web, los gastos se guardan llamando directamente a `finance-management-write`, así que el secreto `CORS_ALLOWED_ORIGINS` de cada proyecto de Supabase debe incluir las direcciones de esa web. Preview (9 de diciembre de 2026): `https://finanzas-ui-preview.vercel.app,https://finanzas-*-jeremis-projects-53da5f18.vercel.app,capacitor://localhost,https://localhost,http://localhost:5173,http://localhost:4173`. Si se cambia de dominio, actualizarlo con `npx.cmd -y supabase secrets set ...`.
@@ -432,6 +429,11 @@ Un agente no puede ni debe hacer esto: apúntalos aquí según vayan apareciendo
 - Fusionar en `main` publica en producción (Vercel y la APK de producción). Requiere el OK expreso del propietario.
 
 ### Hecho
+
+- **10 de diciembre de 2026 · Paso a producción de la 1.0.59 (PR #106):**
+  - Aplicadas en Producción las migraciones `security_audit_hardening`, `transaction_tags` y `push_delivery_fairness` (no borraron ninguna fila; 110 movimientos intactos).
+  - Desplegadas en Producción `finance-management-write`, `finance-dashboard-read`, `notification-capture-sync`, `delete-account` y `send-reminders` con `verify_jwt = false`, igual que Preview; cada función valida la sesión por su cuenta.
+  - Web de producción publicada en Vercel y APK de producción 1.0.59 (código 60) generada en el run 48583876610. Recordatorios automáticos respondiendo 200.
 
 - **Segunda auditoría de seguridad (10 de diciembre de 2026) · comprobado por el propietario:**
   - **Secure password change** activado en Supabase Preview y Producción. **Confirm email** sigue activado. *Require current password when updating* se deja desactivado.
