@@ -420,9 +420,6 @@ Un agente no puede ni debe hacer esto: apúntalos aquí según vayan apareciendo
   - GitHub → Actions: borrar los artefactos antiguos «preview-e2e-diagnostics» (podían contener trazas con la contraseña del usuario de prueba) y cambiar la contraseña de `PREVIEW_E2E_PASSWORD` en Supabase Preview y en el secreto.
   - Cloudflare → Workers AI: poner un límite de gasto o de uso diario a la cuenta.
 - **Segunda auditoría de seguridad (10 de diciembre de 2026) · lo que queda para el propietario:**
-  - Supabase (Preview y Producción) → Authentication → Providers → Email: activar **Secure password change**, para que cambiar la contraseña desde una sesión abierta pida volver a identificarse. **Confirm email** ya está activado (comprobado por el propietario el 10 de diciembre); debe seguir así en los dos proyectos.
-  - Borrar la cuenta ya solo acepta como «inicio de sesión reciente» la contraseña, Google, un código o enlace por correo, SSO o web3. Un segundo factor (TOTP), un enlace de recuperación o un cambio de correo ya no valen.
-  - Probar en el móvil el bloqueo de la app: activarlo, pulsar *Desactivar el bloqueo* y, con el aviso abierto, pulsar Inicio. Al volver a Finanzas debe pedir huella o PIN.
   - Al pasar a producción: aplicar la migración `20261210100000_push_delivery_fairness.sql` **antes** de desplegar `send-reminders`, porque la función nueva llama a `next_push_delivery_batch`. La migración deja como mucho 10 dispositivos por persona y canal y borra los sobrantes más antiguos.
 
 ### Normas que siguen vigentes
@@ -435,6 +432,13 @@ Un agente no puede ni debe hacer esto: apúntalos aquí según vayan apareciendo
 - Fusionar en `main` publica en producción (Vercel y la APK de producción). Requiere el OK expreso del propietario.
 
 ### Hecho
+
+- **Segunda auditoría de seguridad (10 de diciembre de 2026) · comprobado por el propietario:**
+  - **Secure password change** activado en Supabase Preview y Producción. **Confirm email** sigue activado. *Require current password when updating* se deja desactivado.
+  - Bloqueo de la app probado en el móvil con la APK Preview (run 48546952575): al salir con el aviso de *Desactivar el bloqueo* abierto, al volver pide huella o PIN.
+  - Web Preview: crear y liberar reservas y dictar gastos en Chrome funcionan.
+  - Decisión: sin consentimiento de IA, el móvil **no** envía el texto de los avisos al servidor (opción A, más privada).
+  - Borrar la cuenta ya solo acepta como «inicio de sesión reciente» la contraseña, Google, un código o enlace por correo, SSO o web3.
 
 - **Auditoría de seguridad (9 de diciembre de 2026):** corregidos los 10 hallazgos y las mejoras de endurecimiento (cuota de IA por llamada, límites de búsquedas de comercios y de borrado de cuenta, suscripciones push solo a servicios conocidos, caché y push borrados al cerrar sesión, recientes y widget ocultos con el bloqueo, desactivar el bloqueo pide huella, nonce de Google, errores genéricos, clave de Gemini en cabecera, acciones de GitHub fijadas por SHA y secretos limitados al paso que los usa).
 
