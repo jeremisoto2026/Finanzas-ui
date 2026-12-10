@@ -18,6 +18,29 @@ data class LocalIncomeCandidate(
     val rawNotificationText: String = ""
 )
 
+/**
+ * Some bank apps reuse the same Android notification id for every movement, so
+ * the notification key alone does not identify a notice. A key match only counts
+ * as a repost when the amount and the text are also the same.
+ */
+internal fun isSameIncomeNotice(
+    item: LocalIncomeCandidate,
+    sourceApp: String,
+    amountCents: Long?,
+    occurredAtMillis: Long,
+    notificationKey: String?,
+    redactedText: String,
+    duplicateWindowMs: Long
+): Boolean {
+    if (item.source.sourceApp != sourceApp || item.amountCents != amountCents) return false
+    val sameKeyAndText = !notificationKey.isNullOrBlank() &&
+        item.notificationKey == notificationKey &&
+        item.rawNotificationText == redactedText
+    val arrivedAgainImmediately =
+        kotlin.math.abs(item.occurredAtMillis - occurredAtMillis) <= duplicateWindowMs
+    return sameKeyAndText || arrivedAgainImmediately
+}
+
 class IncomeCaptureStore(context: Context) {
     private val redactPeople = NotificationPrivacySettingsStore(context).shouldRedactPeople()
     private val encrypted = EncryptedPreferences(
@@ -36,11 +59,12 @@ class IncomeCaptureStore(context: Context) {
         candidateId: String = UUID.randomUUID().toString()
     ): Boolean {
         val items = readAll().toMutableList()
+        val redactedText = NotificationRedactor.redact(rawNotificationText, redactPeople)
         val duplicate = items.any { item ->
-            item.source.sourceApp == source.sourceApp &&
-                ((!notificationKey.isNullOrBlank() && item.notificationKey == notificationKey) ||
-                    (item.amountCents == classification.amountCents &&
-                        kotlin.math.abs(item.occurredAtMillis - occurredAtMillis) <= DUPLICATE_WINDOW_MS))
+            isSameIncomeNotice(
+                item, source.sourceApp, classification.amountCents,
+                occurredAtMillis, notificationKey, redactedText, DUPLICATE_WINDOW_MS
+            )
         }
         if (duplicate) return false
 
@@ -54,7 +78,7 @@ class IncomeCaptureStore(context: Context) {
             notificationKey = notificationKey,
             suggestedCategory = classification.suggestedCategory,
             classificationConfidence = classification.classificationConfidence.coerceIn(0.0, 1.0),
-            rawNotificationText = NotificationRedactor.redact(rawNotificationText, redactPeople)
+            rawNotificationText = redactedText
         ))
         persist(items)
         return true
