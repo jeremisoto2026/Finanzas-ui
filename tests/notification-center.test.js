@@ -96,3 +96,33 @@ test('sin nada pendiente no hay avisos', () => {
   assert.deepEqual(items, [])
   assert.equal(notificationBadgeCount(items), 0)
 })
+
+test('un aviso de presupuesto descartado se oculta solo en su nivel y su mes', () => {
+  const budgets = [{ month: '2026-12', category: 'JEREMI', amount: 100 }]
+  const over = [{ fecha: '2026-12-05', categoria: 'JEREMI', monto: 111.7 }]
+  const near = [{ fecha: '2026-12-05', categoria: 'JEREMI', monto: 85 }]
+  const base = { today: '2026-12-10', budgets }
+
+  const visible = buildNotificationItems({ ...base, expenses: over })
+  const item = visible.find((entry) => entry.kind === 'budget')
+  assert.equal(item.dismissKey, 'presupuesto:2026-12:jeremi:superado')
+
+  const hidden = buildNotificationItems({
+    ...base,
+    expenses: over,
+    dismissedBudgets: [item.dismissKey],
+  })
+  assert.equal(hidden.filter((entry) => entry.kind === 'budget').length, 0)
+  assert.equal(notificationBadgeCount(hidden), 0)
+
+  // Descartar el aviso del 80 % no oculta el de presupuesto superado.
+  const nearKey = buildNotificationItems({ ...base, expenses: near }).find(
+    (entry) => entry.kind === 'budget',
+  ).dismissKey
+  const stillOver = buildNotificationItems({
+    ...base,
+    expenses: over,
+    dismissedBudgets: [nearKey],
+  })
+  assert.equal(stillOver.filter((entry) => entry.kind === 'budget').length, 1)
+})

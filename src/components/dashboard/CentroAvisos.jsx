@@ -126,6 +126,9 @@ export default function CentroAvisos({ pendingCount = 0, onNavigate }) {
   const [open, setOpen] = useState(false)
   const pendingTarget = useRef(null)
   const [dismissed] = useDismissedIds('finanzas:avisos-gastos')
+  const [dismissedBudgets, dismissBudget] = useDismissedIds(
+    'finanzas:avisos-presupuestos',
+  )
 
   const fixedQuery = useQuery(listQuery('/api/pagos-fijos'))
   const installmentsQuery = useQuery(listQuery('/api/compras-cuotas'))
@@ -161,10 +164,12 @@ export default function CentroAvisos({ pendingCount = 0, onNavigate }) {
       budgets: budgetsQuery.data || [],
       expenses,
       anomalies: detectSpendingAnomalies(expenses, { today, dismissed }),
+      dismissedBudgets,
     })
   }, [
     budgetsQuery.data,
     dismissed,
+    dismissedBudgets,
     expenses,
     fixedQuery.data,
     installmentsQuery.data,
@@ -308,14 +313,14 @@ export default function CentroAvisos({ pendingCount = 0, onNavigate }) {
                       return (
                         <li
                           key={item.id}
-                          className={
+                          className={`flex items-center ${
                             index ? 'border-t border-white/[0.06]' : ''
-                          }
+                          }`}
                         >
                           <button
                             type="button"
                             onClick={() => go(item, target)}
-                            className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-white/[0.03]"
+                            className="flex min-h-14 min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-white/[0.03]"
                           >
                             <span
                               className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${TONES[item.tone]}`}
@@ -330,11 +335,23 @@ export default function CentroAvisos({ pendingCount = 0, onNavigate }) {
                                 {detail}
                               </span>
                             </span>
-                            <ChevronRight
-                              className="h-4 w-4 shrink-0 text-slate-500"
-                              aria-hidden="true"
-                            />
+                            {!item.dismissKey && (
+                              <ChevronRight
+                                className="h-4 w-4 shrink-0 text-slate-500"
+                                aria-hidden="true"
+                              />
+                            )}
                           </button>
+                          {item.dismissKey && (
+                            <button
+                              type="button"
+                              onClick={() => dismissBudget(item.dismissKey)}
+                              aria-label={`Entendido: ocultar «${title}» hasta fin de mes`}
+                              className="mr-3 inline-flex min-h-11 shrink-0 items-center rounded-xl px-3 text-xs font-semibold text-emerald-400 transition-colors hover:bg-white/[0.04] hover:text-emerald-300"
+                            >
+                              Entendido
+                            </button>
+                          )}
                         </li>
                       )
                     })}

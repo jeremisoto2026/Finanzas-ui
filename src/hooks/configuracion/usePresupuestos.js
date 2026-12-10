@@ -99,6 +99,50 @@ export function usePresupuestos({ confirm, setError, categoriasDisponibles }) {
     }
   }
 
+  const [copiandoPresupuestos, setCopiandoPresupuestos] = useState(false)
+  const copiandoRef = useRef(false)
+
+  /** Crea en el mes de destino los presupuestos del mes de origen (plan de budget-copy). */
+  const copiarPresupuestos = async (plan, describirMes) => {
+    if (!plan?.items?.length || copiandoRef.current) return
+    const approved = await confirm({
+      title: `¿Copiar presupuestos a ${describirMes(plan.targetMonth)}?`,
+      description: `Se crearán ${plan.items.length} ${plan.items.length === 1 ? 'presupuesto' : 'presupuestos'} en ${describirMes(plan.targetMonth)} con los mismos importes que en ${describirMes(plan.sourceMonth)}. Podrás cambiarlos o borrarlos después.`,
+      confirmLabel: 'Copiar presupuestos',
+    })
+    if (!approved) return
+    copiandoRef.current = true
+    setCopiandoPresupuestos(true)
+    setError(null)
+    const creados = []
+    try {
+      for (const item of plan.items) {
+        const response = await apiFetch('/api/presupuestos', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(item),
+        })
+        const result = await response.json()
+        if (!response.ok)
+          throw new Error(
+            result.error || 'No se pudieron copiar todos los presupuestos.',
+          )
+        creados.push(result)
+      }
+    } catch (err) {
+      setError(
+        (err.message || 'No se pudieron copiar todos los presupuestos.') +
+          (creados.length
+            ? ` Se copiaron ${creados.length} de ${plan.items.length}.`
+            : ''),
+      )
+    } finally {
+      if (creados.length) setPresupuestos((current) => [...current, ...creados])
+      copiandoRef.current = false
+      setCopiandoPresupuestos(false)
+    }
+  }
+
   const eliminarPresupuesto = async (item) => {
     const approved = await confirm({
       title: '¿Eliminar este presupuesto?',
@@ -135,5 +179,7 @@ export function usePresupuestos({ confirm, setError, categoriasDisponibles }) {
     editarPresupuesto,
     guardarPresupuesto,
     eliminarPresupuesto,
+    copiarPresupuestos,
+    copiandoPresupuestos,
   }
 }
