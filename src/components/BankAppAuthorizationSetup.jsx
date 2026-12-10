@@ -318,9 +318,11 @@ export default function BankAppAuthorizationSetup({
               {selectedPackages.length} seleccionadas
             </span>
           </div>
-          <label className="mt-3 flex items-center gap-2 rounded-xl border border-white/10 bg-slate-950 px-3 py-2.5">
-            <Search className="h-4 w-4 text-slate-400" />
+          <label className="mt-3 flex items-center gap-2 rounded-xl border border-white/10 bg-slate-950 px-3 py-2.5 focus-within:border-emerald-500">
+            <span className="sr-only">Buscar banco o aplicación</span>
+            <Search className="h-4 w-4 text-slate-400" aria-hidden="true" />
             <input
+              type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Buscar banco o aplicación…"
