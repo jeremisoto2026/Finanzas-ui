@@ -446,34 +446,6 @@ Deno.serve(async (request) => {
       .lt('created_at', pendingSince)
     if (expireError) throw expireError
 
-    // Only people with at least one registered device compete for the delivery batch, and
-    // each person gets a fair share of it, so nobody's backlog can delay everyone else.
-    const canUseWebPush = Boolean(config.vapid_public_key && config.vapid_private_key)
-    let subscriptions: Array<{ id: string; user_id: string; endpoint: string; p256dh: string; auth: string }> = []
-    if (canUseWebPush) {
-      webpush.setVapidDetails(
-        'https://finanzas-ui-seven.vercel.app',
-        config.vapid_public_key,
-        config.vapid_private_key,
-      )
-      const { data, error } = await supabase
-        .from('push_subscriptions')
-        .select('id, user_id, endpoint, p256dh, auth')
-        .order('updated_at', { ascending: false })
-      if (error) throw error
-      subscriptions = []
-      for (const row of data || []) {
-        if (isKnownPushEndpoint(row.endpoint)) subscriptions.push(row)
-        else await supabase.from('push_subscriptions').delete().eq('id', row.id)
-      }
-    }
-
-    const { data: fcmRows, error: fcmError } = await supabase
-      .from('fcm_push_tokens')
-      .select('id, user_id, token')
-      .order('updated_at', { ascending: false })
-    if (fcmError) throw fcmError
-
     // The database shares the batch out per person before cutting it (round robin), so a
     // backlog of old notices from one account never pushes everyone else's out.
     const { data: pendingRows, error: pendingError } = await supabase.rpc('next_push_delivery_batch', {
@@ -483,6 +455,41 @@ Deno.serve(async (request) => {
     })
     if (pendingError) throw pendingError
     const pending: Array<{ id: string; user_id: string; reminder_key: string; source_type: string; title: string; body: string; due_on: string; amount: number; currency_code: string }> = pendingRows || []
+    // Only the devices of the people in this batch (at most DELIVERY_BATCH_SIZE of them, each
+    // capped at 10 devices per channel), so the read never hits the API row limit.
+    const pendingUserIds = [...new Set(pending.map((row) => row.user_id))]
+
+    const canUseWebPush = Boolean(config.vapid_public_key && config.vapid_private_key)
+    let subscriptions: Array<{ id: string; user_id: string; endpoint: string; p256dh: string; auth: string }> = []
+    if (canUseWebPush && pendingUserIds.length > 0) {
+      webpush.setVapidDetails(
+        'https://finanzas-ui-seven.vercel.app',
+        config.vapid_public_key,
+        config.vapid_private_key,
+      )
+      const { data, error } = await supabase
+        .from('push_subscriptions')
+        .select('id, user_id, endpoint, p256dh, auth')
+        .in('user_id', pendingUserIds)
+        .order('updated_at', { ascending: false })
+      if (error) throw error
+      subscriptions = []
+      for (const row of data || []) {
+        if (isKnownPushEndpoint(row.endpoint)) subscriptions.push(row)
+        else await supabase.from('push_subscriptions').delete().eq('id', row.id)
+      }
+    }
+
+    let fcmRows: Array<{ id: string; user_id: string; token: string }> = []
+    if (pendingUserIds.length > 0) {
+      const { data, error: fcmError } = await supabase
+        .from('fcm_push_tokens')
+        .select('id, user_id, token')
+        .in('user_id', pendingUserIds)
+        .order('updated_at', { ascending: false })
+      if (fcmError) throw fcmError
+      fcmRows = data || []
+    }
 
     let sent = 0
     let failed = 0

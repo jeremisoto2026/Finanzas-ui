@@ -7,6 +7,7 @@ import {
   merchantKeyFromName,
   normalizeOsmResult,
 } from './merchant-classifier.js'
+import { legacyMerchantKeyFromName } from './merchant-normalizer.js'
 import {
   canPairPaymentNotifications,
   parsePaymentNotification,
@@ -124,20 +125,25 @@ async function searchOpenStreetMap(query, fetchImpl) {
   return Array.isArray(data) ? data : []
 }
 
-async function readMerchantRule(supabase, userId, merchantKey) {
-  const { data, error } = await supabase
+async function readMerchantRule(supabase, userId, merchantKey, legacyKey) {
+  const keys = [...new Set([merchantKey, legacyKey].filter(Boolean))]
+  const { data: rows, error } = await supabase
     .from('merchant_category_rules')
     .select(
       'id, merchant_name, merchant_key, confidence, source, categories(name)',
     )
     .eq('user_id', userId)
-    .eq('merchant_key', merchantKey)
-    .maybeSingle()
+    .in('merchant_key', keys)
 
   if (error) {
     if (isMissingTable(error)) return { available: false, rule: null }
     throw error
   }
+  // The current key wins; a rule saved with the pre-1.0.59 key is the fallback.
+  const data =
+    (rows || []).find((row) => row.merchant_key === merchantKey) ||
+    (rows || [])[0] ||
+    null
 
   return {
     available: true,
@@ -209,7 +215,8 @@ async function lookupMerchant({ method, body, supabase, userId, fetchImpl }) {
 
   const merchantName = String(body?.merchant || '').trim()
   const queryName = cleanMerchantSearchTerm(merchantName)
-  const merchantKey = merchantKeyFromName(merchantName)
+  const legacyKey = legacyMerchantKeyFromName(merchantName)
+  const merchantKey = merchantKeyFromName(merchantName) || legacyKey
   if (merchantName.length < 2 || !queryName || !merchantKey) {
     return reply(400, { error: 'Escribe el nombre del establecimiento.' })
   }
@@ -223,7 +230,12 @@ async function lookupMerchant({ method, body, supabase, userId, fetchImpl }) {
   }
 
   const categories = await getExpenseCategories(supabase, userId)
-  const ruleState = await readMerchantRule(supabase, userId, merchantKey)
+  const ruleState = await readMerchantRule(
+    supabase,
+    userId,
+    merchantKey,
+    legacyKey,
+  )
   if (ruleState.rule) {
     return reply(200, {
       merchantName,
@@ -351,7 +363,8 @@ async function merchantRules({ method, body, supabase, userId }) {
   if (method === 'POST') {
     const merchantName = String(body?.merchantName || '').trim()
     const categoryName = String(body?.category || '').trim()
-    const merchantKey = merchantKeyFromName(merchantName)
+    const legacyKey = legacyMerchantKeyFromName(merchantName)
+    const merchantKey = merchantKeyFromName(merchantName) || legacyKey
 
     if (merchantName.length < 2 || merchantName.length > 160 || !merchantKey) {
       return reply(400, {
@@ -402,6 +415,15 @@ async function merchantRules({ method, body, supabase, userId }) {
         })
       }
       throw error
+    }
+    // Saving again replaces a copy kept under the pre-1.0.59 key instead of duplicating it.
+    if (legacyKey && legacyKey !== merchantKey) {
+      const { error: legacyError } = await supabase
+        .from('merchant_category_rules')
+        .delete()
+        .eq('user_id', userId)
+        .eq('merchant_key', legacyKey)
+      if (legacyError) throw legacyError
     }
     return reply(200, { available: true, rule: mapRule(data, category.name) })
   }

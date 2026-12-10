@@ -85,7 +85,7 @@ test('merchant-lookup usa la regla guardada sin consultar OpenStreetMap', async 
   let fetched = false
   const supabase = createSupabaseDouble({
     categories: { data: [{ name: 'Alimentación' }], error: null },
-    'merchant_category_rules.maybeSingle': { data: ruleRow, error: null },
+    merchant_category_rules: { data: [ruleRow], error: null },
   })
   const result = await handleMerchantResourceRequest({
     resource: 'merchant-lookup', method: 'POST', body: { merchant: 'Mercadona' }, supabase, userId: 'u1',
@@ -95,6 +95,27 @@ test('merchant-lookup usa la regla guardada sin consultar OpenStreetMap', async 
   assert.equal(result.body.source, 'saved-rule')
   assert.equal(result.body.suggestion.category, 'Alimentación')
   assert.equal(fetched, false)
+})
+
+test('una regla guardada con la clave antigua de la web se sigue encontrando', async () => {
+  const legacyRow = { ...ruleRow, merchant_name: 'Coca-Cola', merchant_key: 'COCA-COLA' }
+  const supabase = createSupabaseDouble({
+    categories: { data: [{ name: 'Alimentación' }], error: null },
+    merchant_category_rules: { data: [legacyRow], error: null },
+  })
+  const result = await handleMerchantResourceRequest({
+    resource: 'merchant-lookup', method: 'POST', body: { merchant: 'Coca-Cola' }, supabase, userId: 'u1',
+    fetchImpl: async () => { throw new Error('no debería llamarse') },
+  })
+  assert.equal(result.body.source, 'saved-rule')
+  const lookup = supabase.calls.find((call) => call.table === 'merchant_category_rules')
+  assert.deepEqual(lookup.steps.find((step) => step[0] === 'in'), ['in', 'merchant_key', ['COCACOLA', 'COCA-COLA']])
+})
+
+test('el comercio «Google» ya no se queda sin clave', async () => {
+  const supabase = createSupabaseDouble({ 'categories.maybeSingle': { data: { id: 'cat-1', name: 'Ocio' }, error: null }, 'merchant_category_rules.single': { data: ruleRow, error: null } })
+  const result = await handleMerchantResourceRequest({ resource: 'merchant-rules', method: 'POST', body: { merchantName: 'Google', category: 'Ocio' }, supabase, userId: 'u1' })
+  assert.equal(result.status, 200)
 })
 
 test('métodos no admitidos devuelven 405 con la cabecera Allow y recursos ajenos devuelven null', async () => {

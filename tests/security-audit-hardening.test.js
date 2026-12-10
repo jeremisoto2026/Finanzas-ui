@@ -118,3 +118,9 @@ test('los avisos de vencimiento y los dispositivos por persona tienen tope, y FC
   assert.equal(pushSender.match(/signal: AbortSignal\.timeout\(PUSH_REQUEST_TIMEOUT_MS\)/g)?.length, 2)
   assert.match(pushSender, /statusCode === 400 && fcmErrorCode === 'INVALID_ARGUMENT'/)
 })
+
+test('la web puede usar su propio micrófono para dictar, pero nadie más', () => {
+  const vercel = read('vercel.json')
+  assert.ok(vercel.includes('microphone=(self)'))
+  assert.ok(vercel.includes('camera=()'))
+})

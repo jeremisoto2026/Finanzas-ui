@@ -539,6 +539,11 @@ Deno.serve(async (req: Request) => {
       String(rule.merchant_key || ""),
       rule,
     ]))
+    // Rules saved on the web before 1.0.59 used another key; also find them by their name.
+    for (const rule of merchantRules || []) {
+      const key = normalizeMerchantKey(String(rule.merchant_name || ""))
+      if (key.length >= 2 && !rulesByKey.has(key)) rulesByKey.set(key, rule)
+    }
     // Rules learned from confirmations (7.4) are keyed by the reviewed merchant name, which may be
     // the parser merchant or the AI description; look up both so either source finds the rule.
     const findSavedMerchantRule = (rules: Map<string, any>, names: string[]) => {
