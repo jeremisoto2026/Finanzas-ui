@@ -404,6 +404,7 @@ Un agente no puede ni debe hacer esto: apúntalos aquí según vayan apareciendo
 - **Web de producción:** iniciar sesión con Google en `finanzas-ui-seven.vercel.app` y comprobar en la consola del navegador que no aparece ningún aviso «Refused to…». Si aparece, añadir ese dominio a la CSP de `vercel.json`.
 - **Decidir** la visibilidad del repositorio y la rotación de claves.
 - **Revisión legal** de `docs/POLITICA-PRIVACIDAD-BORRADOR.md`: plazos de conservación, responsable y procedimiento de derechos.
+- **Google Play · permiso de batería:** la APK pide `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` para abrir directamente la ventana «Batería sin restricciones» (lista «Detección siempre activa»). Si se publica en Google Play, habrá que justificar ese permiso en la ficha (la app lee avisos bancarios en segundo plano) o quitarlo y abrir solo la lista de ajustes de batería.
 - **Google Play:** seguir `docs/GOOGLE-PLAY.md`: cuenta de desarrollador, política de privacidad publicada en una URL, página pública de borrado de cuenta, capturas, prueba cerrada de 12 personas durante 14 días (cuentas personales nuevas) y generar el App Bundle (.aab) en una fase propia.
 - **Opcional · Sentry:** para ver el código legible en los errores de producción hay que subir los source maps. Necesita un token secreto `SENTRY_AUTH_TOKEN` que debe crear el propietario en Sentry (Settings → Auth Tokens) y guardar en Vercel/GitHub como secreto.
 - **Opcional · IA (Fase 7):**
