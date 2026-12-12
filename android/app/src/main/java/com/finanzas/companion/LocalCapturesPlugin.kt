@@ -305,6 +305,63 @@ class LocalCapturesPlugin : Plugin() {
     }
 
     @PluginMethod
+    fun getBackgroundReliability(call: PluginCall) {
+        try {
+            val context = getContext()
+            val recovered = RecoveredNoticesStore(context)
+            call.resolve(JSObject().apply {
+                put("notificationAccess", isNotificationListenerEnabled())
+                put("batteryUnrestricted", BackgroundReliability.isIgnoringBatteryOptimizations(context))
+                put("manufacturer", android.os.Build.MANUFACTURER.orEmpty())
+                put("knownAutostartScreen", BackgroundReliability.hasKnownAutostartScreen(android.os.Build.MANUFACTURER))
+                put("recoveredCount", recovered.count())
+                put("lastRecoveredAtMillis", recovered.lastRecoveredAtMillis())
+            })
+        } catch (error: Exception) {
+            call.reject("No se pudo comprobar la detección en segundo plano.", error)
+        }
+    }
+
+    @PluginMethod
+    fun requestUnrestrictedBattery(call: PluginCall) {
+        try {
+            val opened = BackgroundReliability.requestUnrestrictedBattery(getActivity())
+            call.resolve(JSObject().apply { put("opened", opened) })
+        } catch (error: Exception) {
+            call.reject("No se pudieron abrir los ajustes de batería.", error)
+        }
+    }
+
+    @PluginMethod
+    fun openAutostartSettings(call: PluginCall) {
+        try {
+            val opened = BackgroundReliability.openAutostartSettings(getActivity())
+            call.resolve(JSObject().apply { put("opened", opened) })
+        } catch (error: Exception) {
+            call.reject("No se pudieron abrir los ajustes de inicio automático.", error)
+        }
+    }
+
+    @PluginMethod
+    fun clearRecoveredNotices(call: PluginCall) {
+        try {
+            RecoveredNoticesStore(getContext()).clear()
+            call.resolve()
+        } catch (error: Exception) {
+            call.reject("No se pudo cerrar el aviso.", error)
+        }
+    }
+
+    private fun isNotificationListenerEnabled(): Boolean {
+        val context = getContext()
+        return Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners")
+            .orEmpty()
+            .split(":")
+            .mapNotNull(ComponentName::unflattenFromString)
+            .any { it.packageName == context.packageName }
+    }
+
+    @PluginMethod
     fun consumePendingNavigation(call: PluginCall) {
         try {
             val payload = NotificationNavigationStore.consume(getContext())

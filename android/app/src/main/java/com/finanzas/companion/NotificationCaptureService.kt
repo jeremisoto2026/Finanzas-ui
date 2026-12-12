@@ -33,9 +33,10 @@ class NotificationCaptureService : NotificationListenerService() {
         }
     }
 
-    private fun handlePostedNotification(sbn: StatusBarNotification) {
+    /** Returns true when the notice became a new local capture (not a duplicate). */
+    private fun handlePostedNotification(sbn: StatusBarNotification): Boolean {
         // Google Wallet is intentionally excluded: only bank applications may feed capture.
-        if (sbn.packageName == NotificationSource.GOOGLE_WALLET_PACKAGE) return
+        if (sbn.packageName == NotificationSource.GOOGLE_WALLET_PACKAGE) return false
         // Resolve the app against the financial-source allowlist before reading any
         // notification extras (including messaging-style android.messages). Personal
         // and unknown apps are ignored without inspecting their notification content.
@@ -55,7 +56,7 @@ class NotificationCaptureService : NotificationListenerService() {
         }.onFailure {
             Log.e(TAG, "No se pudieron leer las autorizaciones bancarias.", it)
         }.getOrDefault(false)
-        if (!authorized) return
+        if (!authorized) return false
 
         val source = knownSource ?: NotificationSource(
             sourceApp = "android:${sbn.packageName}",
@@ -66,11 +67,11 @@ class NotificationCaptureService : NotificationListenerService() {
         Log.i(TAG, "Aviso bancario recibido desde ${sbn.packageName}; fuente=${source.sourceApp}.")
         val notification = sbn.notification ?: run {
             Log.w(TAG, "El aviso bancario no contiene objeto Notification.")
-            return
+            return false
         }
         val extras = notification.extras ?: run {
             Log.w(TAG, "El aviso bancario no contiene extras.")
-            return
+            return false
         }
 
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
@@ -97,7 +98,7 @@ class NotificationCaptureService : NotificationListenerService() {
             ?.mapNotNull { it?.toString()?.takeIf(String::isNotBlank) }
             .orEmpty()
         val combinedText = (textParts + messageLines + textLines).distinct().joinToString("\n")
-        if (title.isNullOrBlank() && combinedText.isBlank()) return
+        if (title.isNullOrBlank() && combinedText.isBlank()) return false
 
         val notificationKey = "${sbn.packageName}:${sbn.key}"
         val incomeClassification = if (source.isWallet) {
@@ -130,10 +131,10 @@ class NotificationCaptureService : NotificationListenerService() {
                 CaptureSyncScheduler.enqueue(applicationContext)
             }
             CaptureEvents.onChanged?.invoke()
-            return
+            return added
         }
         // Only cash withdrawals are excluded; transfers between accounts are now captured.
-        if (IncomeNotificationClassifier.shouldSkipExpense(title, combinedText)) return
+        if (IncomeNotificationClassifier.shouldSkipExpense(title, combinedText)) return false
 
         val rawNotificationText = NotificationRedactor.redact(
             title.orEmpty() + "\n" + combinedText,
@@ -148,6 +149,7 @@ class NotificationCaptureService : NotificationListenerService() {
         )?.copy(rawNotificationText = rawNotificationText)
 
         if (parsed == null) {
+            var forwarded = false
             // Do not let a local parsing miss prevent the bank-notice AI from
             // deciding whether this is income, expense, or genuinely ambiguous.
             if (BankNotificationAiFallback.shouldForward(title, combinedText)) {
@@ -170,9 +172,10 @@ class NotificationCaptureService : NotificationListenerService() {
                     BankNotificationAiFallback.show(applicationContext, candidateId, source.label)
                     CaptureSyncScheduler.enqueue(applicationContext)
                 }
+                forwarded = added
             }
             CaptureEvents.onChanged?.invoke()
-            return
+            return forwarded
         }
 
         val result = captureStore.add(parsed)
@@ -188,6 +191,7 @@ class NotificationCaptureService : NotificationListenerService() {
             CaptureSyncScheduler.enqueue(applicationContext)
         }
         CaptureEvents.onChanged?.invoke()
+        return !result.wasDuplicate
     }
 
     override fun onListenerConnected() {
@@ -206,17 +210,20 @@ class NotificationCaptureService : NotificationListenerService() {
         val active = runCatching { activeNotifications }.getOrNull() ?: return
         val oldest = System.currentTimeMillis() - CATCH_UP_WINDOW_MS
         var processed = 0
+        var recovered = 0
         active.filter { it.postTime >= oldest && it.packageName != packageName }
             .sortedBy { it.postTime }
             .forEach { sbn ->
                 try {
-                    handlePostedNotification(sbn)
+                    if (handlePostedNotification(sbn)) recovered++
                     processed++
                 } catch (error: Exception) {
                     Log.e(TAG, "No se pudo recuperar un aviso pendiente de ${sbn.packageName}.", error)
                 }
             }
-        Log.i(TAG, "Revisados $processed avisos que seguían en la barra de notificaciones.")
+        // Notices captured only now arrived while the phone had Finanzas closed.
+        runCatching { RecoveredNoticesStore(applicationContext).add(recovered) }
+        Log.i(TAG, "Revisados $processed avisos pendientes; recuperados $recovered.")
     }
 
     override fun onListenerDisconnected() {

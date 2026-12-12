@@ -133,3 +133,35 @@ export async function saveBankAppAuthorizations(packages = []) {
     packages,
   })
 }
+
+const EMPTY_RELIABILITY = {
+  notificationAccess: false,
+  batteryUnrestricted: false,
+  manufacturer: '',
+  knownAutostartScreen: false,
+  recoveredCount: 0,
+  lastRecoveredAtMillis: 0,
+}
+
+export async function getBackgroundReliability() {
+  if (!isFinanzasAndroid()) return { ...EMPTY_RELIABILITY }
+  return {
+    ...EMPTY_RELIABILITY,
+    ...(await LocalCaptures.getBackgroundReliability()),
+  }
+}
+
+export async function requestUnrestrictedBattery() {
+  if (!isFinanzasAndroid()) throw new Error('Disponible en Finanzas Android.')
+  return LocalCaptures.requestUnrestrictedBattery()
+}
+
+export async function openAutostartSettings() {
+  if (!isFinanzasAndroid()) throw new Error('Disponible en Finanzas Android.')
+  return LocalCaptures.openAutostartSettings()
+}
+
+export async function clearRecoveredNotices() {
+  if (!isFinanzasAndroid()) return
+  return LocalCaptures.clearRecoveredNotices()
+}

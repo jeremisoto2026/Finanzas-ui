@@ -1,5 +1,7 @@
 import PendingMovementsReview from '@/components/notifications/PendingMovementsReview'
 import BankAppAuthorizationSetup from '@/components/BankAppAuthorizationSetup'
+import BackgroundDetectionChecklist from '@/components/BackgroundDetectionChecklist'
+import RecoveredNoticesBanner from '@/components/notifications/RecoveredNoticesBanner'
 import { useCaptureInbox } from '@/hooks/capturas/useCaptureInbox'
 import { usePurchaseReview } from '@/hooks/capturas/usePurchaseReview'
 import { useIncomeReview } from '@/hooks/capturas/useIncomeReview'
@@ -60,48 +62,52 @@ export default function CapturasAutomaticas({
             adicional.
           </p>
         </header>
+        <BackgroundDetectionChecklist />
         <BankAppAuthorizationSetup />
       </section>
     )
   }
   return (
-    <PendingMovementsReview
-      pendingMovementCount={pendingMovementCount}
-      loadCaptures={loadCaptures}
-      loading={loading}
-      error={error}
-      notice={notice}
-      pendingFixedLink={pendingFixedLink}
-      formatAmount={formatAmount}
-      formatDate={formatDate}
-      linkExistingFixedPayment={linkExistingFixedPayment}
-      savingFixedLinkId={savingFixedLinkId}
-      setPendingFixedLink={setPendingFixedLink}
-      reviewItems={reviewItems}
-      sourceLabelMap={sourceLabelMap}
-      accountSelections={accountSelections}
-      setAccountSelections={setAccountSelections}
-      accounts={accounts}
-      categorySelections={categorySelections}
-      setCategorySelections={setCategorySelections}
-      amountSelections={amountSelections}
-      setAmountSelections={setAmountSelections}
-      categories={categories}
-      ignorePendingPurchase={ignorePendingPurchase}
-      savingReviewId={savingReviewId}
-      registerPendingPurchase={registerPendingPurchase}
-      incomeReviewItems={incomeReviewItems}
-      incomeAmountSelections={incomeAmountSelections}
-      setIncomeAmountSelections={setIncomeAmountSelections}
-      incomeAccountSelections={incomeAccountSelections}
-      setIncomeAccountSelections={setIncomeAccountSelections}
-      accountMappings={accountMappings}
-      incomeCategorySelections={incomeCategorySelections}
-      setIncomeCategorySelections={setIncomeCategorySelections}
-      incomeCategories={incomeCategories}
-      ignorePendingIncome={ignorePendingIncome}
-      registerPendingIncome={registerPendingIncome}
-      onOpenTransfers={onNavigate ? () => onNavigate('Transferencias') : null}
-    />
+    <div className="mx-auto max-w-2xl space-y-4">
+      <RecoveredNoticesBanner />
+      <PendingMovementsReview
+        pendingMovementCount={pendingMovementCount}
+        loadCaptures={loadCaptures}
+        loading={loading}
+        error={error}
+        notice={notice}
+        pendingFixedLink={pendingFixedLink}
+        formatAmount={formatAmount}
+        formatDate={formatDate}
+        linkExistingFixedPayment={linkExistingFixedPayment}
+        savingFixedLinkId={savingFixedLinkId}
+        setPendingFixedLink={setPendingFixedLink}
+        reviewItems={reviewItems}
+        sourceLabelMap={sourceLabelMap}
+        accountSelections={accountSelections}
+        setAccountSelections={setAccountSelections}
+        accounts={accounts}
+        categorySelections={categorySelections}
+        setCategorySelections={setCategorySelections}
+        amountSelections={amountSelections}
+        setAmountSelections={setAmountSelections}
+        categories={categories}
+        ignorePendingPurchase={ignorePendingPurchase}
+        savingReviewId={savingReviewId}
+        registerPendingPurchase={registerPendingPurchase}
+        incomeReviewItems={incomeReviewItems}
+        incomeAmountSelections={incomeAmountSelections}
+        setIncomeAmountSelections={setIncomeAmountSelections}
+        incomeAccountSelections={incomeAccountSelections}
+        setIncomeAccountSelections={setIncomeAccountSelections}
+        accountMappings={accountMappings}
+        incomeCategorySelections={incomeCategorySelections}
+        setIncomeCategorySelections={setIncomeCategorySelections}
+        incomeCategories={incomeCategories}
+        ignorePendingIncome={ignorePendingIncome}
+        registerPendingIncome={registerPendingIncome}
+        onOpenTransfers={onNavigate ? () => onNavigate('Transferencias') : null}
+      />
+    </div>
   )
 }
