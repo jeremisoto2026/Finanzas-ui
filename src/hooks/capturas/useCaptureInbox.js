@@ -1,5 +1,5 @@
 import { groupRemoteEvents } from '@/lib/capture-review-utils'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   isFinanzasAndroid,
   listenForCaptureChanges,
@@ -52,6 +52,19 @@ export function useCaptureInbox() {
     [remoteEvents],
   )
   const pendingMovementCount = reviewItems.length + incomeReviewItems.length
+
+  // Al registrar o descartar, la lista se recarga y el número baja: avisa a
+  // los indicadores (Revisar, Inicio y la campana) para que se pongan al día.
+  const previousCount = useRef(null)
+  useEffect(() => {
+    if (
+      previousCount.current !== null &&
+      previousCount.current !== pendingMovementCount
+    ) {
+      window.dispatchEvent(new Event('finanzas:pending-movements-changed'))
+    }
+    previousCount.current = pendingMovementCount
+  }, [pendingMovementCount])
 
   const loadCaptures = useCallback(async (showSpinner = true) => {
     if (showSpinner) setLoading(true)
