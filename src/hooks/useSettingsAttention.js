@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { supabase } from '@/lib/supabase'
+import { apiFetch, supabase } from '@/lib/supabase'
+import {
+  countPendingPurchases,
+  visibleAttentionCounts,
+} from '@/lib/attention-counts'
 
 const ACTION_STATES = new Set([
   'pending',
@@ -14,9 +18,10 @@ const ACTION_STATES = new Set([
   'vencido',
 ])
 const STORAGE_PREFIX = 'finanzas:settings-attention-reviewed:v1:'
-
+// apiFetch añade la sesión y, en Android, lleva la petición al servidor
+// correcto; un fetch simple fallaba allí y el contador se quedaba en 0.
 async function readJson(url) {
-  const response = await fetch(url, { cache: 'no-store' })
+  const response = await apiFetch(url, { cache: 'no-store' })
   if (!response.ok) return null
   return response.json()
 }
@@ -112,7 +117,11 @@ export function useSettingsAttention() {
       rulesData,
     ] = await Promise.all([
       supabase.auth.getUser(),
-      readJson('/api/gastos?resource=notification-captures').catch(() => null),
+      supabase
+        .from('notification_capture_events')
+        .select('id, pair_key')
+        .in('status', ['paired', 'needs_review'])
+        .limit(200),
       supabase
         .from('notification_income_candidates')
         .select('id', { count: 'exact', head: true })
@@ -126,17 +135,9 @@ export function useSettingsAttention() {
     ])
 
     const nextUserId = authResult?.data?.user?.id || 'local'
-    const events = Array.isArray(captureData?.events) ? captureData.events : []
-    const purchaseKeys = new Set(
-      events
-        .filter((event) =>
-          ['needs_review', 'paired'].includes(
-            String(event.status || '').toLowerCase(),
-          ),
-        )
-        .map((event) => event.pairKey || event.pair_key || event.id)
-        .filter(Boolean),
-    )
+    const pendingPurchases = captureData?.error
+      ? 0
+      : countPendingPurchases(captureData?.data)
     const pendingIncome = Number(incomeResult?.count || 0)
 
     const rules = Array.isArray(rulesData?.rules) ? rulesData.rules : []
@@ -151,7 +152,7 @@ export function useSettingsAttention() {
     const budgetActions = rowsWithActionState(budgetRows)
 
     const nextCounts = {
-      'Movimientos pendientes': purchaseKeys.size + pendingIncome,
+      'Movimientos pendientes': pendingPurchases + pendingIncome,
       Ajustes: incompleteRules,
       'Deudas y reposiciones':
         attentionRows(debtRows, today, true) +
@@ -215,12 +216,7 @@ export function useSettingsAttention() {
     }
   }, [refresh])
 
-  const visibleCounts = Object.fromEntries(
-    Object.entries(counts).map(([page, count]) => [
-      page,
-      Math.max(0, Number(count || 0) - Number(reviewedCounts[page] || 0)),
-    ]),
-  )
+  const visibleCounts = visibleAttentionCounts(counts, reviewedCounts)
   const total = Object.values(visibleCounts).reduce(
     (sum, value) => sum + Number(value || 0),
     0,
