@@ -9,13 +9,18 @@ import { localDateInputValue } from '@/lib/finance-core'
 import { formatAmountInput, parsePaidAmount } from '@/lib/fixed-payment-amounts'
 import { buildCalendarEvents } from '@/lib/calendar-events'
 import {
+  detectedKeyForEvent,
+  useDetectedExpectedPayments,
+} from '@/hooks/useDetectedExpectedPayments'
+import {
   dateKey,
   money,
   pad,
   parseDate,
 } from '@/components/calendario/calendar-format'
 
-export default function CalendarioFinanciero() {
+export default function CalendarioFinanciero({ onNavigate } = {}) {
+  const { detected } = useDetectedExpectedPayments()
   const [month, setMonth] = useState(() => {
     const now = new Date()
     return new Date(now.getFullYear(), now.getMonth(), 1)
@@ -96,6 +101,8 @@ export default function CalendarioFinanciero() {
     void load()
   }, [])
 
+  // Un pago previsto cuyo cargo ya llegó en un aviso del banco se marca como
+  // «Cargo detectado»: se confirma en Revisar para no crear un gasto doble.
   const events = useMemo(
     () =>
       buildCalendarEvents(
@@ -104,8 +111,13 @@ export default function CalendarioFinanciero() {
         data.expenses,
         monthStart,
         monthEnd,
-      ),
-    [data, monthStart, monthEnd],
+      ).map((event) => {
+        const key = event.status === 'planned' && detectedKeyForEvent(event)
+        return key && detected[key]
+          ? { ...event, detectedCharge: detected[key] }
+          : event
+      }),
+    [data, monthStart, monthEnd, detected],
   )
   const eventsByDate = useMemo(
     () =>
@@ -384,6 +396,9 @@ export default function CalendarioFinanciero() {
           budgetRows={budgetRows}
           loading={loading}
           abrirPago={abrirPago}
+          onOpenReview={
+            onNavigate ? () => onNavigate('Movimientos pendientes') : null
+          }
         />
       </div>
 

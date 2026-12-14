@@ -204,6 +204,7 @@ export function useSettingsAttention() {
     run()
     window.addEventListener('focus', run)
     window.addEventListener('finanzas:attention-refresh', run)
+    window.addEventListener('finanzas:pending-movements-changed', run)
     const onVisibility = () => {
       if (document.visibilityState === 'visible') run()
     }
@@ -212,6 +213,7 @@ export function useSettingsAttention() {
       active = false
       window.removeEventListener('focus', run)
       window.removeEventListener('finanzas:attention-refresh', run)
+      window.removeEventListener('finanzas:pending-movements-changed', run)
       document.removeEventListener('visibilitychange', onVisibility)
     }
   }, [refresh])

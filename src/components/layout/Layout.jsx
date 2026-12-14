@@ -176,7 +176,8 @@ function PageContent({ activePage, onNavigate, attentionCounts, onAdd }) {
   if (activePage === 'Gestión financiera') return <Configuracion />
   if (activePage === 'Cuentas') return <Cuentas />
   if (activePage === 'Transferencias') return <Transferencias />
-  if (activePage === 'Calendario') return <CalendarioFinanciero />
+  if (activePage === 'Calendario')
+    return <CalendarioFinanciero onNavigate={onNavigate} />
   if (activePage === 'Laboratorio de IA' && showAiLab) return <LaboratorioIA />
   if (activePage === 'Deudas y reposiciones') return <DeudasYReposiciones />
   if (activePage === 'Reservas') return <Reservas />

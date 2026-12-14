@@ -31,7 +31,15 @@ export function usePurchaseReview(inbox) {
     loadCaptures,
   } = inbox
 
-  const registerPendingPurchase = async (item) => {
+  /**
+   * Registra un gasto detectado. Con `options.expected` (un pago fijo o una
+   * cuota de «Pagos esperados») lo vincula a ese pago en lugar de buscar uno, y
+   * con `options.silent` no muestra avisos ni recarga: lo hace quien confirma
+   * varios a la vez. Devuelve true si el gasto quedó registrado y vinculado.
+   */
+  const registerPendingPurchase = async (item, options = {}) => {
+    const expected = options.expected || null
+    const silent = options.silent === true
     const accountId =
       accountSelections[item.id] ||
       resolveDetectedAccountId({
@@ -53,16 +61,19 @@ export function usePurchaseReview(inbox) {
       currencyCode: item.currencyCode,
       accountCurrency,
     })
-    const amount = parsePositiveIncomeAmount(rawAmount)
+    const amount = parsePositiveIncomeAmount(
+      expected ? String(item.amount) : rawAmount,
+    )
     if (amount == null) {
       setError(
         foreignCurrency
           ? `Este pago está en ${item.currencyCode}. Escribe el importe en ${accountCurrency} que te cobró el banco.`
           : 'Introduce un importe mayor que 0 € para registrar este gasto.',
       )
-      return
+      return false
     }
     const categoryId =
+      options.categoryId ||
       categorySelections[item.id] ||
       categories.find(
         (category) =>
@@ -74,19 +85,21 @@ export function usePurchaseReview(inbox) {
 
     if (!accountId || !accounts.some((account) => account.id === accountId)) {
       setError('Selecciona la cuenta donde se realizó el cargo.')
-      return
+      return false
     }
     if (
       !categoryId ||
       !categories.some((category) => category.id === categoryId)
     ) {
       setError('Selecciona una categoría para registrar el gasto.')
-      return
+      return false
     }
 
     setSavingReviewId(item.id)
-    setError('')
-    setNotice('')
+    if (!silent) {
+      setError('')
+      setNotice('')
+    }
     setPendingFixedLink(null)
     try {
       const { data: authData, error: authError } = await supabase.auth.getUser()
@@ -175,6 +188,36 @@ export function usePurchaseReview(inbox) {
         categoryId: recordedCategoryId,
       })
 
+      if (expected) {
+        const { error: linkError } =
+          expected.kind === 'installment'
+            ? await supabase.rpc('register_installment_payment', {
+                p_installment_id: expected.installmentId,
+                p_account_id: null,
+                p_paid_on: null,
+                p_existing_transaction_id: transaction.id,
+              })
+            : await supabase.rpc('link_existing_fixed_payment', {
+                p_fixed_payment_id: expected.fixedPaymentId,
+                p_transaction_id: transaction.id,
+                p_period_key: expected.periodKey,
+                p_match_mode: expected.matchMode || 'strict',
+                p_merchant: item.merchant || null,
+              })
+        if (linkError) {
+          setError(
+            `El gasto de ${formatAmount(amount, 'EUR')} se registró, pero no se pudo marcar «${expected.name}» como pagado. Márcalo desde el calendario.`,
+          )
+          if (!silent) await loadCaptures(false)
+          return false
+        }
+        if (!silent) {
+          notifySuccess(`«${expected.name}» marcado como pagado`)
+          await collapseThen('review-' + item.id, () => loadCaptures(false))
+        }
+        return true
+      }
+
       let linkedPayment = null
       let suggestions = []
       try {
@@ -241,7 +284,7 @@ export function usePurchaseReview(inbox) {
         if (suggestions.length === 0) {
           notifySuccess(message)
           await collapseThen('review-' + item.id, () => loadCaptures(false))
-          return
+          return true
         }
         setNotice(message)
         if (suggestions.length > 0) {
@@ -257,11 +300,40 @@ export function usePurchaseReview(inbox) {
         }
       }
       await loadCaptures(false)
+      return true
     } catch (saveError) {
       setError(saveError?.message || 'No se pudo registrar esta compra.')
+      return false
     } finally {
       setSavingReviewId(null)
     }
+  }
+
+  /** Confirma de una vez todos los «Pagos esperados» que se pueden registrar. */
+  const confirmExpectedPayments = async (entries) => {
+    const list = (Array.isArray(entries) ? entries : []).filter(
+      (entry) => entry?.item && entry?.match && entry?.categoryId,
+    )
+    if (list.length === 0) return
+    setError('')
+    setNotice('')
+    let confirmed = 0
+    for (const entry of list) {
+      const ok = await registerPendingPurchase(entry.item, {
+        expected: entry.match,
+        categoryId: entry.categoryId,
+        silent: true,
+      })
+      if (ok) confirmed++
+    }
+    if (confirmed > 0) {
+      notifySuccess(
+        confirmed === 1
+          ? '1 pago marcado como pagado'
+          : `${confirmed} pagos marcados como pagados`,
+      )
+    }
+    await loadCaptures(false)
   }
 
   const linkExistingFixedPayment = async (candidate) => {
@@ -327,6 +399,7 @@ export function usePurchaseReview(inbox) {
 
   return {
     registerPendingPurchase,
+    confirmExpectedPayments,
     linkExistingFixedPayment,
     ignorePendingPurchase,
   }
