@@ -15,6 +15,8 @@ import { queryClient } from '@/lib/query-client'
 import { revokeBrowserPush } from '@/lib/web-push-setup'
 import { clearDeviceStateAfterSignOut } from '@/lib/sign-out-cleanup'
 import FirstStepsSetup from '@/components/FirstStepsSetup'
+import IntroOnboarding from '@/components/onboarding/IntroOnboarding'
+import { introDone } from '@/lib/intro-onboarding'
 
 const AuthContext = createContext(null)
 const LocalCaptures = registerPlugin('LocalCaptures')
@@ -129,13 +131,33 @@ export function useAuth() {
 
 function AuthScreen() {
   const { signIn, signUp, signInWithGoogle } = useAuth()
-  // En la APK no tiene sentido la página de presentación: va directa al acceso.
-  if (Capacitor.isNativePlatform()) {
+  // En la APK, la primera vez sale la presentación; después, el acceso.
+  // En desarrollo, `?intro` la muestra también en el navegador.
+  const native = Capacitor.isNativePlatform()
+  const previewIntro =
+    import.meta.env.DEV &&
+    new URLSearchParams(window.location.search).has('intro')
+  const [showIntro, setShowIntro] = useState(
+    () => previewIntro || (native && !introDone()),
+  )
+  const [initialMode, setInitialMode] = useState('signin')
+  if (showIntro) {
+    return (
+      <IntroOnboarding
+        onFinish={(mode) => {
+          setInitialMode(mode)
+          setShowIntro(false)
+        }}
+      />
+    )
+  }
+  if (native || previewIntro) {
     return (
       <AppLoginScreen
         signIn={signIn}
         signUp={signUp}
         signInWithGoogle={signInWithGoogle}
+        initialMode={initialMode}
       />
     )
   }
