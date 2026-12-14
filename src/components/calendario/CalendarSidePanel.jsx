@@ -1,4 +1,11 @@
-import { CalendarDays, Check, CreditCard, Receipt, Wallet } from 'lucide-react'
+import {
+  BellRing,
+  CalendarDays,
+  Check,
+  CreditCard,
+  Receipt,
+  Wallet,
+} from 'lucide-react'
 import { formatDate, money } from '@/components/calendario/calendar-format'
 
 const typeStyles = {
@@ -15,6 +22,7 @@ export default function CalendarSidePanel({
   budgetRows,
   loading,
   abrirPago,
+  onOpenReview = null,
 }) {
   const availableForSelectedDate = selectedEvents.length > 0
   return (
@@ -55,13 +63,16 @@ export default function CalendarSidePanel({
             {selectedEvents.map((event) => {
               const isPayment =
                 event.type === 'fixed' || event.type === 'installment'
-              const statusLabel = event.needsLinking
-                ? 'Falta contabilizar'
-                : event.status === 'paid'
-                  ? isPayment
-                    ? 'Pagado'
-                    : 'Registrado'
-                  : 'Pendiente'
+              const detectedCharge = event.detectedCharge || null
+              const statusLabel = detectedCharge
+                ? 'Cargo detectado'
+                : event.needsLinking
+                  ? 'Falta contabilizar'
+                  : event.status === 'paid'
+                    ? isPayment
+                      ? 'Pagado'
+                      : 'Registrado'
+                    : 'Pendiente'
               return (
                 <article
                   key={event.id}
@@ -101,11 +112,13 @@ export default function CalendarSidePanel({
                         <span
                           className={
                             'rounded-full px-2 py-0.5 font-semibold ' +
-                            (event.needsLinking
-                              ? 'bg-amber-500/10 text-amber-300'
-                              : event.status === 'paid'
-                                ? 'bg-emerald-500/10 text-emerald-300'
-                                : 'bg-slate-800 text-slate-300')
+                            (detectedCharge
+                              ? 'bg-emerald-500/10 text-emerald-300'
+                              : event.needsLinking
+                                ? 'bg-amber-500/10 text-amber-300'
+                                : event.status === 'paid'
+                                  ? 'bg-emerald-500/10 text-emerald-300'
+                                  : 'bg-slate-800 text-slate-300')
                           }
                         >
                           {statusLabel}
@@ -119,7 +132,9 @@ export default function CalendarSidePanel({
                         </span>
                       </div>
                       <p className="mt-1.5 text-xs leading-5 text-slate-400">
-                        {event.detail}
+                        {detectedCharge
+                          ? `Cargo de «${detectedCharge.merchant}»${detectedCharge.source ? ` en ${detectedCharge.source}` : ''} el ${formatDate(detectedCharge.occurredOn, { day: 'numeric', month: 'long' })}. Confírmalo en Revisar.`
+                          : event.detail}
                       </p>
                       {event.account && (
                         <p className="text-xs text-slate-400">
@@ -128,18 +143,30 @@ export default function CalendarSidePanel({
                       )}
                     </div>
                   </div>
-                  {isPayment && event.canPay && (
+                  {isPayment && detectedCharge && onOpenReview && (
                     <button
                       type="button"
-                      onClick={() => abrirPago(event)}
-                      className="mt-3 inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-lg bg-emerald-400 px-3 py-2 text-xs font-semibold text-emerald-950 shadow-sm transition hover:bg-emerald-300"
+                      onClick={onOpenReview}
+                      className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-emerald-400 px-3 py-2 text-xs font-semibold text-emerald-950 shadow-sm transition hover:bg-emerald-300"
                     >
-                      <Check className="h-4 w-4" />
-                      {event.needsLinking
-                        ? 'Completar registro del pago'
-                        : 'Marcar como pagado'}
+                      <BellRing className="h-4 w-4" />
+                      Confirmar en Revisar
                     </button>
                   )}
+                  {isPayment &&
+                    event.canPay &&
+                    !(detectedCharge && onOpenReview) && (
+                      <button
+                        type="button"
+                        onClick={() => abrirPago(event)}
+                        className="mt-3 inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-lg bg-emerald-400 px-3 py-2 text-xs font-semibold text-emerald-950 shadow-sm transition hover:bg-emerald-300"
+                      >
+                        <Check className="h-4 w-4" />
+                        {event.needsLinking
+                          ? 'Completar registro del pago'
+                          : 'Marcar como pagado'}
+                      </button>
+                    )}
                   {isPayment && event.status === 'planned' && !event.canPay && (
                     <p className="mt-2 text-xs text-slate-400">
                       Este vencimiento es una previsión. Se habilitará cuando

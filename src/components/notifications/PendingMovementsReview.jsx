@@ -178,9 +178,14 @@ export default function PendingMovementsReview({
   ignorePendingIncome,
   registerPendingIncome,
   onOpenTransfers = null,
+  expectedSection = null,
+  expectedCount = 0,
 }) {
   const nothingPending =
-    !loading && reviewItems.length === 0 && incomeReviewItems.length === 0
+    !loading &&
+    expectedCount === 0 &&
+    reviewItems.length === 0 &&
+    incomeReviewItems.length === 0
   return (
     <section className="mx-auto max-w-2xl space-y-4">
       <div className="flex items-start justify-between gap-3">
@@ -327,6 +332,8 @@ export default function PendingMovementsReview({
           </p>
         </div>
       )}
+
+      {!loading && expectedSection}
 
       {!loading && reviewItems.length > 0 && (
         <div className="space-y-3">

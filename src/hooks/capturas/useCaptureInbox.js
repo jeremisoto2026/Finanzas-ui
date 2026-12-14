@@ -1,4 +1,13 @@
-import { groupRemoteEvents } from '@/lib/capture-review-utils'
+import {
+  groupRemoteEvents,
+  resolveDetectedAccountId,
+} from '@/lib/capture-review-utils'
+import {
+  expectedPaymentItems,
+  loadExpectedObligations,
+  matchExpectedPayments,
+} from '@/lib/expected-payments'
+import { useDismissedIds } from '@/hooks/useDismissedIds'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   isFinanzasAndroid,
@@ -29,6 +38,13 @@ export function useCaptureInbox() {
   const [notice, setNotice] = useState('')
   const [pendingFixedLink, setPendingFixedLink] = useState(null)
   const [savingFixedLinkId, setSavingFixedLinkId] = useState(null)
+  const [obligations, setObligations] = useState({
+    fixedPayments: [],
+    installments: [],
+  })
+  const [rejectedExpectedIds, rejectExpected] = useDismissedIds(
+    'finanzas:pagos-esperados-no-son',
+  )
 
   const sourceLabelMap = useMemo(() => {
     const labels = { bbva: 'BBVA', revolut: 'Revolut' }
@@ -52,6 +68,22 @@ export function useCaptureInbox() {
     [remoteEvents],
   )
   const pendingMovementCount = reviewItems.length + incomeReviewItems.length
+
+  // Avisos que encajan con un pago fijo o una cuota que vence cerca. Los que
+  // la persona marcó como «No es esto» vuelven a la lista normal.
+  const expectedMatches = useMemo(() => {
+    const items = expectedPaymentItems(
+      reviewItems.filter((item) => !rejectedExpectedIds.includes(item.id)),
+      (item) =>
+        resolveDetectedAccountId({
+          detectedAccountId: item.accountId,
+          sources: item.sources,
+          accountMappings,
+          accounts,
+        }),
+    )
+    return matchExpectedPayments(items, obligations)
+  }, [reviewItems, rejectedExpectedIds, obligations, accountMappings, accounts])
 
   // Al registrar o descartar, la lista se recarga y el número baja: avisa a
   // los indicadores (Revisar, Inicio y la campana) para que se pongan al día.
@@ -139,6 +171,14 @@ export function useCaptureInbox() {
       if (categoriesResult.error) throw categoriesResult.error
       if (incomeCategoriesResult.error) throw incomeCategoriesResult.error
       if (mappingsResult.error) throw mappingsResult.error
+      // Si no se pueden leer los pagos previstos, Revisar sigue funcionando
+      // con todos los avisos como gastos normales.
+      setObligations(
+        await loadExpectedObligations(supabase).catch(() => ({
+          fixedPayments: [],
+          installments: [],
+        })),
+      )
       setRemoteEvents(Array.isArray(eventsResult.data) ? eventsResult.data : [])
       setIncomeReviewItems(
         Array.isArray(incomeResult.data) ? incomeResult.data : [],
@@ -209,6 +249,8 @@ export function useCaptureInbox() {
   }, [isNative, loadCaptures])
 
   return {
+    expectedMatches,
+    rejectExpected,
     remoteEvents,
     setRemoteEvents,
     incomeReviewItems,
