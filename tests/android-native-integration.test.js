@@ -263,8 +263,8 @@ test('Google sign-in keeps the encrypted Android bank-notification session in sy
 test('Preview APK version is incremented and uses a persistent signing identity', () => {
   const gradle = read('android/app/build.gradle.kts')
   const workflow = read('.github/workflows/android-companion.yml')
-  assert.match(read('android/gradle.properties'), /finanzas\.versionCode=67/)
-  assert.match(read('android/gradle.properties'), /finanzas\.versionName=1\.0\.66/)
+  assert.match(read('android/gradle.properties'), /finanzas\.versionCode=68/)
+  assert.match(read('android/gradle.properties'), /finanzas\.versionName=1\.0\.67/)
   assert.match(gradle, /isMinifyEnabled = true/)
   assert.match(gradle, /isShrinkResources = true/)
   assert.match(gradle, /proguard-rules\.pro/)
@@ -452,8 +452,8 @@ test('Global quick-add lets users select expenses or income from every screen', 
 
 test('Global quick-add Preview APK version is incremented for in-place installation', () => {
   const gradle = read('android/app/build.gradle.kts')
-  assert.match(read('android/gradle.properties'), /finanzas\.versionCode=67/)
-  assert.match(read('android/gradle.properties'), /finanzas\.versionName=1\.0\.66/)
+  assert.match(read('android/gradle.properties'), /finanzas\.versionCode=68/)
+  assert.match(read('android/gradle.properties'), /finanzas\.versionName=1\.0\.67/)
 })
 
 
@@ -539,4 +539,12 @@ test('la web oculta los ajustes que solo funcionan en la APK Android', () => {
   assert.match(ajustes, /!section\.androidOnly \|\| isFinanzasAndroid\(\)/)
   const ia = read('src/components/AiProcessingConsentSettings.jsx')
   assert.match(ia, /isFinanzasAndroid\(\) && \([\s\S]*?Anonimizar nombres en Bizum y transferencias/)
+})
+
+test('la compilación de producción genera también el App Bundle firmado para Google Play', () => {
+  const workflow = read('.github/workflows/android-production.yml')
+  assert.match(workflow, /:app:assembleRelease :app:bundleRelease/)
+  assert.match(workflow, /jarsigner -verify "\$aab"/)
+  assert.match(workflow, /name: finanzas-mobile-production-aab/)
+  assert.match(workflow, /bundle\/release\/app-release\.aab/)
 })

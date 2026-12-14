@@ -1258,3 +1258,440 @@ details[open]::details-content {
 .finance-mic-listening {
   animation: finance-today-pulse 1.4s ease-out infinite;
 }
+
+/* ── Presentación de la primera instalación (APK) ─────────────────────────── */
+/* Pasa pocas veces en la vida de la app: aquí sí cabe un movimiento que luzca. */
+.intro-tone-emerald {
+  background: rgba(62, 207, 142, 0.13);
+  color: #6ee7b7;
+}
+.intro-tone-amber {
+  background: rgba(251, 191, 36, 0.13);
+  color: #fcd34d;
+}
+.intro-tone-rose {
+  background: rgba(251, 113, 133, 0.13);
+  color: #fda4af;
+}
+.intro-tone-orange {
+  background: rgba(251, 146, 60, 0.13);
+  color: #fdba74;
+}
+.intro-tone-yellow {
+  background: rgba(250, 204, 21, 0.13);
+  color: #fde047;
+}
+.intro-tone-sky {
+  background: rgba(56, 189, 248, 0.12);
+  color: #7dd3fc;
+}
+.intro-tone-lime {
+  background: rgba(163, 230, 53, 0.12);
+  color: #bef264;
+}
+.intro-tone-warn {
+  background: rgba(251, 191, 36, 0.3);
+  color: #fde68a;
+}
+.intro-tone-text-emerald {
+  color: #6ee7b7;
+}
+.intro-tone-text-amber {
+  color: #fcd34d;
+}
+.intro-tone-text-rose {
+  color: #fda4af;
+}
+.intro-tone-text-orange {
+  color: #fdba74;
+}
+.intro-tone-text-warn {
+  color: #fde68a;
+}
+
+/* Cambio de pantalla: desliz corto y fundido, en el sentido en que vas. */
+.intro-screen-forward {
+  animation: intro-from-right 380ms var(--finance-ease-out) both;
+}
+.intro-screen-back {
+  animation: intro-from-left 380ms var(--finance-ease-out) both;
+}
+@keyframes intro-from-right {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+@keyframes intro-from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+
+/* Elementos que suben por orden (opciones, pasos del plan, privacidad). */
+.intro-rise {
+  animation: intro-rise 520ms var(--finance-ease-out) both;
+  animation-delay: calc(120ms + var(--i, 0) * 60ms);
+}
+@keyframes intro-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+}
+.intro-fade-up {
+  animation: intro-rise 420ms var(--finance-ease-out) both;
+}
+
+/* Botón principal: verde cuando se puede pulsar, apagado cuando no. */
+.intro-primary {
+  background: #3ecf8e;
+  color: #04130c;
+  box-shadow: 0 10px 30px -12px rgba(62, 207, 142, 0.55);
+  transition:
+    transform 160ms var(--finance-ease-out),
+    background-color 240ms ease,
+    color 240ms ease,
+    box-shadow 240ms ease;
+}
+.intro-primary:disabled {
+  background: #181d25;
+  color: #7d8796;
+  box-shadow: none;
+}
+.intro-primary-arrow {
+  transition: transform 240ms var(--finance-ease-out);
+}
+.intro-primary:active:not(:disabled) .intro-primary-arrow {
+  transform: translateX(4px);
+}
+
+/* Icono de cada pregunta: una ficha verde ligeramente girada que se asienta. */
+.intro-badge {
+  display: inline-flex;
+  height: 4.25rem;
+  width: 4.25rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 1.35rem;
+  background: linear-gradient(145deg, #3ecf8e, #0f9f6e);
+  color: #04130c;
+  box-shadow:
+    7px 7px 0 -1px rgba(251, 191, 36, 0.28),
+    0 18px 40px -18px rgba(62, 207, 142, 0.8);
+  transform: rotate(-8deg);
+  animation: intro-badge-in 700ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes intro-badge-in {
+  from {
+    opacity: 0;
+    transform: rotate(-24deg) scale(0.6);
+  }
+}
+
+/* Tarjetas de respuesta. */
+.intro-option {
+  border-color: rgba(255, 255, 255, 0.06);
+  background: #12161c;
+  transition:
+    transform 160ms var(--finance-ease-out),
+    border-color 220ms ease,
+    background-color 220ms ease,
+    opacity 220ms ease;
+}
+.intro-option.is-selected {
+  border-color: rgba(62, 207, 142, 0.6);
+  background: rgba(62, 207, 142, 0.08);
+}
+.intro-option:disabled {
+  opacity: 0.45;
+}
+.intro-option-icon {
+  display: flex;
+  height: 3.5rem;
+  width: 3.5rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 1.15rem;
+  transition: transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.intro-option.is-selected .intro-option-icon {
+  transform: scale(1.1) rotate(-6deg);
+}
+.intro-option-check {
+  position: absolute;
+  right: 0.75rem;
+  top: 0.75rem;
+  display: flex;
+  height: 1.5rem;
+  width: 1.5rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: #3ecf8e;
+  color: #04130c;
+  opacity: 0;
+  transform: scale(0.4);
+  transition:
+    opacity 180ms ease,
+    transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.intro-option.is-selected .intro-option-check {
+  opacity: 1;
+  transform: scale(1);
+}
+.intro-step-ring {
+  transition:
+    stroke-dashoffset 600ms var(--finance-ease-out),
+    stroke 300ms ease;
+}
+.intro-footer-fade {
+  background: linear-gradient(to bottom, rgba(11, 14, 18, 0), #0b0e12 38%);
+}
+
+/* Bienvenida: discos de categorías que giran. */
+.intro-carousel {
+  position: relative;
+  height: 10rem;
+  width: 100%;
+}
+.intro-disc {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  height: 8.5rem;
+  width: 8.5rem;
+  margin: -4.25rem 0 0 -4.25rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #151a21;
+  box-shadow: 0 20px 40px -16px rgba(0, 0, 0, 0.8);
+  transform: translateX(calc(var(--offset) * 4.6rem))
+    scale(calc(1 - var(--abs) * 0.2));
+  z-index: calc(10 - var(--abs));
+  filter: brightness(calc(1 - var(--abs) * 0.28));
+  transition:
+    transform 900ms var(--finance-ease-out),
+    filter 900ms ease;
+}
+.intro-disc-tint {
+  display: flex;
+  height: 100%;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+}
+.intro-disc::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    circle at 30% 25%,
+    rgba(255, 255, 255, 0.14),
+    transparent 60%
+  );
+}
+
+/* «Preparando tu plan». */
+.intro-ring {
+  position: relative;
+  height: 18rem;
+  width: 18rem;
+}
+.intro-ring-node {
+  position: absolute;
+  display: flex;
+  height: 3.25rem;
+  width: 3.25rem;
+  margin: -1.625rem 0 0 -1.625rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: #181d25;
+  color: #7d8796;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition:
+    transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 300ms ease,
+    color 300ms ease;
+}
+.intro-ring-node.is-reached {
+  background: #12382a;
+  color: #6ee7b7;
+  border-color: rgba(62, 207, 142, 0.4);
+}
+.intro-ring-node.is-active {
+  transform: scale(1.45);
+  background: #3ecf8e;
+  color: #04130c;
+}
+.intro-ring-arc {
+  transition: stroke-width 300ms ease;
+}
+.intro-done-check {
+  animation: intro-badge-in 560ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* Recorrido: móvil con el aviso del banco. */
+.intro-phone {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 2.25rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: linear-gradient(to bottom, #10141a, #0b0e12 70%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 75%, transparent);
+  mask-image: linear-gradient(to bottom, #000 75%, transparent);
+}
+.intro-notice,
+.intro-movement {
+  opacity: 0;
+  transform: translateY(-24px) scale(0.96);
+  transition:
+    opacity 360ms ease,
+    transform 520ms cubic-bezier(0.34, 1.3, 0.64, 1);
+}
+.intro-movement {
+  transform: translateY(16px) scale(0.96);
+}
+.intro-notice.is-in,
+.intro-movement.is-in {
+  opacity: 1;
+  transform: none;
+}
+.intro-confirm {
+  background: rgba(62, 207, 142, 0.12);
+  color: #6ee7b7;
+  transition:
+    background-color 260ms ease,
+    color 260ms ease,
+    transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.intro-confirm.is-done {
+  background: #3ecf8e;
+  color: #04130c;
+  transform: scale(1.06);
+}
+
+/* Recorrido: barras de gasto y límites. */
+.intro-bar-fill {
+  position: absolute;
+  inset: auto 0 0 0;
+  border-radius: 1.4rem;
+  transform-origin: bottom;
+  animation: intro-bar-grow 900ms var(--finance-ease-out) both;
+  animation-delay: calc(150ms + var(--i, 0) * 90ms);
+}
+.intro-bar-fill.intro-tone-emerald {
+  background: rgba(62, 207, 142, 0.26);
+}
+.intro-bar-fill.intro-tone-amber {
+  background: rgba(251, 191, 36, 0.24);
+}
+.intro-bar-fill.intro-tone-rose {
+  background: rgba(251, 113, 133, 0.24);
+}
+.intro-bar-fill.intro-tone-orange {
+  background: rgba(251, 146, 60, 0.24);
+}
+.intro-bar-fill.intro-tone-warn {
+  background: rgba(251, 191, 36, 0.42);
+}
+@keyframes intro-bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+.intro-bar-limit {
+  position: absolute;
+  inset: 0;
+  border-radius: 1.4rem;
+  border: 2px dashed rgba(255, 255, 255, 0.16);
+  animation: intro-rise 500ms var(--finance-ease-out) both;
+}
+.intro-toast {
+  animation: intro-toast-in 520ms cubic-bezier(0.34, 1.3, 0.64, 1) 1300ms both;
+}
+@keyframes intro-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.95);
+  }
+}
+
+/* Recorrido: dinero disponible. */
+.intro-row {
+  animation: intro-rise 480ms var(--finance-ease-out) both;
+  animation-delay: calc(150ms + var(--i, 0) * 220ms);
+}
+
+/* Indicador de pasos del recorrido: el activo se alarga y muestra su número. */
+.intro-pager-dot {
+  display: inline-flex;
+  height: 0.6rem;
+  min-width: 0.6rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.18);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: transparent;
+  white-space: nowrap;
+  transition:
+    min-width 320ms var(--finance-ease-out),
+    height 320ms var(--finance-ease-out),
+    background-color 240ms ease,
+    color 240ms ease;
+}
+.intro-pager-dot.is-active {
+  height: 2rem;
+  min-width: 5.25rem;
+  padding: 0 0.85rem;
+  background: rgba(255, 255, 255, 0.08);
+  color: #f2f4f7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-screen-forward,
+  .intro-screen-back,
+  .intro-rise,
+  .intro-fade-up,
+  .intro-row,
+  .intro-toast,
+  .intro-bar-limit,
+  .intro-done-check {
+    animation: intro-fade 150ms ease both;
+  }
+  .intro-badge {
+    animation: intro-fade 150ms ease both;
+  }
+  .intro-bar-fill {
+    animation: none;
+  }
+  .intro-disc,
+  .intro-notice,
+  .intro-movement,
+  .intro-ring-node,
+  .intro-option-icon,
+  .intro-confirm {
+    transition-property: opacity, background-color, color;
+  }
+  .intro-ring-node.is-active,
+  .intro-option.is-selected .intro-option-icon,
+  .intro-confirm.is-done {
+    transform: none;
+  }
+}
+@keyframes intro-fade {
+  from {
+    opacity: 0;
+  }
+}

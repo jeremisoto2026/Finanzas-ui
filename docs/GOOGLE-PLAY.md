@@ -94,7 +94,7 @@ Marcar todos como **procesados de forma efímera: no** (se guardan) salvo el tex
 
 ## 7. Requisitos técnicos
 
-- **Formato:** Play pide un **App Bundle (.aab)**, no una APK. El workflow `android-production.yml` genera hoy una APK. Para Play hay que añadir `:app:bundleRelease` y subir el `.aab`. Conviene hacerlo en una fase propia y probarlo en la prueba cerrada.
+- **Formato:** Play pide un **App Bundle (.aab)**, no una APK. El workflow `android-production.yml` genera los dos en cada compilación: el artefacto `finanzas-mobile-production-apk` para instalar a mano y `finanzas-mobile-production-aab` para subir a Play Console. Ambos van firmados con la clave de producción y el `.aab` se comprueba con `jarsigner`.
 - **Firma:** activar *Play App Signing*. La clave actual de producción pasa a ser la clave de subida. Guarda una copia de seguridad fuera del repositorio.
 - **Nivel de API:** `targetSdk = 36`; cumple el requisito actual de Google.
 - **Identificador:** `com.finanzas.mobile`. No se puede cambiar después de publicar.

@@ -5,8 +5,15 @@ import { haptic } from '@/lib/feedback'
  * Estado y acciones del formulario de acceso (entrar, crear cuenta y Google).
  * Lo comparten la página web y la pantalla de acceso de la APK.
  */
-export function useAuthForm({ signIn, signUp, signInWithGoogle }) {
-  const [mode, setMode] = useState('signin')
+export function useAuthForm({
+  signIn,
+  signUp,
+  signInWithGoogle,
+  initialMode = 'signin',
+}) {
+  const [mode, setMode] = useState(
+    initialMode === 'signup' ? 'signup' : 'signin',
+  )
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)

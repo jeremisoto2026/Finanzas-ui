@@ -15,8 +15,13 @@ import { useAuthForm } from '@/components/auth/useAuthForm'
  * Pantalla de acceso de la APK: el logo se dibuja, aparece el nombre y el
  * formulario sube por partes. Sin la página de presentación de la web.
  */
-export default function AppLoginScreen({ signIn, signUp, signInWithGoogle }) {
-  const form = useAuthForm({ signIn, signUp, signInWithGoogle })
+export default function AppLoginScreen({
+  signIn,
+  signUp,
+  signInWithGoogle,
+  initialMode = 'signin',
+}) {
+  const form = useAuthForm({ signIn, signUp, signInWithGoogle, initialMode })
   const [showPassword, setShowPassword] = useState(false)
   const signin = form.mode === 'signin'
 
