@@ -540,3 +540,11 @@ test('la web oculta los ajustes que solo funcionan en la APK Android', () => {
   const ia = read('src/components/AiProcessingConsentSettings.jsx')
   assert.match(ia, /isFinanzasAndroid\(\) && \([\s\S]*?Anonimizar nombres en Bizum y transferencias/)
 })
+
+test('la compilación de producción genera también el App Bundle firmado para Google Play', () => {
+  const workflow = read('.github/workflows/android-production.yml')
+  assert.match(workflow, /:app:assembleRelease :app:bundleRelease/)
+  assert.match(workflow, /jarsigner -verify "\$aab"/)
+  assert.match(workflow, /name: finanzas-mobile-production-aab/)
+  assert.match(workflow, /bundle\/release\/app-release\.aab/)
+})

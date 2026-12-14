@@ -87,9 +87,11 @@ jobs:
           chmod 600 "$keystore_path"
           echo "FINANZAS_PROD_KEYSTORE_PATH=$keystore_path" >> "$GITHUB_ENV"
 
-      - name: Assemble signed and minified Production APK
+      # Same build, two packages: the APK for direct installs and the App Bundle
+      # (.aab) that Google Play requires. The Production key acts as Play's upload key.
+      - name: Assemble signed and minified Production APK and App Bundle
         working-directory: android
-        run: gradle --no-daemon :app:assembleRelease
+        run: gradle --no-daemon :app:assembleRelease :app:bundleRelease
         env:
           FINANZAS_PROD_KEYSTORE_PASSWORD: ${{ secrets.FINANZAS_PROD_KEYSTORE_PASSWORD }}
           FINANZAS_PROD_KEY_ALIAS: ${{ secrets.FINANZAS_PROD_KEY_ALIAS }}
@@ -115,10 +117,27 @@ jobs:
           set -euo pipefail
           apksigner verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
 
+      - name: Verify App Bundle signature
+        working-directory: android
+        run: |
+          set -euo pipefail
+          aab=app/build/outputs/bundle/release/app-release.aab
+          test -s "$aab"
+          jarsigner -verify "$aab" | tee "$RUNNER_TEMP/aab-verify.txt"
+          grep -q "jar verified" "$RUNNER_TEMP/aab-verify.txt"
+
       - name: Upload signed Production APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: finanzas-mobile-production-apk
           path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload signed Production App Bundle for Google Play
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: finanzas-mobile-production-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 30
