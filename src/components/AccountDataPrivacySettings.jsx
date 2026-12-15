@@ -181,6 +181,12 @@ export default function AccountDataPrivacySettings() {
             Descarga una copia de tu información o solicita la eliminación
             permanente de tu cuenta.
           </p>
+          <a
+            href="/privacidad.html"
+            className="-ml-1 mt-1 inline-flex min-h-11 items-center px-1 text-xs font-semibold text-emerald-300 underline-offset-4 hover:underline"
+          >
+            Leer la política de privacidad
+          </a>
         </div>
       </header>
 
