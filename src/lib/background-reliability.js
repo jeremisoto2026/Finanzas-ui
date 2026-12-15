@@ -48,3 +48,57 @@ export function recoveredNoticesText(count) {
   if (n <= 0) return ''
   return n === 1 ? 'Recuperamos 1 movimiento' : `Recuperamos ${n} movimientos`
 }
+
+/**
+ * Los cuatro permisos de la bienvenida de Android, en el orden en que se piden:
+ * notificaciones propias, lectura de avisos, batería e inicio automático.
+ * `state` mezcla lo que devuelve getBackgroundReliability con el estado del
+ * permiso de notificaciones ('granted' | 'denied' | 'prompt'…).
+ */
+export function buildFirstRunPermissionSteps(
+  state = {},
+  autostartConfirmed = false,
+) {
+  const notificationStatus = state.notificationStatus || 'prompt'
+  const steps = [
+    {
+      id: 'avisos-app',
+      title: 'Notificaciones de Finanzas',
+      text: 'Para avisarte de pagos, cuotas y movimientos por revisar.',
+      done: notificationStatus === 'granted',
+      denied: notificationStatus === 'denied',
+      action: notificationStatus === 'denied' ? 'Abrir ajustes' : 'Permitir',
+    },
+    {
+      id: 'lectura',
+      title: 'Leer los avisos del banco',
+      text: 'Finanzas lee solo las notificaciones de los bancos que elijas para preparar tus movimientos. Nada se registra sin tu confirmación.',
+      done: state.notificationAccess === true,
+      action: 'Activar',
+    },
+    {
+      id: 'bateria',
+      title: 'Batería sin restricciones',
+      text: 'Evita que Android pare la lectura de avisos para ahorrar batería.',
+      done: state.batteryUnrestricted === true,
+      action: 'Permitir',
+    },
+    {
+      id: 'autoinicio',
+      title: 'Inicio automático',
+      text: state.knownAutostartScreen
+        ? 'Permite que Finanzas vuelva a escuchar aunque la cierres o reinicies el móvil.'
+        : 'Si tu móvil tiene «Inicio automático», actívalo para Finanzas en sus ajustes.',
+      done: autostartConfirmed === true,
+      manual: true,
+      action: 'Abrir',
+    },
+  ]
+  const next = steps.find((step) => !step.done) || null
+  return {
+    steps,
+    next,
+    doneCount: steps.filter((step) => step.done).length,
+    captureReady: steps[1].done,
+  }
+}
