@@ -8,7 +8,7 @@ Borrador para preparar la ficha y los formularios de Play Console. **Nada se env
 2. Política de privacidad: ya redactada en `public/privacidad.html` y servida en `https://finanzas-ui-seven.vercel.app/privacidad` cuando se pase a producción. Responsable: Jeremi Soto. Edad mínima: 16 años. Borrado de copias: máximo 30 días. **Antes de publicarla:** que la revise un abogado.
 3. Página de borrado de cuenta: `public/borrar-cuenta.html`, en `https://finanzas-ui-seven.vercel.app/borrar-cuenta`. Es la URL que pide Play Console en «Eliminación de datos».
 4. Preparar las capturas de pantalla (mínimo 2, recomendado 4–8, de móvil) y un gráfico destacado de 1024 × 500 px.
-5. Correo de contacto público: **pendiente**. El propietario lo crea; después se sustituye `correo-pendiente` en las dos páginas (el test `legal-pages.test.js` comprueba que coincide en ambas).
+5. Correo de contacto público: `finanzasapp.ayuda@gmail.com`, en las dos páginas (el test `legal-pages.test.js` comprueba que coincide en ambas). Úsalo también como correo de contacto en Play Console.
 6. Copia manual de Producción (esquema `backup_20261208`): borrada el 15-12-2026, a petición del propietario. No quedan copias manuales que contradigan el plazo de 30 días de la política.
 
 ## 2. Ficha de la tienda

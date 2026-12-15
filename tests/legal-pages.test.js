@@ -47,5 +47,5 @@ test('el correo de contacto es el mismo en las dos páginas', () => {
     ),
   )
   assert.ok(emails.length >= 3)
-  assert.equal(new Set(emails).size, 1)
+  assert.deepEqual([...new Set(emails)], ['finanzasapp.ayuda@gmail.com'])
 })
