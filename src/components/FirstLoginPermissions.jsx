@@ -1,264 +1,178 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BellRing, Smartphone, Settings2 } from 'lucide-react'
-import AnimatedLogo from '@/components/ui/AnimatedLogo'
+import {
+  ArrowRight,
+  BatteryCharging,
+  BellRing,
+  Check,
+  Loader2,
+  Power,
+  ScanText,
+  Smartphone,
+} from 'lucide-react'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import {
-  getLocalCaptureState,
+  getBackgroundReliability,
   isFinanzasAndroid,
   openAppNotificationSettings,
+  openAutostartSettings,
   openNotificationAccessSettings,
+  requestUnrestrictedBattery,
 } from '@/lib/native-captures'
+import { requestNativeReminderPermission } from '@/lib/native-reminders'
 import {
-  hasNativeReminderPlugin,
-  requestNativeReminderPermission,
-} from '@/lib/native-reminders'
+  AUTOSTART_CONFIRMED_KEY,
+  buildFirstRunPermissionSteps,
+} from '@/lib/background-reliability'
+import { haptic } from '@/lib/feedback'
 import BankAppAuthorizationSetup from '@/components/BankAppAuthorizationSetup'
 
-function wasAlreadyHandled(key) {
+// v3 añade la batería y el inicio automático. Quien ya pasó por la v2 la ve una
+// vez más solo si le falta alguno de esos pasos, y sin repetir la de bancos.
+const KEY_PREFIX = 'finanzas:first-login-permissions:v3:'
+const LEGACY_KEY_PREFIX = 'finanzas:first-login-permissions:v2:'
+
+const readKey = (key) => {
   try {
-    return ['completed', 'skipped'].includes(window.localStorage.getItem(key))
+    return window.localStorage.getItem(key)
   } catch {
-    return false
+    return null
   }
 }
-
-function saveHandled(key, value) {
+const writeKey = (key, value) => {
   try {
     window.localStorage.setItem(key, value)
   } catch {
-    // The welcome flow still closes for this session if storage is unavailable.
+    // Sin almacenamiento, la bienvenida se cierra solo para esta sesión.
   }
 }
+const isHandled = (value) => ['completed', 'skipped'].includes(value)
 
-function StatusLabel({ checking, enabled, denied = false }) {
-  const label = checking
-    ? 'Comprobando…'
-    : enabled
-      ? 'Activado'
-      : denied
-        ? 'Bloqueado'
-        : 'Pendiente'
-  const classes = checking
-    ? 'bg-slate-700/60 text-slate-300'
-    : enabled
-      ? 'bg-emerald-500/10 text-emerald-300'
-      : denied
-        ? 'bg-rose-500/10 text-rose-300'
-        : 'bg-amber-500/10 text-amber-300'
-
-  return (
-    <span
-      className={'rounded-full px-2.5 py-1 text-xs font-semibold ' + classes}
-    >
-      {label}
-    </span>
-  )
+const STEP_ICONS = {
+  'avisos-app': BellRing,
+  lectura: ScanText,
+  bateria: BatteryCharging,
+  autoinicio: Power,
 }
 
 /**
- * One-time Android permission welcome, shown after the first authenticated
- * session for each account on this installation.
- *
- * Android grants POST_NOTIFICATIONS through a runtime dialog. Notification
- * listener access is a separate special access that the user must enable in
- * Android Settings; the app cannot grant it or use Accessibility as a shortcut.
+ * Bienvenida de Android tras el primer acceso: pide, uno detrás de otro, los
+ * cuatro permisos que hacen falta para recordatorios y para detectar los
+ * avisos del banco con la app cerrada. Cada paso se explica antes de abrir el
+ * ajuste de Android y se vuelve a comprobar al regresar. Después, la elección
+ * de bancos.
  */
 export default function FirstLoginPermissions({ userId }) {
-  const storageKey = 'finanzas:first-login-permissions:v2:' + userId
+  const storageKey = KEY_PREFIX + userId
+  const legacyKey = LEGACY_KEY_PREFIX + userId
+  const upgrading = isHandled(readKey(legacyKey))
   const [visible, setVisible] = useState(
-    () => isFinanzasAndroid() && !wasAlreadyHandled(storageKey),
+    () => isFinanzasAndroid() && !isHandled(readKey(storageKey)),
   )
   const [step, setStep] = useState('permissions')
-  const [notificationStatus, setNotificationStatus] = useState('checking')
-  const [captureEnabled, setCaptureEnabled] = useState(false)
-  const [checking, setChecking] = useState(true)
-  const [busy, setBusy] = useState(false)
+  const [state, setState] = useState(null)
+  const [autostartConfirmed, setAutostartConfirmed] = useState(
+    () => readKey(AUTOSTART_CONFIRMED_KEY) === '1',
+  )
+  const [autostartOpened, setAutostartOpened] = useState(false)
+  const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
-  const autoPromptStarted = useRef(false)
-  const captureSettingsOpened = useRef(false)
+  const firstCheck = useRef(true)
 
   const finish = useCallback(
     (result = 'completed') => {
-      saveHandled(storageKey, result)
+      writeKey(storageKey, result)
+      writeKey(legacyKey, result)
       setVisible(false)
       window.dispatchEvent(new Event('finanzas:first-login-step-done'))
     },
-    [storageKey],
+    [storageKey, legacyKey],
   )
 
-  const readPermissions = useCallback(async () => {
-    if (!hasNativeReminderPlugin()) {
-      throw new Error(
-        'No se encuentra el módulo nativo de notificaciones. Actualiza Finanzas a la última APK.',
+  const refresh = useCallback(async () => {
+    try {
+      const [notification, reliability] = await Promise.all([
+        LocalNotifications.checkPermissions(),
+        getBackgroundReliability(),
+      ])
+      const next = {
+        ...reliability,
+        notificationStatus: notification.display || 'prompt',
+      }
+      setState(next)
+      setError('')
+      return next
+    } catch (loadError) {
+      setError(
+        loadError?.message ||
+          'No se pudieron comprobar los permisos del dispositivo.',
       )
-    }
-
-    const [notification, capture] = await Promise.all([
-      LocalNotifications.checkPermissions(),
-      getLocalCaptureState(),
-    ])
-
-    return {
-      notificationStatus: notification.display || 'prompt',
-      captureEnabled: Boolean(capture.permissionEnabled),
+      return null
     }
   }, [])
 
   useEffect(() => {
     if (!visible) return undefined
-
     let active = true
-    const check = async (startWelcomeFlow = false) => {
-      setChecking(true)
-      try {
-        let current = await readPermissions()
+    const check = async () => {
+      const current = await refresh()
+      // Al actualizar desde la versión anterior no se molesta a quien ya lo
+      // tiene todo activado.
+      if (active && firstCheck.current && current && upgrading) {
+        const { next } = buildFirstRunPermissionSteps(
+          current,
+          readKey(AUTOSTART_CONFIRMED_KEY) === '1',
+        )
+        if (!next) finish('completed')
+      }
+      firstCheck.current = false
+    }
+    void check()
+    const onResume = () => {
+      if (document.visibilityState === 'visible') void refresh()
+    }
+    window.addEventListener('focus', onResume)
+    document.addEventListener('visibilitychange', onResume)
+    return () => {
+      active = false
+      window.removeEventListener('focus', onResume)
+      document.removeEventListener('visibilitychange', onResume)
+    }
+  }, [visible, refresh, upgrading, finish])
 
-        // Request Android's runtime notification permission immediately after
-        // the first authenticated login, rather than waiting for a settings tap.
-        if (
-          startWelcomeFlow &&
-          !autoPromptStarted.current &&
-          ['prompt', 'prompt-with-rationale'].includes(
-            current.notificationStatus,
-          )
-        ) {
-          autoPromptStarted.current = true
-          const requested = await requestNativeReminderPermission()
-          current = {
-            ...current,
-            notificationStatus: requested.display || 'prompt',
-          }
-          if (current.notificationStatus === 'granted') {
+  const confirmAutostart = () => {
+    writeKey(AUTOSTART_CONFIRMED_KEY, '1')
+    setAutostartConfirmed(true)
+    haptic('success')
+  }
+
+  const runStep = async (id) => {
+    setBusy(id)
+    setError('')
+    try {
+      if (id === 'avisos-app') {
+        if (state?.notificationStatus === 'denied') {
+          await openAppNotificationSettings()
+        } else {
+          const result = await requestNativeReminderPermission()
+          if (result.display === 'granted') {
+            haptic('success')
             window.dispatchEvent(
               new Event('finanzas:native-permissions-updated'),
             )
           }
-        } else if (startWelcomeFlow) {
-          autoPromptStarted.current = true
-        }
-
-        if (!active) return
-        setNotificationStatus(current.notificationStatus)
-        setCaptureEnabled(current.captureEnabled)
-        setError('')
-
-        if (
-          current.notificationStatus === 'granted' &&
-          current.captureEnabled
-        ) {
-          setStep('banks')
-          return
-        }
-
-        // Notification Listener access is a protected Android setting, not a
-        // runtime dialog. Open the system screen once, after explaining it in
-        // this welcome flow; the user must still enable the Finanzas switch.
-        if (
-          startWelcomeFlow &&
-          current.notificationStatus === 'granted' &&
-          !current.captureEnabled &&
-          !captureSettingsOpened.current
-        ) {
-          captureSettingsOpened.current = true
-          setNotice(
-            'Las notificaciones están autorizadas. Android abrirá ahora «Acceso a notificaciones»: activa Finanzas y vuelve aquí.',
-          )
-          await openNotificationAccessSettings()
-        }
-      } catch (checkError) {
-        if (active)
-          setError(
-            checkError.message ||
-              'No se pudieron comprobar los permisos del dispositivo.',
-          )
-      } finally {
-        if (active) setChecking(false)
-      }
-    }
-
-    const onResume = () => {
-      if (document.visibilityState === 'visible') void check(false)
-    }
-
-    void check(true)
-    window.addEventListener('focus', onResume)
-    window.addEventListener('pageshow', onResume)
-    document.addEventListener('visibilitychange', onResume)
-
-    return () => {
-      active = false
-      window.removeEventListener('focus', onResume)
-      window.removeEventListener('pageshow', onResume)
-      document.removeEventListener('visibilitychange', onResume)
-    }
-  }, [visible, readPermissions, finish])
-
-  const configurePermissions = async () => {
-    setBusy(true)
-    setError('')
-    setNotice('')
-
-    try {
-      let status = (await readPermissions()).notificationStatus
-      setNotificationStatus(status)
-
-      if (status !== 'granted') {
-        if (['prompt', 'prompt-with-rationale'].includes(status)) {
-          const requested = await requestNativeReminderPermission()
-          status = requested.display || 'prompt'
-          setNotificationStatus(status)
-        }
-
-        if (status !== 'granted') {
-          setError(
-            'Android no ha concedido las notificaciones. Puedes volver a intentarlo o abrir los ajustes de la aplicación.',
-          )
-          return
         }
       }
-
-      const capture = await getLocalCaptureState()
-      setCaptureEnabled(Boolean(capture.permissionEnabled))
-
-      if (!capture.permissionEnabled) {
-        setNotice(
-          'Ahora se abrirán los ajustes de Android. Busca Finanzas y activa «Acceso a notificaciones». Después vuelve a esta pantalla.',
-        )
-        await openNotificationAccessSettings()
-        return
+      if (id === 'lectura') await openNotificationAccessSettings()
+      if (id === 'bateria') await requestUnrestrictedBattery()
+      if (id === 'autoinicio') {
+        await openAutostartSettings()
+        setAutostartOpened(true)
       }
-
-      setStep('banks')
-    } catch (setupError) {
-      setError(setupError.message || 'No se pudieron activar los permisos.')
+      await refresh()
+    } catch (stepError) {
+      setError(stepError?.message || 'No se pudieron abrir los ajustes.')
     } finally {
-      setBusy(false)
-    }
-  }
-
-  const openRelevantSettings = async () => {
-    setBusy(true)
-    setError('')
-    setNotice('')
-    try {
-      if (notificationStatus === 'denied') {
-        await openAppNotificationSettings()
-        setNotice(
-          'Activa las notificaciones de Finanzas en Android y vuelve a la aplicación.',
-        )
-      } else {
-        await openNotificationAccessSettings()
-        setNotice(
-          'Activa Finanzas en «Acceso a notificaciones» y vuelve a la aplicación.',
-        )
-      }
-    } catch (settingsError) {
-      setError(
-        settingsError.message || 'No se pudieron abrir los ajustes de Android.',
-      )
-    } finally {
-      setBusy(false)
+      setBusy('')
     }
   }
 
@@ -307,155 +221,233 @@ export default function FirstLoginPermissions({ userId }) {
     )
   }
 
-  const notificationGranted = notificationStatus === 'granted'
-  const primaryLabel =
-    notificationStatus === 'denied'
-      ? 'Abrir ajustes de notificaciones'
-      : notificationGranted && !captureEnabled
-        ? 'Activar acceso a notificaciones'
-        : 'Configurar permisos'
+  const { steps, next, doneCount, captureReady } = buildFirstRunPermissionSteps(
+    state || {},
+    autostartConfirmed,
+  )
+  const checking = state === null
 
-  const handlePrimaryAction = () => {
-    if (
-      notificationStatus === 'denied' ||
-      (notificationGranted && !captureEnabled)
-    ) {
-      return openRelevantSettings()
-    }
-    return configurePermissions()
+  // Al terminar: la elección de bancos solo tiene sentido con la lectura de
+  // avisos activada, y quien venía de la versión anterior ya la hizo.
+  const continueFlow = () => {
+    if (captureReady && !upgrading) setStep('banks')
+    else finish('completed')
   }
+
+  const primary = next
+    ? {
+        label:
+          next.id === 'autoinicio' && autostartOpened
+            ? 'Ya lo activé'
+            : {
+                'avisos-app': next.denied
+                  ? 'Abrir ajustes de notificaciones'
+                  : 'Permitir notificaciones',
+                lectura: 'Activar lectura de avisos',
+                bateria: 'Quitar límite de batería',
+                autoinicio: 'Abrir inicio automático',
+              }[next.id],
+        onClick:
+          next.id === 'autoinicio' && autostartOpened
+            ? confirmAutostart
+            : () => runStep(next.id),
+      }
+    : { label: 'Continuar', onClick: continueFlow }
 
   return (
     <div
-      className="fixed inset-0 z-[100] overflow-y-auto bg-[#0b0e12]/[0.97] px-4 py-5 backdrop-blur-xl"
-      style={{
-        paddingTop:
-          'calc(1.25rem + var(--safe-area-inset-top, env(safe-area-inset-top, 0px)))',
-        paddingBottom:
-          'calc(1.25rem + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))',
-      }}
+      className="app-login fixed inset-0 z-[100] overflow-y-auto bg-[#0b0e12] text-slate-100"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="first-login-permissions-title"
     >
-      <div className="flex min-h-full items-center justify-center">
-        <section
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="first-login-permissions-title"
-          className="w-full max-w-lg rounded-3xl border border-slate-700/80 bg-slate-900 p-5 shadow-2xl shadow-black/40 sm:p-7"
-        >
-          <AnimatedLogo size={64} className="mx-auto block" />
-
-          <p className="mt-5 text-center text-xs font-bold uppercase tracking-[0.2em] text-emerald-400">
-            Bienvenida a Finanzas
-          </p>
+      <div className="app-login-glow" aria-hidden="true">
+        <span className="app-login-glow-a" />
+        <span className="app-login-glow-b" />
+      </div>
+      <div className="relative mx-auto flex min-h-full w-full max-w-md flex-col px-6 pb-[calc(var(--finance-safe-area-bottom)+1.5rem)] pt-6">
+        <div className="flex-1">
+          <span className="intro-badge">
+            <Smartphone
+              className="h-7 w-7"
+              strokeWidth={2}
+              aria-hidden="true"
+            />
+          </span>
           <h1
             id="first-login-permissions-title"
-            className="mt-2 text-center text-2xl font-bold tracking-tight text-white"
+            className="mt-6 text-balance text-[1.75rem] font-semibold leading-[1.15] tracking-[-0.025em] text-white"
           >
-            Prepara tu móvil
+            Prepara tu <span className="text-emerald-300">móvil</span>
           </h1>
-          <p className="mt-3 text-center text-sm leading-6 text-slate-400">
-            En este primer acceso, Finanzas solicitará automáticamente el
-            permiso de notificaciones y después abrirá los ajustes de Android
-            para que actives el acceso a avisos. Tú decides qué permisos
-            conceder.
+          <p className="mt-2 text-[15px] leading-relaxed text-slate-400">
+            Cuatro permisos para que los recordatorios te lleguen y los pagos se
+            detecten aunque cierres Finanzas. Tú decides cuáles das.
           </p>
 
-          <div className="mt-6 space-y-3">
-            <article className="rounded-2xl border border-slate-700/80 bg-slate-950/60 p-4">
-              <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-300">
-                  <BellRing className="h-5 w-5" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <h2 className="text-sm font-semibold text-white">
-                    Notificaciones de Finanzas
-                  </h2>
-                  <p className="mt-1 text-xs leading-5 text-slate-400">
-                    Para recibir recordatorios de pagos y cuotas.
-                  </p>
-                </div>
-                <StatusLabel
-                  checking={checking}
-                  enabled={notificationGranted}
-                  denied={notificationStatus === 'denied'}
-                />
-              </div>
-            </article>
-
-            <article className="rounded-2xl border border-slate-700/80 bg-slate-950/60 p-4">
-              <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-500/10 text-sky-300">
-                  <Smartphone className="h-5 w-5" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <h2 className="text-sm font-semibold text-white">
-                    Capturas automáticas
-                  </h2>
-                  <p className="mt-1 text-xs leading-5 text-slate-400">
-                    Acceso especial de Android para detectar avisos de tus
-                    bancos autorizados.
-                  </p>
-                </div>
-                <StatusLabel checking={checking} enabled={captureEnabled} />
-              </div>
-            </article>
+          <div
+            className="mt-5 h-1.5 overflow-hidden rounded-full bg-white/[0.06]"
+            role="progressbar"
+            aria-label="Permisos activados"
+            aria-valuemin={0}
+            aria-valuemax={steps.length}
+            aria-valuenow={doneCount}
+          >
+            <span
+              className="block h-full rounded-full bg-emerald-400 transition-[width] duration-500"
+              style={{ width: (doneCount / steps.length) * 100 + '%' }}
+            />
           </div>
+          <p className="mt-2 text-xs font-medium tabular-nums text-slate-400">
+            {checking
+              ? 'Comprobando…'
+              : `${doneCount} de ${steps.length} activados`}
+          </p>
 
-          <div className="mt-4 rounded-xl border border-amber-800/50 bg-amber-950/25 p-3">
-            <p className="text-xs leading-5 text-amber-100/90">
-              Para las capturas, Android abrirá su pantalla de «Acceso a
-              notificaciones» y tendrás que activar Finanzas manualmente. No es
-              un permiso de Accesibilidad. Después podrás elegir qué
-              aplicaciones bancarias autorizas desde la propia configuración
-              inicial.
-            </p>
-          </div>
+          <ol className="mt-5 space-y-2.5">
+            {steps.map((item, index) => {
+              const Icon = STEP_ICONS[item.id] || Check
+              const current = next?.id === item.id
+              return (
+                <li
+                  key={item.id}
+                  className={
+                    'intro-rise rounded-3xl border p-4 transition-colors duration-300 ' +
+                    (current
+                      ? 'border-emerald-400/50 bg-emerald-400/[0.06]'
+                      : 'border-white/[0.06] bg-[#12161c]')
+                  }
+                  style={{ '--i': index }}
+                >
+                  <div className="flex items-start gap-3.5">
+                    <span
+                      className={
+                        'relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl transition-colors duration-300 ' +
+                        (item.done
+                          ? 'bg-emerald-400 text-slate-950'
+                          : current
+                            ? 'bg-emerald-400/15 text-emerald-300'
+                            : 'bg-white/[0.05] text-slate-400')
+                      }
+                    >
+                      {item.done ? (
+                        <Check
+                          className="intro-done-check h-5 w-5"
+                          strokeWidth={3}
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <Icon className="h-5 w-5" aria-hidden="true" />
+                      )}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <h2 className="text-[15px] font-semibold text-slate-100">
+                          {item.title}
+                        </h2>
+                        <span
+                          className={
+                            'shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ' +
+                            (checking
+                              ? 'bg-white/[0.05] text-slate-400'
+                              : item.done
+                                ? 'bg-emerald-400/10 text-emerald-300'
+                                : item.denied
+                                  ? 'bg-rose-400/10 text-rose-300'
+                                  : 'bg-amber-400/10 text-amber-300')
+                          }
+                        >
+                          {checking
+                            ? '…'
+                            : item.done
+                              ? item.manual
+                                ? 'Confirmado'
+                                : 'Activado'
+                              : item.denied
+                                ? 'Bloqueado'
+                                : 'Pendiente'}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[13px] leading-relaxed text-slate-400">
+                        {item.text}
+                      </p>
+                      {!item.done && !current && !checking && (
+                        <button
+                          type="button"
+                          onClick={() => runStep(item.id)}
+                          disabled={busy !== ''}
+                          className="-ml-2 mt-1 inline-flex min-h-11 items-center px-2 text-[13px] font-semibold text-emerald-300 disabled:opacity-50"
+                        >
+                          {item.action}
+                        </button>
+                      )}
+                      {item.manual && !item.done && current && (
+                        <p className="mt-2 text-xs leading-5 text-slate-500">
+                          Android no deja comprobarlo. Cuando lo actives, pulsa
+                          «Ya lo activé».
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </li>
+              )
+            })}
+          </ol>
 
           {error && (
             <p
               role="alert"
-              className="mt-4 rounded-xl border border-rose-800/60 bg-rose-950/40 p-3 text-xs leading-5 text-rose-200"
+              className="mt-4 rounded-2xl border border-rose-400/20 bg-rose-950/30 p-3 text-[13px] leading-5 text-rose-200"
             >
               {error}
             </p>
           )}
-          {notice && (
-            <p
-              role="status"
-              className="mt-4 rounded-xl border border-sky-800/60 bg-sky-950/40 p-3 text-xs leading-5 text-sky-200"
-            >
-              {notice}
-            </p>
-          )}
+        </div>
 
+        <div className="space-y-2 pt-6">
           <button
             type="button"
-            disabled={checking || busy}
-            onClick={handlePrimaryAction}
-            className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={checking || busy !== ''}
+            onClick={primary.onClick}
+            className="intro-primary app-login-press inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl px-4 text-[16px] font-semibold"
           >
             {busy ? (
-              <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-            ) : (
-              <Settings2 className="h-4 w-4" />
+              <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+            ) : null}
+            {busy ? 'Abriendo ajustes…' : primary.label}
+            {!busy && (
+              <ArrowRight
+                className="intro-primary-arrow h-5 w-5"
+                aria-hidden="true"
+              />
             )}
-            {busy ? 'Abriendo configuración…' : primaryLabel}
           </button>
-
-          <button
-            type="button"
-            onClick={() => finish('skipped')}
-            disabled={busy}
-            className="mt-3 flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-700 px-4 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-slate-800 disabled:opacity-50"
-          >
-            Continuar sin activar ahora
-          </button>
-
-          <p className="mt-4 text-center text-xs leading-5 text-slate-400">
-            Podrás revisar estos permisos más adelante desde Ajustes de
-            Finanzas.
+          {next?.id === 'autoinicio' && autostartOpened && (
+            <button
+              type="button"
+              onClick={() => runStep('autoinicio')}
+              disabled={busy !== ''}
+              className="flex min-h-11 w-full items-center justify-center text-sm font-medium text-slate-300"
+            >
+              Volver a abrir los ajustes
+            </button>
+          )}
+          {next && (
+            <button
+              type="button"
+              onClick={() =>
+                captureReady ? continueFlow() : finish('skipped')
+              }
+              disabled={busy !== ''}
+              className="flex min-h-11 w-full items-center justify-center text-sm font-medium text-slate-400"
+            >
+              {captureReady ? 'Seguir sin este paso' : 'Ahora no'}
+            </button>
+          )}
+          <p className="pt-1 text-center text-xs leading-5 text-slate-500">
+            Puedes cambiarlos cuando quieras en Ajustes → Apps del banco.
           </p>
-        </section>
+        </div>
       </div>
     </div>
   )
