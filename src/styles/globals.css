@@ -970,14 +970,18 @@ html {
 .finance-row-new--income {
   --row-glow: 52 211 153;
 }
+/* El tinte va como sombra interior, encima del fondo: así la fila deslizable
+   no se vuelve transparente y no asoman «Editar» y «Anular» de debajo. */
 @keyframes finance-row-new {
   0% {
-    box-shadow: inset 3px 0 0 rgb(var(--row-glow) / 0.9);
-    background-color: rgb(var(--row-glow) / 0.16);
+    box-shadow:
+      inset 3px 0 0 rgb(var(--row-glow) / 0.9),
+      inset 0 0 0 100vmax rgb(var(--row-glow) / 0.16);
   }
   100% {
-    box-shadow: inset 3px 0 0 rgb(var(--row-glow) / 0);
-    background-color: rgb(var(--row-glow) / 0);
+    box-shadow:
+      inset 3px 0 0 rgb(var(--row-glow) / 0),
+      inset 0 0 0 100vmax rgb(var(--row-glow) / 0);
   }
 }
 
