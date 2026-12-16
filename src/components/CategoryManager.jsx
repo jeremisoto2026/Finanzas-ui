@@ -18,6 +18,40 @@ import FinanceSelect from '@/components/ui/FinanceSelect'
 import { CATEGORY_ICON_COMPONENTS } from '@/lib/category-icons'
 
 const ICONS = CATEGORY_ICON_COMPONENTS
+// Tono del recuadro de cada icono en el selector (claves de FinanceSelect).
+const ICON_TONES = {
+  house: 'orange',
+  'shopping-basket': 'emerald',
+  'car-front': 'amber',
+  'heart-pulse': 'rose',
+  'graduation-cap': 'violet',
+  shirt: 'fuchsia',
+  utensils: 'amber',
+  'gamepad-2': 'violet',
+  zap: 'amber',
+  smartphone: 'cyan',
+  repeat: 'teal',
+  'shield-check': 'blue',
+  wallet: 'emerald',
+  'user-round': 'sky',
+  plane: 'sky',
+  'paw-print': 'orange',
+  receipt: 'blue',
+  package: 'teal',
+  briefcase: 'blue',
+  'calendar-clock': 'sky',
+  'hand-coins': 'amber',
+  'hand-heart': 'pink',
+  tag: 'violet',
+  'refresh-ccw': 'cyan',
+  gift: 'pink',
+  'trending-up': 'emerald',
+  'plus-circle': 'teal',
+}
+const iconOptionVisual = (option) => {
+  const Icon = ICONS[option.value]
+  return Icon ? { Icon, tone: ICON_TONES[option.value] || 'emerald' } : null
+}
 const ICON_OPTIONS = [
   ['house', 'Vivienda'],
   ['shopping-basket', 'Compra'],
@@ -374,6 +408,7 @@ export default function CategoryManager() {
               Icono
               <FinanceSelect
                 value={form.iconKey}
+                optionIcon={iconOptionVisual}
                 onChange={(event) =>
                   setForm((current) => ({
                     ...current,
