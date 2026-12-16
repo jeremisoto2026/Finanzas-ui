@@ -168,6 +168,12 @@ export default function AiProcessingConsentSettings() {
               y sugerir una categoría.
             </li>
             <li>
+              En el dictado de gastos e ingresos: solo cuando el móvil no
+              entiende la frase, esa frase (hasta 400 caracteres), la fecha de
+              hoy y los nombres de tus categorías y cuentas. Como mucho 40 veces
+              al día.
+            </li>
+            <li>
               En el Laboratorio IA: la descripción que escribas (hasta 180
               caracteres) y los nombres de tus categorías.
             </li>

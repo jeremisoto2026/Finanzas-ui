@@ -581,7 +581,7 @@ export default function TablaGastos() {
         fecha: entry.fecha || nuevoGasto.fecha || today,
         categoria: entry.categoria || nuevoGasto.categoria || categorias[0],
         cuentaId: entry.cuentaId || nuevoGasto.cuentaId || '',
-        metodo: nuevoGasto.metodo || 'Tarjeta',
+        metodo: entry.metodo || nuevoGasto.metodo || 'Tarjeta',
         error: '',
       })),
     )

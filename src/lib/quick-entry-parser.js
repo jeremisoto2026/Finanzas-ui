@@ -54,6 +54,30 @@ const INCOME_CATEGORY_KEYWORDS = [
   ['Intereses y dividendos', 'intereses interes dividendo dividendos'],
 ].map(([category, words]) => [category, new Set(words.split(' '))])
 
+const MONTHS = {
+  enero: 1,
+  febrero: 2,
+  marzo: 3,
+  abril: 4,
+  mayo: 5,
+  junio: 6,
+  julio: 7,
+  agosto: 8,
+  septiembre: 9,
+  setiembre: 9,
+  octubre: 10,
+  noviembre: 11,
+  diciembre: 12,
+}
+
+/** «con bizum», «en efectivo»… → método de pago del formulario de gasto. */
+const PAYMENT_METHODS = [
+  [/\b(?:con |por |via )?bizum\b/, 'Bizum'],
+  [/\b(?:con |en |por )?(?:efectivo|metalico|cash)\b/, 'Efectivo'],
+  [/\b(?:con |por )?(?:la )?tarjeta\b/, 'Tarjeta'],
+  [/\b(?:por |con )?(?:una )?transferencia\b/, 'Transferencia'],
+]
+
 const WEEKDAYS = {
   domingo: 0,
   lunes: 1,
@@ -114,8 +138,30 @@ function findDate(text, today) {
       /\bantes de ayer\b|\banteayer\b|\bantier\b/,
       () => dateFromDayNumber(todayDay - 2),
     ],
-    [/\bayer\b/, () => dateFromDayNumber(todayDay - 1)],
-    [/\bhoy\b/, () => today],
+    [/\bayer\b|\banoche\b/, () => dateFromDayNumber(todayDay - 1)],
+    [/\bhoy\b|\besta (?:manana|tarde|noche)\b/, () => today],
+    [
+      /\bhace (\d{1,2}|un|una) (dias?|semanas?)\b/,
+      (match) => {
+        const count = /^\d/.test(match[1]) ? Number(match[1]) : 1
+        const days = match[2].startsWith('semana') ? count * 7 : count
+        return days <= 366 ? dateFromDayNumber(todayDay - days) : null
+      },
+    ],
+    [/\bla semana pasada\b/, () => dateFromDayNumber(todayDay - 7)],
+    [
+      /\b(?:el )?(\d{1,2}) de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)(?: de (\d{4}))?\b/,
+      (match) => {
+        const day = Number(match[1])
+        const monthNumber = MONTHS[match[2]]
+        if (match[3]) return validDate(Number(match[3]), monthNumber, day)
+        const date = validDate(year, monthNumber, day)
+        // Sin año: si cae en el futuro, es del año pasado.
+        return date && date > today
+          ? validDate(year - 1, monthNumber, day)
+          : date
+      },
+    ],
     [
       /\b(\d{1,2})[/-](\d{1,2})(?:[/-](\d{2}|\d{4}))?\b/,
       (match) => {
@@ -265,6 +311,7 @@ export function parseQuickEntry(
     fecha: null,
     cuentaId: null,
     categoria: null,
+    metodo: null,
   }
   if (!original || dayNumber(today) === null) return result
   const tokens = tokenize(original)
@@ -281,6 +328,18 @@ export function parseQuickEntry(
   }
 
   result.monto = takeAmount(tokens)
+
+  if (kind === 'expense') {
+    for (const [pattern, method] of PAYMENT_METHODS) {
+      const match = pattern.exec(plain)
+      if (!match) continue
+      result.metodo = method
+      // «con bizum» no forma parte del concepto, salvo «efectivo» si también
+      // es el nombre de una cuenta (lo quita la cuenta).
+      removeSequence(tokens, match[0])
+      break
+    }
+  }
 
   const account = findAccount(foldText(original), accounts)
   if (account) {
