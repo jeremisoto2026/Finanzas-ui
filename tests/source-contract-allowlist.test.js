@@ -24,6 +24,7 @@ const justifiedContracts = new Set([
   'tests/account-privacy-contract.test.js',
   'tests/error-reporting.test.js',
   'tests/security-audit-hardening.test.js',
+  'tests/legal-pages.test.js',
 ])
 
 async function collectTestFiles(directory) {

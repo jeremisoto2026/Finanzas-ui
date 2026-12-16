@@ -386,6 +386,8 @@ _(rellenar al terminar, por función)_
 
 ## Pasos manuales para el propietario
 
+- **Google Play (15-12-2026):** correo de contacto público `finanzasapp.ayuda@gmail.com` ya puesto en las páginas legales; hacer revisar la política por un abogado (el esquema `backup_20261208` de Producción ya se borró el 15-12-2026). En Play Console, al declarar el público objetivo con 16–17 años, Google puede pedir declaraciones adicionales.
+
 Un agente no puede ni debe hacer esto: apúntalos aquí según vayan apareciendo. Lista revisada el 8 de diciembre de 2026, tras pasar la 1.0.58 a producción.
 
 ### Pendiente

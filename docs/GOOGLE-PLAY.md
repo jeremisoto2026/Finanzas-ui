@@ -5,10 +5,11 @@ Borrador para preparar la ficha y los formularios de Play Console. **Nada se env
 ## 1. Lo que tiene que hacer el propietario
 
 1. Crear una cuenta de desarrollador en Google Play Console (pago único de 25 USD). Si es una cuenta personal nueva, Google exige una **prueba cerrada con al menos 12 personas durante 14 días** antes de publicar en producción.
-2. Completar la política de privacidad (ver el apartado 6) y publicarla en una URL pública, por ejemplo `https://<tu-dominio>/privacidad`.
-3. Publicar una página pública para **pedir el borrado de la cuenta** sin instalar la app (Google lo exige). Puede ser una sección de la misma URL que explique: Ajustes → Privacidad → Eliminar cuenta, y un correo de contacto.
+2. Política de privacidad: ya redactada en `public/privacidad.html` y servida en `https://finanzas-ui-seven.vercel.app/privacidad` cuando se pase a producción. Responsable: Jeremi Soto. Edad mínima: 16 años. Borrado de copias: máximo 30 días. **Antes de publicarla:** que la revise un abogado.
+3. Página de borrado de cuenta: `public/borrar-cuenta.html`, en `https://finanzas-ui-seven.vercel.app/borrar-cuenta`. Es la URL que pide Play Console en «Eliminación de datos».
 4. Preparar las capturas de pantalla (mínimo 2, recomendado 4–8, de móvil) y un gráfico destacado de 1024 × 500 px.
-5. Decidir el correo de contacto público del desarrollador.
+5. Correo de contacto público: `finanzasapp.ayuda@gmail.com`, en las dos páginas (el test `legal-pages.test.js` comprueba que coincide en ambas). Úsalo también como correo de contacto en Play Console.
+6. Copia manual de Producción (esquema `backup_20261208`): borrada el 15-12-2026, a petición del propietario. No quedan copias manuales que contradigan el plazo de 30 días de la política.
 
 ## 2. Ficha de la tienda
 

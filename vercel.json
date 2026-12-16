@@ -13,6 +13,14 @@
       "destination": "/api/:path*"
     },
     {
+      "source": "/privacidad",
+      "destination": "/privacidad.html"
+    },
+    {
+      "source": "/borrar-cuenta",
+      "destination": "/borrar-cuenta.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
