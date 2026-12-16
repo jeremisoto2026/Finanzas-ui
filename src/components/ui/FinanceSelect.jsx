@@ -203,6 +203,9 @@ export default function FinanceSelect({
   // compact: filtro pequeño de una línea (sin icono), para cabeceras de listas.
   compact = false,
   placeholder,
+  // optionIcon(option): { Icon, tone } para fijar el icono de cada opción en vez
+  // de adivinarlo por el texto (p. ej. el selector de iconos de categorías).
+  optionIcon,
   'aria-label': ariaLabel,
   'aria-labelledby': ariaLabelledBy,
   ...buttonProps
@@ -233,7 +236,9 @@ export default function FinanceSelect({
     placeholder ||
     flatOptions[0]?.label ||
     'Seleccionar'
-  const selectedIcon = getOptionIcon(selectedLabel)
+  const resolveIcon = (option) =>
+    (option && optionIcon?.(option)) || getOptionIcon(option?.label)
+  const selectedIcon = resolveIcon(selectedOption || { label: selectedLabel })
   const SelectedIcon = selectedIcon.Icon
 
   useEffect(() => {
@@ -327,7 +332,7 @@ export default function FinanceSelect({
   }
 
   const renderOption = (option) => {
-    const { Icon, tone } = getOptionIcon(option.label)
+    const { Icon, tone } = resolveIcon(option)
     const selected = option.value === currentValue
     return (
       <button
