@@ -1,6 +1,7 @@
 import { LoaderCircle, Save, Trash2, X } from 'lucide-react'
 import SharedExpenseFields from '@/components/gastos/SharedExpenseFields'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
+import CategorySelect from '@/components/ui/CategorySelect'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import QuickEntryBox from '@/components/gastos/QuickEntryBox'
 
@@ -112,7 +113,8 @@ export default function ExpenseFormDialog({
           </label>
           <label className="text-sm font-medium text-slate-300">
             Categoría
-            <FinanceSelect
+            <CategorySelect
+              direction="expense"
               value={nuevoGasto.categoria}
               onChange={(e) =>
                 setNuevoGasto({ ...nuevoGasto, categoria: e.target.value })
@@ -124,7 +126,7 @@ export default function ExpenseFormDialog({
                   {category}
                 </option>
               ))}
-            </FinanceSelect>
+            </CategorySelect>
           </label>
           <label className="text-sm font-medium text-slate-300">
             ¿De qué cuenta salió el dinero?

@@ -1,6 +1,6 @@
 import { formatEuros } from '@/components/gastos/expense-format'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
-import FinanceSelect from '@/components/ui/FinanceSelect'
+import CategorySelect from '@/components/ui/CategorySelect'
 import { sumMoney } from '@/lib/finance-core'
 import { suggestBudget } from '@/lib/budget-suggestions'
 import { planBudgetCopy } from '@/lib/budget-copy'
@@ -103,7 +103,8 @@ export default function PresupuestosSection({
             </label>
             <label className="text-sm text-slate-300">
               Categoría
-              <FinanceSelect
+              <CategorySelect
+                direction="expense"
                 required
                 value={presupuestoForm.category}
                 onChange={(e) =>
@@ -122,7 +123,7 @@ export default function PresupuestosSection({
                     {category}
                   </option>
                 ))}
-              </FinanceSelect>
+              </CategorySelect>
             </label>
             <label className="text-sm text-slate-300">
               Importe planificado (€)

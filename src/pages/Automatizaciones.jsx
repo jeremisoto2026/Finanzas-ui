@@ -1,5 +1,5 @@
 import { apiFetch } from '@/lib/api'
-import FinanceSelect from '@/components/ui/FinanceSelect'
+import CategorySelect from '@/components/ui/CategorySelect'
 import { useEffect, useMemo, useState } from 'react'
 import { merchantKeyFromName } from '@/lib/merchant-classifier'
 import {
@@ -603,7 +603,8 @@ export default function Automatizaciones({ onNavigate }) {
                 >
                   Categoría que guardarás para este comercio
                 </label>
-                <FinanceSelect
+                <CategorySelect
+                  direction="expense"
                   id="merchant-category"
                   value={selectedCategory}
                   onChange={(event) => setSelectedCategory(event.target.value)}
@@ -614,7 +615,7 @@ export default function Automatizaciones({ onNavigate }) {
                       {category}
                     </option>
                   ))}
-                </FinanceSelect>
+                </CategorySelect>
                 <button
                   type="button"
                   onClick={saveRule}

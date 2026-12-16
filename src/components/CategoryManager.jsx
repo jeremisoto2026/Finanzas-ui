@@ -15,7 +15,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { normalizeCategoryName } from '@/lib/category-utils'
 import { useConfirmationDialog } from '@/components/ui/ConfirmationDialog'
 import FinanceSelect from '@/components/ui/FinanceSelect'
-import { CATEGORY_ICON_COMPONENTS } from '@/lib/category-icons'
+import { CATEGORY_ICON_COMPONENTS, categoryVisual } from '@/lib/category-icons'
 
 const ICONS = CATEGORY_ICON_COMPONENTS
 // Tono del recuadro de cada icono en el selector (claves de FinanceSelect).
@@ -101,11 +101,21 @@ const EMPTY_FORM = {
   colorHex: '#64748b',
 }
 
-function CategoryIcon({ name, color, size = 18 }) {
-  const Icon = ICONS[name] || Tag
-  return (
-    <Icon size={size} style={{ color: color || '#94a3b8' }} strokeWidth={1.9} />
+// Mismo icono que en Gastos e Ingresos: el elegido, el del catálogo o el que
+// se deduce del nombre (las categorías antiguas guardan «tag» por defecto).
+function CategoryRowIcon({ item }) {
+  const saved = new Map([
+    [
+      normalizeCategoryName(item.name),
+      { iconKey: item.icon_key, colorHex: item.color_hex },
+    ],
+  ])
+  const { Icon, color } = categoryVisual(
+    item.name,
+    item.direction === 'income' ? 'income' : 'expense',
+    saved,
   )
+  return <Icon size={15} style={{ color }} strokeWidth={1.9} />
 }
 
 export default function CategoryManager() {
@@ -487,11 +497,7 @@ export default function CategoryManager() {
               className="flex min-h-10 min-w-0 items-center gap-2 bg-slate-950/25 px-2.5 py-1"
             >
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-800/80">
-                <CategoryIcon
-                  name={item.icon_key}
-                  color={item.color_hex}
-                  size={15}
-                />
+                <CategoryRowIcon item={item} />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-xs font-medium text-slate-100">
