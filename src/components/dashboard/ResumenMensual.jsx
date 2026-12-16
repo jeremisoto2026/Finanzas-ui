@@ -15,7 +15,10 @@ import {
   calculateMonthlySummary,
   compareWithPreviousMonth,
 } from '@/lib/dashboard-monthly-summary'
-import { calculateMonthForecast } from '@/lib/dashboard-forecast'
+import {
+  calculateMonthForecast,
+  sumActiveReservations,
+} from '@/lib/dashboard-forecast'
 import { fromCents, sumMoney, toCents } from '@/lib/finance-core'
 import { summarizeDebtsForMonth } from '@/lib/dashboard-debts'
 
@@ -93,6 +96,7 @@ export default function ResumenMensual({ month, onMonthChange, onNavigate }) {
   const [draftMonth, setDraftMonth] = useState(month)
   const [pickerYear, setPickerYear] = useState(monthParts(month).year)
   const [debts, setDebts] = useState({ loaded: false, rows: [] })
+  const [reserved, setReserved] = useState(0)
   const [forecast, setForecast] = useState({
     loading: true,
     accountsTotal: 0,
@@ -175,6 +179,23 @@ export default function ResumenMensual({ month, onMonthChange, onNavigate }) {
     }
   }, [])
 
+  // Las reservas y metas activas tampoco son dinero libre a fin de mes.
+  // Si no se pueden cargar, la previsión sigue sin restarlas.
+  useEffect(() => {
+    let cancelled = false
+    apiFetch('/api/compromisos?resource=reservations', { cache: 'no-store' })
+      .then((response) => (response.ok ? response.json() : []))
+      .then((rows) => {
+        if (!cancelled) setReserved(sumActiveReservations(rows, 'EUR'))
+      })
+      .catch(() => {
+        if (!cancelled) setReserved(0)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
   useEffect(() => {
     if (!pickerOpen) return undefined
     const handleKeyDown = (event) => {
@@ -236,11 +257,12 @@ export default function ResumenMensual({ month, onMonthChange, onNavigate }) {
     () => summarizeDebtsForMonth(debts.rows, month, todayKey),
     [debts.rows, month, todayKey],
   )
-  // «Debes» se resta del dinero estimado; «Te deben» no se suma hasta cobrarlo.
+  // «Debes» y lo reservado se restan del dinero estimado; «Te deben» no se suma hasta cobrarlo.
   const estimatedEnd = fromCents(
     toCents(forecast.accountsTotal || 0) -
       toCents(forecast.pendingTotal || 0) -
-      toCents(debtSummary.payableDue),
+      toCents(debtSummary.payableDue) -
+      toCents(reserved),
   )
   const showDatedDebts =
     debtSummary.payableCount > 0 ||
@@ -447,6 +469,30 @@ export default function ResumenMensual({ month, onMonthChange, onNavigate }) {
                     <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
                   </button>
                 )}
+              </div>
+            )}
+
+            {reserved > 0 && (
+              <div className="mt-4 border-t border-white/[0.06] pt-3">
+                <button
+                  type="button"
+                  onClick={() => onNavigate?.('Reservas')}
+                  className="flex w-full items-center gap-3 rounded-xl bg-slate-800/60 px-3 py-2.5 text-left transition-colors hover:bg-slate-800"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-xs text-slate-400">
+                      Reservado en reservas y metas
+                    </span>
+                    <span className="mt-0.5 block text-[13px] font-semibold tabular-nums text-amber-300">
+                      {euro(reserved)}
+                    </span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
+                </button>
+                <p className="mt-2 text-xs leading-4 text-slate-400">
+                  Se resta del estimado porque ese dinero ya tiene destino. Si
+                  algo ya es un pago fijo, no hace falta reservarlo.
+                </p>
               </div>
             )}
 

@@ -1,6 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { calculateMonthForecast } from '../src/lib/dashboard-forecast.js'
+import {
+  calculateMonthForecast,
+  sumActiveReservations,
+} from '../src/lib/dashboard-forecast.js'
 
 test('un presupuesto de 200 con 80 ya gastados solo añade 120 a la previsión', () => {
   const result = calculateMonthForecast({
@@ -145,3 +148,22 @@ test('marcar una cuota como pagada mueve el importe de pendiente a registrado si
   assert.equal(0 + before.pendingTotal, 30 + after.pendingTotal)
 })
 
+test('las reservas activas en euros se suman en céntimos exactos', () => {
+  const total = sumActiveReservations([
+    { status: 'active', amount: 300, currencyCode: 'EUR' },
+    { status: 'active', amount: 0.1, currencyCode: 'eur' },
+    { status: 'active', amount: 0.2 },
+  ])
+  assert.equal(total, 300.3)
+})
+
+test('no cuentan las reservas liberadas, de cuentas desactivadas ni de otra moneda', () => {
+  const total = sumActiveReservations([
+    { status: 'active', amount: 100, currencyCode: 'EUR' },
+    { status: 'released', amount: 50, currencyCode: 'EUR' },
+    { status: 'active', amount: 70, currencyCode: 'EUR', accountIsActive: false },
+    { status: 'active', amount: 40, currencyCode: 'USD' },
+  ])
+  assert.equal(total, 100)
+  assert.equal(sumActiveReservations(null), 0)
+})

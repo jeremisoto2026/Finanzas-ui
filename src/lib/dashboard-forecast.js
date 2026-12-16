@@ -204,3 +204,23 @@ export function calculateMonthForecast({
     pendingTotal: euros(budgetRemainingCents + additionalObligationsCents),
   }
 }
+
+/**
+ * Dinero apartado en reservas y metas activas de cuentas activas, en una moneda.
+ * No cambia el saldo de las cuentas: solo se resta del estimado de fin de mes,
+ * igual que en «Dinero disponible».
+ */
+export function sumActiveReservations(reservations = [], currency = 'EUR') {
+  const wanted = String(currency || 'EUR').toUpperCase()
+  const total = (Array.isArray(reservations) ? reservations : [])
+    .filter(
+      (reservation) =>
+        reservation?.status === 'active' &&
+        reservation.accountIsActive !== false &&
+        String(reservation.currencyCode || 'EUR')
+          .trim()
+          .toUpperCase() === wanted,
+    )
+    .reduce((sum, reservation) => sum + cents(reservation.amount), 0)
+  return euros(total)
+}
