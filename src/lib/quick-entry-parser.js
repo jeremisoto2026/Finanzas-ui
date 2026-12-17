@@ -89,6 +89,8 @@ const WEEKDAYS = {
 }
 
 const STOPWORDS = new Set([
+  'a',
+  'al',
   'de',
   'del',
   'en',
@@ -111,6 +113,42 @@ const STOPWORDS = new Set([
   'euro',
   'eur',
 ])
+
+// Palabras que sobran en cualquier parte del concepto: quién pagó, verbos de
+// gasto y formas coloquiales de decir euros. «Le di a mi primo 20 pavos para el
+// regalo» queda en «Primo regalo» y, si la IA está activa, ella lo afina.
+const FILLER = new Set([
+  'mi',
+  'mis',
+  'me',
+  'le',
+  'les',
+  'te',
+  'se',
+  'su',
+  'sus',
+  'he',
+  'ha',
+  'di',
+  'dado',
+  'dio',
+  'compre',
+  'comprado',
+  'pague',
+  'gaste',
+  'pavos',
+  'pavo',
+  'pelas',
+  'unos',
+  'unas',
+  'algo',
+])
+
+/** Concepto demasiado largo para ser un título: mejor que lo resuma la IA. */
+export function isLongConcept(concepto) {
+  const text = String(concepto || '').trim()
+  return text.length > 32 || text.split(/s+/).length > 4
+}
 
 export function parseAmountText(raw) {
   let value = String(raw || '').trim()
@@ -353,11 +391,21 @@ export function parseQuickEntry(
       ...token,
       raw: token.raw.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''),
     }))
-    .filter((token) => token.raw)
+    .filter((token) => token.raw && !FILLER.has(token.fold))
   while (words.length && STOPWORDS.has(words[0].fold)) words.shift()
   while (words.length && STOPWORDS.has(words[words.length - 1].fold))
     words.pop()
-  const concepto = words.map((token) => token.raw).join(' ')
+  let concepto = words.map((token) => token.raw).join(' ')
+  // Frase larga: sin «de», «para», «la»… y como mucho cuatro palabras.
+  if (isLongConcept(concepto)) {
+    concepto = words
+      .filter((token) => !STOPWORDS.has(token.fold))
+      .slice(0, 4)
+      .map((token) => token.raw)
+      .join(' ')
+    // Recortado a ciegas: si la IA está activa, ella lo resume mejor.
+    result.conceptoRecortado = true
+  }
   result.concepto = concepto
     ? concepto.charAt(0).toLocaleUpperCase('es') + concepto.slice(1)
     : ''

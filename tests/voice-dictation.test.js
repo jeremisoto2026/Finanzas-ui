@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spokenNumbersToDigits } from '../src/lib/spoken-numbers.js'
 import { parseQuickEntries } from '../src/lib/quick-entries.js'
+import { parseQuickEntry } from '../src/lib/quick-entry-parser.js'
 import { mergeWithAi, needsAiHelp } from '../src/lib/voice-ai-merge.js'
 import {
   amountsInText,
@@ -168,4 +169,22 @@ test('lo que devuelve la IA se valida antes de usarlo', () => {
     sanitizeVoiceEntries('basura', { text: '', today: '2026-12-16' }),
     [],
   )
+})
+
+test('el concepto queda corto aunque se dicte una frase larga', () => {
+  const options = { today: '2026-12-17', categories: ['Regalos'] }
+  const local = parseQuickEntry(
+    'le di a mi primo 20 pavos para el regalo de la abuela',
+    options,
+  )
+  assert.equal(local.monto, 20)
+  assert.equal(local.concepto, 'Primo regalo abuela')
+  assert.equal(needsAiHelp([local]), true)
+  const [merged] = mergeWithAi(
+    [local],
+    [{ monto: 20, concepto: 'Regalo abuela', categoria: 'Regalos' }],
+  )
+  assert.equal(merged.concepto, 'Regalo abuela')
+  assert.equal('conceptoRecortado' in merged, false)
+  assert.equal(parseQuickEntry('gasolina 40', options).concepto, 'Gasolina')
 })

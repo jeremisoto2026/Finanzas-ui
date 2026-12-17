@@ -1,3 +1,5 @@
+import { isLongConcept } from './quick-entry-parser.js'
+
 /**
  * ¿Necesita la frase ayuda de la IA? Solo cuando el intérprete del móvil no ha
  * sacado un importe, o le falta el concepto o la categoría de algún gasto. Así
@@ -7,7 +9,11 @@ export function needsAiHelp(entries, kind = 'expense') {
   const valid = entries.filter((entry) => entry.monto)
   if (!valid.length) return true
   return valid.some(
-    (entry) => !entry.concepto || (kind === 'expense' && !entry.categoria),
+    (entry) =>
+      !entry.concepto ||
+      entry.conceptoRecortado ||
+      isLongConcept(entry.concepto) ||
+      (kind === 'expense' && !entry.categoria),
   )
 }
 
@@ -34,6 +40,14 @@ export function mergeWithAi(localEntries, aiEntries) {
     ]) {
       if (!merged[field] && ai[field]) merged[field] = ai[field]
     }
+    // Si el móvil dejó la frase casi entera como concepto, vale más el resumen
+    // corto de la IA.
+    if (
+      ai.concepto &&
+      (entry.conceptoRecortado || isLongConcept(entry.concepto))
+    )
+      merged.concepto = ai.concepto
+    delete merged.conceptoRecortado
     return merged
   })
 }
