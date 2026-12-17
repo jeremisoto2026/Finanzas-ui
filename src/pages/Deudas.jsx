@@ -294,9 +294,9 @@ export default function Deudas() {
 
   const deleteDebt = async (debt) => {
     const approved = await confirm({
-      title: '¿Eliminar este registro de deuda?',
-      description: `Se eliminará el registro de «${debt.personName}». Esta acción no crea ni modifica movimientos bancarios.`,
-      confirmLabel: 'Eliminar registro',
+      title: '¿Eliminar esta deuda?',
+      description: `Se eliminará la deuda de «${debt.personName}» y también el gasto o ingreso del préstamo y los cobros o pagos que registraste desde aquí. Tus cuentas volverán al saldo de antes.`,
+      confirmLabel: 'Eliminar deuda',
     })
     if (!approved) return
     try {
@@ -309,6 +309,7 @@ export default function Deudas() {
       if (!response.ok)
         throw new Error(result.error || 'No se pudo eliminar la deuda.')
       setDebts((current) => current.filter((item) => item.id !== debt.id))
+      setNotice('Deuda eliminada junto con sus movimientos.')
     } catch (err) {
       setError(err.message || 'No se pudo eliminar la deuda.')
     }
