@@ -131,6 +131,7 @@ test('alta rápida: entiende importe, fecha, cuenta y categoría', () => {
     fecha: '2026-12-06',
     cuentaId: 'rev',
     categoria: 'Restaurantes',
+    metodo: null,
   })
   assert.deepEqual(parse('Mercadona 45,30 hoy con BBVA'), {
     monto: 45.3,
@@ -138,6 +139,7 @@ test('alta rápida: entiende importe, fecha, cuenta y categoría', () => {
     fecha: '2026-12-07',
     cuentaId: 'bbva',
     categoria: 'Alimentación',
+    metodo: null,
   })
   const cena = parse('cena 1.234,50 euros 12/11 en efectivo')
   assert.equal(cena.monto, 1234.5)

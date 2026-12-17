@@ -1,4 +1,5 @@
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
+import CategorySelect from '@/components/ui/CategorySelect'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import { Calendar, Euro, Save, X } from 'lucide-react'
 
@@ -79,7 +80,8 @@ export default function PagoFijoForm({
                 <label className="block text-sm font-medium text-slate-300 mb-2">
                   Categoría
                 </label>
-                <FinanceSelect
+                <CategorySelect
+                  direction="expense"
                   value={pagoFijo.categoria}
                   onChange={(e) =>
                     setPagoFijo({ ...pagoFijo, categoria: e.target.value })
@@ -91,7 +93,7 @@ export default function PagoFijoForm({
                       {category}
                     </option>
                   ))}
-                </FinanceSelect>
+                </CategorySelect>
               </div>
 
               <div>

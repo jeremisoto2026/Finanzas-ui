@@ -177,6 +177,16 @@ function flattenOptions(items) {
   )
 }
 
+// Recuadro del icono pintado con un color concreto (el de la categoría).
+function iconColorStyle(color) {
+  if (!color) return undefined
+  return {
+    color,
+    backgroundColor: `color-mix(in srgb, ${color} 12%, transparent)`,
+    '--tw-ring-color': `color-mix(in srgb, ${color} 22%, transparent)`,
+  }
+}
+
 function getOptionIcon(label = '') {
   const normalized = String(label)
     .normalize('NFD')
@@ -332,7 +342,7 @@ export default function FinanceSelect({
   }
 
   const renderOption = (option) => {
-    const { Icon, tone } = resolveIcon(option)
+    const { Icon, tone, color } = resolveIcon(option)
     const selected = option.value === currentValue
     return (
       <button
@@ -356,7 +366,8 @@ export default function FinanceSelect({
         className={`finance-select-option flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition ${selected ? 'is-selected' : ''}`}
       >
         <span
-          className={`finance-select-option-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ring-1 ${TONE_CLASSES[tone] || TONE_CLASSES.emerald}`}
+          className={`finance-select-option-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ring-1 ${color ? '' : TONE_CLASSES[tone] || TONE_CLASSES.emerald}`}
+          style={iconColorStyle(color)}
         >
           <Icon size={16} strokeWidth={1.9} aria-hidden="true" />
         </span>
@@ -419,7 +430,8 @@ export default function FinanceSelect({
         <span className="flex min-w-0 flex-1 items-center gap-3">
           {!compact && (
             <span
-              className={`finance-select-current-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ring-1 ${TONE_CLASSES[selectedIcon.tone] || TONE_CLASSES.emerald}`}
+              className={`finance-select-current-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ring-1 ${selectedIcon.color ? '' : TONE_CLASSES[selectedIcon.tone] || TONE_CLASSES.emerald}`}
+              style={iconColorStyle(selectedIcon.color)}
             >
               <SelectedIcon size={16} strokeWidth={1.9} aria-hidden="true" />
             </span>

@@ -1,5 +1,6 @@
 import { LoaderCircle, Save, Trash2, X } from 'lucide-react'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
+import CategorySelect from '@/components/ui/CategorySelect'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import { formatEuros } from '@/components/gastos/expense-format'
 
@@ -135,7 +136,8 @@ export default function MultiExpenseReviewDialog({
                   className={fieldClass}
                 />
                 <div className="col-span-2">
-                  <FinanceSelect
+                  <CategorySelect
+                    direction="expense"
                     aria-label={`Categoría del gasto ${index + 1}`}
                     value={entry.categoria}
                     onChange={(event) =>
@@ -148,7 +150,7 @@ export default function MultiExpenseReviewDialog({
                         {category}
                       </option>
                     ))}
-                  </FinanceSelect>
+                  </CategorySelect>
                 </div>
                 <div className="col-span-2">
                   <FinanceSelect

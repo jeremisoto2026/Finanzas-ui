@@ -263,8 +263,8 @@ test('Google sign-in keeps the encrypted Android bank-notification session in sy
 test('Preview APK version is incremented and uses a persistent signing identity', () => {
   const gradle = read('android/app/build.gradle.kts')
   const workflow = read('.github/workflows/android-companion.yml')
-  assert.match(read('android/gradle.properties'), /finanzas\.versionCode=73/)
-  assert.match(read('android/gradle.properties'), /finanzas\.versionName=1\.0\.72/)
+  assert.match(read('android/gradle.properties'), /finanzas\.versionCode=74/)
+  assert.match(read('android/gradle.properties'), /finanzas\.versionName=1\.0\.73/)
   assert.match(gradle, /isMinifyEnabled = true/)
   assert.match(gradle, /isShrinkResources = true/)
   assert.match(gradle, /proguard-rules\.pro/)
@@ -452,8 +452,8 @@ test('Global quick-add lets users select expenses or income from every screen', 
 
 test('Global quick-add Preview APK version is incremented for in-place installation', () => {
   const gradle = read('android/app/build.gradle.kts')
-  assert.match(read('android/gradle.properties'), /finanzas\.versionCode=73/)
-  assert.match(read('android/gradle.properties'), /finanzas\.versionName=1\.0\.72/)
+  assert.match(read('android/gradle.properties'), /finanzas\.versionCode=74/)
+  assert.match(read('android/gradle.properties'), /finanzas\.versionName=1\.0\.73/)
 })
 
 
@@ -547,4 +547,13 @@ test('la compilación de producción genera también el App Bundle firmado para 
   assert.match(workflow, /jarsigner -verify "\$aab"/)
   assert.match(workflow, /name: finanzas-mobile-production-aab/)
   assert.match(workflow, /bundle\/release\/app-release\.aab/)
+})
+
+test('Android back asks the web app first and needs two presses to leave', () => {
+  const mainActivity = read('android/app/src/main/java/com/finanzas/companion/MainActivity.kt')
+  assert.match(mainActivity, /onBackPressedDispatcher\.addCallback/)
+  assert.match(mainActivity, /window\.__finanzasBack/)
+  assert.match(mainActivity, /Pulsa atrás otra vez para salir/)
+  const layout = read('src/components/layout/Layout.jsx')
+  assert.match(layout, /window\.__finanzasBack = \(\) =>/)
 })

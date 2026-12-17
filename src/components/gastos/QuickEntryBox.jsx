@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { LoaderCircle, Mic, Sparkles } from 'lucide-react'
-import { parseQuickEntries } from '@/lib/quick-entries'
+import { useQuery } from '@tanstack/react-query'
+import { normalizeSpokenAmounts, parseQuickEntries } from '@/lib/quick-entries'
+import { interpretWithAi, mergeWithAi, needsAiHelp } from '@/lib/voice-ai'
+import { supabase } from '@/lib/supabase'
+import { useAuth } from '@/contexts/AuthContext'
 import { canDictate, dictate } from '@/lib/voice-input'
 import { haptic } from '@/lib/feedback'
 
@@ -14,6 +18,7 @@ const FIELD_LABELS = {
   fecha: 'fecha',
   cuentaId: 'cuenta',
   categoria: 'categoría',
+  metodo: 'método de pago',
 }
 
 function formFields(parsed) {
@@ -23,6 +28,7 @@ function formFields(parsed) {
   if (parsed.fecha) fields.fecha = parsed.fecha
   if (parsed.cuentaId) fields.cuentaId = parsed.cuentaId
   if (parsed.categoria) fields.categoria = parsed.categoria
+  if (parsed.metodo) fields.metodo = parsed.metodo
   return fields
 }
 
@@ -62,16 +68,56 @@ export default function QuickEntryBox({
   const [message, setMessage] = useState(null)
   const [listening, setListening] = useState(false)
   const listeningRef = useRef(false)
+  const [thinking, setThinking] = useState(false)
   const voiceAvailable = canDictate()
+  const { user } = useAuth()
+  // La IA solo se usa si el usuario la aceptó en Ajustes (lo vuelve a comprobar
+  // el servidor).
+  const { data: aiConsent = false } = useQuery({
+    queryKey: ['profile', 'ai-consent', user?.id],
+    enabled: Boolean(user?.id),
+    staleTime: 5 * 60 * 1000,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('ai_processing_consent')
+        .eq('id', user.id)
+        .maybeSingle()
+      if (error) return false
+      return data?.ai_processing_consent === true
+    },
+  })
 
   const apply = useCallback(
-    (input = text) => {
-      const entries = parseQuickEntries(input, {
-        today: todayInMadrid(),
+    async (input = text) => {
+      const today = todayInMadrid()
+      let entries = parseQuickEntries(input, {
+        today,
         accounts,
         categories,
         kind,
       }).filter((entry) => entry.monto)
+      let usedAi = false
+      if (
+        aiConsent &&
+        needsAiHelp(entries, kind) &&
+        (typeof navigator === 'undefined' || navigator.onLine !== false)
+      ) {
+        setThinking(true)
+        setMessage(null)
+        const ai = await interpretWithAi({
+          text: normalizeSpokenAmounts(input),
+          today,
+          kind,
+          categories,
+          accounts,
+        })
+        setThinking(false)
+        const merged = mergeWithAi(entries, ai.entries)
+        usedAi = JSON.stringify(merged) !== JSON.stringify(entries)
+        entries = merged
+      }
+      const aiNote = usedAi ? ' Con ayuda de la IA.' : ''
       if (!entries.length) {
         setMessage({
           tone: 'error',
@@ -80,7 +126,7 @@ export default function QuickEntryBox({
         return
       }
       if (entries.length > 1 && onApplyMany) {
-        setMessage(null)
+        setMessage(usedAi ? { tone: 'ok', text: aiNote.trim() } : null)
         onApplyMany(entries.map(formFields))
         return
       }
@@ -103,10 +149,11 @@ export default function QuickEntryBox({
           (checkCategory ? ' Comprueba la categoría.' : '') +
           (entries.length > 1
             ? ` Había ${entries.length} importes: se ha usado el primero.`
-            : ''),
+            : '') +
+          aiNote,
       })
     },
-    [accounts, categories, copy, kind, onApply, onApplyMany, text],
+    [accounts, aiConsent, categories, copy, kind, onApply, onApplyMany, text],
   )
 
   const listen = useCallback(async () => {
@@ -120,7 +167,7 @@ export default function QuickEntryBox({
       const spoken = await dictate({ prompt: copy.prompt })
       if (!spoken) throw new Error('No se oyó nada. Prueba otra vez.')
       setText(spoken)
-      apply(spoken)
+      await apply(spoken)
     } catch (error) {
       if (error?.code !== 'CANCELLED') {
         setMessage({
@@ -201,7 +248,7 @@ export default function QuickEntryBox({
         <button
           type="button"
           onClick={() => apply()}
-          disabled={!text.trim()}
+          disabled={!text.trim() || thinking}
           className="shrink-0 rounded-xl bg-emerald-400 px-4 text-sm font-semibold text-emerald-950 transition hover:bg-emerald-300 disabled:opacity-40"
         >
           Rellenar
@@ -215,7 +262,19 @@ export default function QuickEntryBox({
           {message.text}
         </p>
       )}
-      {!message && (
+      {thinking && (
+        <p
+          role="status"
+          className="mt-2 flex items-center gap-1.5 text-xs leading-5 text-emerald-200/90"
+        >
+          <LoaderCircle
+            className="h-3.5 w-3.5 animate-spin"
+            aria-hidden="true"
+          />
+          Entendiendo la frase con IA…
+        </p>
+      )}
+      {!message && !thinking && (
         <p className="mt-2 text-xs leading-5 text-slate-400">{copy.hint}</p>
       )}
     </div>

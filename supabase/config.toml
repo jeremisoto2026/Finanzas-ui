@@ -33,3 +33,6 @@ verify_jwt = false
 
 [functions.delete-account]
 verify_jwt = false
+
+[functions.voice-entry-ai]
+verify_jwt = false

@@ -1,6 +1,7 @@
 import Collapsible from '@/components/ui/Collapsible'
 import { useState } from 'react'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
+import CategorySelect from '@/components/ui/CategorySelect'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import {
   MAX_INSTALLMENTS,
@@ -391,7 +392,8 @@ export default function CompraCuotasForm({
 
           <label className="block text-sm font-medium text-slate-300">
             Categoría
-            <FinanceSelect
+            <CategorySelect
+              direction="expense"
               value={compraCuotas.categoria}
               onChange={(e) => set({ categoria: e.target.value })}
               className={`${inputClass} mt-2`}
@@ -401,7 +403,7 @@ export default function CompraCuotasForm({
                   {category}
                 </option>
               ))}
-            </FinanceSelect>
+            </CategorySelect>
           </label>
 
           <label className="block text-sm font-medium text-slate-300">

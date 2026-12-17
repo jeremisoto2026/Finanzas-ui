@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import CategorySelect from '@/components/ui/CategorySelect'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import { resolveDetectedAccountId } from '@/lib/capture-review-utils'
 import { getBankSourceLabel } from '@/lib/account-notification-mapping'
@@ -472,7 +473,8 @@ export default function PendingMovementsReview({
                   />
                   <label className={labelClass}>
                     Categoría del gasto
-                    <FinanceSelect
+                    <CategorySelect
+                      direction="expense"
                       value={
                         categorySelections[item.id] ??
                         categories.find(
@@ -499,7 +501,7 @@ export default function PendingMovementsReview({
                           {category.name}
                         </option>
                       ))}
-                    </FinanceSelect>
+                    </CategorySelect>
                   </label>
                 </div>
                 <p className="mt-2.5 text-xs text-slate-400">
@@ -663,7 +665,8 @@ export default function PendingMovementsReview({
                   />
                   <label className={labelClass}>
                     Categoría del ingreso
-                    <FinanceSelect
+                    <CategorySelect
+                      direction="income"
                       value={
                         incomeCategorySelections[item.id] ||
                         (incomeCategories.some(
@@ -687,7 +690,7 @@ export default function PendingMovementsReview({
                           {category.name}
                         </option>
                       ))}
-                    </FinanceSelect>
+                    </CategorySelect>
                   </label>
                 </div>
                 <div className="mt-3.5 flex justify-end gap-2">

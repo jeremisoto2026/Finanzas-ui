@@ -1,4 +1,5 @@
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
+import CategorySelect from '@/components/ui/CategorySelect'
 import FinanceSelect from '@/components/ui/FinanceSelect'
 import QuickEntryBox from '@/components/gastos/QuickEntryBox'
 import { LoaderCircle, Save, Trash2, X } from 'lucide-react'
@@ -125,7 +126,8 @@ export default function IncomeFormDialog({
               </label>
               <label className="text-sm font-medium text-slate-300">
                 Categoría
-                <FinanceSelect
+                <CategorySelect
+                  direction="income"
                   value={nuevoIngreso.categoria}
                   onChange={(e) =>
                     setNuevoIngreso({
@@ -140,7 +142,7 @@ export default function IncomeFormDialog({
                       {categoria}
                     </option>
                   ))}
-                </FinanceSelect>
+                </CategorySelect>
               </label>
               <label className="text-sm font-medium text-slate-300">
                 ¿En qué cuenta recibiste el ingreso?

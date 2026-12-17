@@ -1,5 +1,6 @@
 import { parseQuickEntry } from './quick-entry-parser.js'
 import { extractHashtags, joinConceptAndTags } from './tags.js'
+import { spokenNumbersToDigits } from './spoken-numbers.js'
 
 /** Como mucho, cuántos gastos se sacan de una frase. */
 export const MAX_ENTRIES = 10
@@ -10,19 +11,33 @@ export const MAX_ENTRIES = 10
  * entienda igual que si se hubieran tecleado.
  */
 export function normalizeSpokenAmounts(text) {
-  return String(text || '')
-    .replace(
-      /\b(\d{1,6})\s*(?:euros?|€)\s*(?:con|y)\s*(\d{1,2})\s*(?:céntimos?|centimos?)?\b/gi,
-      (_, euros, cents) => `${euros},${cents.padStart(2, '0')} €`,
-    )
-    .replace(
-      /\b(\d{1,6})\s+con\s+(\d{1,2})\b/gi,
-      (_, euros, cents) => `${euros},${cents.padStart(2, '0')}`,
-    )
-    .replace(
-      /\b(\d{1,6})\s*(?:euros?|€)\s+(\d{1,2})\s*(?:céntimos?|centimos?)\b/gi,
-      (_, euros, cents) => `${euros},${cents.padStart(2, '0')} €`,
-    )
+  return (
+    spokenNumbersToDigits(text)
+      // «2 euros y medio», «2 y medio»
+      .replace(
+        /\b(\d{1,6})\s*(?:(?:euros?|€)\s+)?y\s+medio\b/gi,
+        (_, euros) => `${euros},50 €`,
+      )
+      // «medio euro»
+      .replace(/\bmedio\s+euro\b/gi, '0,50 €')
+      .replace(
+        /\b(\d{1,6})\s*(?:euros?|€)\s*(?:con|y)\s*(\d{1,2})\s*(?:céntimos?|centimos?)?\b/gi,
+        (_, euros, cents) => `${euros},${cents.padStart(2, '0')} €`,
+      )
+      .replace(
+        /\b(\d{1,6})\s+con\s+(\d{1,2})\b/gi,
+        (_, euros, cents) => `${euros},${cents.padStart(2, '0')}`,
+      )
+      .replace(
+        /\b(\d{1,6})\s*(?:euros?|€)\s+(\d{1,2})\s*(?:céntimos?|centimos?)\b/gi,
+        (_, euros, cents) => `${euros},${cents.padStart(2, '0')} €`,
+      )
+      // «3 euros 50»: dos cifras justo detrás de «euros» son los céntimos.
+      .replace(
+        /\b(\d{1,6})\s*(?:euros?|€)\s+([1-9]\d)\b(?!\s*(?:euros?|€|[.,]\d))/gi,
+        (_, euros, cents) => `${euros},${cents} €`,
+      )
+  )
 }
 
 // Separadores entre gastos: «y», «también», «además», «;», saltos de línea y

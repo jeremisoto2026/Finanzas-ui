@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { closeTopLayer, createPageHistory } from '@/lib/back-navigation'
 import FeedbackToaster from '@/components/ui/FeedbackToaster'
 import CelebrationLayer from '@/components/ui/CelebrationLayer'
 import PullToRefresh from '@/components/ui/PullToRefresh'
@@ -277,8 +278,11 @@ export default function Layout({ onSignOut }) {
     }
   }, [mobileMoreOpen, cerrarMenuMas])
 
+  const pageHistoryRef = useRef(null)
+  if (!pageHistoryRef.current) pageHistoryRef.current = createPageHistory()
+
   const cambiarPagina = useCallback(
-    (page) => {
+    (page, { fromBack = false } = {}) => {
       if (page === 'Mas') {
         if (mobileMoreOpen) cerrarMenuMas()
         else abrirMenuMas()
@@ -294,10 +298,12 @@ export default function Layout({ onSignOut }) {
 
       if (targetPage !== activePageRef.current) {
         haptic('selection')
+        if (!fromBack)
+          pageHistoryRef.current.visit(activePageRef.current, targetPage)
         setPageDirection(
-          pageOrder(targetPage) >= pageOrder(activePageRef.current)
-            ? 'forward'
-            : 'back',
+          fromBack || pageOrder(targetPage) < pageOrder(activePageRef.current)
+            ? 'back'
+            : 'forward',
         )
       }
       setActivePage(targetPage)
@@ -316,6 +322,27 @@ export default function Layout({ onSignOut }) {
     },
     [mobileMoreOpen, abrirMenuMas, cerrarMenuMas],
   )
+
+  // Botón «atrás» de Android: primero cierra lo que esté abierto, luego vuelve a
+  // la pantalla anterior y, ya en Inicio, deja que MainActivity decida salir.
+  const mobileMoreOpenRef = useRef(mobileMoreOpen)
+  mobileMoreOpenRef.current = mobileMoreOpen
+  useEffect(() => {
+    window.__finanzasBack = () => {
+      if (closeTopLayer()) return true
+      if (mobileMoreOpenRef.current) {
+        cerrarMenuMas()
+        return true
+      }
+      const previous = pageHistoryRef.current.back(activePageRef.current)
+      if (!previous) return false
+      cambiarPagina(previous, { fromBack: true })
+      return true
+    }
+    return () => {
+      delete window.__finanzasBack
+    }
+  }, [cambiarPagina, cerrarMenuMas])
 
   // Otras partes de la app (por ejemplo, Primeros pasos) pueden abrir una pantalla.
   useEffect(() => {
