@@ -548,3 +548,12 @@ test('la compilación de producción genera también el App Bundle firmado para 
   assert.match(workflow, /name: finanzas-mobile-production-aab/)
   assert.match(workflow, /bundle\/release\/app-release\.aab/)
 })
+
+test('Android back asks the web app first and needs two presses to leave', () => {
+  const mainActivity = read('android/app/src/main/java/com/finanzas/companion/MainActivity.kt')
+  assert.match(mainActivity, /onBackPressedDispatcher\.addCallback/)
+  assert.match(mainActivity, /window\.__finanzasBack/)
+  assert.match(mainActivity, /Pulsa atrás otra vez para salir/)
+  const layout = read('src/components/layout/Layout.jsx')
+  assert.match(layout, /window\.__finanzasBack = \(\) =>/)
+})

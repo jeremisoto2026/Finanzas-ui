@@ -6,6 +6,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -13,6 +14,8 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
@@ -25,6 +28,7 @@ class MainActivity : BridgeActivity() {
     private var ownerConfirmPromptShowing = false
     private var stoppedDuringOwnerConfirm = false
     private var appLockCover: View? = null
+    private var lastBackToExitAt = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // FirebaseInitProvider loads the selected google-services.json configuration
@@ -41,10 +45,44 @@ class MainActivity : BridgeActivity() {
         AppShortcuts.publish(this)
         NotificationListenerRebinder.rebindIfAllowed(this)
         reportShortcutRoute(intent)
+        registerBackNavigation()
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = false
             isAppearanceLightNavigationBars = false
         }
+    }
+
+    /**
+     * «Atrás» no cierra la app de golpe: primero la web cierra lo que esté abierto o
+     * vuelve a la pantalla anterior (window.__finanzasBack). Ya en Inicio, hay que
+     * pulsar dos veces para salir.
+     */
+    private fun registerBackNavigation() {
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                val webView = bridge?.webView
+                if (webView == null) {
+                    exitOnSecondBack()
+                    return
+                }
+                webView.evaluateJavascript(
+                    "(function(){try{return !!(window.__finanzasBack && window.__finanzasBack())}catch(e){return false}})()",
+                ) { handled ->
+                    if (handled != "true") exitOnSecondBack()
+                }
+            }
+        })
+    }
+
+    private fun exitOnSecondBack() {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastBackToExitAt < 2000) {
+            lastBackToExitAt = 0L
+            moveTaskToBack(true)
+            return
+        }
+        lastBackToExitAt = now
+        Toast.makeText(this, "Pulsa atrás otra vez para salir", Toast.LENGTH_SHORT).show()
     }
 
     override fun onResume() {
