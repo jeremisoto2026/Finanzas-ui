@@ -30,6 +30,7 @@ import {
 } from '@/lib/expense-periods'
 import { useConfirmationDialog } from '@/components/ui/ConfirmationDialog'
 import { useDialogFocus } from '@/lib/useDialogFocus'
+import { consumeCreate } from '@/lib/pending-create'
 import { AlertCircle } from 'lucide-react'
 
 export default function TablaIngresos() {
@@ -163,7 +164,12 @@ export default function TablaIngresos() {
   }
 
   useEffect(() => {
-    const handleQuickCreate = () => abrirNuevoIngreso()
+    const evento = 'finanzas:open-new-income'
+    const handleQuickCreate = () => {
+      if (consumeCreate(evento)) abrirNuevoIngreso()
+    }
+    // Recoge también un pedido hecho antes de que esta pantalla se montara.
+    handleQuickCreate()
     window.addEventListener('finanzas:open-new-income', handleQuickCreate)
     return () =>
       window.removeEventListener('finanzas:open-new-income', handleQuickCreate)

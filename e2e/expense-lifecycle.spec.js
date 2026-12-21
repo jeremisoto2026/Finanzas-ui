@@ -95,8 +95,17 @@ test('inicia sesión, crea, edita, filtra por mes y anula un gasto en Preview', 
   const initialSummary = await summaryMetric().innerText()
 
   await page.getByRole('button', { name: /Gastos/ }).first().click()
-  await expect(page.getByRole('button', { name: 'Nuevo gasto' })).toBeVisible()
-  await page.getByRole('button', { name: 'Nuevo gasto' }).click()
+  // El alta se abre desde el botón «Añadir» de la cabecera, que despliega un menú.
+  const addButton = page.getByRole('button', { name: 'Añadir', exact: true })
+  await expect(addButton).toBeVisible()
+  await addButton.click()
+  const addMenu = page.getByRole('menu', { name: 'Añadir movimiento' })
+  await expect(addMenu).toBeVisible()
+  await addMenu.getByRole('menuitem', { name: /Registrar gasto/ }).click()
+  await expect(
+    page.getByRole('dialog', { name: 'Registrar gasto' }),
+    'El formulario de gasto debe abrirse desde el menú Añadir: ' + JSON.stringify(browserDiagnostics),
+  ).toBeVisible({ timeout: 15_000 })
 
   const dialog = page.getByRole('dialog')
   const description = 'E2E Finanzas ' + Date.now()
@@ -183,7 +192,9 @@ test('inicia sesión, crea, edita, filtra por mes y anula un gasto en Preview', 
   await periodTabs.getByRole('tab', { name: 'Mes' }).click()
   await expect(page.getByRole('listitem').filter({ hasText: description })).toBeVisible()
 
-  await page.getByRole('button', { name: 'Anular gasto ' + description }).click()
+  // Anular se hace desde el formulario de edición del gasto.
+  await page.getByRole('button', { name: 'Editar gasto ' + description }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Anular gasto', exact: true }).click()
   const confirmation = page.getByRole('alertdialog')
   await expect(confirmation).toBeVisible()
   await confirmation.getByRole('button', { name: 'Anular gasto' }).click()
