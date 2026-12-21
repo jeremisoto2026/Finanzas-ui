@@ -99,7 +99,13 @@ test('inicia sesión, crea, edita, filtra por mes y anula un gasto en Preview', 
   const addButton = page.getByRole('button', { name: 'Añadir', exact: true })
   await expect(addButton).toBeVisible()
   await addButton.click()
-  await page.getByRole('menuitem', { name: /Registrar gasto/ }).click()
+  const addMenu = page.getByRole('menu', { name: 'Añadir movimiento' })
+  await expect(addMenu).toBeVisible()
+  await addMenu.getByRole('menuitem', { name: /Registrar gasto/ }).click()
+  await expect(
+    page.getByRole('dialog', { name: 'Registrar gasto' }),
+    'El formulario de gasto debe abrirse desde el menú Añadir: ' + JSON.stringify(browserDiagnostics),
+  ).toBeVisible({ timeout: 15_000 })
 
   const dialog = page.getByRole('dialog')
   const description = 'E2E Finanzas ' + Date.now()
