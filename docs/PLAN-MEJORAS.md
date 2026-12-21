@@ -422,6 +422,10 @@ Un agente no puede ni debe hacer esto: apúntalos aquí según vayan apareciendo
   - GitHub → Settings → Environments: crear un entorno `production` con aprobación obligatoria y mover allí los secretos de firma `FINANZAS_PROD_*`.
   - GitHub → Actions: borrar los artefactos antiguos «preview-e2e-diagnostics» (podían contener trazas con la contraseña del usuario de prueba) y cambiar la contraseña de `PREVIEW_E2E_PASSWORD` en Supabase Preview y en el secreto.
   - Cloudflare → Workers AI: poner un límite de gasto o de uso diario a la cuenta.
+- **Auditoría del 21 de diciembre de 2026:**
+  - Al pasar a producción, aplicar en Producción la migración `20261221120000_drop_duplicate_fk_indexes.sql` (quita 7 índices duplicados; no toca datos).
+  - Supabase Producción → Authentication → Passwords: activar la protección contra contraseñas filtradas (HaveIBeenPwned).
+  - Decidir qué hacer con 5 PR antiguos que tienen trabajo que no está en `main`: #101 (1 commit), #88, #76, #24 y #9 (migración a Recharts 3). Los otros 18 PR ya estaban en `main` y se cerraron.
 ### Normas que siguen vigentes
 
 - **CORS de las Edge Functions:** en la web, los gastos se guardan llamando directamente a `finance-management-write`, así que el secreto `CORS_ALLOWED_ORIGINS` de cada proyecto de Supabase debe incluir las direcciones de esa web. Preview (9 de diciembre de 2026): `https://finanzas-ui-preview.vercel.app,https://finanzas-*-jeremis-projects-53da5f18.vercel.app,capacitor://localhost,https://localhost,http://localhost:5173,http://localhost:4173`. Si se cambia de dominio, actualizarlo con `npx.cmd -y supabase secrets set ...`.
