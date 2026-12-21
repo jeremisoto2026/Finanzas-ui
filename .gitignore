@@ -30,3 +30,10 @@ npm-debug.log*
 # Playwright output
 playwright-report/
 test-results/
+.playwright-mcp/
+
+# APK de producción descargadas, documentos legales de trabajo y estado local de la CLI de Supabase
+apk-produccion/
+docs/legal/
+supabase/.temp/
+.claude/
