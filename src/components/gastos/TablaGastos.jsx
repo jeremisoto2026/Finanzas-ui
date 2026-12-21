@@ -35,6 +35,7 @@ import { useConfirmationDialog } from '@/components/ui/ConfirmationDialog'
 import { useDialogFocus } from '@/lib/useDialogFocus'
 import { uniqueCategoryNames } from '@/lib/category-utils'
 import { DEFAULT_EXPENSE_CATEGORIES } from '@/lib/category-catalog'
+import { consumeCreate } from '@/lib/pending-create'
 import { AlertCircle } from 'lucide-react'
 
 export default function TablaGastos() {
@@ -174,7 +175,12 @@ export default function TablaGastos() {
   }, [categoriasDisponibles])
 
   useEffect(() => {
-    const handleQuickCreate = () => abrirNuevoGasto()
+    const evento = 'finanzas:open-new-expense'
+    const handleQuickCreate = () => {
+      if (consumeCreate(evento)) abrirNuevoGasto()
+    }
+    // Recoge también un pedido hecho antes de que esta pantalla se montara.
+    handleQuickCreate()
     window.addEventListener('finanzas:open-new-expense', handleQuickCreate)
     return () =>
       window.removeEventListener('finanzas:open-new-expense', handleQuickCreate)

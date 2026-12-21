@@ -28,6 +28,7 @@ import Sidebar from './Sidebar'
 import Navbar from './Navbar'
 import { useSettingsAttention } from '@/hooks/useSettingsAttention'
 import { useDisplayName } from '@/hooks/useDisplayName'
+import { requestCreate } from '@/lib/pending-create'
 import {
   consumePendingNotificationNavigation,
   isFinanzasAndroid,
@@ -442,11 +443,9 @@ export default function Layout({ onSignOut }) {
     }
 
     cambiarPagina(pagina)
-    window.requestAnimationFrame(() =>
-      window.requestAnimationFrame(() => {
-        window.dispatchEvent(new Event(evento))
-      }),
-    )
+    // La pantalla recoge el pedido al montarse o con el evento, lo que llegue antes.
+    requestCreate(evento)
+    window.setTimeout(() => window.dispatchEvent(new Event(evento)), 0)
   }
 
   abrirNuevoRef.current = abrirNuevoMovimiento
