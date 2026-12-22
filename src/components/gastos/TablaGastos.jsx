@@ -33,7 +33,7 @@ import {
 import { calculateExpenseSummary } from '@/lib/expense-analytics'
 import { useConfirmationDialog } from '@/components/ui/ConfirmationDialog'
 import { useDialogFocus } from '@/lib/useDialogFocus'
-import { uniqueCategoryNames } from '@/lib/category-utils'
+import { filterByCategory, uniqueCategoryNames } from '@/lib/category-utils'
 import { DEFAULT_EXPENSE_CATEGORIES } from '@/lib/category-catalog'
 import { consumeCreate } from '@/lib/pending-create'
 import { AlertCircle } from 'lucide-react'
@@ -530,11 +530,24 @@ export default function TablaGastos() {
     () => calculateExpenseSummary(gastosFiltrados),
     [gastosFiltrados],
   )
-  const totalAnterior = useMemo(
-    () => calculateExpenseSummary(gastosPeriodoAnterior).total,
-    [gastosPeriodoAnterior],
+  // La cabecera sigue a la categoría elegida y la compara con esa misma
+  // categoría en el periodo anterior.
+  const gastosCabecera = useMemo(
+    () => filterByCategory(gastosDelPeriodo, filtroCategoria),
+    [gastosDelPeriodo, filtroCategoria],
   )
-  const variacion = describeChange(totalPeriodo, totalAnterior)
+  const totalCabecera = useMemo(
+    () => calculateExpenseSummary(gastosCabecera).total,
+    [gastosCabecera],
+  )
+  const totalAnteriorCabecera = useMemo(
+    () =>
+      calculateExpenseSummary(
+        filterByCategory(gastosPeriodoAnterior, filtroCategoria),
+      ).total,
+    [gastosPeriodoAnterior, filtroCategoria],
+  )
+  const variacion = describeChange(totalCabecera, totalAnteriorCabecera)
   const grupos = useMemo(
     () => groupExpensesByDay(gastosFiltrados, today),
     [gastosFiltrados, today],
@@ -708,9 +721,10 @@ export default function TablaGastos() {
         setBusquedaAbierta={setBusquedaAbierta}
         filtroBusqueda={filtroBusqueda}
         setFiltroBusqueda={setFiltroBusqueda}
-        totalPeriodo={totalPeriodo}
-        movimientos={gastosDelPeriodo.length}
+        totalPeriodo={totalCabecera}
+        movimientos={gastosCabecera.length}
         variacion={variacion}
+        categoria={filtroCategoria}
       />
 
       {formOpen && (
