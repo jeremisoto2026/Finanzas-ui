@@ -12,18 +12,25 @@ export function nextMonth(month) {
   return date.toISOString().slice(0, 7)
 }
 
-/**
- * Qué presupuestos copiar y a qué mes. Si el mes en curso aún no tiene
- * presupuestos se rellena ese; si ya los tiene, el siguiente. Se copian los
- * del último mes anterior que tenga presupuestos, saltando las categorías que
- * el mes de destino ya tiene. Devuelve null si no hay nada que copiar.
- */
-export function planBudgetCopy(budgets, currentMonth) {
-  const list = (Array.isArray(budgets) ? budgets : []).filter(
+/** Mes anterior en formato AAAA-MM. */
+export function previousMonth(month) {
+  const [year, monthNumber] = String(month).split('-').map(Number)
+  const date = new Date(Date.UTC(year, monthNumber - 2, 1))
+  return date.toISOString().slice(0, 7)
+}
+
+const validBudgets = (budgets) =>
+  (Array.isArray(budgets) ? budgets : []).filter(
     (item) => /^\d{4}-\d{2}$/.test(String(item?.month || '')) && item.category,
   )
-  const hasCurrent = list.some((item) => item.month === currentMonth)
-  const targetMonth = hasCurrent ? nextMonth(currentMonth) : currentMonth
+
+/**
+ * Qué presupuestos copiar a un mes concreto: los del último mes anterior que
+ * tenga presupuestos, saltando las categorías que el mes de destino ya tiene.
+ * Devuelve null si no hay nada que copiar.
+ */
+export function planBudgetCopyInto(budgets, targetMonth) {
+  const list = validBudgets(budgets)
   const sourceMonth = [...new Set(list.map((item) => item.month))]
     .filter((month) => month < targetMonth)
     .sort()
@@ -49,4 +56,30 @@ export function planBudgetCopy(budgets, currentMonth) {
     })
   }
   return items.length ? { sourceMonth, targetMonth, items } : null
+}
+
+/**
+ * Qué presupuestos copiar y a qué mes. Si el mes en curso aún no tiene
+ * presupuestos se rellena ese; si ya los tiene, el siguiente.
+ */
+export function planBudgetCopy(budgets, currentMonth) {
+  const hasCurrent = validBudgets(budgets).some(
+    (item) => item.month === currentMonth,
+  )
+  return planBudgetCopyInto(
+    budgets,
+    hasCurrent ? nextMonth(currentMonth) : currentMonth,
+  )
+}
+
+/**
+ * Copia automática al empezar un mes: solo si el mes en curso no tiene
+ * ningún presupuesto todavía. Así los presupuestos «se repiten solos» y,
+ * si borras uno, el mes siguiente ya no lo trae.
+ */
+export function planAutomaticBudgetCopy(budgets, currentMonth) {
+  const hasCurrent = validBudgets(budgets).some(
+    (item) => item.month === currentMonth,
+  )
+  return hasCurrent ? null : planBudgetCopyInto(budgets, currentMonth)
 }

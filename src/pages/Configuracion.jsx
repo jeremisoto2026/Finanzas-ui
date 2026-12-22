@@ -116,7 +116,9 @@ export default function Configuracion() {
 
         const resPresupuestos = await apiFetch('/api/presupuestos')
         if (!resPresupuestos.ok) throw new Error('Error cargando presupuestos')
-        setPresupuestos(await resPresupuestos.json())
+        const listaPresupuestos = await resPresupuestos.json()
+        setPresupuestos(listaPresupuestos)
+        budgets.copiarAutomaticamente(listaPresupuestos)
       } catch (err) {
         setErrorCargaConfiguracion(err.message)
         console.error('Error cargando datos:', err)
@@ -210,9 +212,6 @@ export default function Configuracion() {
     pagos.pagoFijo.categoria,
     cuotas.compraCuotas.categoria,
   ])
-  const mesesPresupuesto = [
-    ...new Set(presupuestos.map((item) => item.month)),
-  ].sort((a, b) => b.localeCompare(a))
 
   if (loading) return <GestionCargando />
   if (errorCargaConfiguracion)
@@ -333,11 +332,7 @@ export default function Configuracion() {
         guardarPresupuesto={budgets.guardarPresupuesto}
         guardandoPresupuesto={budgets.guardandoPresupuesto}
         abrirNuevoPresupuesto={budgets.abrirNuevoPresupuesto}
-        totalPresupuestoMesProximo={totalPresupuestoMesProximo}
-        mesProximoTexto={mesProximoTexto}
         presupuestos={presupuestos}
-        mesesPresupuesto={mesesPresupuesto}
-        formatearPeriodo={formatearPeriodo}
         gastosRegistrados={gastosRegistrados}
         editarPresupuesto={budgets.editarPresupuesto}
         eliminarPresupuesto={budgets.eliminarPresupuesto}
