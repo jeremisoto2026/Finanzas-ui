@@ -1,10 +1,16 @@
 import { useRef, useState } from 'react'
 import { apiFetch } from '@/lib/api'
 import { localDateInputValue } from '@/lib/finance-core'
+import { planAutomaticBudgetCopy } from '@/lib/budget-copy'
 
-function emptyPresupuesto(category = 'Alimentación') {
+const AUTO_COPY_KEY = 'finanzas:presupuestos-copia-automatica'
+
+function emptyPresupuesto(
+  category = 'Alimentación',
+  month = localDateInputValue().slice(0, 7),
+) {
   return {
-    month: localDateInputValue().slice(0, 7),
+    month,
     category,
     amount: '',
     notes: '',
@@ -22,7 +28,7 @@ export function usePresupuestos({ confirm, setError, categoriasDisponibles }) {
   const [guardandoPresupuesto, setGuardandoPresupuesto] = useState(false)
   const guardandoPresupuestoRef = useRef(false)
 
-  const abrirNuevoPresupuesto = () => {
+  const abrirNuevoPresupuesto = (month) => {
     setEditingPresupuestoId(null)
     setPresupuestoForm(
       emptyPresupuesto(
@@ -31,6 +37,7 @@ export function usePresupuestos({ confirm, setError, categoriasDisponibles }) {
         ) ||
           categoriasDisponibles[0] ||
           'Otros',
+        typeof month === 'string' ? month : undefined,
       ),
     )
     setMostrarFormPresupuesto(true)
@@ -143,10 +150,49 @@ export function usePresupuestos({ confirm, setError, categoriasDisponibles }) {
     }
   }
 
+  /**
+   * Al empezar un mes sin presupuestos, se repiten los del último mes que los
+   * tenga. Se intenta una sola vez por mes en este dispositivo: si luego borras
+   * todos los del mes, no vuelven a aparecer.
+   */
+  const copiarAutomaticamente = async (lista) => {
+    const month = localDateInputValue().slice(0, 7)
+    const plan = planAutomaticBudgetCopy(lista, month)
+    if (!plan || copiandoRef.current) return
+    try {
+      if (window.localStorage.getItem(AUTO_COPY_KEY) === month) return
+      window.localStorage.setItem(AUTO_COPY_KEY, month)
+    } catch {
+      // Sin almacenamiento local se copia igualmente; el mes ya no estará vacío.
+    }
+    copiandoRef.current = true
+    const creados = []
+    try {
+      for (const item of plan.items) {
+        const response = await apiFetch('/api/presupuestos', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(item),
+        })
+        const result = await response.json()
+        if (!response.ok) throw new Error(result.error)
+        creados.push(result)
+      }
+    } catch (err) {
+      setError(
+        'No se pudieron repetir todos los presupuestos de este mes. Puedes copiarlos desde Presupuestos.',
+      )
+      console.error('Copia automática de presupuestos:', err)
+    } finally {
+      if (creados.length) setPresupuestos((current) => [...current, ...creados])
+      copiandoRef.current = false
+    }
+  }
+
   const eliminarPresupuesto = async (item) => {
     const approved = await confirm({
       title: '¿Eliminar este presupuesto?',
-      description: `Se eliminará el presupuesto de ${item.category} para ${item.month}. Los gastos e ingresos reales ya registrados se conservarán.`,
+      description: `Se eliminará el presupuesto de ${item.category} de ${new Date(item.month + '-01T12:00:00').toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}. Tus gastos no se tocan y el mes siguiente ya no lo repetirá.`,
       confirmLabel: 'Eliminar presupuesto',
     })
     if (!approved) return
@@ -180,6 +226,7 @@ export function usePresupuestos({ confirm, setError, categoriasDisponibles }) {
     guardarPresupuesto,
     eliminarPresupuesto,
     copiarPresupuestos,
+    copiarAutomaticamente,
     copiandoPresupuestos,
   }
 }

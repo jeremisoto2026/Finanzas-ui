@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { apiFetch } from '@/lib/api'
 import Toast from '@/components/ui/Toast'
-import AccionesRapidas from '@/components/configuracion/AccionesRapidas'
 import CompraCuotasForm from '@/components/configuracion/CompraCuotasForm'
 import ComprasCuotasSection from '@/components/configuracion/ComprasCuotasSection'
 import {
@@ -10,11 +9,12 @@ import {
   GestionErrorCarga,
   GestionMensaje,
 } from '@/components/configuracion/GestionAvisos'
-import GestionResumen from '@/components/configuracion/GestionResumen'
+import GestionTabs from '@/components/configuracion/GestionTabs'
 import PagoFijoForm from '@/components/configuracion/PagoFijoForm'
 import PagosFijosSection from '@/components/configuracion/PagosFijosSection'
 import PlanPaymentDialogs from '@/components/configuracion/PlanPaymentDialogs'
 import PresupuestosSection from '@/components/configuracion/PresupuestosSection'
+import ProximosPagos from '@/components/configuracion/ProximosPagos'
 import SuscripcionesDetectadas from '@/components/configuracion/SuscripcionesDetectadas'
 import { useConfirmationDialog } from '@/components/ui/ConfirmationDialog'
 import { useComprasCuotas } from '@/hooks/configuracion/useComprasCuotas'
@@ -22,6 +22,9 @@ import { usePagosFijos } from '@/hooks/configuracion/usePagosFijos'
 import { usePresupuestos } from '@/hooks/configuracion/usePresupuestos'
 import { uniqueCategoryNames } from '@/lib/category-utils'
 import { calculatePlanningSummary } from '@/lib/planning-summary'
+import { budgetMonthStatus } from '@/lib/budget-month'
+import { localDateInputValue } from '@/lib/finance-core'
+import { buildUpcomingPayments } from '@/lib/upcoming-payments'
 import { useScrollToForm } from '@/lib/useScrollToForm'
 
 function formatearPeriodo(periodo) {
@@ -32,6 +35,15 @@ function formatearPeriodo(periodo) {
     year: 'numeric',
   })
 }
+
+const PESTANA_KEY = 'finanzas:gestion-pestana'
+
+const euroFormatter = new Intl.NumberFormat('es-ES', {
+  style: 'currency',
+  currency: 'EUR',
+  useGrouping: 'always',
+})
+const formatEuro = (value) => euroFormatter.format(Number(value || 0))
 
 function formatearMesCuota(fecha) {
   if (!fecha) return 'Fecha pendiente'
@@ -53,11 +65,28 @@ export default function Configuracion() {
   const [cuentasDisponibles, setCuentasDisponibles] = useState([])
   const [gastosRegistrados, setGastosRegistrados] = useState([])
   const [mensajeCuotas, setMensajeCuotas] = useState(null)
-  const [acordeonesAbiertos, setAcordeonesAbiertos] = useState({
-    pagosFijos: true,
-    comprasCuotas: true,
-    exportacion: false,
+  // Pestaña abierta: la del enlace (#presupuestos-mensuales…) o la última usada.
+  const [pestana, setPestanaState] = useState(() => {
+    const hash = typeof window !== 'undefined' ? window.location.hash : ''
+    if (hash === '#presupuestos-mensuales') return 'presupuestos'
+    if (hash === '#compras-cuotas') return 'cuotas'
+    if (hash === '#pagos-fijos') return 'pagos'
+    try {
+      const saved = window.sessionStorage.getItem(PESTANA_KEY)
+      if (['pagos', 'presupuestos', 'cuotas'].includes(saved)) return saved
+    } catch {
+      // Sin almacenamiento de sesión se abre la primera pestaña.
+    }
+    return 'pagos'
   })
+  const setPestana = (value) => {
+    setPestanaState(value)
+    try {
+      window.sessionStorage.setItem(PESTANA_KEY, value)
+    } catch {
+      // No pasa nada si no se puede recordar.
+    }
+  }
 
   const pagos = usePagosFijos({
     confirm,
@@ -116,7 +145,9 @@ export default function Configuracion() {
 
         const resPresupuestos = await apiFetch('/api/presupuestos')
         if (!resPresupuestos.ok) throw new Error('Error cargando presupuestos')
-        setPresupuestos(await resPresupuestos.json())
+        const listaPresupuestos = await resPresupuestos.json()
+        setPresupuestos(listaPresupuestos)
+        budgets.copiarAutomaticamente(listaPresupuestos)
       } catch (err) {
         setErrorCargaConfiguracion(err.message)
         console.error('Error cargando datos:', err)
@@ -198,7 +229,6 @@ export default function Configuracion() {
     porcentajeCuotasPagadas,
     mesProximoTexto,
     totalCuotasProximoMes,
-    totalPresupuestoMesProximo,
   } = calculatePlanningSummary({ pagosFijos, comprasCuotas, presupuestos })
 
   const categoriasConfiguracion = uniqueCategoryNames([
@@ -210,16 +240,63 @@ export default function Configuracion() {
     pagos.pagoFijo.categoria,
     cuotas.compraCuotas.categoria,
   ])
-  const mesesPresupuesto = [
-    ...new Set(presupuestos.map((item) => item.month)),
-  ].sort((a, b) => b.localeCompare(a))
+
+  const hoy = localDateInputValue()
+  const proximos = buildUpcomingPayments({
+    pagosFijos,
+    comprasCuotas,
+    today: hoy,
+  })
+  const presupuestoMes = budgetMonthStatus({
+    budgets: presupuestos,
+    expenses: gastosRegistrados,
+    month: hoy.slice(0, 7),
+  })
+  const pagosActivos = pagosFijos.filter((pago) => pago.activo).length
+  const planesActivos = comprasCuotas.filter(
+    (compra) =>
+      compra.activo &&
+      (compra.historialCuotas || []).some((cuota) => !cuota.pagada),
+  ).length
+  const resumenPestanas = {
+    pagos: {
+      value: formatEuro(totalPagosMensuales),
+      detail:
+        pagosActivos === 1
+          ? '1 activo, al mes'
+          : pagosActivos + ' activos, al mes',
+    },
+    presupuestos: presupuestoMes.plannedCents
+      ? {
+          value: formatEuro(presupuestoMes.spentCents / 100),
+          detail: 'de ' + formatEuro(presupuestoMes.plannedCents / 100),
+          tone:
+            presupuestoMes.level === 'over'
+              ? 'text-rose-300'
+              : presupuestoMes.level === 'warning'
+                ? 'text-amber-300'
+                : undefined,
+        }
+      : { value: 'Sin límites', detail: 'Este mes' },
+    cuotas: {
+      value: formatEuro(totalCuotasPendientes),
+      detail:
+        planesActivos === 1
+          ? '1 plan activo'
+          : planesActivos + ' planes activos',
+    },
+  }
+  const pagarProximo = (item) =>
+    item.kind === 'fixed'
+      ? pagos.abrirPagoFijoDialog(item.pago)
+      : cuotas.abrirDialogoPagoCuota(item.compra, item.cuota)
 
   if (loading) return <GestionCargando />
   if (errorCargaConfiguracion)
     return <GestionErrorCarga message={errorCargaConfiguracion} />
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6 pb-8">
+    <div className="mx-auto w-full max-w-3xl space-y-4 pb-10">
       <Toast message={error} onDismiss={dismissError} />
       <PlanPaymentDialogs
         pagoFijoDialog={pagos.pagoFijoDialog}
@@ -247,14 +324,7 @@ export default function Configuracion() {
         comprasCuotas={comprasCuotas}
       />
 
-      <GestionResumen
-        pagosActivos={pagosFijos.filter((pago) => pago.activo).length}
-        totalPagosMensuales={totalPagosMensuales}
-        totalCuotasPendientes={totalCuotasPendientes}
-        totalCuotasProximoMes={totalCuotasProximoMes}
-        totalPresupuestoMesProximo={totalPresupuestoMesProximo}
-        mesProximoTexto={mesProximoTexto}
-      />
+      <ProximosPagos upcoming={proximos} onPay={pagarProximo} />
 
       <GestionMensaje
         mensaje={mensajeCuotas}
@@ -262,111 +332,125 @@ export default function Configuracion() {
       />
       <CuotasSinMovimiento count={cuotasPagadasSinMovimiento} />
 
-      <AccionesRapidas
-        onNuevoPagoFijo={pagos.abrirNuevoPagoFijo}
-        onNuevaCompraCuotas={cuotas.abrirNuevaCompraCuotas}
+      <GestionTabs
+        active={pestana}
+        onChange={setPestana}
+        stats={resumenPestanas}
       />
 
-      <SuscripcionesDetectadas
-        gastos={gastosRegistrados}
-        pagosFijos={pagosFijos}
-        comprasCuotas={comprasCuotas}
-        onCreate={(candidate) =>
-          pagos.crearPagoFijoDesdeDeteccion(candidate, categoriasConfiguracion)
-        }
-      />
-
-      <PagoFijoForm
-        mostrarFormPagoFijo={mostrarFormPagoFijo}
-        pagoFijoFormRef={pagoFijoFormRef}
-        editingPagoFijoId={editingPagoFijoId}
-        setMostrarFormPagoFijo={pagos.setMostrarFormPagoFijo}
-        setEditingPagoFijoId={pagos.setEditingPagoFijoId}
-        pagoFijo={pagos.pagoFijo}
-        setPagoFijo={pagos.setPagoFijo}
-        categoriasConfiguracion={categoriasConfiguracion}
-        guardarPagoFijo={pagos.guardarPagoFijo}
-      />
-
-      <CompraCuotasForm
-        mostrarFormCuotas={mostrarFormCuotas}
-        cuotasFormRef={cuotasFormRef}
-        editingCompraCuotasId={editingCompraCuotasId}
-        setMostrarFormCuotas={cuotas.setMostrarFormCuotas}
-        setEditingCompraCuotasId={cuotas.setEditingCompraCuotasId}
-        compraCuotas={cuotas.compraCuotas}
-        setCompraCuotas={cuotas.setCompraCuotas}
-        categoriasConfiguracion={categoriasConfiguracion}
-        guardarCompraCuotas={cuotas.guardarCompraCuotas}
-        guardandoCompraCuotas={cuotas.guardandoCompraCuotas}
-        planActual={
-          comprasCuotas.find((item) => item.id === editingCompraCuotasId) ||
-          null
-        }
-      />
-
-      <PagosFijosSection
-        pagosFijos={pagosFijos}
-        open={acordeonesAbiertos.pagosFijos}
-        onToggle={() =>
-          setAcordeonesAbiertos((current) => ({
-            ...current,
-            pagosFijos: !current.pagosFijos,
-          }))
-        }
-        onPay={pagos.abrirPagoFijoDialog}
-        onToggleActive={pagos.toggleActivoPagoFijo}
-        onEdit={pagos.editarPagoFijo}
-        onDelete={pagos.eliminarPagoFijo}
-        onForgetMerchants={pagos.olvidarComerciosPagoFijo}
-      />
-
-      <PresupuestosSection
-        mostrarFormPresupuesto={mostrarFormPresupuesto}
-        setMostrarFormPresupuesto={budgets.setMostrarFormPresupuesto}
-        editingPresupuestoId={editingPresupuestoId}
-        setEditingPresupuestoId={budgets.setEditingPresupuestoId}
-        presupuestoForm={budgets.presupuestoForm}
-        presupuestoFormRef={presupuestoFormRef}
-        setPresupuestoForm={budgets.setPresupuestoForm}
-        categoriasConfiguracion={categoriasConfiguracion}
-        guardarPresupuesto={budgets.guardarPresupuesto}
-        guardandoPresupuesto={budgets.guardandoPresupuesto}
-        abrirNuevoPresupuesto={budgets.abrirNuevoPresupuesto}
-        totalPresupuestoMesProximo={totalPresupuestoMesProximo}
-        mesProximoTexto={mesProximoTexto}
-        presupuestos={presupuestos}
-        mesesPresupuesto={mesesPresupuesto}
-        formatearPeriodo={formatearPeriodo}
-        gastosRegistrados={gastosRegistrados}
-        editarPresupuesto={budgets.editarPresupuesto}
-        eliminarPresupuesto={budgets.eliminarPresupuesto}
-        copiarPresupuestos={budgets.copiarPresupuestos}
-        copiandoPresupuestos={budgets.copiandoPresupuestos}
-      />
-
-      <ComprasCuotasSection
-        comprasCuotas={comprasCuotas}
-        setAcordeonesAbiertos={setAcordeonesAbiertos}
-        acordeonesAbiertos={acordeonesAbiertos}
-        totalCuotasPagadas={totalCuotasPagadas}
-        totalCuotasTotales={totalCuotasTotales}
-        totalCuotasPendientes={totalCuotasPendientes}
-        mesProximoTexto={mesProximoTexto}
-        totalCuotasProximoMes={totalCuotasProximoMes}
-        porcentajeCuotasPagadas={porcentajeCuotasPagadas}
-        formatearMesCuota={formatearMesCuota}
-        editingCalendarioId={cuotas.editingCalendarioId}
-        historialEditable={cuotas.historialEditable}
-        actualizarCuotaEditable={cuotas.actualizarCuotaEditable}
-        guardarCalendarioCuotas={cuotas.guardarCalendarioCuotas}
-        cancelarEdicionCalendario={cuotas.cancelarEdicionCalendario}
-        abrirEdicionCalendario={cuotas.abrirEdicionCalendario}
-        abrirDialogoPagoCuota={cuotas.abrirDialogoPagoCuota}
-        abrirEdicionCompraCuotas={cuotas.abrirEdicionCompraCuotas}
-        toggleActivoCompraCuotas={cuotas.toggleActivoCompraCuotas}
-        eliminarCompraCuotas={cuotas.eliminarCompraCuotas}
-      />
+      <div
+        role="tabpanel"
+        id="gestion-panel-pagos"
+        aria-labelledby="gestion-tab-pagos"
+        hidden={pestana !== 'pagos'}
+        className="finance-page--forward"
+      >
+        <PagosFijosSection
+          pagosFijos={pagosFijos}
+          onNew={pagos.abrirNuevoPagoFijo}
+          onPay={pagos.abrirPagoFijoDialog}
+          onToggleActive={pagos.toggleActivoPagoFijo}
+          onEdit={pagos.editarPagoFijo}
+          onDelete={pagos.eliminarPagoFijo}
+          onForgetMerchants={pagos.olvidarComerciosPagoFijo}
+        >
+          <PagoFijoForm
+            mostrarFormPagoFijo={mostrarFormPagoFijo}
+            pagoFijoFormRef={pagoFijoFormRef}
+            editingPagoFijoId={editingPagoFijoId}
+            setMostrarFormPagoFijo={pagos.setMostrarFormPagoFijo}
+            setEditingPagoFijoId={pagos.setEditingPagoFijoId}
+            pagoFijo={pagos.pagoFijo}
+            setPagoFijo={pagos.setPagoFijo}
+            categoriasConfiguracion={categoriasConfiguracion}
+            guardarPagoFijo={pagos.guardarPagoFijo}
+          />
+          <SuscripcionesDetectadas
+            gastos={gastosRegistrados}
+            pagosFijos={pagosFijos}
+            comprasCuotas={comprasCuotas}
+            onCreate={(candidate) =>
+              pagos.crearPagoFijoDesdeDeteccion(
+                candidate,
+                categoriasConfiguracion,
+              )
+            }
+          />
+        </PagosFijosSection>
+      </div>
+      <div
+        role="tabpanel"
+        id="gestion-panel-presupuestos"
+        aria-labelledby="gestion-tab-presupuestos"
+        hidden={pestana !== 'presupuestos'}
+        className="finance-page--forward"
+      >
+        <PresupuestosSection
+          mostrarFormPresupuesto={mostrarFormPresupuesto}
+          setMostrarFormPresupuesto={budgets.setMostrarFormPresupuesto}
+          editingPresupuestoId={editingPresupuestoId}
+          setEditingPresupuestoId={budgets.setEditingPresupuestoId}
+          presupuestoForm={budgets.presupuestoForm}
+          presupuestoFormRef={presupuestoFormRef}
+          setPresupuestoForm={budgets.setPresupuestoForm}
+          categoriasConfiguracion={categoriasConfiguracion}
+          guardarPresupuesto={budgets.guardarPresupuesto}
+          guardandoPresupuesto={budgets.guardandoPresupuesto}
+          abrirNuevoPresupuesto={budgets.abrirNuevoPresupuesto}
+          presupuestos={presupuestos}
+          gastosRegistrados={gastosRegistrados}
+          editarPresupuesto={budgets.editarPresupuesto}
+          eliminarPresupuesto={budgets.eliminarPresupuesto}
+          copiarPresupuestos={budgets.copiarPresupuestos}
+          copiandoPresupuestos={budgets.copiandoPresupuestos}
+        />
+      </div>
+      <div
+        role="tabpanel"
+        id="gestion-panel-cuotas"
+        aria-labelledby="gestion-tab-cuotas"
+        hidden={pestana !== 'cuotas'}
+        className="finance-page--forward"
+      >
+        <ComprasCuotasSection
+          comprasCuotas={comprasCuotas}
+          onNew={cuotas.abrirNuevaCompraCuotas}
+          totalCuotasPagadas={totalCuotasPagadas}
+          totalCuotasTotales={totalCuotasTotales}
+          totalCuotasPendientes={totalCuotasPendientes}
+          mesProximoTexto={mesProximoTexto}
+          totalCuotasProximoMes={totalCuotasProximoMes}
+          porcentajeCuotasPagadas={porcentajeCuotasPagadas}
+          formatearMesCuota={formatearMesCuota}
+          editingCalendarioId={cuotas.editingCalendarioId}
+          historialEditable={cuotas.historialEditable}
+          actualizarCuotaEditable={cuotas.actualizarCuotaEditable}
+          guardarCalendarioCuotas={cuotas.guardarCalendarioCuotas}
+          cancelarEdicionCalendario={cuotas.cancelarEdicionCalendario}
+          abrirEdicionCalendario={cuotas.abrirEdicionCalendario}
+          abrirDialogoPagoCuota={cuotas.abrirDialogoPagoCuota}
+          abrirEdicionCompraCuotas={cuotas.abrirEdicionCompraCuotas}
+          toggleActivoCompraCuotas={cuotas.toggleActivoCompraCuotas}
+          eliminarCompraCuotas={cuotas.eliminarCompraCuotas}
+        >
+          <CompraCuotasForm
+            mostrarFormCuotas={mostrarFormCuotas}
+            cuotasFormRef={cuotasFormRef}
+            editingCompraCuotasId={editingCompraCuotasId}
+            setMostrarFormCuotas={cuotas.setMostrarFormCuotas}
+            setEditingCompraCuotasId={cuotas.setEditingCompraCuotasId}
+            compraCuotas={cuotas.compraCuotas}
+            setCompraCuotas={cuotas.setCompraCuotas}
+            categoriasConfiguracion={categoriasConfiguracion}
+            guardarCompraCuotas={cuotas.guardarCompraCuotas}
+            guardandoCompraCuotas={cuotas.guardandoCompraCuotas}
+            planActual={
+              comprasCuotas.find((item) => item.id === editingCompraCuotasId) ||
+              null
+            }
+          />
+        </ComprasCuotasSection>
+      </div>
     </div>
   )
 }

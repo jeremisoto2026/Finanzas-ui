@@ -19,10 +19,10 @@ export default function PagoFijoForm({
       {mostrarFormPagoFijo && (
         <div
           ref={pagoFijoFormRef}
-          className="mb-6 scroll-mt-24 bg-slate-900 border border-white/[0.06] rounded-xl p-6"
+          className="scroll-mt-24 rounded-2xl border border-emerald-400/20 bg-slate-900 p-5"
         >
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-bold text-white">
+            <h2 className="text-lg font-semibold text-white">
               {editingPagoFijoId ? 'Editar pago fijo' : 'Nuevo pago fijo'}
             </h2>
             <button
@@ -49,7 +49,7 @@ export default function PagoFijoForm({
                   onChange={(e) =>
                     setPagoFijo({ ...pagoFijo, nombre: e.target.value })
                   }
-                  className="w-full px-4 py-3 bg-slate-800 border border-white/10 rounded-lg text-white placeholder-slate-500 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition"
+                  className="w-full px-4 py-3 bg-slate-800 border border-white/10 rounded-lg text-white placeholder-slate-500 focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400 transition"
                   placeholder="Ej: Netflix, Alquiler…"
                 />
               </div>
@@ -70,7 +70,7 @@ export default function PagoFijoForm({
                       setPagoFijo({ ...pagoFijo, monto: e.target.value })
                     }
                     step="0.01"
-                    className="w-full pl-10 pr-4 py-3 bg-slate-800 border border-white/10 rounded-lg text-white placeholder-slate-500 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition"
+                    className="w-full pl-10 pr-4 py-3 bg-slate-800 border border-white/10 rounded-lg text-white placeholder-slate-500 focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400 transition"
                     placeholder="0.00"
                   />
                 </div>
@@ -86,7 +86,7 @@ export default function PagoFijoForm({
                   onChange={(e) =>
                     setPagoFijo({ ...pagoFijo, categoria: e.target.value })
                   }
-                  className="w-full px-4 py-3 bg-slate-800 border border-white/10 rounded-lg text-white focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition"
+                  className="w-full px-4 py-3 bg-slate-800 border border-white/10 rounded-lg text-white focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400 transition"
                 >
                   {categoriasConfiguracion.map((category) => (
                     <option key={category} value={category}>
@@ -105,7 +105,7 @@ export default function PagoFijoForm({
                   onChange={(e) =>
                     setPagoFijo({ ...pagoFijo, metodo: e.target.value })
                   }
-                  className="w-full px-4 py-3 bg-slate-800 border border-white/10 rounded-lg text-white focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition"
+                  className="w-full px-4 py-3 bg-slate-800 border border-white/10 rounded-lg text-white focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400 transition"
                 >
                   <option value="Tarjeta">Tarjeta</option>
                   <option value="Transferencia">Transferencia</option>
@@ -124,7 +124,7 @@ export default function PagoFijoForm({
                   onChange={(e) =>
                     setPagoFijo({ ...pagoFijo, frecuencia: e.target.value })
                   }
-                  className="w-full px-4 py-3 bg-slate-800 border border-white/10 rounded-lg text-white focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition"
+                  className="w-full px-4 py-3 bg-slate-800 border border-white/10 rounded-lg text-white focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400 transition"
                 >
                   <option value="semanal">Semanal</option>
                   <option value="quincenal">Quincenal</option>
@@ -144,7 +144,7 @@ export default function PagoFijoForm({
                   onChange={(e) =>
                     setPagoFijo({ ...pagoFijo, fechaInicio: e.target.value })
                   }
-                  className="w-full px-4 py-3 bg-slate-800 border border-white/10 rounded-lg text-white focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition"
+                  className="w-full px-4 py-3 bg-slate-800 border border-white/10 rounded-lg text-white focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400 transition"
                   type="date"
                 />
               </div>
@@ -224,7 +224,7 @@ export default function PagoFijoForm({
               </button>
               <button
                 onClick={guardarPagoFijo}
-                className="flex items-center gap-2 px-5 py-2.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-medium transition"
+                className="flex items-center gap-2 px-5 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-xl font-semibold font-medium transition"
               >
                 <Save className="h-4 w-4" />
                 {editingPagoFijoId ? 'Guardar cambios' : 'Crear pago fijo'}
