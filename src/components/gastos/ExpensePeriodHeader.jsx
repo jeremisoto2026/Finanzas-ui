@@ -20,6 +20,7 @@ export default function ExpensePeriodHeader({
   setFiltroBusqueda,
   totalPeriodo,
   movimientos,
+  categoria = '',
   variacion,
 }) {
   const swipe = usePeriodSwipe({
@@ -94,8 +95,9 @@ export default function ExpensePeriodHeader({
         style={swipe.style}
       >
         <div className="flex items-center justify-between gap-3">
-          <p className="text-xs font-medium text-slate-400">
-            Gastado · {periodLabel(periodType, periodAnchor, today)}
+          <p className="min-w-0 truncate text-xs font-medium text-slate-400">
+            Gastado · {categoria ? categoria + ' · ' : ''}
+            {periodLabel(periodType, periodAnchor, today)}
           </p>
           <div className="flex items-center gap-1">
             <button

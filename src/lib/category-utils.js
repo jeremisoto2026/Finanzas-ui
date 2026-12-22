@@ -25,3 +25,13 @@ export function uniqueCategoryNames(values = []) {
     a.localeCompare(b, 'es', { sensitivity: 'base' }),
   )
 }
+
+// Movimientos de una categoría; sin categoría elegida devuelve la lista tal cual.
+// Los movimientos sin categoría cuentan como «Sin categoría», igual que en los chips.
+export function filterByCategory(items = [], categoria = '') {
+  if (!categoria) return items
+  return items.filter(
+    (item) =>
+      (String(item?.categoria || '').trim() || 'Sin categoría') === categoria,
+  )
+}

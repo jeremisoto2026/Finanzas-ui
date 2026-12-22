@@ -17,7 +17,7 @@ import IncomeCategoryBreakdown from '@/components/ingresos/IncomeCategoryBreakdo
 import IncomeList from '@/components/ingresos/IncomeList'
 import { useMovementsExport } from '@/hooks/useMovementsExport'
 import { DEFAULT_INCOME_CATEGORIES } from '@/lib/category-catalog'
-import { uniqueCategoryNames } from '@/lib/category-utils'
+import { filterByCategory, uniqueCategoryNames } from '@/lib/category-utils'
 import { useState, useMemo, useEffect, useCallback } from 'react'
 import { localDateInputValue, sumMoney, sumMoneyBy } from '@/lib/finance-core'
 import {
@@ -489,11 +489,25 @@ export default function TablaIngresos() {
     () => sumMoney(ingresosDelPeriodo, (ingreso) => ingreso.monto || 0),
     [ingresosDelPeriodo],
   )
-  const totalAnterior = useMemo(
-    () => sumMoney(ingresosPeriodoAnterior, (ingreso) => ingreso.monto || 0),
-    [ingresosPeriodoAnterior],
+  // La cabecera sigue a la categoría elegida: «Nómina» muestra solo lo cobrado
+  // por nómina y lo compara con la nómina del periodo anterior.
+  const ingresosCabecera = useMemo(
+    () => filterByCategory(ingresosDelPeriodo, filtroCategoria),
+    [ingresosDelPeriodo, filtroCategoria],
   )
-  const variacion = describeChange(totalPeriodo, totalAnterior)
+  const totalCabecera = useMemo(
+    () => sumMoney(ingresosCabecera, (ingreso) => ingreso.monto || 0),
+    [ingresosCabecera],
+  )
+  const totalAnteriorCabecera = useMemo(
+    () =>
+      sumMoney(
+        filterByCategory(ingresosPeriodoAnterior, filtroCategoria),
+        (ingreso) => ingreso.monto || 0,
+      ),
+    [ingresosPeriodoAnterior, filtroCategoria],
+  )
+  const variacion = describeChange(totalCabecera, totalAnteriorCabecera)
   const grupos = useMemo(
     () => groupExpensesByDay(ingresosFiltrados, today),
     [ingresosFiltrados, today],
@@ -570,9 +584,10 @@ export default function TablaIngresos() {
         setPeriodAnchor={setPeriodAnchor}
         today={today}
         isCurrentPeriod={isCurrentPeriod}
-        totalPeriodo={totalPeriodo}
+        totalPeriodo={totalCabecera}
         variacion={variacion}
-        ingresosDelPeriodo={ingresosDelPeriodo}
+        ingresosDelPeriodo={ingresosCabecera}
+        categoria={filtroCategoria}
       />
 
       <IncomeFormDialog

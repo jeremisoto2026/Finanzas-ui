@@ -19,6 +19,7 @@ export default function IncomePeriodHeader({
   totalPeriodo,
   variacion,
   ingresosDelPeriodo,
+  categoria = '',
 }) {
   const swipe = usePeriodSwipe({
     onPrevious: () =>
@@ -92,8 +93,9 @@ export default function IncomePeriodHeader({
         style={swipe.style}
       >
         <div className="flex items-center justify-between gap-3">
-          <p className="text-xs font-medium text-slate-400">
-            Recibido · {periodLabel(periodType, periodAnchor, today)}
+          <p className="min-w-0 truncate text-xs font-medium text-slate-400">
+            Recibido · {categoria ? categoria + ' · ' : ''}
+            {periodLabel(periodType, periodAnchor, today)}
           </p>
           <div className="flex items-center gap-1">
             <button
