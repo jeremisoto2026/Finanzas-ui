@@ -68,7 +68,7 @@ test('Manual expense forms require an account and validate ownership through the
 
   assert.match(page, /cuentaId:\s*''/)
   assert.match(form, /¿De qué cuenta salió el dinero\?/)
-  assert.match(form, /<FinanceSelect required value=\{nuevoGasto\.cuentaId\}/)
+  assert.match(form, /<AccountMethodPicker kind="expense" accounts=\{cuentasUsuario\} accountId=\{nuevoGasto\.cuentaId\}/)
   assert.match(page, /const cuentaSeleccionada = cuentasUsuario\.find/)
   assert.match(page, /!nuevoGasto\.cuentaId \|\| \(!editingGastoId && \(!cuentaSeleccionada \|\| cuentaSeleccionada\.isActive === false\)\)\)/)
   assert.match(api, /findOwnedAccountId\(supabase, user\.id, validateText\(body\.cuentaId/)
@@ -81,7 +81,7 @@ test('Manual income forms require the account where the money was received', () 
 
   assert.match(page, /cuentaId:\s*''/)
   assert.match(form, /¿En qué cuenta recibiste el ingreso\?/)
-  assert.match(form, /<FinanceSelect required value=\{nuevoIngreso\.cuentaId\}/)
+  assert.match(form, /<AccountMethodPicker kind="income" accounts=\{cuentasUsuario\} accountId=\{nuevoIngreso\.cuentaId\}/)
   assert.match(page, /const cuentaSeleccionada = cuentasUsuario\.find/)
   assert.match(page, /!editingIngresoId && cuentaSeleccionada\.isActive === false/)
   assert.match(api, /findOwnedAccountId\(supabase, user\.id, validateText\(body\.cuentaId/)
@@ -263,8 +263,8 @@ test('Google sign-in keeps the encrypted Android bank-notification session in sy
 test('Preview APK version is incremented and uses a persistent signing identity', () => {
   const gradle = read('android/app/build.gradle.kts')
   const workflow = read('.github/workflows/android-companion.yml')
-  assert.match(read('android/gradle.properties'), /finanzas\.versionCode=78/)
-  assert.match(read('android/gradle.properties'), /finanzas\.versionName=1\.0\.77/)
+  assert.match(read('android/gradle.properties'), /finanzas\.versionCode=79/)
+  assert.match(read('android/gradle.properties'), /finanzas\.versionName=1\.0\.78/)
   assert.match(gradle, /isMinifyEnabled = true/)
   assert.match(gradle, /isShrinkResources = true/)
   assert.match(gradle, /proguard-rules\.pro/)
@@ -339,14 +339,13 @@ test('User account management is available from the main navigation and uses aut
 })
 
 test('Inactive accounts remain in history but cannot receive new movements', () => {
-  const expense = read('src/components/gastos/ExpenseFormDialog.jsx')
-  const income = read('src/components/ingresos/IncomeFormDialog.jsx')
+  const picker = read('src/components/ui/AccountMethodPicker.jsx')
   const api = read('api/cuentas.js')
   const native = read('src/lib/supabase.js')
   const writer = read('supabase/functions/finance-management-write/index.ts')
 
-  assert.match(expense, /account\.isActive === false \? ' · Desactivada'/)
-  assert.match(income, /account\.isActive === false \? ' · Desactivada'/)
+  assert.match(picker, /account\.isActive !== false \|\| account\.id === accountId/)
+  assert.match(picker, /disabled=\{disabled\}/)
   assert.match(api, /typeof body\.isActive !== 'boolean'/)
   assert.match(api, /patch\.is_active = body\.isActive/)
   assert.match(writer, /if \(account\.is_active === false\)/)
@@ -452,8 +451,8 @@ test('Global quick-add lets users select expenses or income from every screen', 
 
 test('Global quick-add Preview APK version is incremented for in-place installation', () => {
   const gradle = read('android/app/build.gradle.kts')
-  assert.match(read('android/gradle.properties'), /finanzas\.versionCode=78/)
-  assert.match(read('android/gradle.properties'), /finanzas\.versionName=1\.0\.77/)
+  assert.match(read('android/gradle.properties'), /finanzas\.versionCode=79/)
+  assert.match(read('android/gradle.properties'), /finanzas\.versionName=1\.0\.78/)
 })
 
 
