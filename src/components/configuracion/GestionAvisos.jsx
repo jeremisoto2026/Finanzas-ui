@@ -77,14 +77,15 @@ export function GestionMensaje({ mensaje, onClose }) {
 export function CuotasSinMovimiento({ count }) {
   if (count <= 0) return null
   return (
-    <div className="mb-5 rounded-xl border border-amber-700/50 bg-amber-950/20 p-4 text-sm text-amber-100">
-      <p className="font-semibold">
-        Revisión de cuotas: {count} pagadas sin movimiento vinculado
+    <div className="rounded-2xl border border-amber-400/20 bg-amber-400/[0.06] px-4 py-3 text-sm">
+      <p className="font-semibold text-amber-100">
+        {count === 1
+          ? '1 cuota pagada sin gasto vinculado'
+          : count + ' cuotas pagadas sin gasto vinculado'}
       </p>
-      <p className="mt-1 leading-6 text-amber-200/80">
-        No se han cargado automáticamente para evitar duplicados. En cada cuota
-        puedes vincular un gasto que ya exista o registrar uno nuevo
-        seleccionando la cuenta.
+      <p className="mt-0.5 text-xs leading-5 text-amber-200/80">
+        Para no duplicar nada, no se crean solas. Desde el calendario de cada
+        compra puedes vincular el gasto o registrarlo.
       </p>
     </div>
   )

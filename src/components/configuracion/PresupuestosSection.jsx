@@ -6,8 +6,9 @@ import { suggestBudget } from '@/lib/budget-suggestions'
 import { nextMonth, planBudgetCopyInto, previousMonth } from '@/lib/budget-copy'
 import { budgetMonthStatus, daysLeftInMonth } from '@/lib/budget-month'
 import { localDateInputValue } from '@/lib/finance-core'
+import CategoryBadge from '@/components/ui/CategoryBadge'
+import { useCategoryVisuals } from '@/hooks/useCategoryVisuals'
 import {
-  Wallet,
   Plus,
   Pencil,
   Trash2,
@@ -94,6 +95,7 @@ export default function PresupuestosSection({
   copiarPresupuestos,
   copiandoPresupuestos = false,
 }) {
+  const categoryVisualFor = useCategoryVisuals()
   const mesActual = localDateInputValue().slice(0, 7)
   const [mes, setMes] = useState(mesActual)
 
@@ -133,7 +135,7 @@ export default function PresupuestosSection({
         <form
           ref={presupuestoFormRef}
           onSubmit={guardarPresupuesto}
-          className="mb-4 scroll-mt-24 space-y-3 rounded-2xl border border-white/10 bg-slate-900 p-5"
+          className="mb-3 scroll-mt-24 space-y-3 rounded-2xl border border-emerald-400/20 bg-slate-900 p-5"
         >
           <div className="flex items-center justify-between">
             <h3 className="font-semibold text-white">
@@ -278,18 +280,12 @@ export default function PresupuestosSection({
       <section
         id="presupuestos-mensuales"
         aria-label="Presupuestos"
-        className="mb-8 scroll-mt-24 overflow-hidden rounded-2xl border border-white/[0.06] bg-slate-900 shadow-sm"
+        className="scroll-mt-24 overflow-hidden rounded-2xl border border-white/[0.06] bg-slate-900"
       >
-        <div className="flex items-start justify-between gap-3 px-4 pt-4 sm:px-6">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2.5">
-              <Wallet className="h-5 w-5 shrink-0 text-emerald-400" />
-              <h2 className="font-semibold text-white">Presupuestos</h2>
-            </div>
-            <p className="mt-1 text-xs leading-5 text-slate-400">
-              Límites de gasto por categoría. No mueven dinero de tus cuentas.
-            </p>
-          </div>
+        <div className="flex items-center justify-between gap-3 px-4 pt-4 sm:px-6">
+          <p className="min-w-0 text-xs leading-5 text-slate-400">
+            Límites de gasto por categoría. No mueven dinero de tus cuentas.
+          </p>
           <button
             type="button"
             onClick={() => abrirNuevoPresupuesto(mes)}
@@ -406,8 +402,12 @@ export default function PresupuestosSection({
             <ul className="divide-y divide-white/[0.06] px-4 pb-2 pt-2 sm:px-6">
               {estado.items.map((item) => (
                 <li key={item.id} className="py-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
+                  <div className="flex items-center justify-between gap-3">
+                    <CategoryBadge
+                      visual={categoryVisualFor(item.category, 'expense')}
+                      size={34}
+                    />
+                    <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-slate-100">
                         {item.category}
                       </p>
@@ -418,13 +418,6 @@ export default function PresupuestosSection({
                       )}
                     </div>
                     <div className="flex shrink-0 items-center">
-                      <p className="mr-1 text-right text-sm tabular-nums text-slate-200">
-                        {euros(item.spentCents)}
-                        <span className="text-slate-400">
-                          {' / '}
-                          {euros(item.plannedCents)}
-                        </span>
-                      </p>
                       <button
                         type="button"
                         onClick={() => editarPresupuesto(item)}
@@ -453,12 +446,17 @@ export default function PresupuestosSection({
                       label={'Gastado en ' + item.category}
                     />
                   </div>
-                  <p
-                    className={
-                      'mt-1.5 text-xs font-medium ' + LEVEL[item.level].text
-                    }
-                  >
-                    {estadoTexto(item)}
+                  <p className="mt-1.5 flex items-center justify-between gap-3 text-xs">
+                    <span className={'font-medium ' + LEVEL[item.level].text}>
+                      {estadoTexto(item)}
+                    </span>
+                    <span className="shrink-0 tabular-nums text-slate-200">
+                      {euros(item.spentCents)}
+                      <span className="text-slate-400">
+                        {' de '}
+                        {euros(item.plannedCents)}
+                      </span>
+                    </span>
                   </p>
                 </li>
               ))}

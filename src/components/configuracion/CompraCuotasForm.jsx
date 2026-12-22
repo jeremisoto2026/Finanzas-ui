@@ -35,7 +35,7 @@ const FRECUENCIAS = [
 ]
 
 const inputClass =
-  'w-full rounded-lg border border-white/10 bg-slate-800 px-4 py-3 text-white placeholder-slate-500 transition focus:border-purple-500 focus:ring-1 focus:ring-purple-500'
+  'w-full rounded-lg border border-white/10 bg-slate-800 px-4 py-3 text-white placeholder-slate-500 transition focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400'
 
 function MoneyInput({ id, label, hint, value, onChange, placeholder }) {
   return (
@@ -90,8 +90,8 @@ function CalendarioPrevio({ draft, frecuencia, precioContado }) {
       : [...cuotas.slice(0, 3), null, cuotas.at(-1)]
 
   return (
-    <div className="rounded-xl border border-purple-800/40 bg-purple-950/20 p-4">
-      <div className="flex items-center gap-2 text-sm font-semibold text-purple-200">
+    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+      <div className="flex items-center gap-2 text-sm font-semibold text-slate-100">
         <CalendarDays className="h-4 w-4" />
         Así quedará el calendario
       </div>
@@ -152,7 +152,7 @@ function CalendarioPrevio({ draft, frecuencia, precioContado }) {
         <button
           type="button"
           onClick={() => setVerTodas((value) => !value)}
-          className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-purple-300 hover:text-purple-200"
+          className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-emerald-300 hover:text-emerald-200"
         >
           <ChevronDown
             className={`h-3.5 w-3.5 transition ${verTodas ? 'rotate-180' : ''}`}
@@ -207,10 +207,10 @@ export default function CompraCuotasForm({
   return (
     <div
       ref={cuotasFormRef}
-      className="mb-6 scroll-mt-24 rounded-xl border border-white/[0.06] bg-slate-900 p-6"
+      className="scroll-mt-24 rounded-2xl border border-emerald-400/20 bg-slate-900 p-5"
     >
       <div className="mb-6 flex items-center justify-between">
-        <h2 className="text-xl font-bold text-white">
+        <h2 className="text-lg font-semibold text-white">
           {editing ? 'Editar compra a cuotas' : 'Nueva compra a cuotas'}
         </h2>
         <button
@@ -264,7 +264,7 @@ export default function CompraCuotasForm({
                   onClick={() => set({ modoImporte: option.value })}
                   className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
                     active
-                      ? 'bg-purple-600 text-white'
+                      ? 'bg-emerald-500 text-slate-950'
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
@@ -325,7 +325,7 @@ export default function CompraCuotasForm({
                   onClick={() => set({ cuotasTotales: String(num) })}
                   className={`rounded-full px-2.5 py-1 text-xs transition ${
                     plazo === num
-                      ? 'bg-purple-600 text-white'
+                      ? 'bg-emerald-500 text-slate-950'
                       : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                   }`}
                 >
