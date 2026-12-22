@@ -64,6 +64,25 @@ export default function QuickEntryBox({
   kind = 'expense',
 }) {
   const copy = COPY[kind] || COPY.expense
+  // Rojo en gastos y verde en ingresos, igual que el resto del formulario.
+  const tone =
+    kind === 'income'
+      ? {
+          box: 'border-emerald-400/15 bg-emerald-400/[0.04]',
+          icon: 'text-emerald-300',
+          focus: 'focus:border-emerald-500 focus:ring-emerald-500/20',
+          micOn: 'border-emerald-400/60 bg-emerald-400/15 text-emerald-200',
+          micOff: 'text-emerald-300 hover:border-emerald-500/60',
+          button: 'bg-emerald-400 text-emerald-950 hover:bg-emerald-300',
+        }
+      : {
+          box: 'border-rose-400/15 bg-rose-400/[0.04]',
+          icon: 'text-rose-300',
+          focus: 'focus:border-rose-400 focus:ring-rose-400/20',
+          micOn: 'border-rose-400/60 bg-rose-400/15 text-rose-200',
+          micOff: 'text-rose-300 hover:border-rose-400/60',
+          button: 'bg-rose-500 text-white hover:bg-rose-400',
+        }
   const [text, setText] = useState('')
   const [message, setMessage] = useState(null)
   const [listening, setListening] = useState(false)
@@ -195,12 +214,12 @@ export default function QuickEntryBox({
   }, [kind, listen, voiceAvailable])
 
   return (
-    <div className="mb-5 rounded-2xl border border-emerald-400/15 bg-emerald-400/[0.04] p-3.5">
+    <div className={'mb-5 rounded-2xl border p-3.5 ' + tone.box}>
       <label
         htmlFor="quick-entry"
         className="flex items-center gap-1.5 text-sm font-medium text-slate-200"
       >
-        <Sparkles className="h-4 w-4 text-emerald-300" aria-hidden="true" />
+        <Sparkles className={'h-4 w-4 ' + tone.icon} aria-hidden="true" />
         {voiceAvailable ? 'Escríbelo o díctalo' : 'Escríbelo en una frase'}
       </label>
       <div className="mt-2 flex gap-2">
@@ -220,7 +239,10 @@ export default function QuickEntryBox({
           enterKeyHint="done"
           autoComplete="off"
           placeholder={copy.placeholder}
-          className="min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+          className={
+            'min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-white outline-none transition focus:ring-2 ' +
+            tone.focus
+          }
         />
         {voiceAvailable && (
           <button
@@ -231,8 +253,8 @@ export default function QuickEntryBox({
             className={
               'finance-spring relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors ' +
               (listening
-                ? 'finance-mic-listening border-emerald-400/60 bg-emerald-400/15 text-emerald-200'
-                : 'border-slate-700 bg-slate-950 text-emerald-300 hover:border-emerald-500/60')
+                ? 'finance-mic-listening ' + tone.micOn
+                : 'border-slate-700 bg-slate-950 ' + tone.micOff)
             }
           >
             {listening ? (
@@ -249,7 +271,10 @@ export default function QuickEntryBox({
           type="button"
           onClick={() => apply()}
           disabled={!text.trim() || thinking}
-          className="shrink-0 rounded-xl bg-emerald-400 px-4 text-sm font-semibold text-emerald-950 transition hover:bg-emerald-300 disabled:opacity-40"
+          className={
+            'shrink-0 rounded-xl px-4 text-sm font-semibold transition disabled:opacity-40 ' +
+            tone.button
+          }
         >
           Rellenar
         </button>

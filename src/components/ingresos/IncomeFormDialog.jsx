@@ -1,6 +1,6 @@
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import CategorySelect from '@/components/ui/CategorySelect'
-import FinanceSelect from '@/components/ui/FinanceSelect'
+import AccountMethodPicker from '@/components/ui/AccountMethodPicker'
 import QuickEntryBox from '@/components/gastos/QuickEntryBox'
 import { LoaderCircle, Save, Trash2, X } from 'lucide-react'
 
@@ -84,6 +84,39 @@ export default function IncomeFormDialog({
             )}
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <label className="text-sm font-medium text-slate-300 md:col-span-2">
+                Importe (€)
+                <span className="relative mt-1.5 block">
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-semibold text-emerald-300"
+                  >
+                    +
+                  </span>
+                  <input
+                    required
+                    type="number"
+                    inputMode="decimal"
+                    min="0.01"
+                    step="0.01"
+                    value={nuevoIngreso.monto}
+                    onChange={(e) =>
+                      setNuevoIngreso({
+                        ...nuevoIngreso,
+                        monto: e.target.value,
+                      })
+                    }
+                    placeholder="0,00"
+                    className="finance-amount-input w-full rounded-2xl border border-slate-700 bg-slate-950 py-3.5 pl-10 pr-12 text-3xl font-bold tabular-nums text-white outline-none transition placeholder:text-slate-700 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-xl font-semibold text-slate-400"
+                  >
+                    €
+                  </span>
+                </span>
+              </label>
+              <label className="text-sm font-medium text-slate-300 md:col-span-2">
                 Concepto
                 <input
                   required
@@ -96,20 +129,6 @@ export default function IncomeFormDialog({
                   }
                   className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                   placeholder="Ej. Nómina de noviembre"
-                />
-              </label>
-              <label className="text-sm font-medium text-slate-300">
-                Importe (€)
-                <input
-                  required
-                  type="number"
-                  min="0.01"
-                  step="0.01"
-                  value={nuevoIngreso.monto}
-                  onChange={(e) =>
-                    setNuevoIngreso({ ...nuevoIngreso, monto: e.target.value })
-                  }
-                  className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 />
               </label>
               <label className="text-sm font-medium text-slate-300">
@@ -144,87 +163,42 @@ export default function IncomeFormDialog({
                   ))}
                 </CategorySelect>
               </label>
-              <label className="text-sm font-medium text-slate-300">
-                ¿En qué cuenta recibiste el ingreso?
-                <FinanceSelect
-                  required
-                  value={nuevoIngreso.cuentaId}
-                  onChange={(e) =>
-                    setNuevoIngreso({
-                      ...nuevoIngreso,
-                      cuentaId: e.target.value,
-                    })
+              <div className="md:col-span-2">
+                <AccountMethodPicker
+                  kind="income"
+                  accounts={cuentasUsuario}
+                  accountId={nuevoIngreso.cuentaId}
+                  method={nuevoIngreso.metodo}
+                  editing={Boolean(editingIngresoId)}
+                  loading={cuentasLoading}
+                  accountLabel="¿En qué cuenta recibiste el ingreso?"
+                  methodLabel="¿Cómo llegó?"
+                  hint="El importe se sumará al saldo de esta cuenta."
+                  onChange={({ cuentaId, metodo }) =>
+                    setNuevoIngreso((current) => ({
+                      ...current,
+                      cuentaId,
+                      metodo,
+                    }))
                   }
-                  disabled={
-                    cuentasLoading ||
-                    (!editingIngresoId &&
-                      !cuentasUsuario.some(
-                        (account) => account.isActive !== false,
-                      )) ||
-                    (Boolean(editingIngresoId) && cuentasUsuario.length === 0)
-                  }
-                  className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 disabled:opacity-60"
                 >
-                  <option value="">
-                    {cuentasLoading
-                      ? 'Cargando cuentas…'
-                      : cuentasUsuario.length
-                        ? 'Selecciona una cuenta'
-                        : 'No hay cuentas disponibles'}
-                  </option>
-                  {cuentasUsuario
-                    .filter(
-                      (account) =>
-                        account.isActive !== false ||
-                        account.id === nuevoIngreso.cuentaId,
-                    )
-                    .map((account) => (
-                      <option
-                        key={account.id}
-                        value={account.id}
-                        disabled={account.isActive === false}
-                      >
-                        {account.name}
-                        {account.isActive === false
-                          ? ' · Desactivada'
-                          : ''} · {account.currencyCode || 'EUR'}
-                      </option>
-                    ))}
-                </FinanceSelect>
-                <span className="mt-1 block text-xs font-normal text-slate-400">
-                  El importe se sumará al saldo de esta cuenta.
-                </span>
-                {cuentasError && (
-                  <span
-                    role="alert"
-                    className="mt-2 flex flex-wrap items-center gap-2 text-xs font-normal text-rose-300"
-                  >
-                    {cuentasError}
-                    <button
-                      type="button"
-                      onClick={() => void cargarCuentasUsuario()}
-                      className="rounded-lg border border-rose-700/60 px-2 py-1 font-semibold text-rose-200 hover:bg-rose-950/40"
+                  {cuentasError && (
+                    <span
+                      role="alert"
+                      className="mt-2 flex flex-wrap items-center gap-2 text-xs font-normal text-rose-300"
                     >
-                      Volver a cargar
-                    </button>
-                  </span>
-                )}
-              </label>
-              <label className="text-sm font-medium text-slate-300">
-                Método de recepción
-                <FinanceSelect
-                  value={nuevoIngreso.metodo}
-                  onChange={(e) =>
-                    setNuevoIngreso({ ...nuevoIngreso, metodo: e.target.value })
-                  }
-                  className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-                >
-                  <option>Transferencia</option>
-                  <option>Bizum</option>
-                  <option>Efectivo</option>
-                  <option>Tarjeta</option>
-                </FinanceSelect>
-              </label>
+                      {cuentasError}
+                      <button
+                        type="button"
+                        onClick={() => void cargarCuentasUsuario()}
+                        className="rounded-lg border border-rose-700/60 px-2 py-1 font-semibold text-rose-200 hover:bg-rose-950/40"
+                      >
+                        Volver a cargar
+                      </button>
+                    </span>
+                  )}
+                </AccountMethodPicker>
+              </div>
             </div>
             {repaymentSlot}
             {formError && (

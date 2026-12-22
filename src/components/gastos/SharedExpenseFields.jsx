@@ -26,7 +26,7 @@ export default function SharedExpenseFields({ value, amount, onChange }) {
           onChange={(event) => onChange(event.target.value)}
           placeholder="Ana, Luis…"
           autoComplete="off"
-          className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+          className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none transition focus:border-rose-400 focus:ring-2 focus:ring-rose-400/20"
         />
       </label>
       {split ? (

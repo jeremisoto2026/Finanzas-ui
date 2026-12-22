@@ -2,7 +2,7 @@ import { LoaderCircle, Save, Trash2, X } from 'lucide-react'
 import SharedExpenseFields from '@/components/gastos/SharedExpenseFields'
 import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import CategorySelect from '@/components/ui/CategorySelect'
-import FinanceSelect from '@/components/ui/FinanceSelect'
+import AccountMethodPicker from '@/components/ui/AccountMethodPicker'
 import QuickEntryBox from '@/components/gastos/QuickEntryBox'
 
 /** Formulario modal para registrar o editar un gasto. */
@@ -40,7 +40,7 @@ export default function ExpenseFormDialog({
       >
         <div className="mb-5 flex items-start justify-between gap-4 border-b border-slate-800 pb-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-400">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-rose-300">
               Libro de gastos
             </p>
             <h2
@@ -74,6 +74,36 @@ export default function ExpenseFormDialog({
         )}
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <label className="text-sm font-medium text-slate-300 md:col-span-2">
+            Importe (€)
+            <span className="relative mt-1.5 block">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-semibold text-rose-300"
+              >
+                −
+              </span>
+              <input
+                required
+                type="number"
+                inputMode="decimal"
+                min="0.01"
+                step="0.01"
+                value={nuevoGasto.monto}
+                onChange={(e) =>
+                  setNuevoGasto({ ...nuevoGasto, monto: e.target.value })
+                }
+                placeholder="0,00"
+                className="finance-amount-input w-full rounded-2xl border border-slate-700 bg-slate-950 py-3.5 pl-10 pr-12 text-3xl font-bold tabular-nums text-white outline-none transition placeholder:text-slate-700 focus:border-rose-400 focus:ring-2 focus:ring-rose-400/20"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-xl font-semibold text-slate-400"
+              >
+                €
+              </span>
+            </span>
+          </label>
+          <label className="text-sm font-medium text-slate-300 md:col-span-2">
             Concepto
             <input
               required
@@ -81,22 +111,8 @@ export default function ExpenseFormDialog({
               onChange={(e) =>
                 setNuevoGasto({ ...nuevoGasto, concepto: e.target.value })
               }
-              className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+              className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none transition focus:border-rose-400 focus:ring-2 focus:ring-rose-400/20"
               placeholder="Ej. Compra de comida"
-            />
-          </label>
-          <label className="text-sm font-medium text-slate-300">
-            Importe (€)
-            <input
-              required
-              type="number"
-              min="0.01"
-              step="0.01"
-              value={nuevoGasto.monto}
-              onChange={(e) =>
-                setNuevoGasto({ ...nuevoGasto, monto: e.target.value })
-              }
-              className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
             />
           </label>
           <label className="text-sm font-medium text-slate-300">
@@ -107,7 +123,7 @@ export default function ExpenseFormDialog({
               onChange={(e) =>
                 setNuevoGasto({ ...nuevoGasto, fecha: e.target.value })
               }
-              className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+              className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none transition focus:border-rose-400 focus:ring-2 focus:ring-rose-400/20"
               type="date"
             />
           </label>
@@ -119,7 +135,7 @@ export default function ExpenseFormDialog({
               onChange={(e) =>
                 setNuevoGasto({ ...nuevoGasto, categoria: e.target.value })
               }
-              className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+              className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none transition focus:border-rose-400 focus:ring-2 focus:ring-rose-400/20"
             >
               {categorias.map((category) => (
                 <option key={category} value={category}>
@@ -128,83 +144,38 @@ export default function ExpenseFormDialog({
               ))}
             </CategorySelect>
           </label>
-          <label className="text-sm font-medium text-slate-300">
-            ¿De qué cuenta salió el dinero?
-            <FinanceSelect
-              required
-              value={nuevoGasto.cuentaId}
-              onChange={(e) =>
-                setNuevoGasto({ ...nuevoGasto, cuentaId: e.target.value })
+          <div className="md:col-span-2">
+            <AccountMethodPicker
+              kind="expense"
+              accounts={cuentasUsuario}
+              accountId={nuevoGasto.cuentaId}
+              method={nuevoGasto.metodo}
+              editing={Boolean(editingGastoId)}
+              loading={cuentasLoading}
+              accountLabel="¿De qué cuenta salió el dinero?"
+              methodLabel="¿Cómo pagaste?"
+              hint="El importe se descontará del saldo de esta cuenta."
+              onChange={({ cuentaId, metodo }) =>
+                setNuevoGasto((current) => ({ ...current, cuentaId, metodo }))
               }
-              disabled={
-                cuentasLoading ||
-                (!editingGastoId &&
-                  !cuentasUsuario.some(
-                    (account) => account.isActive !== false,
-                  )) ||
-                (Boolean(editingGastoId) && cuentasUsuario.length === 0)
-              }
-              className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 disabled:opacity-60"
             >
-              <option value="">
-                {cuentasLoading
-                  ? 'Cargando cuentas…'
-                  : cuentasUsuario.length
-                    ? 'Selecciona una cuenta'
-                    : 'No hay cuentas disponibles'}
-              </option>
-              {cuentasUsuario
-                .filter(
-                  (account) =>
-                    account.isActive !== false ||
-                    account.id === nuevoGasto.cuentaId,
-                )
-                .map((account) => (
-                  <option
-                    key={account.id}
-                    value={account.id}
-                    disabled={account.isActive === false}
-                  >
-                    {account.name}
-                    {account.isActive === false ? ' · Desactivada' : ''} ·{' '}
-                    {account.currencyCode || 'EUR'}
-                  </option>
-                ))}
-            </FinanceSelect>
-            <span className="mt-1 block text-xs font-normal text-slate-400">
-              El importe se descontará del saldo de esta cuenta.
-            </span>
-            {cuentasError && (
-              <span
-                role="alert"
-                className="mt-2 flex flex-wrap items-center gap-2 text-xs font-normal text-rose-300"
-              >
-                {cuentasError}
-                <button
-                  type="button"
-                  onClick={() => void cargarCuentasUsuario()}
-                  className="rounded-lg border border-rose-700/60 px-2 py-1 font-semibold text-rose-200 hover:bg-rose-950/40"
+              {cuentasError && (
+                <span
+                  role="alert"
+                  className="mt-2 flex flex-wrap items-center gap-2 text-xs font-normal text-rose-300"
                 >
-                  Volver a cargar
-                </button>
-              </span>
-            )}
-          </label>
-          <label className="text-sm font-medium text-slate-300">
-            Método de pago
-            <FinanceSelect
-              value={nuevoGasto.metodo}
-              onChange={(e) =>
-                setNuevoGasto({ ...nuevoGasto, metodo: e.target.value })
-              }
-              className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-            >
-              <option>Tarjeta</option>
-              <option>Transferencia</option>
-              <option>Bizum</option>
-              <option>Efectivo</option>
-            </FinanceSelect>
-          </label>
+                  {cuentasError}
+                  <button
+                    type="button"
+                    onClick={() => void cargarCuentasUsuario()}
+                    className="rounded-lg border border-rose-700/60 px-2 py-1 font-semibold text-rose-200 hover:bg-rose-950/40"
+                  >
+                    Volver a cargar
+                  </button>
+                </span>
+              )}
+            </AccountMethodPicker>
+          </div>
         </div>
         {!editingGastoId && (
           <SharedExpenseFields
@@ -246,7 +217,7 @@ export default function ExpenseFormDialog({
           <button
             type="submit"
             disabled={saving}
-            className="finance-spring inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
+            className="finance-spring inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving ? (
               <LoaderCircle
