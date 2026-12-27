@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { useConfirmationDialog } from '@/components/ui/ConfirmationDialog'
 import { isCashAccount, normalizeAccountType } from '@/lib/account-types'
+import { fromCents, sumMoney, toCents } from '@/lib/finance-core'
 
 function todayKey() {
   return new Intl.DateTimeFormat('sv-SE', {
@@ -68,6 +69,7 @@ export default function Transferencias() {
   const confirm = useConfirmationDialog()
   const [accounts, setAccounts] = useState([])
   const [transfers, setTransfers] = useState([])
+  const [reservations, setReservations] = useState([])
   const [fromAccountId, setFromAccountId] = useState('')
   const [toAccountId, setToAccountId] = useState('')
   const [amount, setAmount] = useState('')
@@ -104,6 +106,12 @@ export default function Transferencias() {
       )
       setAccounts(active)
       setTransfers(Array.isArray(transferRows) ? transferRows : [])
+      // Las reservas solo sirven para avisar antes de enviar; si no cargan,
+      // el servidor sigue comprobando el dinero libre al confirmar.
+      apiFetch('/api/compromisos?resource=reservations', { cache: 'no-store' })
+        .then((response) => (response.ok ? response.json() : []))
+        .then((rows) => setReservations(Array.isArray(rows) ? rows : []))
+        .catch(() => setReservations([]))
       setFromAccountId((current) =>
         active.some((account) => account.id === current)
           ? current
@@ -127,6 +135,26 @@ export default function Transferencias() {
 
   const fromAccount = accounts.find((account) => account.id === fromAccountId)
   const hasActiveCashAccount = accounts.some(isCashAccount)
+  const reservedCents = fromAccount
+    ? toCents(
+        sumMoney(
+          reservations.filter(
+            (reservation) =>
+              reservation.status === 'active' &&
+              reservation.accountId === fromAccount.id,
+          ),
+          (reservation) => reservation.amount || 0,
+        ),
+      )
+    : 0
+  const availableCents = fromAccount
+    ? toCents(fromAccount.balance || 0) - reservedCents
+    : 0
+  const amountCents = Number(amount) > 0 ? toCents(amount) : 0
+  const exceedsAvailable = Boolean(fromAccount) && amountCents > availableCents
+  const availableText = fromAccount
+    ? money(fromCents(Math.max(availableCents, 0)), fromAccount.currencyCode)
+    : ''
   const compatibleDestinations = useMemo(
     () =>
       accounts.filter(
@@ -145,6 +173,18 @@ export default function Transferencias() {
 
   async function submit(event) {
     event.preventDefault()
+    if (exceedsAvailable) {
+      setError(
+        'Solo puedes mover ' +
+          availableText +
+          ' de ' +
+          fromAccount.name +
+          (reservedCents > 0
+            ? '. El resto está reservado: libera la reserva en «Reservas» si ya no la necesitas.'
+            : '.'),
+      )
+      return
+    }
     setSaving(true)
     setError('')
     setNotice('')
@@ -299,8 +339,26 @@ export default function Transferencias() {
                 </FinanceSelect>
                 {fromAccount && (
                   <span className="mt-1 block text-xs text-slate-400">
-                    Saldo:{' '}
-                    {money(fromAccount.balance, fromAccount.currencyCode)}
+                    {reservedCents > 0 ? (
+                      <>
+                        Saldo{' '}
+                        {money(fromAccount.balance, fromAccount.currencyCode)}
+                        {' · '}
+                        <span className="text-amber-300">
+                          Reservado{' '}
+                          {money(
+                            fromCents(reservedCents),
+                            fromAccount.currencyCode,
+                          )}
+                        </span>
+                        {' · '}
+                        <span className="font-semibold text-slate-200">
+                          Disponible {availableText}
+                        </span>
+                      </>
+                    ) : (
+                      <>Disponible: {availableText}</>
+                    )}
                   </span>
                 )}
               </label>
@@ -330,8 +388,25 @@ export default function Transferencias() {
                   value={amount}
                   onChange={(event) => setAmount(event.target.value)}
                   placeholder="0,00"
-                  className={fieldClass + ' text-lg font-semibold tabular-nums'}
+                  aria-invalid={exceedsAvailable || undefined}
+                  aria-describedby={
+                    exceedsAvailable ? 'transfer-amount-error' : undefined
+                  }
+                  className={
+                    fieldClass +
+                    ' text-lg font-semibold tabular-nums' +
+                    (exceedsAvailable ? ' border-rose-400/70' : '')
+                  }
                 />
+                {exceedsAvailable && (
+                  <span
+                    id="transfer-amount-error"
+                    className="mt-1 block text-xs font-medium text-rose-300"
+                  >
+                    Supera lo disponible ({availableText})
+                    {reservedCents > 0 ? ' porque hay dinero reservado.' : '.'}
+                  </span>
+                )}
               </label>
               <label className="text-sm text-slate-300">
                 Fecha
@@ -367,7 +442,8 @@ export default function Transferencias() {
                 !fromAccountId ||
                 !toAccountId ||
                 fromAccountId === toAccountId ||
-                !compatibleDestinations.length
+                !compatibleDestinations.length ||
+                exceedsAvailable
               }
               className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-400 px-5 text-sm font-semibold text-emerald-950 hover:bg-emerald-300 disabled:opacity-50"
             >
