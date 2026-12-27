@@ -5,6 +5,31 @@ import { createAuthenticatedClient, sendApiError } from '../server/supabase.js'
 import { fetchAllSupabaseRows } from '../server/supabase-pagination.js'
 import { ApiValidationError, validateDateOnly, validateEnum, validateIdempotencyKey, validateMoney, validateText } from '../server/validation.js'
 
+// Mensajes que las funciones de transferencias de la base de datos escriben para
+// el usuario. Solo estos se muestran tal cual; el resto sigue siendo genérico.
+const TRANSFER_USER_ERRORS = new Set([
+  'Selecciona dos cuentas diferentes.',
+  'El importe debe ser mayor que cero y válido.',
+  'La fecha de la transferencia no es válida.',
+  'No se recibió una clave de operación válida. Vuelve a intentarlo.',
+  'La clave de esta transferencia ya se utilizó con otros datos.',
+  'La cuenta de origen no existe o no te pertenece.',
+  'La cuenta de destino no existe o no te pertenece.',
+  'Las dos cuentas deben estar activas.',
+  'Por ahora solo se permiten transferencias entre cuentas de la misma moneda.',
+  'Saldo disponible insuficiente en la cuenta de origen.',
+  'No se encontró la transferencia.',
+  'La transferencia no tiene sus dos movimientos contabilizados; no se puede anular automáticamente.',
+])
+function transferError(error) {
+  if (error?.code === 'P0001' && TRANSFER_USER_ERRORS.has(String(error.message || ''))) {
+    const userError = new Error(error.message)
+    userError.statusCode = 400
+    return userError
+  }
+  return error
+}
+
 const ACCOUNT_TYPES = new Set([
   'bank',
   'cash',
@@ -139,13 +164,13 @@ export default async function handler(req, res) {
           p_description: description,
           p_idempotency_key: idempotencyKey,
         })
-        if (error) throw error
+        if (error) throw transferError(error)
         return res.status(201).json(data)
       }
       if (method === 'DELETE') {
         const id = validateText(req.body?.id, { field: 'El identificador de la transferencia', required: true, maxLength: 128 })
         const { data, error } = await supabase.rpc('cancel_account_transfer', { p_transfer_id: id })
-        if (error) throw error
+        if (error) throw transferError(error)
         return res.status(200).json({ success: true, transfer: data })
       }
     }
