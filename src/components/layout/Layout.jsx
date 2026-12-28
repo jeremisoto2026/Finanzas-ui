@@ -23,6 +23,7 @@ import {
   PieChart,
   LogOut,
   FileUp,
+  LineChart,
 } from 'lucide-react'
 import Sidebar from './Sidebar'
 import Navbar from './Navbar'
@@ -49,6 +50,7 @@ const Transferencias = lazy(() => import('@/pages/Transferencias'))
 const CalendarioFinanciero = lazy(() => import('@/pages/CalendarioFinanciero'))
 const LaboratorioIA = lazy(() => import('@/pages/LaboratorioIA'))
 const ImportarExtracto = lazy(() => import('@/pages/ImportarExtracto'))
+const Patrimonio = lazy(() => import('@/pages/Patrimonio'))
 const showAiLab = import.meta.env.VITE_FINANCE_AI_LAB_ENABLED === 'true'
 
 const primaryItems = [
@@ -111,6 +113,12 @@ const mobileSections = [
         description: 'Dinero que has apartado',
         icon: Wallet,
         tone: 'violet',
+      },
+      {
+        name: 'Mi patrimonio',
+        description: 'Inversiones y compraventa',
+        icon: LineChart,
+        tone: 'emerald',
       },
       {
         name: 'Deudas y reposiciones',
@@ -184,6 +192,7 @@ function PageContent({ activePage, onNavigate, attentionCounts, onAdd }) {
   if (activePage === 'Deudas y reposiciones') return <DeudasYReposiciones />
   if (activePage === 'Reservas') return <Reservas />
   if (activePage === 'Importar extracto') return <ImportarExtracto />
+  if (activePage === 'Mi patrimonio') return <Patrimonio />
   return <Dashboard />
 }
 

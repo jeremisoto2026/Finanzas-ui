@@ -966,6 +966,195 @@ async function transfers(db: any, userId: string, method: string, body: any) {
 }
 
 
+// Mensajes que las funciones de inversiones y compraventa escriben para el usuario.
+const PORTFOLIO_USER_ERRORS = new Set([
+  "Indica si metes o sacas dinero.",
+  "El importe debe ser mayor que cero y válido.",
+  "Indica la fecha del movimiento.",
+  "No se pudo validar la operación. Vuelve a intentarlo.",
+  "La clave de esta operación ya se utilizó con otros datos.",
+  "No se encontró la inversión.",
+  "No se encontró el movimiento.",
+  "La cuenta seleccionada no está disponible.",
+  "Por ahora solo se pueden usar cuentas en euros.",
+  "Escribe qué compraste.",
+  "El precio de compra debe ser mayor que cero y válido.",
+  "El precio al que quieres venderlo no es válido.",
+  "Indica la fecha de compra.",
+  "El precio de venta debe ser mayor que cero y válido.",
+  "Indica la fecha de venta.",
+  "No se encontró el artículo.",
+  "Este artículo ya está vendido. Deshaz la venta si quieres cambiarla.",
+  "La fecha de venta no puede ser anterior a la de compra.",
+  "Este artículo no está vendido.",
+]);
+function portfolioError(error: { code?: string; message?: string }) {
+  if (error?.code === "P0001" && PORTFOLIO_USER_ERRORS.has(String(error.message || ""))) {
+    return new HttpError(String(error.message), 400);
+  }
+  return error;
+}
+const INVESTMENT_KINDS = ["fund", "stock", "etf", "crypto", "deposit", "pension", "other"];
+const idOf = (value: unknown, message: string) => {
+  const id = String(value || "").trim();
+  if (!id || id.length > 128) throw new HttpError(message);
+  return id;
+};
+const keyOf = (value: unknown) => {
+  const key = String(value || "").trim();
+  if (key.length < 8 || key.length > 128 || !/^[\p{L}\p{N}._:-]+$/u.test(key)) {
+    throw new HttpError("No se pudo validar la operación. Vuelve a intentarlo.");
+  }
+  return key;
+};
+const optionalAccount = (value: unknown) => {
+  const id = String(value || "").trim();
+  if (id.length > 128) throw new HttpError("Selecciona una cuenta válida.");
+  return id || null;
+};
+const optionalNotes = (value: unknown) => {
+  const notes = String(value || "").trim();
+  if (notes.length > 1000) throw new HttpError("Las notas son demasiado largas.");
+  return notes || null;
+};
+const requiredName = (value: unknown, message: string) => {
+  const name = String(value || "").trim();
+  if (!name || name.length > 120) throw new HttpError(message);
+  return name;
+};
+const requiredDate = (value: unknown, message: string) => {
+  const date = String(value || "").slice(0, 10);
+  if (!dateIsValid(date)) throw new HttpError(message);
+  return date;
+};
+
+async function portfolio(db: any, userId: string, method: string, body: any) {
+  const resource = String(body.resource || "");
+  if (resource === "investments") {
+    if (method === "POST" || method === "PATCH") {
+      const patch: any = {};
+      if (method === "POST" || body.name !== undefined) patch.name = requiredName(body.name, "Escribe el nombre de la inversión.");
+      if (method === "POST" || body.kind !== undefined) {
+        const kind = String(body.kind || "fund");
+        if (!INVESTMENT_KINDS.includes(kind)) throw new HttpError("Selecciona un tipo de inversión válido.");
+        patch.kind = kind;
+      }
+      if (body.currentValue !== undefined) {
+        patch.current_value = validateMoneyValue(body.currentValue, { allowZero: true });
+        patch.value_updated_on = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+      }
+      if (body.notes !== undefined) patch.notes = optionalNotes(body.notes);
+      if (body.status !== undefined) {
+        if (!["active", "closed"].includes(body.status)) throw new HttpError("El estado de la inversión no es válido.");
+        patch.status = body.status;
+      }
+      if (method === "POST") {
+        const { data, error } = await db.from("investments").insert({ user_id: userId, ...patch }).select("id").single();
+        if (error) throw error;
+        return { status: 201, body: { id: data.id } };
+      }
+      const id = idOf(body.id, "Falta el identificador de la inversión.");
+      if (!Object.keys(patch).length) throw new HttpError("No hay cambios para guardar.");
+      const { data, error } = await db.from("investments").update({ ...patch, updated_at: new Date().toISOString() })
+        .eq("id", id).eq("user_id", userId).select("id").maybeSingle();
+      if (error) throw error;
+      if (!data) throw new HttpError("No se encontró la inversión.", 404);
+      return { status: 200, body: { id: data.id } };
+    }
+    if (method === "DELETE") {
+      const id = idOf(body.id, "Falta el identificador de la inversión.");
+      const { data, error } = await db.from("investments").delete().eq("id", id).eq("user_id", userId).select("id").maybeSingle();
+      if (error) throw error;
+      if (!data) throw new HttpError("No se encontró la inversión.", 404);
+      return { status: 200, body: { success: true, id } };
+    }
+  }
+  if (resource === "investment-movements") {
+    if (method === "POST") {
+      const kind = String(body.kind || "");
+      if (!["contribution", "withdrawal"].includes(kind)) throw new HttpError("Indica si metes o sacas dinero.");
+      const { data, error } = await db.rpc("register_investment_movement", {
+        p_investment_id: idOf(body.investmentId, "Selecciona la inversión."),
+        p_kind: kind,
+        p_amount: validateMoneyValue(body.amount),
+        p_occurred_on: requiredDate(body.occurredOn, "Indica la fecha del movimiento."),
+        p_account_id: optionalAccount(body.accountId),
+        p_idempotency_key: keyOf(body.idempotencyKey),
+      });
+      if (error) throw portfolioError(error);
+      return { status: data?.alreadyRecorded ? 200 : 201, body: data };
+    }
+    if (method === "DELETE") {
+      const { data, error } = await db.rpc("delete_investment_movement", {
+        p_movement_id: idOf(body.id, "Falta el identificador del movimiento."),
+      });
+      if (error) throw portfolioError(error);
+      return { status: 200, body: data };
+    }
+  }
+  if (resource === "resale") {
+    if (method === "POST" && body.action === "sell") {
+      const { data, error } = await db.rpc("sell_resale_item", {
+        p_item_id: idOf(body.id, "Falta el identificador del artículo."),
+        p_sale_price: validateMoneyValue(body.salePrice),
+        p_sold_on: requiredDate(body.soldOn, "Indica la fecha de venta."),
+        p_account_id: optionalAccount(body.accountId),
+      });
+      if (error) throw portfolioError(error);
+      return { status: 200, body: data };
+    }
+    if (method === "POST" && body.action === "undo_sale") {
+      const { data, error } = await db.rpc("undo_resale_sale", {
+        p_item_id: idOf(body.id, "Falta el identificador del artículo."),
+      });
+      if (error) throw portfolioError(error);
+      return { status: 200, body: data };
+    }
+    if (method === "POST") {
+      const expected = body.expectedPrice === undefined || body.expectedPrice === null || body.expectedPrice === ""
+        ? null : validateMoneyValue(body.expectedPrice);
+      const { data, error } = await db.rpc("create_resale_item", {
+        p_name: requiredName(body.name, "Escribe qué compraste."),
+        p_purchase_price: validateMoneyValue(body.purchasePrice),
+        p_purchased_on: requiredDate(body.purchasedOn, "Indica la fecha de compra."),
+        p_account_id: optionalAccount(body.accountId),
+        p_expected_price: expected,
+        p_notes: optionalNotes(body.notes),
+        p_idempotency_key: keyOf(body.idempotencyKey),
+      });
+      if (error) throw portfolioError(error);
+      return { status: data?.alreadyRecorded ? 200 : 201, body: data };
+    }
+    if (method === "PATCH") {
+      const id = idOf(body.id, "Falta el identificador del artículo.");
+      const patch: any = {};
+      if (body.name !== undefined) patch.name = requiredName(body.name, "Escribe qué compraste.");
+      if (body.expectedPrice !== undefined) {
+        patch.expected_price = body.expectedPrice === null || body.expectedPrice === "" ? null : validateMoneyValue(body.expectedPrice);
+      }
+      if (body.notes !== undefined) patch.notes = optionalNotes(body.notes);
+      if (!Object.keys(patch).length) throw new HttpError("No hay cambios para guardar.");
+      const { data, error } = await db.from("resale_items").update({ ...patch, updated_at: new Date().toISOString() })
+        .eq("id", id).eq("user_id", userId).select("id").maybeSingle();
+      if (error) throw error;
+      if (!data) throw new HttpError("No se encontró el artículo.", 404);
+      return { status: 200, body: { id: data.id } };
+    }
+    if (method === "DELETE") {
+      const id = idOf(body.id, "Falta el identificador del artículo.");
+      const { data, error } = await db.from("resale_items").delete().eq("id", id).eq("user_id", userId).select("id").maybeSingle();
+      if (error) throw error;
+      if (!data) throw new HttpError("No se encontró el artículo.", 404);
+      return { status: 200, body: { success: true, id } };
+    }
+  }
+  if (!["investments", "investment-movements", "resale"].includes(resource)) {
+    throw new HttpError("Operación de patrimonio no válida.", 404);
+  }
+  throw new HttpError("Método no permitido.", 405);
+}
+
+
 async function fetchAllRows(queryFactory: () => any) {
   const rows: any[] = [];
   const pageSize = 1000;
@@ -1126,12 +1315,14 @@ Deno.serve(async (req: Request) => {
     const path = String(request?.path || "");
     const method = String(request?.method || "").toUpperCase();
     const body = request?.body && typeof request.body === "object" ? request.body : {};
-    if (!["/api/presupuestos", "/api/pagos-fijos", "/api/compras-cuotas", "/api/compromisos", "/api/deudas", "/api/gastos", "/api/ingresos", "/api/cuentas"].includes(path)) {
+    if (!["/api/presupuestos", "/api/pagos-fijos", "/api/compras-cuotas", "/api/compromisos", "/api/deudas", "/api/gastos", "/api/ingresos", "/api/cuentas", "/api/patrimonio"].includes(path)) {
       throw new HttpError("Operación no disponible en Finanzas Mobile.", 404);
     }
     if (!["POST", "PATCH", "DELETE"].includes(method)) throw new HttpError("Método no permitido.", 405);
     const userId = userData.user.id;
-    const result = path === "/api/cuentas" && body.resource === "transfers"
+    const result = path === "/api/patrimonio"
+      ? await portfolio(db, userId, method, body)
+      : path === "/api/cuentas" && body.resource === "transfers"
       ? await transfers(db, userId, method, body)
       : path === "/api/cuentas"
         ? await accountOperations(db, userId, method, body)
