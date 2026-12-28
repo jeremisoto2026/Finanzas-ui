@@ -53,9 +53,17 @@ const dateFormatter = new Intl.DateTimeFormat('es-ES', {
   month: 'short',
   year: 'numeric',
 })
+const shortDateFormatter = new Intl.DateTimeFormat('es-ES', {
+  day: 'numeric',
+  month: 'short',
+})
+/** «26 dic» si es de este año; «26 dic 2025» si no. */
 function formatDate(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ''))) return value || ''
-  return dateFormatter.format(new Date(`${value}T00:00:00`))
+  const date = new Date(`${value}T00:00:00`)
+  return String(value).startsWith(todayKey().slice(0, 4))
+    ? shortDateFormatter.format(date)
+    : dateFormatter.format(date)
 }
 
 function gainTone(value) {
@@ -470,10 +478,10 @@ function InvestmentCard({ investment, accounts, onChanged }) {
           Valor actualizado el {formatDate(investment.valueUpdatedOn)}
         </p>
       )}
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-3 grid grid-cols-3 gap-2">
         <button
           type="button"
-          className={ghostButton}
+          className={ghostButton + ' px-2'}
           onClick={() => setMode(mode === 'contribution' ? '' : 'contribution')}
           aria-expanded={mode === 'contribution'}
         >
@@ -481,7 +489,7 @@ function InvestmentCard({ investment, accounts, onChanged }) {
         </button>
         <button
           type="button"
-          className={ghostButton}
+          className={ghostButton + ' px-2'}
           onClick={() => setMode(mode === 'withdrawal' ? '' : 'withdrawal')}
           aria-expanded={mode === 'withdrawal'}
         >
@@ -489,25 +497,11 @@ function InvestmentCard({ investment, accounts, onChanged }) {
         </button>
         <button
           type="button"
-          className={ghostButton}
+          className={ghostButton + ' px-2'}
           onClick={() => setMode(mode === 'value' ? '' : 'value')}
           aria-expanded={mode === 'value'}
         >
-          Actualizar valor
-        </button>
-        <button
-          type="button"
-          className={ghostButton + ' hover:text-rose-300'}
-          onClick={() => void removeInvestment()}
-          disabled={busy === 'delete'}
-          aria-label={'Borrar ' + investment.name}
-          title="Borrar inversión"
-        >
-          {busy === 'delete' ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          ) : (
-            <Trash2 className="h-3.5 w-3.5" />
-          )}
+          Nuevo valor
         </button>
       </div>
       {mode && (
@@ -523,70 +517,90 @@ function InvestmentCard({ investment, accounts, onChanged }) {
           }}
         />
       )}
-      {investment.movements.length > 0 && (
-        <div className="mt-3 border-t border-white/[0.06] pt-2">
+      <div className="mt-3 border-t border-white/[0.06] pt-2">
+        <div className="flex items-center gap-2">
+          {investment.movements.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => setOpen(!open)}
+              aria-expanded={open}
+              className="flex min-h-10 flex-1 items-center justify-between text-xs font-medium text-slate-300"
+            >
+              {investment.movements.length}{' '}
+              {investment.movements.length === 1 ? 'movimiento' : 'movimientos'}
+              <ChevronDown
+                className={
+                  'h-4 w-4 transition-transform ' + (open ? 'rotate-180' : '')
+                }
+              />
+            </button>
+          ) : (
+            <span className="flex-1 text-xs text-slate-400">
+              Sin movimientos
+            </span>
+          )}
           <button
             type="button"
-            onClick={() => setOpen(!open)}
-            aria-expanded={open}
-            className="flex min-h-10 w-full items-center justify-between text-xs font-medium text-slate-300"
+            onClick={() => void removeInvestment()}
+            disabled={busy === 'delete'}
+            aria-label={'Borrar ' + investment.name}
+            title="Borrar inversión"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-500/10 hover:text-rose-300 disabled:opacity-50"
           >
-            {investment.movements.length}{' '}
-            {investment.movements.length === 1 ? 'movimiento' : 'movimientos'}
-            <ChevronDown
-              className={
-                'h-4 w-4 transition-transform ' + (open ? 'rotate-180' : '')
-              }
-            />
+            {busy === 'delete' ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Trash2 className="h-4 w-4" />
+            )}
           </button>
-          {open && (
-            <ul className="space-y-1">
-              {investment.movements.map((movement) => (
-                <li
-                  key={movement.id}
-                  className="flex items-center justify-between gap-2 text-xs"
-                >
-                  <span className="min-w-0 truncate text-slate-400">
-                    {formatDate(movement.occurredOn)} ·{' '}
-                    {movement.kind === 'contribution' ? 'Metido' : 'Sacado'}
-                    {movement.accountId
-                      ? (movement.kind === 'contribution' ? ' desde ' : ' a ') +
-                        accountName(movement.accountId)
-                      : ''}
-                  </span>
-                  <span className="flex shrink-0 items-center gap-1">
-                    <span
-                      className={
-                        'tabular-nums ' +
-                        (movement.kind === 'contribution'
-                          ? 'text-slate-100'
-                          : 'text-amber-200')
-                      }
-                    >
-                      {movement.kind === 'contribution' ? '+' : '−'}
-                      {money(movement.amount)}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => void removeMovement(movement)}
-                      disabled={busy === movement.id}
-                      className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-500/10 hover:text-rose-300 disabled:opacity-50"
-                      aria-label="Borrar movimiento"
-                      title="Borrar movimiento"
-                    >
-                      {busy === movement.id ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <Trash2 className="h-3.5 w-3.5" />
-                      )}
-                    </button>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
         </div>
-      )}
+        {open && investment.movements.length > 0 && (
+          <ul className="space-y-1">
+            {investment.movements.map((movement) => (
+              <li
+                key={movement.id}
+                className="flex items-center justify-between gap-2 text-xs"
+              >
+                <span className="min-w-0 truncate text-slate-400">
+                  {formatDate(movement.occurredOn)} ·{' '}
+                  {movement.kind === 'contribution' ? 'Metido' : 'Sacado'}
+                  {movement.accountId
+                    ? (movement.kind === 'contribution' ? ' desde ' : ' a ') +
+                      accountName(movement.accountId)
+                    : ''}
+                </span>
+                <span className="flex shrink-0 items-center gap-1">
+                  <span
+                    className={
+                      'tabular-nums ' +
+                      (movement.kind === 'contribution'
+                        ? 'text-slate-100'
+                        : 'text-amber-200')
+                    }
+                  >
+                    {movement.kind === 'contribution' ? '+' : '−'}
+                    {money(movement.amount)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void removeMovement(movement)}
+                    disabled={busy === movement.id}
+                    className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-500/10 hover:text-rose-300 disabled:opacity-50"
+                    aria-label="Borrar movimiento"
+                    title="Borrar movimiento"
+                  >
+                    {busy === movement.id ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Trash2 className="h-3.5 w-3.5" />
+                    )}
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </article>
   )
 }
