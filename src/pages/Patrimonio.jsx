@@ -1,13 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
+  Ban,
+  BarChart3,
+  Bitcoin,
+  CandlestickChart,
   ChevronDown,
   Landmark,
+  Layers,
   LineChart,
   Loader2,
+  PieChart,
+  PiggyBank,
   Plus,
   RefreshCw,
   ShoppingBag,
   Trash2,
+  Umbrella,
   Undo2,
 } from 'lucide-react'
 import EmptyState from '@/components/ui/EmptyState'
@@ -25,6 +33,25 @@ import {
 } from '@/lib/portfolio'
 
 const NO_ACCOUNT = 'none'
+
+// Icono propio de cada tipo de inversión (el selector no lo puede adivinar
+// por el nombre y pondría tres puntos en todos).
+const KIND_ICONS = {
+  fund: { Icon: PieChart, tone: 'emerald' },
+  etf: { Icon: BarChart3, tone: 'sky' },
+  stock: { Icon: CandlestickChart, tone: 'violet' },
+  crypto: { Icon: Bitcoin, tone: 'orange' },
+  deposit: { Icon: PiggyBank, tone: 'pink' },
+  pension: { Icon: Umbrella, tone: 'teal' },
+  other: { Icon: Layers, tone: 'amber' },
+}
+
+const kindOptionIcon = (option) => KIND_ICONS[option.value] || null
+
+// En las cuentas se usa el icono normal del selector; solo «Ninguna» lleva uno
+// propio para que se distinga de las cuentas.
+const accountOptionIcon = (option) =>
+  option.value === NO_ACCOUNT ? { Icon: Ban, tone: 'rose' } : null
 
 function todayKey() {
   return new Intl.DateTimeFormat('sv-SE', {
@@ -100,6 +127,7 @@ function AccountField({ accounts, value, onChange, label, help }) {
         value={value}
         onChange={(event) => onChange(event.target.value)}
         className="mt-1.5 w-full"
+        optionIcon={accountOptionIcon}
       >
         {accounts.map((account) => (
           <option key={account.id} value={account.id}>
@@ -221,6 +249,7 @@ function NewInvestmentForm({ accounts, onDone, onCancel }) {
             value={kind}
             onChange={(event) => setKind(event.target.value)}
             className="mt-1.5 w-full"
+            optionIcon={kindOptionIcon}
           >
             {INVESTMENT_KINDS.map((item) => (
               <option key={item.value} value={item.value}>
