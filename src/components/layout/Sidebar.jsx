@@ -11,6 +11,7 @@ import {
   Settings,
   Wallet,
   FileUp,
+  LineChart,
 } from 'lucide-react'
 
 const showAiLab = import.meta.env.VITE_FINANCE_AI_LAB_ENABLED === 'true'
@@ -92,6 +93,12 @@ const groups = [
         label: 'Reservas de dinero',
         description: 'Dinero apartado para objetivos',
         icon: Wallet,
+      },
+      {
+        name: 'Mi patrimonio',
+        label: 'Mi patrimonio',
+        description: 'Inversiones y compraventa',
+        icon: LineChart,
       },
     ],
   },

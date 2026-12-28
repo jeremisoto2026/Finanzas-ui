@@ -4,6 +4,7 @@ import { getReadOnlyFinanceResource } from '@/lib/native-dashboard-api'
 import { resolveSupabaseClientConfig } from '@/lib/supabase-config'
 import { DEFAULT_INCOME_CATEGORIES } from '@/lib/category-catalog'
 import { fetchAllSupabaseRows } from '@/lib/supabase-pagination'
+import { loadPortfolio } from '@/lib/portfolio'
 import {
   MERCHANT_RESOURCES,
   handleMerchantResourceRequest,
@@ -163,6 +164,7 @@ const ANDROID_MANAGEMENT_WRITE_PATHS = new Set([
   '/api/compras-cuotas',
   '/api/compromisos',
   '/api/deudas',
+  '/api/patrimonio',
 ])
 
 async function forwardManagementWrite(parsedUrl, method, init, sourceRequest) {
@@ -287,6 +289,24 @@ async function handleAndroidReservations() {
     console.error('No se pudieron cargar las reservas en Android:', error)
     return jsonResponse(
       { error: error?.message || 'No se pudieron cargar las reservas.' },
+      502,
+    )
+  }
+}
+
+async function handleAndroidPortfolio() {
+  try {
+    const { data: authData, error: authError } = await supabase.auth.getUser()
+    if (authError || !authData?.user)
+      return jsonResponse(
+        { error: 'Tu sesión ha caducado. Inicia sesión de nuevo.' },
+        401,
+      )
+    return jsonResponse(await loadPortfolio(supabase, authData.user.id))
+  } catch (error) {
+    console.error('No se pudo cargar el patrimonio en Android:', error)
+    return jsonResponse(
+      { error: error?.message || 'No se pudo cargar tu patrimonio.' },
       502,
     )
   }
@@ -474,6 +494,9 @@ async function fetchAndroidApi(parsedUrl, method, input, init, sourceRequest) {
     if (method === 'GET') return handleAndroidReservations()
     return jsonResponse({ error: 'Método no permitido.' }, 405)
   }
+
+  if (parsedUrl.pathname === '/api/patrimonio' && method === 'GET')
+    return handleAndroidPortfolio()
 
   if (method === 'GET') {
     // The expense and income forms request category names separately from the
