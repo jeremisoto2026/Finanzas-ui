@@ -53,7 +53,7 @@ select public.sell_resale_item((select id from public.resale_items where name = 
   260, '2026-12-05', '17000000-0000-4000-8000-0000000000a1');
 
 select is(
-  (select string_agg(kind::text || ':' || amount::text, ',' order by kind)
+  (select string_agg(kind::text || ':' || amount::text, ',' order by kind::text)
     from public.transactions where external_source in ('resale_purchase', 'resale_sale') and status = 'posted'),
   'expense:180.00,income:260.00',
   'Comprar y vender un artículo registra el gasto y el ingreso'
