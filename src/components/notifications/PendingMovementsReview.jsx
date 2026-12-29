@@ -80,6 +80,53 @@ function AccountField({ label, accounts, selection, detectedId, onChange }) {
   )
 }
 
+// El gasto parece estar ya apuntado: se pregunta antes de crear otro.
+function DuplicateQuestion({
+  duplicate,
+  formatAmount,
+  formatDate,
+  onSame,
+  onDifferent,
+  disabled,
+}) {
+  const { transaction, accountName } = duplicate
+  return (
+    <div role="alert" className="mt-3.5 rounded-xl bg-slate-800 p-3.5">
+      <p className="text-sm font-semibold text-slate-100">
+        ¿Ya lo tienes apuntado?
+      </p>
+      <p className="mb-3 mt-1 text-[13px] leading-5 text-slate-400">
+        Ya hay un gasto de {formatAmount(Number(transaction.amount), 'EUR')} el{' '}
+        {formatDate(transaction.occurred_on)}
+        {transaction.description ? ` («${transaction.description}»)` : ''}
+        {accountName ? ` en ${accountName}` : ''}. Si es el mismo pago, lo uno a
+        ese gasto para no contarlo dos veces.
+      </p>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={onDifferent}
+          disabled={disabled}
+          className={ghostButton + ' flex-1'}
+        >
+          No, es otro gasto
+        </button>
+        <button
+          type="button"
+          onClick={onSame}
+          disabled={disabled}
+          className={
+            primaryButton +
+            ' flex-1 bg-emerald-400 text-emerald-950 hover:bg-emerald-300'
+          }
+        >
+          Sí, es el mismo
+        </button>
+      </div>
+    </div>
+  )
+}
+
 function GroupHeading({ title, count }) {
   return (
     <div className="flex items-center justify-between gap-3 px-1">
@@ -167,6 +214,8 @@ export default function PendingMovementsReview({
   ignorePendingPurchase,
   savingReviewId,
   registerPendingPurchase,
+  possibleDuplicate,
+  linkPurchaseToExisting,
   incomeReviewItems,
   incomeAmountSelections,
   setIncomeAmountSelections,
@@ -510,29 +559,42 @@ export default function PendingMovementsReview({
                     : ''}
                   {item.accountLabel || 'Origen detectado automáticamente'}
                 </p>
-                <div className="mt-3.5 flex justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => ignorePendingPurchase(item)}
+                {possibleDuplicate?.itemId === item.id ? (
+                  <DuplicateQuestion
+                    duplicate={possibleDuplicate}
+                    formatAmount={formatAmount}
+                    formatDate={formatDate}
                     disabled={savingReviewId === item.id}
-                    className={ghostButton}
-                  >
-                    Descartar
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => registerPendingPurchase(item)}
-                    disabled={disabled}
-                    className={
-                      primaryButton +
-                      ' bg-emerald-400 text-emerald-950 hover:bg-emerald-300'
+                    onSame={() => linkPurchaseToExisting(item)}
+                    onDifferent={() =>
+                      registerPendingPurchase(item, { allowDuplicate: true })
                     }
-                  >
-                    {savingReviewId === item.id
-                      ? 'Guardando…'
-                      : 'Registrar gasto'}
-                  </button>
-                </div>
+                  />
+                ) : (
+                  <div className="mt-3.5 flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => ignorePendingPurchase(item)}
+                      disabled={savingReviewId === item.id}
+                      className={ghostButton}
+                    >
+                      Descartar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => registerPendingPurchase(item)}
+                      disabled={disabled}
+                      className={
+                        primaryButton +
+                        ' bg-emerald-400 text-emerald-950 hover:bg-emerald-300'
+                      }
+                    >
+                      {savingReviewId === item.id
+                        ? 'Guardando…'
+                        : 'Registrar gasto'}
+                    </button>
+                  </div>
+                )}
               </article>
             )
           })}

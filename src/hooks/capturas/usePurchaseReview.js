@@ -1,4 +1,9 @@
+import { useState } from 'react'
 import { collapseThen } from '@/lib/collapse'
+import {
+  duplicateSearchRange,
+  findPossibleDuplicate,
+} from '@/lib/capture-duplicate-check'
 import { notifySuccess } from '@/lib/feedback'
 import { formatAmount } from '@/lib/capture-format'
 import { resolveDetectedAccountId } from '@/lib/capture-review-utils'
@@ -30,6 +35,8 @@ export function usePurchaseReview(inbox) {
     setSavingFixedLinkId,
     loadCaptures,
   } = inbox
+  // Gasto ya apuntado que parece el mismo pago: { itemId, transaction, accountName }.
+  const [possibleDuplicate, setPossibleDuplicate] = useState(null)
 
   /**
    * Registra un gasto detectado. Con `options.expected` (un pago fijo o una
@@ -101,6 +108,7 @@ export function usePurchaseReview(inbox) {
       setNotice('')
     }
     setPendingFixedLink(null)
+    if (possibleDuplicate?.itemId === item.id) setPossibleDuplicate(null)
     try {
       const { data: authData, error: authError } = await supabase.auth.getUser()
       if (authError || !authData?.user)
@@ -127,6 +135,41 @@ export function usePurchaseReview(inbox) {
         .eq('kind', 'expense')
         .maybeSingle()
       if (existingError) throw existingError
+
+      // Un aviso del banco y otro de Google Wallet que no se pudieron unir, o un
+      // gasto apuntado a mano, no deben contarse dos veces: si ya hay un gasto con
+      // el mismo importe ese día (o el anterior o siguiente), se pregunta primero.
+      const range = duplicateSearchRange(occurredOn)
+      if (!existing?.id && !expected && !options.allowDuplicate && range) {
+        const { data: similar, error: similarError } = await supabase
+          .from('transactions')
+          .select(
+            'id, account_id, amount, occurred_on, description, kind, idempotency_key',
+          )
+          .eq('user_id', userId)
+          .eq('kind', 'expense')
+          .eq('status', 'posted')
+          .eq('amount', amount)
+          .gte('occurred_on', range.from)
+          .lte('occurred_on', range.to)
+          .limit(10)
+        if (similarError) throw similarError
+        const duplicate = findPossibleDuplicate(similar, {
+          amount,
+          occurredOn,
+          idempotencyKey,
+        })
+        if (duplicate) {
+          setPossibleDuplicate({
+            itemId: item.id,
+            transaction: duplicate,
+            accountName:
+              accounts.find((account) => account.id === duplicate.account_id)
+                ?.name || '',
+          })
+          return false
+        }
+      }
 
       let transaction = existing
       if (!transaction?.id) {
@@ -367,6 +410,48 @@ export function usePurchaseReview(inbox) {
     }
   }
 
+  /** «Sí, es el mismo»: une el aviso al gasto que ya existía, sin crear otro. */
+  const linkPurchaseToExisting = async (item) => {
+    const duplicate =
+      possibleDuplicate?.itemId === item.id
+        ? possibleDuplicate.transaction
+        : null
+    if (!duplicate?.id) return
+    setSavingReviewId(item.id)
+    setError('')
+    setNotice('')
+    try {
+      const { data: authData, error: authError } = await supabase.auth.getUser()
+      if (authError || !authData?.user)
+        throw new Error('Tu sesión ha caducado. Inicia sesión de nuevo.')
+      const { error: updateError } = await supabase
+        .from('notification_capture_events')
+        .update({
+          status: 'posted',
+          matched_transaction_id: duplicate.id,
+          account_id: duplicate.account_id || null,
+          account_label: possibleDuplicate.accountName || null,
+        })
+        .eq('user_id', authData.user.id)
+        .in('id', item.eventIds)
+      if (updateError) throw updateError
+      await recordNotificationDecisionResolution({
+        supabase,
+        userId: authData.user.id,
+        fingerprint: item.id,
+        direction: 'expense',
+        category: null,
+      })
+      setPossibleDuplicate(null)
+      notifySuccess('Unido al gasto que ya tenías. No se ha duplicado.')
+      await collapseThen('review-' + item.id, () => loadCaptures(false))
+    } catch (linkError) {
+      setError(linkError?.message || 'No se pudo unir el aviso al gasto.')
+    } finally {
+      setSavingReviewId(null)
+    }
+  }
+
   const ignorePendingPurchase = async (item) => {
     setSavingReviewId(item.id)
     setError('')
@@ -402,5 +487,8 @@ export function usePurchaseReview(inbox) {
     confirmExpectedPayments,
     linkExistingFixedPayment,
     ignorePendingPurchase,
+    possibleDuplicate,
+    setPossibleDuplicate,
+    linkPurchaseToExisting,
   }
 }
