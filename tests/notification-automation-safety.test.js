@@ -507,3 +507,9 @@ test('las compras a cuotas guardan un precio al contado opcional sin tocar RLS',
     /start_date_precision, cash_price, categories\(name\)/,
   )
 })
+
+test('la cuenta detectada (también la del banco que nombra Google Wallet) llega preseleccionada a la revisión', () => {
+  const source = read('supabase/functions/notification-capture-sync/index.ts')
+  assert.ok(source.includes('account_id: transactionAccountId || account?.id || null'))
+  assert.ok(source.includes('const autoPost = false'))
+})

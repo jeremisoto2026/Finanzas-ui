@@ -997,7 +997,10 @@ Deno.serve(async (req: Request) => {
           category_suggestion: notificationAnalysis?.category || capture.categorySuggestion ||
             (categories || []).find((item) => item.id === resolvedCategoryId)?.name || null,
           account_label: accountLabel,
-          account_id: transactionAccountId,
+          // The resolved account is only a pre-selection for the review screen
+          // (for example, the CaixaBank account named by a Google Wallet notice).
+          // Nothing is posted until the user confirms it.
+          account_id: transactionAccountId || account?.id || null,
           payment_channel: capture.sources.some((item) => item.isWallet)
             ? "google_wallet"
             : source.sourceApp,
