@@ -3,7 +3,19 @@ import {
   parseAccountBalance,
 } from './account-balance-input.js'
 
+// Google Wallet no es una cuenta: solo avisa de pagos con tarjetas de otros
+// bancos. Se puede autorizar, pero nunca crea cuenta ni pide saldo; la cuenta
+// se propone con el banco que nombra cada aviso.
+export const GOOGLE_WALLET_PACKAGE = 'com.google.android.apps.walletnfcrel'
+
 const KNOWN_BANK_APPS = Object.freeze({
+  [GOOGLE_WALLET_PACKAGE]: {
+    sourceApp: 'google_wallet',
+    name: 'Google Wallet',
+    type: 'Avisos de pago',
+    accountType: null,
+    createsAccount: false,
+  },
   'com.bbva.bbvacontigo': {
     sourceApp: 'bbva',
     name: 'BBVA',
@@ -66,6 +78,7 @@ export function getBankAppDescriptor(app) {
       sourceLabel: known.name,
       type: known.type,
       accountType: known.accountType,
+      createsAccount: known.createsAccount !== false,
     }
   }
 
@@ -84,6 +97,7 @@ export function getBankAppDescriptor(app) {
     sourceLabel: resolvedLabel,
     type: isWallet ? 'Pagos' : 'Banco',
     accountType: isWallet ? 'digital_wallet' : 'bank',
+    createsAccount: true,
   }
 }
 
@@ -115,7 +129,7 @@ export function buildBankAccountProvisioningPlan({
   return apps
     .map((app) => {
       const descriptor = getBankAppDescriptor(app)
-      if (!descriptor) return null
+      if (!descriptor || !descriptor.createsAccount) return null
 
       const mappedAccount = accountForMapping(
         accounts,
@@ -168,6 +182,7 @@ export function bankSourceKeyForPackage(packageName) {
     .toLowerCase()
   if (pkg === 'com.bbva.bbvacontigo') return 'bbva'
   if (pkg === 'com.revolut.revolut') return 'revolut'
+  if (pkg === GOOGLE_WALLET_PACKAGE) return 'google_wallet'
   return pkg ? `android:${pkg}` : ''
 }
 

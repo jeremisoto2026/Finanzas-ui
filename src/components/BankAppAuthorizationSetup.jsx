@@ -389,6 +389,12 @@ export default function BankAppAuthorizationSetup({
                             Autorizada · aplicación no instalada
                           </span>
                         )}
+                        {descriptor?.createsAccount === false && (
+                          <span className="mt-1 block text-xs leading-5 text-slate-400">
+                            Para tarjetas cuyo banco no avisa. No crea cuenta:
+                            el gasto va a la cuenta del banco de la tarjeta.
+                          </span>
+                        )}
                       </span>
                     </span>
                     <input
