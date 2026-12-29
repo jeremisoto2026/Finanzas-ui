@@ -75,6 +75,11 @@ const pageMeta = {
     section: 'PLANIFICACIÓN',
     description: 'Organiza cuotas, pagos fijos y límites de gasto.',
   },
+  'Me lo puedo permitir': {
+    title: '¿Me lo puedo permitir?',
+    section: 'PLANIFICACIÓN',
+    description: 'Comprueba cómo te afecta una compra antes de hacerla.',
+  },
 }
 
 export default function Navbar({ onAdd, onSignOut, activePage = 'Dashboard' }) {

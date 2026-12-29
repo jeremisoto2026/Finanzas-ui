@@ -4,6 +4,7 @@ import FinanceDatePicker from '@/components/ui/FinanceDatePicker'
 import CategorySelect from '@/components/ui/CategorySelect'
 import AccountMethodPicker from '@/components/ui/AccountMethodPicker'
 import QuickEntryBox from '@/components/gastos/QuickEntryBox'
+import AffordabilityHint from '@/components/gastos/AffordabilityHint'
 
 /** Formulario modal para registrar o editar un gasto. */
 export default function ExpenseFormDialog({
@@ -103,6 +104,13 @@ export default function ExpenseFormDialog({
               </span>
             </span>
           </label>
+          {!editingGastoId && (
+            <AffordabilityHint
+              amount={nuevoGasto.monto}
+              concept={nuevoGasto.concepto}
+              date={nuevoGasto.fecha}
+            />
+          )}
           <label className="text-sm font-medium text-slate-300 md:col-span-2">
             Concepto
             <input
