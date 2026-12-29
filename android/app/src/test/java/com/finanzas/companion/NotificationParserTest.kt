@@ -419,7 +419,10 @@ class NotificationParserTest {
             NotificationSource.REVOLUT,
             NotificationSource.fromPersisted("REVOLUT", null, null)
         )
-        assertNull(NotificationSource.fromPersisted("GOOGLE_WALLET", null, null))
+        assertEquals(
+            NotificationSource.GOOGLE_WALLET,
+            NotificationSource.fromPersisted("GOOGLE_WALLET", null, null)
+        )
     }
 
     @Test
