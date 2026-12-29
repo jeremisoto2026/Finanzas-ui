@@ -8,7 +8,7 @@ Las pruebas de comportamiento importan y ejecutan funciones/componentes; no debe
 | Archivo | Por qué sigue leyendo configuración/fuente | Cobertura ejecutable complementaria |
 |---|---|---|
 | `android-native-integration.test.js` | Comprueba el wiring entre Gradle, manifiesto, plugins y recursos Android. Node no ejecuta el runtime Android. | El workflow Android compila el proyecto y ejecuta los tests Kotlin del parser. |
-| `notification-automation-safety.test.js` | Vigila límites de seguridad entre el servicio Kotlin y Edge Functions Deno (autorización bancaria, Wallet excluido, revisión manual y no auto-post). | Las funciones de clasificación JavaScript se prueban directamente; CI compila y prueba Android. |
+| `notification-automation-safety.test.js` | Vigila límites de seguridad entre el servicio Kotlin y Edge Functions Deno (autorización bancaria, Google Wallet solo si el usuario la autoriza, revisión manual y no auto-post). | Las funciones de clasificación JavaScript se prueban directamente; CI compila y prueba Android. |
 | `edge-cors-contract.test.js` | Comprueba que las Edge Functions importan el helper CORS compartido y no reflejan cualquier origen. | El helper de CORS se mantiene centralizado; los endpoints requieren runtime Deno para pruebas HTTP completas. |
 | `rate-limit-contract.test.js` | Comprueba el contrato entre límites SQL, invocaciones Deno y puntos de entrada financieros. | La migración se aplica en Postgres local; los helpers de API se prueban directamente. |
 | `debt-account-ledger.test.js` | Protege la relación entre las acciones de deuda, sus RPC SQL y el registro contable atómico. | Todas las migraciones se aplican desde cero en Postgres local; el test E2E cubre el ciclo de gasto. |

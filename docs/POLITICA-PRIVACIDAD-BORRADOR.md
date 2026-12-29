@@ -19,7 +19,7 @@ Según las funciones que utilice el usuario, la aplicación puede tratar:
 - Datos técnicos: identificadores de dispositivo o instalación, tokens de notificaciones push, registros técnicos y eventos necesarios para operar.
 - Capturas bancarias Android: nombre de la aplicación emisora, paquete, fecha, importe, comercio o concepto interpretado, moneda, categoría sugerida y, durante la sincronización, texto de la notificación recibido en el dispositivo.
 
-La aplicación debe limitar la captura a aplicaciones autorizadas por el usuario. En la configuración actual del proyecto, BBVA y Revolut son las fuentes bancarias admitidas; Google Wallet está excluida como fuente autorizada de captura.
+La aplicación debe limitar la captura a aplicaciones autorizadas por el usuario. En la configuración actual del proyecto, BBVA y Revolut son las fuentes bancarias admitidas, junto con cualquier otra app financiera que el usuario autorice, incluida Google Wallet.
 
 ## 3. Captura de notificaciones bancarias
 

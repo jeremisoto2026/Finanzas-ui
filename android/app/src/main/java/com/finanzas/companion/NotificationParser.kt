@@ -21,6 +21,11 @@ data class NotificationSource(
         val BBVA = NotificationSource(
             "bbva", "com.bbva.bbvacontigo", "BBVA", true
         )
+        // Google Wallet only feeds capture when the user authorizes it explicitly,
+        // like any bank app. It is not a bank: the issuer is read from the notice.
+        val GOOGLE_WALLET = NotificationSource(
+            GOOGLE_WALLET_KEY, GOOGLE_WALLET_PACKAGE, "Google Wallet", false
+        )
         private val excludedPackages = setOf(
             "com.finanzas.mobile",
             "com.android.systemui",
@@ -51,6 +56,7 @@ data class NotificationSource(
             when (normalizedPackage) {
                 REVOLUT.packageName -> return REVOLUT
                 BBVA.packageName -> return BBVA
+                GOOGLE_WALLET.packageName -> return GOOGLE_WALLET
             }
 
             if (
@@ -90,12 +96,12 @@ data class NotificationSource(
             return when (key) {
                 "REVOLUT", "revolut" -> REVOLUT
                 "BBVA", "bbva" -> BBVA
-                "GOOGLE_WALLET", "google_wallet" -> null
+                "GOOGLE_WALLET", "google_wallet" -> GOOGLE_WALLET
                 else -> {
                     val pkg = packageName.orEmpty().ifBlank {
                         key.removePrefix("android:")
                     }
-                    if (pkg == GOOGLE_WALLET_PACKAGE) return null
+                    if (pkg == GOOGLE_WALLET_PACKAGE) return GOOGLE_WALLET
                     if (key.startsWith("android:") && pkg.isNotBlank()) {
                         fromPackage(pkg, label) ?: NotificationSource(
                             key,
@@ -174,6 +180,19 @@ object NotificationParser {
         RegexOption.IGNORE_CASE
     )
 
+    // Google Wallet names the card that paid: "3,40 € con Caixabank Visa Debit ••9081".
+    private val walletIssuer = Regex(
+        """(?i)\b(?:con|with)\s+(?:tu\s+|your\s+)?(?:tarjeta\s+|card\s+)?(\p{L}[\p{L}\d&'’ -]{1,40}?)\s+(?:visa|mastercard|master\s+card|maestro|amex|american\s+express|debit|d[eé]bito|cr[eé]dito|credit|prepago|prepaid|tarjeta|card)\b"""
+    )
+    private val walletCardSuffix = Regex("""\s*[•·*]{1,6}\s?\d{2,4}\b""")
+
+    fun walletIssuerOf(text: String): String? = walletIssuer.find(text)
+        ?.groupValues?.getOrNull(1)
+        ?.replace(Regex("\\s+"), " ")
+        ?.trim()
+        ?.takeIf { it.length >= 2 }
+        ?.take(60)
+
     private val genericTitle = Regex(
         """^(bbva|revolut|caixabank|santander|bankinter|ing|openbank|n26|wise|bunq|pago|pago aceptado|pago autorizado|compra|compra aceptada|compra realizada|cargo|movimiento|notificaci[oó]n|google wallet|wallet|payment|purchase|transaction|card payment)$""",
         RegexOption.IGNORE_CASE
@@ -248,10 +267,11 @@ object NotificationParser {
             amountCents = amountCents,
             currencyCode = CurrencyDetection.codeFor(amountMatch.groupValues[2].ifBlank { amountMatch.groupValues[4] }),
             occurredAtMillis = occurredAtMillis,
-            accountName = source.label.takeIf { source.isBank },
+            accountName = if (source.isWallet) walletIssuerOf(combined) else source.label.takeIf { source.isBank },
             categorySuggestion = suggestCategory(merchant),
             notificationKey = notificationKey,
-            rawNotificationText = combined.take(4_000)
+            // Wallet shows the last card digits; they are never stored or sent.
+            rawNotificationText = (if (source.isWallet) combined.replace(walletCardSuffix, "") else combined).take(4_000)
         )
     }
 

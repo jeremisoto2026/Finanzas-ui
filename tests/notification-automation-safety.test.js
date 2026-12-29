@@ -29,7 +29,7 @@ test('una captura local antigua sin sources no bloquea el lote y solo recupera e
   assert.match(edge, /skippedCaptures: rejectedCaptures/)
 })
 
-test('cada app bancaria se asigna a una cuenta y Google Wallet se rechaza', () => {
+test('cada app bancaria se asigna a una cuenta y Google Wallet va a la cuenta del banco que nombra', () => {
   const source = read('supabase/functions/notification-capture-sync/index.ts')
   assert.ok(source.includes('function resolveMappedAccount'))
   assert.ok(source.includes('const bankSources = capture.sources.filter((source) => !source.isWallet)'))
@@ -37,8 +37,8 @@ test('cada app bancaria se asigna a una cuenta y Google Wallet se rechaza', () =
   assert.ok(source.includes('mapping.source_app === bankSource.sourceApp'))
   assert.ok(source.includes('if (bankSources.length === 1)'))
   assert.ok(source.includes('if (activeMappings.length !== 1) return null'))
-  assert.ok(source.includes('if (walletSources.length > 0)'))
-  assert.ok(source.includes('Google Wallet no está autorizada como fuente de capturas.'))
+  assert.ok(source.includes('if (bankSources.length > 1 || walletSources.length > 1)'))
+  assert.ok(source.includes('if (issuerMatches.length === 1) return issuerMatches[0]'))
   assert.ok(source.includes('A bank notification must never post or mutate an existing transaction.'))
   assert.ok(source.includes('const autoPost = false'))
   assert.doesNotMatch(source, /\.update\(\{ description: capture\.merchant \}\)/)

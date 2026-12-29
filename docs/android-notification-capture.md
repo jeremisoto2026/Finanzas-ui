@@ -2,7 +2,7 @@
 
 ## Funcionamiento en Preview
 
-Finanzas reconoce avisos compatibles de BBVA y Revolut, además de otras aplicaciones bancarias que el usuario autorice expresamente. Google Wallet está excluida de la detección. El usuario concede el permiso de notificaciones del sistema y después vincula cada aplicación bancaria con una cuenta de Finanzas.
+Finanzas reconoce avisos compatibles de BBVA y Revolut, además de otras aplicaciones bancarias que el usuario autorice expresamente. Google Wallet también puede usarse si el usuario la autoriza: sirve para tarjetas cuyo banco no avisa de las compras (por ejemplo, CaixaBank). El usuario concede el permiso de notificaciones del sistema y después vincula cada aplicación bancaria con una cuenta de Finanzas.
 
 La configuración es directa: **una aplicación bancaria → una cuenta de Finanzas por defecto**. No se solicitan ni se guardan datos de tarjetas bancarias. El sistema interpreta localmente el aviso y sincroniza únicamente el comercio, importe, moneda, fecha, aplicación de origen y categoría sugerida. El texto se redacta en el dispositivo antes de guardarse: se eliminan líneas de saldo, identificadores de cuenta/tarjeta, teléfonos, correos, secuencias largas de dígitos y nombres detectados en transferencias (opción activada por defecto y configurable en Ajustes).
 
@@ -13,7 +13,7 @@ El servicio Android comprueba el paquete de origen antes de leer el aviso:
 - Revolut: `com.revolut.revolut`
 - BBVA: `com.bbva.bbvacontigo`
 
-Otras aplicaciones bancarias pueden detectarse como candidatas, pero solo se procesan después de que el usuario las autorice expresamente. El parser comprueba señales de pago y descarta avisos que no parecen compras. Antes de capturar el importe, también excluye operaciones rechazadas, denegadas, fallidas, canceladas o con fondos/saldo insuficientes; esos avisos nunca se convierten en gastos. Google Wallet no participa en la captura ni en el emparejamiento.
+Otras aplicaciones bancarias pueden detectarse como candidatas, pero solo se procesan después de que el usuario las autorice expresamente. El parser comprueba señales de pago y descarta avisos que no parecen compras. Antes de capturar el importe, también excluye operaciones rechazadas, denegadas, fallidas, canceladas o con fondos/saldo insuficientes; esos avisos nunca se convierten en gastos. Si Google Wallet está autorizada, sus avisos de pago («3,40 € con Caixabank Visa ••9081») se leen igual: el comercio sale del título, el banco emisor del texto y los últimos dígitos de la tarjeta se eliminan antes de guardar nada.
 
 ## Emparejamiento y registro
 
@@ -23,13 +23,14 @@ El comportamiento de asignación es:
 
 1. Aviso bancario de Revolut o BBVA: se registra directamente en la cuenta vinculada a esa aplicación.
 2. Aviso de banco y Google Wallet: se agrupan como una compra y se usa la cuenta de la aplicación bancaria.
+3. Solo aviso de Google Wallet: se propone la cuenta cuyo nombre o entidad coincide con el banco que nombra el aviso (por ejemplo, «Caixabank» → cuenta CaixaBank). Si no hay una coincidencia única, la cuenta queda vacía para que el usuario la elija.
 
 La captura se mantiene pendiente de revisión y nunca se contabiliza automáticamente. La clave idempotente impide que una repetición del mismo aviso cree otra captura.
 
 ## Privacidad y seguridad
 
 - El permiso de lectura de notificaciones lo concede el usuario desde los ajustes de Android.
-- Se procesan únicamente BBVA, Revolut y aplicaciones bancarias autorizadas expresamente; Google Wallet queda excluida.
+- Se procesan únicamente BBVA, Revolut y aplicaciones bancarias autorizadas expresamente; Google Wallet solo si el usuario la autoriza.
 - El texto se interpreta localmente y se conserva solo en forma redactada. La APK sincroniza el texto redactado únicamente cuando el consentimiento externo de IA está activado tanto en el perfil como en el almacenamiento cifrado local. La Edge Function vuelve a redactarlo antes de cualquier uso y solo lo envía a Cloudflare Workers AI con consentimiento verificado. Sin consentimiento, Android no envía texto de notificación y se usan reglas deterministas. Nunca se envían a IA importes extraídos, fechas, cuentas ni datos de tarjeta. La sugerencia de IA queda siempre pendiente de revisión y nunca provoca un registro automático.
 - No se extraen, solicitan, envían ni almacenan sufijos o números de tarjetas.
 - La cola local permanece cifrada con Android Keystore. Al leer capturas guardadas por versiones anteriores, la APK nueva reescribe la cola sin el campo retirado.

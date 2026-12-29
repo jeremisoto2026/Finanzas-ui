@@ -55,6 +55,6 @@ No se ha cambiado `google-services.json` ni la configuración de Firebase Consol
 
 ## Revisión de privacidad del código nativo
 
-- `NotificationCaptureService` comprueba la lista de paquetes autorizados por el usuario antes de leer extras o contenido de notificaciones. Google Wallet se excluye expresamente.
+- `NotificationCaptureService` comprueba la lista de paquetes autorizados por el usuario antes de leer extras o contenido de notificaciones. Google Wallet solo se lee si el usuario la autoriza en esa misma lista; de sus avisos se toma el banco emisor y se quitan los últimos dígitos de la tarjeta.
 - Los logs revisados registran eventos técnicos, identificadores de paquete y resultados de clasificación; no escriben el texto ni el importe de las notificaciones.
 - `EncryptedPreferences` cifra los valores con AES-256-GCM y una clave generada/guardada en Android Keystore. Los datos no descifrables se descartan sin exponer su contenido.

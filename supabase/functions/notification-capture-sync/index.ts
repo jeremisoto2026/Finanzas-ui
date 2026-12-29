@@ -102,8 +102,9 @@ type ValidCapture = {
 
 /**
  * A bank-only notice is routed through its own app-to-account mapping.
- * Wallet-only is automatically routed only when the user has exactly one
- * active bank source linked. Multiple linked banks require manual review.
+ * Wallet-only is routed by the card issuer named in the notice (for example
+ * "con Caixabank Visa"). Without an issuer, it uses the bank link only when
+ * the user has exactly one active link. Anything ambiguous goes to manual review.
  */
 function isEligibleBankAccount(account: AccountRow, currencyCode: string | null) {
   const accountType = String(account.account_type || "bank").toLowerCase()
@@ -153,12 +154,38 @@ function resolveMappedAccount(
 
   if (bankSources.length > 1) return null
 
-  // Wallet-only notices can use an existing bank link only when exactly one is active.
+  const issuer = normalizeText(String(capture.accountLabel || ""))
+  if (issuer.length >= 2) {
+    const eligibleAccounts = accounts.filter((item) =>
+      isEligibleBankAccount(item, capture.currencyCode)
+    )
+    const issuerMatches = eligibleAccounts.filter((item) =>
+      walletIssuerMatches(issuer, item.name) ||
+      walletIssuerMatches(issuer, String(item.institution || ""))
+    )
+    if (issuerMatches.length === 1) return issuerMatches[0]
+    // A named issuer that matches no single account must never fall back to
+    // another bank's link: the user chooses the account during review.
+    return null
+  }
+
+  // Wallet-only notices without an issuer can use an existing bank link only when exactly one is active.
   if (activeMappings.length !== 1) return null
   return accounts.find((item) =>
     item.id === activeMappings[0].account_id &&
     isEligibleBankAccount(item, null)
   ) || null
+}
+
+/** "caixabank" matches an account named "CaixaBank" or "Cuenta Caixa", never "BBVA". */
+function walletIssuerMatches(issuer: string, value: string) {
+  const candidate = normalizeText(value)
+  if (!candidate) return false
+  if (candidate === issuer) return true
+  const compactIssuer = issuer.replace(/[^a-z0-9]/g, "")
+  return candidate.split(/[^a-z0-9]+/).some((word) =>
+    word.length >= 4 && (compactIssuer === word || compactIssuer.startsWith(word))
+  )
 }
 
 async function sha256(value: string) {
@@ -360,12 +387,9 @@ function validateCapture(value: unknown, redactPeople = true): ValidCapture {
 
   const walletSources = sources.filter((source) => source.isWallet)
   const bankSources = sources.filter((source) => !source.isWallet)
-  // Enforce bank-only capture server-side as well as in Android. Reject legacy
-  // clients and forged payloads containing Google Wallet before any DB writes.
-  if (walletSources.length > 0) {
-    throw new Error("Google Wallet no está autorizada como fuente de capturas.")
-  }
-  if (bankSources.length !== sources.length || bankSources.length > 1) {
+  // A capture comes from one bank app, from Google Wallet, or from both when
+  // the same purchase was notified twice. Never two banks or two wallets.
+  if (bankSources.length > 1 || walletSources.length > 1) {
     throw new Error("Una captura debe proceder de una única aplicación bancaria autorizada.")
   }
 

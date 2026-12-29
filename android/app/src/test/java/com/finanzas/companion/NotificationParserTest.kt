@@ -92,21 +92,50 @@ class NotificationParserTest {
     }
 
     @Test
-    fun excludesGoogleWalletFromKnownAndPersistedSources() {
-        assertNull(NotificationSource.fromPackage(
+    fun recognizesGoogleWalletFromKnownAndPersistedSources() {
+        assertEquals(NotificationSource.GOOGLE_WALLET, NotificationSource.fromPackage(
             NotificationSource.GOOGLE_WALLET_PACKAGE,
             "Google Wallet"
         ))
-        assertNull(NotificationSource.fromPersisted(
+        assertEquals(NotificationSource.GOOGLE_WALLET, NotificationSource.fromPersisted(
             "google_wallet",
             NotificationSource.GOOGLE_WALLET_PACKAGE,
             "Google Wallet"
         ))
-        assertNull(NotificationSource.fromPersisted(
+        assertEquals(NotificationSource.GOOGLE_WALLET, NotificationSource.fromPersisted(
             "android:com.google.android.apps.walletnfcrel",
             NotificationSource.GOOGLE_WALLET_PACKAGE,
             "Google Wallet"
         ))
+        assertFalse(NotificationSource.GOOGLE_WALLET.isBank)
+    }
+
+    @Test
+    fun parsesGoogleWalletPaymentWithIssuerAndWithoutCardDigits() {
+        val result = NotificationParser.parse(
+            source = NotificationSource.GOOGLE_WALLET,
+            title = "BAR DE EL PARQUE",
+            text = "3,40 € con Caixabank Visa Debit ••9081",
+            occurredAtMillis = 1794958920000L
+        )
+        assertNotNull(result)
+        assertEquals("BAR DE EL PARQUE", result!!.merchant)
+        assertEquals(340L, result.amountCents)
+        assertEquals("EUR", result.currencyCode)
+        assertEquals("Caixabank", result.accountName)
+        assertFalse(result.rawNotificationText.contains("9081"))
+    }
+
+    @Test
+    fun googleWalletWithoutIssuerDoesNotGuessTheBank() {
+        val result = NotificationParser.parse(
+            source = NotificationSource.GOOGLE_WALLET,
+            title = "Mercadona",
+            text = "12,50 €",
+            occurredAtMillis = 1794958920000L
+        )
+        assertNotNull(result)
+        assertNull(result!!.accountName)
     }
 
     @Test

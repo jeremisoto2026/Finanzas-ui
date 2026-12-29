@@ -35,8 +35,6 @@ class NotificationCaptureService : NotificationListenerService() {
 
     /** Returns true when the notice became a new local capture (not a duplicate). */
     private fun handlePostedNotification(sbn: StatusBarNotification): Boolean {
-        // Google Wallet is intentionally excluded: only bank applications may feed capture.
-        if (sbn.packageName == NotificationSource.GOOGLE_WALLET_PACKAGE) return false
         // Resolve the app against the financial-source allowlist before reading any
         // notification extras (including messaging-style android.messages). Personal
         // and unknown apps are ignored without inspecting their notification content.
