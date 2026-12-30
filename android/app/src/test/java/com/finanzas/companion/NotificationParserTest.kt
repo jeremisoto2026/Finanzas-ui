@@ -127,6 +127,21 @@ class NotificationParserTest {
     }
 
     @Test
+    fun googleWalletRefundIsNeverCapturedAsExpense() {
+        val result = NotificationParser.parse(
+            source = NotificationSource.GOOGLE_WALLET,
+            title = "ANTHROPIC IRELAND",
+            text = "Se ha reembolsado en la tarjeta Caixabank Visa Debit ••9081 el siguiente importe: -1,00 €",
+            occurredAtMillis = 1794958920000L
+        )
+        assertNull(result)
+        assertEquals(
+            "1,00 € con Caixabank Visa Debit",
+            NotificationParser.stripWalletCardDigits(NotificationSource.GOOGLE_WALLET, "1,00 € con Caixabank Visa Debit ••9081")
+        )
+    }
+
+    @Test
     fun googleWalletWithoutIssuerDoesNotGuessTheBank() {
         val result = NotificationParser.parse(
             source = NotificationSource.GOOGLE_WALLET,

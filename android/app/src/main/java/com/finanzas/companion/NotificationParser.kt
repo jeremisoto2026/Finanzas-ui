@@ -186,6 +186,9 @@ object NotificationParser {
     )
     private val walletCardSuffix = Regex("""\s*[•·*]{1,6}\s?\d{2,4}\b""")
 
+    fun stripWalletCardDigits(source: NotificationSource, text: String): String =
+        if (source.isWallet) text.replace(walletCardSuffix, "") else text
+
     fun walletIssuerOf(text: String): String? = walletIssuer.find(text)
         ?.groupValues?.getOrNull(1)
         ?.replace(Regex("\\s+"), " ")
@@ -215,6 +218,8 @@ object NotificationParser {
         // A declined, rejected, failed, cancelled or unfunded operation is not an expense.
         // Filter it before extracting the amount or merchant so it never reaches local capture.
         if (failedPaymentSignal.containsMatchIn(combined)) return null
+        // A refund returns money; it is reviewed as income, never as an expense.
+        if (IncomeNotificationClassifier.isRefund(heading, body)) return null
 
         val amountMatch = amountPattern.findAll(combined)
             .filter { match ->

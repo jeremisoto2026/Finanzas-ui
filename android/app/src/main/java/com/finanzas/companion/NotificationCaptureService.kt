@@ -99,7 +99,11 @@ class NotificationCaptureService : NotificationListenerService() {
         if (title.isNullOrBlank() && combinedText.isBlank()) return false
 
         val notificationKey = "${sbn.packageName}:${sbn.key}"
-        val incomeClassification = if (source.isWallet) {
+        // Wallet payment alerts are expenses, but a Wallet refund
+        // ("Se ha reembolsado en la tarjeta…") is money coming back.
+        val incomeClassification = if (source.isWallet &&
+            !IncomeNotificationClassifier.isRefund(title, combinedText)
+        ) {
             IncomeNotificationClassifier.classify(null, null)
         } else {
             IncomeNotificationClassifier.classify(
@@ -116,7 +120,10 @@ class NotificationCaptureService : NotificationListenerService() {
                 classification = incomeClassification,
                 occurredAtMillis = sbn.postTime,
                 notificationKey = notificationKey,
-                rawNotificationText = NotificationRedactor.redact(title.orEmpty() + "\n" + combinedText, NotificationPrivacySettingsStore(applicationContext).shouldRedactPeople()),
+                rawNotificationText = NotificationParser.stripWalletCardDigits(
+                    source,
+                    NotificationRedactor.redact(title.orEmpty() + "\n" + combinedText, NotificationPrivacySettingsStore(applicationContext).shouldRedactPeople())
+                ),
                 candidateId = candidateId
             )
             if (added) {
