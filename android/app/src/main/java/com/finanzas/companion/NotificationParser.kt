@@ -404,6 +404,13 @@ object NotificationParser {
         if (normalized.contains("FARMACIA") || normalized.contains("PHARMACY")) {
             return "Salud e higiene"
         }
+        // Whole words only: "BARCELONA" or "BARBERIA" are not bars.
+        val words = normalized.split('-').toSet()
+        val restaurantWords = setOf(
+            "BAR", "CAFE", "CAFETERIA", "RESTAURANTE", "CERVECERIA", "TABERNA", "MESON",
+            "PIZZERIA", "BURGER", "MCDONALDS", "TELEPIZZA", "KFC", "TAPAS"
+        )
+        if (words.any(restaurantWords::contains)) return "Restaurantes"
         return null
     }
 }

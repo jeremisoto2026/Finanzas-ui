@@ -553,12 +553,11 @@ export default function PendingMovementsReview({
                     </CategorySelect>
                   </label>
                 </div>
-                <p className="mt-2.5 text-xs text-slate-400">
-                  {item.categorySuggestion
-                    ? 'Sugerencia: ' + item.categorySuggestion + ' · '
-                    : ''}
-                  {item.accountLabel || 'Origen detectado automáticamente'}
-                </p>
+                {item.categorySuggestion ? (
+                  <p className="mt-2.5 text-xs text-slate-400">
+                    {'Sugerencia: ' + item.categorySuggestion}
+                  </p>
+                ) : null}
                 {possibleDuplicate?.itemId === item.id ? (
                   <DuplicateQuestion
                     duplicate={possibleDuplicate}

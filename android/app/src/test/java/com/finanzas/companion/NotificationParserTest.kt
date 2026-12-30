@@ -142,6 +142,19 @@ class NotificationParserTest {
     }
 
     @Test
+    fun suggestsRestaurantsForBarsButNotForWordsContainingBar() {
+        fun category(merchant: String) = NotificationParser.parse(
+            source = NotificationSource.GOOGLE_WALLET,
+            title = merchant,
+            text = "1,70 € con Caixabank Visa Debit ••9081",
+            occurredAtMillis = 1794958920000L
+        )?.categorySuggestion
+        assertEquals("Restaurantes", category("BAR DE EL PARQUE"))
+        assertEquals("Restaurantes", category("Cafetería Luna"))
+        assertNull(category("BARCELONA MOTOR"))
+    }
+
+    @Test
     fun googleWalletWithoutIssuerDoesNotGuessTheBank() {
         val result = NotificationParser.parse(
             source = NotificationSource.GOOGLE_WALLET,
