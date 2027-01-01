@@ -22,7 +22,7 @@ object IncomeNotificationClassifier {
     )
     // "Bizum" alone describes a channel, not the direction of money.
     private val inboundSignal = Regex(
-        """\b(ingres\w*|abono|abonad\w*|recibid\w*|recibiste|recibimos|te\s+ha[n]?\s+enviado|te\s+ha[n]?\s+transferido|te\s+ha\s+devuelto|ha\s+devuelto|devuelt\w*|enviado\s+a\s+tu\s+cuenta|a\s+tu\s+favor|transferencia\s+entrante|bizum\s+recibid\w*|n[oó]mina|salario|salary|payroll|cashback|reembolso|devoluci[oó]n|reintegro|recompensa|reward|prestaci[oó]n|pensi[oó]n|inter[eé]s(?:es)?|interest(?:s)?|liquidaci[oó]n|payment\s+received|money\s+received|sent\s+you|has\s+sent\s+you|you(?:'ve|\s+have)\s+received|received\s+from|received\s+(?:a\s+)?(?:transfer|payment)|transfer\s+received|incoming\s+(?:transfer|payment)|credited\s+to\s+your\s+account|credit(?:ed)?|deposit(?:ed)?|refund(?:ed)?|返金)\b""",
+        """\b(ingres\w*|abono|abonad\w*|recibid\w*|recibiste|recibimos|te\s+ha[n]?\s+enviado|te\s+ha[n]?\s+transferido|te\s+ha\s+devuelto|ha\s+devuelto|devuelt\w*|enviado\s+a\s+tu\s+cuenta|a\s+tu\s+favor|transferencia\s+entrante|bizum\s+recibid\w*|n[oó]mina|salario|salary|payroll|cashback|reembolso|reembolsad\w*|devoluci[oó]n|reintegro|recompensa|reward|prestaci[oó]n|pensi[oó]n|inter[eé]s(?:es)?|interest(?:s)?|liquidaci[oó]n|payment\s+received|money\s+received|sent\s+you|has\s+sent\s+you|you(?:'ve|\s+have)\s+received|received\s+from|received\s+(?:a\s+)?(?:transfer|payment)|transfer\s+received|incoming\s+(?:transfer|payment)|credited\s+to\s+your\s+account|credit(?:ed)?|deposit(?:ed)?|refund(?:ed)?|返金)\b""",
         RegexOption.IGNORE_CASE
     )
     private val strongAutomaticSignal = Regex(
@@ -44,7 +44,7 @@ object IncomeNotificationClassifier {
         RegexOption.IGNORE_CASE
     )
     private val explicitRefundSignal = Regex(
-        """\b(reembolso|devoluci[oó]n|reintegro|devuelt\w*|refund|returned\s+to\s+your\s+account)\b""",
+        """\b(reembolso|reembolsad\w*|devoluci[oó]n|reintegro|devuelt\w*|refund(?:ed)?|returned\s+to\s+your\s+account)\b""",
         RegexOption.IGNORE_CASE
     )
     private val loanReturnSignal = Regex(
@@ -63,6 +63,10 @@ object IncomeNotificationClassifier {
         """\b(saldo|balance|disponible|available\s+balance|l[ií]mite|c[oó]digo|verification|security\s+code|otp|publicidad|promoci[oó]n|newsletter|oferta|descuento|promo(?:tion)?)\b""",
         RegexOption.IGNORE_CASE
     )
+
+    /** A refund or return is money coming back: it must never be captured as an expense. */
+    fun isRefund(title: String?, text: String?): Boolean =
+        explicitRefundSignal.containsMatchIn(combine(title, text))
 
     fun shouldSkipExpense(title: String?, text: String?): Boolean =
         cashWithdrawalSignal.containsMatchIn(combine(title, text))
@@ -119,7 +123,7 @@ object IncomeNotificationClassifier {
                 "Nómina" to 0.97
             loanReturnSignal.containsMatchIn(combined) ->
                 "Devolución de préstamo" to 0.94
-            Regex("\\b(cashback|reembolso|devoluci[oó]n|refund)\\b", RegexOption.IGNORE_CASE).containsMatchIn(combined) ->
+            Regex("\\b(cashback|reembolso|reembolsad\\w*|devoluci[oó]n|refund(?:ed)?)\\b", RegexOption.IGNORE_CASE).containsMatchIn(combined) ->
                 "Devoluciones" to 0.94
             Regex("\\b(inter[eé]s(?:es)?|interest(?:s)?)\\b", RegexOption.IGNORE_CASE).containsMatchIn(combined) ->
                 "Ingresos financieros" to 0.94

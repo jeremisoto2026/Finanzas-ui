@@ -12,6 +12,7 @@ import {
   Wallet,
   FileUp,
   LineChart,
+  Sparkles,
 } from 'lucide-react'
 
 const showAiLab = import.meta.env.VITE_FINANCE_AI_LAB_ENABLED === 'true'
@@ -65,6 +66,12 @@ const groups = [
   {
     label: 'Planificación',
     items: [
+      {
+        name: 'Me lo puedo permitir',
+        label: '¿Me lo puedo permitir?',
+        description: 'Comprueba una compra antes de hacerla',
+        icon: Sparkles,
+      },
       {
         name: 'Gestión financiera',
         label: 'Pagos y presupuestos',

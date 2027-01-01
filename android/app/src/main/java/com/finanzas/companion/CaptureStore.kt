@@ -40,6 +40,47 @@ internal fun isSameSourceDuplicate(item: LocalCapture, payment: ParsedPayment): 
         (notificationKeyMatches || samePaymentArrivedAgainImmediately)
 }
 
+private fun issuerWords(value: String?): List<String> =
+    java.text.Normalizer.normalize(value.orEmpty(), java.text.Normalizer.Form.NFD)
+        .replace(Regex("\\p{M}+"), "")
+        .lowercase(java.util.Locale.ROOT)
+        .split(Regex("[^a-z0-9]+"))
+        .filter { it.isNotBlank() }
+
+/**
+ * Whether the card issuer named by Google Wallet ("Caixabank") is the bank app
+ * that sent the other notice ("CaixaBank"). null when Wallet named no issuer.
+ */
+internal fun walletIssuerMatchesBank(issuer: String?, bankLabel: String?): Boolean? {
+    val issuerParts = issuerWords(issuer)
+    if (issuerParts.isEmpty()) return null
+    val bankParts = issuerWords(bankLabel)
+    if (bankParts.isEmpty()) return false
+    val compactIssuer = issuerParts.joinToString("")
+    val compactBank = bankParts.joinToString("")
+    return compactIssuer == compactBank ||
+        bankParts.any { it.length >= 4 && compactIssuer.startsWith(it) } ||
+        issuerParts.any { it.length >= 4 && compactBank.startsWith(it) }
+}
+
+/**
+ * Same purchase notified by Google Wallet and by a bank app. Amount, currency and
+ * time must match. The merchant text may differ between apps, so a Wallet issuer
+ * that names this bank is enough; an issuer naming another bank never pairs.
+ */
+internal fun canPairWalletAndBank(item: LocalCapture, payment: ParsedPayment): Boolean {
+    val walletIssuer = when {
+        payment.source.isWallet -> payment.accountName
+        item.sources.any { it.isWallet } -> item.accountName
+        else -> null
+    }
+    val bankLabel = item.sources.firstOrNull { it.isBank }?.label
+        ?: payment.source.label.takeIf { payment.source.isBank }
+    val issuerCheck = walletIssuerMatchesBank(walletIssuer, bankLabel)
+    if (issuerCheck == false) return false
+    return item.merchantKey == payment.merchantKey || issuerCheck == true
+}
+
 class CaptureStore(context: Context) {
     private val redactPeople = NotificationPrivacySettingsStore(context).shouldRedactPeople()
     private val encrypted = EncryptedPreferences(
@@ -70,11 +111,11 @@ class CaptureStore(context: Context) {
             // A capture may contain only one bank source; never combine two banks.
             val existingBanks = item.sources.filter { it.isBank }
             val hasConflictingBank = payment.source.isBank && existingBanks.isNotEmpty()
-            item.merchantKey == payment.merchantKey &&
+            isCrossAppPair &&
+                canPairWalletAndBank(item, payment) &&
                 item.amountCents == payment.amountCents &&
                 item.currencyCode == payment.currencyCode &&
                 payment.source !in item.sources &&
-                isCrossAppPair &&
                 !hasConflictingBank &&
                 abs(item.occurredAtMillis - payment.occurredAtMillis) <= PAIR_WINDOW_MS
         }

@@ -36,6 +36,7 @@ const EXPENSE_RULES = [
   { pattern: /\b(netflix|spotify|disney\+?|hbo|max|prime video|youtube premium|icloud|google one)\b/i, category: "Suscripciones", confidence: 0.95 },
   { pattern: /\b(renfe|emt|metrovalencia|cabify|uber(?!\s*eats)|bolt|free now|freenow)\b/i, category: "Transporte", confidence: 0.93 },
   { pattern: /\b(mediamarkt|media markt|fnac|pc componentes|pccomponentes|pcbox)\b/i, category: "Tecnología", confidence: 0.93 },
+  { pattern: /(?<![\p{L}\p{N}])(bar|caf[eé]|cafeter[ií]a|restaurante|cervecer[ií]a|taberna|mes[oó]n|pizzer[ií]a|burger|mcdonald'?s|telepizza|kfc|tapas)(?![\p{L}\p{N}])/iu, category: "Restauración", confidence: 0.9 },
   { pattern: /\b(zara|h&m|primark|pull\s*&?\s*bear|bershka|stradivarius|lefties|mango)\b/i, category: "Ropa", confidence: 0.93 },
 ];
 

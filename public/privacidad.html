@@ -57,9 +57,11 @@
         </li>
         <li>
           <strong>Avisos del banco (solo Android y solo si lo activas):</strong>
-          de las notificaciones de las apps bancarias que elijas, Finanzas
-          obtiene el importe, la fecha, el comercio o concepto, la moneda y el
-          nombre de la app que envió el aviso.
+          de las notificaciones de las apps bancarias o de pago (como Google
+          Wallet) que elijas, Finanzas obtiene el importe, la fecha, el comercio
+          o concepto, la moneda, el nombre de la app que envió el aviso y, si lo
+          indica, el banco de la tarjeta. Nunca guarda los dígitos de la
+          tarjeta.
         </li>
         <li>
           <strong>Datos técnicos:</strong> identificadores de la instalación, el
@@ -123,9 +125,9 @@
       <h2>4. Avisos del banco</h2>
       <p>
         En Android puedes permitir que Finanzas lea las notificaciones de las
-        apps bancarias que tú elijas. Finanzas ignora las notificaciones del
-        resto de apps. La primera lectura se hace en tu móvil y la cola de
-        avisos se guarda cifrada en el dispositivo.
+        apps bancarias o de pago (como Google Wallet) que tú elijas. Finanzas
+        ignora las notificaciones del resto de apps. La primera lectura se hace
+        en tu móvil y la cola de avisos se guarda cifrada en el dispositivo.
       </p>
       <p>
         Para clasificar el movimiento, el texto del aviso puede enviarse de
@@ -147,13 +149,12 @@
         escribas) y los nombres de tus categorías, para sugerir una categoría.
         También, cuando el móvil no entiende una frase que dictas o escribes
         para apuntar un gasto o un ingreso, envía esa frase, la fecha de hoy y
-        los nombres de tus categorías y cuentas, para rellenar el formulario.
-        No se guarda nada de lo enviado y tú revisas el resultado antes de
-        guardarlo.
-        El proveedor puede ser Cloudflare Workers AI o Google Gemini. Con la
-        función desactivada, la clasificación se hace solo con reglas, sin
-        enviar nada a terceros. La inteligencia artificial solo sugiere: nunca
-        registra movimientos por sí misma.
+        los nombres de tus categorías y cuentas, para rellenar el formulario. No
+        se guarda nada de lo enviado y tú revisas el resultado antes de
+        guardarlo. El proveedor puede ser Cloudflare Workers AI o Google Gemini.
+        Con la función desactivada, la clasificación se hace solo con reglas,
+        sin enviar nada a terceros. La inteligencia artificial solo sugiere:
+        nunca registra movimientos por sí misma.
       </p>
 
       <h2>6. Con quién compartimos datos</h2>

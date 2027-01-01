@@ -361,4 +361,20 @@ class IncomeNotificationClassifierTest {
         val eur = IncomeNotificationClassifier.classify("Transferencia recibida", "Has recibido una transferencia de 75,00 EUR")
         assertEquals("EUR", eur.currencyCode)
     }
+
+    @Test
+    fun walletRefundIsReviewedAsIncomeRefund() {
+        val title = "ANTHROPIC IRELAND"
+        val text = "Se ha reembolsado en la tarjeta Caixabank Visa Debit ••9081 el siguiente importe: -1,00 €"
+        assertEquals(true, IncomeNotificationClassifier.isRefund(title, text))
+        val result = IncomeNotificationClassifier.classify(title, text)
+        assertEquals(IncomeNoticeDecision.NEEDS_REVIEW, result.decision)
+        assertEquals(100L, result.amountCents)
+        assertEquals("Devoluciones", result.suggestedCategory)
+    }
+
+    @Test
+    fun walletPaymentIsNotARefund() {
+        assertEquals(false, IncomeNotificationClassifier.isRefund("ANTHROPIC IRELAND", "1,00 € con Caixabank Visa Debit ••9081"))
+    }
 }

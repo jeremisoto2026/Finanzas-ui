@@ -19,6 +19,9 @@ export default function CapturasAutomaticas({
     confirmExpectedPayments,
     linkExistingFixedPayment,
     ignorePendingPurchase,
+    possibleDuplicate,
+    setPossibleDuplicate,
+    linkPurchaseToExisting,
   } = usePurchaseReview(inbox)
   const { registerPendingIncome, ignorePendingIncome } = useIncomeReview(inbox)
   const {
@@ -158,6 +161,9 @@ export default function CapturasAutomaticas({
         ignorePendingPurchase={ignorePendingPurchase}
         savingReviewId={savingReviewId}
         registerPendingPurchase={registerPendingPurchase}
+        possibleDuplicate={possibleDuplicate}
+        setPossibleDuplicate={setPossibleDuplicate}
+        linkPurchaseToExisting={linkPurchaseToExisting}
         incomeReviewItems={incomeReviewItems}
         incomeAmountSelections={incomeAmountSelections}
         setIncomeAmountSelections={setIncomeAmountSelections}

@@ -92,21 +92,78 @@ class NotificationParserTest {
     }
 
     @Test
-    fun excludesGoogleWalletFromKnownAndPersistedSources() {
-        assertNull(NotificationSource.fromPackage(
+    fun recognizesGoogleWalletFromKnownAndPersistedSources() {
+        assertEquals(NotificationSource.GOOGLE_WALLET, NotificationSource.fromPackage(
             NotificationSource.GOOGLE_WALLET_PACKAGE,
             "Google Wallet"
         ))
-        assertNull(NotificationSource.fromPersisted(
+        assertEquals(NotificationSource.GOOGLE_WALLET, NotificationSource.fromPersisted(
             "google_wallet",
             NotificationSource.GOOGLE_WALLET_PACKAGE,
             "Google Wallet"
         ))
-        assertNull(NotificationSource.fromPersisted(
+        assertEquals(NotificationSource.GOOGLE_WALLET, NotificationSource.fromPersisted(
             "android:com.google.android.apps.walletnfcrel",
             NotificationSource.GOOGLE_WALLET_PACKAGE,
             "Google Wallet"
         ))
+        assertFalse(NotificationSource.GOOGLE_WALLET.isBank)
+    }
+
+    @Test
+    fun parsesGoogleWalletPaymentWithIssuerAndWithoutCardDigits() {
+        val result = NotificationParser.parse(
+            source = NotificationSource.GOOGLE_WALLET,
+            title = "BAR DE EL PARQUE",
+            text = "3,40 € con Caixabank Visa Debit ••9081",
+            occurredAtMillis = 1794958920000L
+        )
+        assertNotNull(result)
+        assertEquals("BAR DE EL PARQUE", result!!.merchant)
+        assertEquals(340L, result.amountCents)
+        assertEquals("EUR", result.currencyCode)
+        assertEquals("Caixabank", result.accountName)
+        assertFalse(result.rawNotificationText.contains("9081"))
+    }
+
+    @Test
+    fun googleWalletRefundIsNeverCapturedAsExpense() {
+        val result = NotificationParser.parse(
+            source = NotificationSource.GOOGLE_WALLET,
+            title = "ANTHROPIC IRELAND",
+            text = "Se ha reembolsado en la tarjeta Caixabank Visa Debit ••9081 el siguiente importe: -1,00 €",
+            occurredAtMillis = 1794958920000L
+        )
+        assertNull(result)
+        assertEquals(
+            "1,00 € con Caixabank Visa Debit",
+            NotificationParser.stripWalletCardDigits(NotificationSource.GOOGLE_WALLET, "1,00 € con Caixabank Visa Debit ••9081")
+        )
+    }
+
+    @Test
+    fun suggestsRestaurantsForBarsButNotForWordsContainingBar() {
+        fun category(merchant: String) = NotificationParser.parse(
+            source = NotificationSource.GOOGLE_WALLET,
+            title = merchant,
+            text = "1,70 € con Caixabank Visa Debit ••9081",
+            occurredAtMillis = 1794958920000L
+        )?.categorySuggestion
+        assertEquals("Restaurantes", category("BAR DE EL PARQUE"))
+        assertEquals("Restaurantes", category("Cafetería Luna"))
+        assertNull(category("BARCELONA MOTOR"))
+    }
+
+    @Test
+    fun googleWalletWithoutIssuerDoesNotGuessTheBank() {
+        val result = NotificationParser.parse(
+            source = NotificationSource.GOOGLE_WALLET,
+            title = "Mercadona",
+            text = "12,50 €",
+            occurredAtMillis = 1794958920000L
+        )
+        assertNotNull(result)
+        assertNull(result!!.accountName)
     }
 
     @Test
@@ -390,7 +447,10 @@ class NotificationParserTest {
             NotificationSource.REVOLUT,
             NotificationSource.fromPersisted("REVOLUT", null, null)
         )
-        assertNull(NotificationSource.fromPersisted("GOOGLE_WALLET", null, null))
+        assertEquals(
+            NotificationSource.GOOGLE_WALLET,
+            NotificationSource.fromPersisted("GOOGLE_WALLET", null, null)
+        )
     }
 
     @Test

@@ -36,6 +36,7 @@ import { useDialogFocus } from '@/lib/useDialogFocus'
 import { filterByCategory, uniqueCategoryNames } from '@/lib/category-utils'
 import { DEFAULT_EXPENSE_CATEGORIES } from '@/lib/category-catalog'
 import { consumeCreate } from '@/lib/pending-create'
+import { takePageDraft } from '@/lib/page-drafts'
 import { AlertCircle } from 'lucide-react'
 
 export default function TablaGastos() {
@@ -153,10 +154,12 @@ export default function TablaGastos() {
   }, [cargarCuentasUsuario])
 
   const abrirNuevoGasto = useCallback(() => {
+    // «¿Me lo puedo permitir?» puede dejar preparado el importe y el concepto.
+    const borrador = takePageDraft('expense')
     setEditingGastoId(null)
     setNuevoGasto({
-      concepto: '',
-      monto: '',
+      concepto: borrador?.concepto || '',
+      monto: borrador?.monto || '',
       fecha: new Date().toLocaleDateString('sv-SE', {
         timeZone: 'Europe/Madrid',
       }),

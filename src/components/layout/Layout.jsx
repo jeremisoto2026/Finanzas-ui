@@ -24,6 +24,7 @@ import {
   LogOut,
   FileUp,
   LineChart,
+  Sparkles,
 } from 'lucide-react'
 import Sidebar from './Sidebar'
 import Navbar from './Navbar'
@@ -51,6 +52,7 @@ const CalendarioFinanciero = lazy(() => import('@/pages/CalendarioFinanciero'))
 const LaboratorioIA = lazy(() => import('@/pages/LaboratorioIA'))
 const ImportarExtracto = lazy(() => import('@/pages/ImportarExtracto'))
 const Patrimonio = lazy(() => import('@/pages/Patrimonio'))
+const MeLoPuedoPermitir = lazy(() => import('@/pages/MeLoPuedoPermitir'))
 const showAiLab = import.meta.env.VITE_FINANCE_AI_LAB_ENABLED === 'true'
 
 const primaryItems = [
@@ -133,6 +135,13 @@ const mobileSections = [
     title: 'Planificación y herramientas',
     items: [
       {
+        name: 'Me lo puedo permitir',
+        label: '¿Me lo puedo permitir?',
+        description: 'Comprueba una compra antes de hacerla',
+        icon: Sparkles,
+        tone: 'emerald',
+      },
+      {
         name: 'Gestión financiera',
         label: 'Presupuestos y pagos fijos',
         description: 'Incluye compras a cuotas',
@@ -193,6 +202,8 @@ function PageContent({ activePage, onNavigate, attentionCounts, onAdd }) {
   if (activePage === 'Reservas') return <Reservas />
   if (activePage === 'Importar extracto') return <ImportarExtracto />
   if (activePage === 'Mi patrimonio') return <Patrimonio />
+  if (activePage === 'Me lo puedo permitir')
+    return <MeLoPuedoPermitir onNavigate={onNavigate} onAdd={onAdd} />
   return <Dashboard />
 }
 

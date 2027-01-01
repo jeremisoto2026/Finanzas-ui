@@ -167,7 +167,7 @@ Objetivo: build de release más seguro y configuración sin valores fijados. Rie
 - [x] **5.3 Configuración sin literales.** Gradle y los workflows usan variables GitHub Actions para URL/Publishable Key Supabase y Google Web Client ID. El propietario confirmó que las cinco variables requeridas están configuradas; builds Preview y Production completados.
 - [x] **5.4 Clave de Firebase.** Firebase se inicializa mediante `google-services.json`; el propietario confirmó las restricciones de la API key por paquete Android y SHA-1 para Preview y Producción. Huellas verificadas en `docs/ANDROID-SECURITY.md`.
 - [x] **5.5 Tests Kotlin.** `IncomeNotificationClassifierTest` y `NotificationParserTest` cubren OTP/códigos de seguridad e importes europeos, y pasan en CI Android.
-- [x] **5.6 Superficie nativa.** Lista de paquetes autorizados, exclusión de Google Wallet, almacenamiento cifrado AES-256-GCM con Android Keystore y revisión de logs sin texto/importe de notificaciones.
+- [x] **5.6 Superficie nativa.** Lista de paquetes autorizados, Google Wallet solo si el usuario la autoriza (antes excluida; reactivada el 29-12-2026 para tarjetas cuyo banco no avisa, como CaixaBank), almacenamiento cifrado AES-256-GCM con Android Keystore y revisión de logs sin texto/importe de notificaciones.
 
 **Criterios de aceptación:** completados mediante CI, verificación de firma y pruebas manuales del propietario en Preview. No se publicó una nueva versión en una tienda ni se modificaron datos de Producción.
 
@@ -392,6 +392,7 @@ Un agente no puede ni debe hacer esto: apúntalos aquí según vayan apareciendo
 
 ### Pendiente
 
+- **Google Wallet como fuente de avisos (29-12-2026):** la app puede leer los avisos de pago de Google Wallet si el usuario la marca en Ajustes → Apps del banco. Se actualizó `public/privacidad.html`; conviene que el abogado revise también ese párrafo y que la declaración de datos de Google Play siga diciendo que se leen notificaciones de apps financieras elegidas por el usuario.
 - **Etiquetas (#viaje) al pasar a producción:** aplicar primero en Supabase Producción la migración `20261209200000_transaction_tags.sql` y solo después desplegar la API. La API de gastos ya pide la columna `tags`; sin la migración, la lista de gastos fallaría. El agente lo hace en ese orden cuando digas «pasa a producción».
 - **Dictado en el móvil:** la primera vez que pulses el micrófono, Android puede pedir permiso al reconocedor de voz de Google. El texto se interpreta en el teléfono; el audio lo procesa el reconocedor del sistema (Google), que puede funcionar sin conexión si tienes descargado el idioma español.
 - **Copia de seguridad de Supabase:** cuando la app lleve unos días funcionando bien, pedir al agente que borre el esquema `backup_20261208` de Supabase Producción (`drop schema backup_20261208 cascade;`).

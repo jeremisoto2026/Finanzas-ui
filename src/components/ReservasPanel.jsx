@@ -20,6 +20,7 @@ import { saveReservationGoal } from '@/lib/reservation-goals'
 import { supabase } from '@/lib/supabase'
 import { fromCents, toCents } from '@/lib/finance-core'
 import SavingsGoals from '@/components/SavingsGoals'
+import { takePageDraft } from '@/lib/page-drafts'
 
 const today = () => {
   const date = new Date()
@@ -91,6 +92,27 @@ export default function ReservasPanel() {
   useEffect(() => {
     load()
   }, [])
+
+  // «¿Me lo puedo permitir?» puede pedir una meta ya rellenada.
+  const [goalDraft] = useState(() => takePageDraft('reservation-goal'))
+  const [goalDraftUsed, setGoalDraftUsed] = useState(false)
+  useEffect(() => {
+    if (!goalDraft || goalDraftUsed || loading) return
+    setGoalDraftUsed(true)
+    setEditingId(null)
+    setFormKind('goal')
+    setForm({
+      ...emptyForm,
+      name: String(goalDraft.name || ''),
+      goalAmount: goalDraft.goalAmount ? String(goalDraft.goalAmount) : '',
+      goalDate: goalDraft.goalDate || '',
+      accountId: accounts[0]?.id || '',
+      reservedOn: today(),
+    })
+    setError('')
+    setNotice('')
+    setFormOpen(true)
+  }, [goalDraft, goalDraftUsed, loading, accounts])
 
   const activeReservations = useMemo(
     () => reservations.filter((item) => item.status === 'active'),

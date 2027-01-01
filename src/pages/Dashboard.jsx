@@ -16,6 +16,7 @@ import ResumenObligaciones from '@/components/dashboard/ResumenObligaciones'
 import GastoPorCategoria from '@/components/dashboard/GastoPorCategoria'
 import AvisosGastos from '@/components/dashboard/AvisosGastos'
 import CentroAvisos from '@/components/dashboard/CentroAvisos'
+import DineroHastaNomina from '@/components/dashboard/DineroHastaNomina'
 
 const quickActions = [
   { key: 'expense', label: 'Gasto', icon: ArrowUpRight },
@@ -192,6 +193,8 @@ export default function Dashboard({ onNavigate, onAdd, pendingCount = 0 }) {
               </button>
             )}
           </DineroDisponible>
+
+          <DineroHastaNomina onNavigate={onNavigate} />
 
           <AvisosGastos onNavigate={onNavigate} />
 

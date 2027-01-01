@@ -35,8 +35,6 @@ class NotificationCaptureService : NotificationListenerService() {
 
     /** Returns true when the notice became a new local capture (not a duplicate). */
     private fun handlePostedNotification(sbn: StatusBarNotification): Boolean {
-        // Google Wallet is intentionally excluded: only bank applications may feed capture.
-        if (sbn.packageName == NotificationSource.GOOGLE_WALLET_PACKAGE) return false
         // Resolve the app against the financial-source allowlist before reading any
         // notification extras (including messaging-style android.messages). Personal
         // and unknown apps are ignored without inspecting their notification content.
@@ -101,7 +99,11 @@ class NotificationCaptureService : NotificationListenerService() {
         if (title.isNullOrBlank() && combinedText.isBlank()) return false
 
         val notificationKey = "${sbn.packageName}:${sbn.key}"
-        val incomeClassification = if (source.isWallet) {
+        // Wallet payment alerts are expenses, but a Wallet refund
+        // ("Se ha reembolsado en la tarjeta…") is money coming back.
+        val incomeClassification = if (source.isWallet &&
+            !IncomeNotificationClassifier.isRefund(title, combinedText)
+        ) {
             IncomeNotificationClassifier.classify(null, null)
         } else {
             IncomeNotificationClassifier.classify(
@@ -118,7 +120,10 @@ class NotificationCaptureService : NotificationListenerService() {
                 classification = incomeClassification,
                 occurredAtMillis = sbn.postTime,
                 notificationKey = notificationKey,
-                rawNotificationText = NotificationRedactor.redact(title.orEmpty() + "\n" + combinedText, NotificationPrivacySettingsStore(applicationContext).shouldRedactPeople()),
+                rawNotificationText = NotificationParser.stripWalletCardDigits(
+                    source,
+                    NotificationRedactor.redact(title.orEmpty() + "\n" + combinedText, NotificationPrivacySettingsStore(applicationContext).shouldRedactPeople())
+                ),
                 candidateId = candidateId
             )
             if (added) {

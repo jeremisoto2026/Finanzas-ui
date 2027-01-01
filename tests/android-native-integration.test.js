@@ -96,7 +96,7 @@ test('Android loads account options directly with the authenticated RLS session'
   assert.match(api, /parsedUrl\.pathname === '\/api\/cuentas'/)
   assert.match(api, /return jsonResponse\(await getAndroidAccounts\(\)\)/)
 })
-test('Automatic capture accepts bank-only alerts and rejects Google Wallet at every boundary', () => {
+test('Automatic capture accepts bank alerts and Google Wallet only after explicit authorization', () => {
   const sync = read('supabase/functions/notification-capture-sync/index.ts')
   const review = readCaptureScreen()
   const reviewUi = read('src/components/notifications/PendingMovementsReview.jsx')
@@ -116,9 +116,11 @@ test('Automatic capture accepts bank-only alerts and rejects Google Wallet at ev
   assert.ok(sync.includes('const bankSources = capture.sources.filter((source) => !source.isWallet)'))
   assert.match(sync, /source\.sourceApp/)
   assert.match(sync, /android:/)
-  assert.ok(sync.includes('if (walletSources.length > 0)'))
-  assert.ok(sync.includes('Google Wallet no está autorizada como fuente de capturas.'))
+  assert.ok(sync.includes('if (bankSources.length > 1 || walletSources.length > 1)'))
   assert.ok(sync.includes('Una captura debe proceder de una única aplicación bancaria autorizada.'))
+  // Wallet-only notices go to the issuer's account, never to another bank's link.
+  assert.ok(sync.includes('walletIssuerMatches(issuer, item.name)'))
+  assert.match(sync, /A named issuer that matches no single account must never fall back/)
   assert.match(sync, /source_label: source\.label/)
   assert.match(sync, /exactMatches\.length === 1/)
   assert.match(sync, /normalizeText\(String\(item\.institution \|\| ""\)\) === sourceLabel/)
@@ -132,11 +134,13 @@ test('Automatic capture accepts bank-only alerts and rejects Google Wallet at ev
   assert.doesNotMatch(sync, /cardLast4|card_last4/)
   assert.doesNotMatch(sync, /accountNameMatchesBank/)
   assert.match(parser, /GOOGLE_WALLET_PACKAGE/)
-  assert.match(parser, /"GOOGLE_WALLET", "google_wallet" -> null/)
-  assert.match(parser, /if \(pkg == GOOGLE_WALLET_PACKAGE\) return null/)
-  assert.match(captureService, /if \(sbn\.packageName == NotificationSource\.GOOGLE_WALLET_PACKAGE\) return/)
-  assert.match(authorizationStore, /GOOGLE_WALLET_PACKAGE/)
-  assert.match(authorizationPlugin, /GOOGLE_WALLET_PACKAGE/)
+  assert.match(parser, /"GOOGLE_WALLET", "google_wallet" -> GOOGLE_WALLET/)
+  assert.match(parser, /GOOGLE_WALLET\.packageName -> return GOOGLE_WALLET/)
+  assert.match(parser, /walletCardSuffix/)
+  // Wallet is read only when the user authorizes it, like any bank app.
+  assert.match(captureService, /authorizedPackages\(\)\.contains\(sbn\.packageName\)/)
+  assert.doesNotMatch(authorizationStore, /GOOGLE_WALLET_PACKAGE/)
+  assert.doesNotMatch(authorizationPlugin, /GOOGLE_WALLET_PACKAGE/)
   const settings = read('src/pages/Ajustes.jsx')
   const automation = read('src/pages/Automatizaciones.jsx')
   assert.match(settings, /CapturasAutomaticas mode="settings"/)
@@ -263,8 +267,8 @@ test('Google sign-in keeps the encrypted Android bank-notification session in sy
 test('Preview APK version is incremented and uses a persistent signing identity', () => {
   const gradle = read('android/app/build.gradle.kts')
   const workflow = read('.github/workflows/android-companion.yml')
-  assert.match(read('android/gradle.properties'), /finanzas\.versionCode=81/)
-  assert.match(read('android/gradle.properties'), /finanzas\.versionName=1\.0\.80/)
+  assert.match(read('android/gradle.properties'), /finanzas\.versionCode=82/)
+  assert.match(read('android/gradle.properties'), /finanzas\.versionName=1\.0\.81/)
   assert.match(gradle, /isMinifyEnabled = true/)
   assert.match(gradle, /isShrinkResources = true/)
   assert.match(gradle, /proguard-rules\.pro/)
@@ -451,8 +455,8 @@ test('Global quick-add lets users select expenses or income from every screen', 
 
 test('Global quick-add Preview APK version is incremented for in-place installation', () => {
   const gradle = read('android/app/build.gradle.kts')
-  assert.match(read('android/gradle.properties'), /finanzas\.versionCode=81/)
-  assert.match(read('android/gradle.properties'), /finanzas\.versionName=1\.0\.80/)
+  assert.match(read('android/gradle.properties'), /finanzas\.versionCode=82/)
+  assert.match(read('android/gradle.properties'), /finanzas\.versionName=1\.0\.81/)
 })
 
 
