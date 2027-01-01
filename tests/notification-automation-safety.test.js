@@ -513,3 +513,9 @@ test('la cuenta detectada (también la del banco que nombra Google Wallet) llega
   assert.ok(source.includes('account_id: transactionAccountId || account?.id || null'))
   assert.ok(source.includes('const autoPost = false'))
 })
+
+test('los reembolsos de Google Wallet llegan como posible ingreso y no ocultan la compra', () => {
+  const edge = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../supabase/functions/notification-capture-sync/index.ts'), 'utf8')
+  assert.ok(edge.includes('const validKnown = Boolean(known && known.packageName === packageName)'))
+  assert.ok(edge.includes('!isWalletCandidate'))
+})
