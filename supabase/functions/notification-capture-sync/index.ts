@@ -287,7 +287,8 @@ function validateIncomeCandidate(value: unknown, redactPeople = true): ValidInco
   const packageName = String(item.packageName || "").trim()
   const sourceLabel = String(item.sourceLabel || "").trim().replace(/\s+/g, " ").slice(0, 100)
   const known = KNOWN_SOURCES[sourceApp]
-  const validKnown = Boolean(known && !known.isWallet && known.packageName === packageName)
+  // Google Wallet only sends refunds here ("Se ha reembolsado en la tarjeta…").
+  const validKnown = Boolean(known && known.packageName === packageName)
   const validDynamic = sourceApp === "android:" + packageName && PACKAGE_PATTERN.test(packageName)
   if ((!validKnown && !validDynamic) || sourceLabel.length < 2) {
     throw new Error("La aplicación de origen del posible ingreso no es válida.")
@@ -1044,7 +1045,10 @@ Deno.serve(async (req: Request) => {
           parserCurrency: candidate.amountCents === null ? null : candidate.currencyCode,
           aiCurrency: notificationAnalysis?.currency,
         })
-        if (resolvedDirection !== "expense" && candidate.amountCents !== null) {
+        // A Wallet refund is a different notice from its purchase: never hide the
+        // purchase because both have the same amount and arrived close together.
+        const isWalletCandidate = Boolean(KNOWN_SOURCES[candidate.sourceApp]?.isWallet)
+        if (resolvedDirection !== "expense" && candidate.amountCents !== null && !isWalletCandidate) {
           const occurredAtMillis = new Date(candidate.occurredAt).getTime()
           if (Number.isFinite(occurredAtMillis)) {
             const { data: staleExpenseEvents, error: staleExpenseLookupError } = await supabase
